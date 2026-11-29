@@ -12,6 +12,34 @@ export interface TeenLite {
   avatar: string
   username: string | null
   locked_until: string | null
+  unlocked_level: number
+}
+export interface Topic {
+  id: number
+  sort_order: number
+  title: string
+  unlock_level: number
+}
+export interface Module {
+  id: string
+  topic_id: number
+  sort_order: number
+  title: string
+  minutes: number
+  key_points: string[]
+  credits: number
+}
+export interface Progress {
+  teen_id: string
+  module_id: string
+  attempts: number
+  best_score: number
+  last_score: number | null
+  passed_at: string | null
+  credit_status: 'none' | 'pending' | 'given' | 'not_yet'
+  credit_reason: string | null
+  credit_decided_at: string | null
+  updated_at: string
 }
 export interface Task {
   id: string
@@ -79,6 +107,11 @@ interface FamilyData {
   shoutouts: Shoutout[]
   ledger: LedgerRow[]
   balances: Record<string, number>
+  topics: Topic[]
+  modules: Module[]
+  progress: Progress[]
+  /** families.module_auto_credit: module credits given automatically on a first pass. */
+  autoModuleCredit: boolean
   /** Parent: items waiting for a decision. */
   pendingCount: number
   /** Teen: decisions made since they last opened Tasks. */
@@ -89,7 +122,7 @@ interface FamilyData {
 
 const Ctx = createContext<FamilyData | null>(null)
 
-const TABLES = ['tasks', 'task_submissions', 'task_ideas', 'shoutouts', 'credit_ledger'] as const
+const TABLES = ['tasks', 'task_submissions', 'task_ideas', 'shoutouts', 'credit_ledger', 'module_progress', 'teens'] as const
 
 export const PROOF_LABEL: Record<Proof, string> = { none: 'No proof', note: 'Note', 'check-in': 'Parent check-in' }
 
@@ -100,7 +133,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
   const token = session?.access_token ?? ''
   const [state, setState] = useState<Omit<FamilyData, 'reload' | 'markDecisionsSeen' | 'pendingCount' | 'newDecisions'>>({
     loading: true, error: '', familyName: '', parentName: '', teens: [], tasks: [], submissions: [],
-    ideas: [], shoutouts: [], ledger: [], balances: {},
+    ideas: [], shoutouts: [], ledger: [], balances: {}, topics: [], modules: [], progress: [], autoModuleCredit: true,
   })
   const seenKey = `seenDecisions:${userId}`
   const [seenAt, setSeenAt] = useState<string>(() => {
@@ -108,17 +141,22 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
   })
 
   const load = useCallback(async () => {
-    const [fam, teens, tasks, subs, ideas, shouts, ledger, bal] = await Promise.all([
+    const [fam, teens, tasks, subs, ideas, shouts, ledger, bal, topics, modules, progress, famRow] = await Promise.all([
       supabase.rpc('my_family').maybeSingle<{ family_name: string; parent_name: string }>(),
-      supabase.from('teens').select('id, nickname, age_band, avatar, username, locked_until').order('created_at'),
+      supabase.from('teens').select('id, nickname, age_band, avatar, username, locked_until, unlocked_level').order('created_at'),
       supabase.from('tasks').select('id, teen_id, title, category, credits, repeats, proof_type, due_date, status, reopen_at, created_at').order('created_at'),
       supabase.from('task_submissions').select('id, task_id, teen_id, note, submitted_at, decision, reason, credits_given, decided_at').order('submitted_at', { ascending: false }).limit(300),
       supabase.from('task_ideas').select('id, teen_id, title, credits_asked, status, final_title, final_credits, created_at, decided_at').order('created_at', { ascending: false }).limit(100),
       supabase.from('shoutouts').select('id, teen_id, text, status, reason, credits_given, created_at, decided_at').order('created_at', { ascending: false }).limit(100),
       supabase.from('credit_ledger').select('id, teen_id, change, reason, source_type, created_at').order('created_at', { ascending: false }).limit(200),
       supabase.from('teen_balances').select('teen_id, balance'),
+      supabase.from('topics').select('id, sort_order, title, unlock_level').order('sort_order'),
+      supabase.from('modules').select('id, topic_id, sort_order, title, minutes, key_points, credits').order('topic_id').order('sort_order'),
+      supabase.from('module_progress').select('teen_id, module_id, attempts, best_score, last_score, passed_at, credit_status, credit_reason, credit_decided_at, updated_at'),
+      supabase.from('families').select('module_auto_credit').maybeSingle(),
     ])
     const err = fam.error ?? teens.error ?? tasks.error ?? subs.error ?? ideas.error ?? shouts.error ?? ledger.error ?? bal.error
+      ?? topics.error ?? modules.error ?? progress.error ?? famRow.error
     if (err) {
       setState((s) => ({ ...s, loading: false, error: errorText(err) }))
       return
@@ -137,6 +175,10 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
       shoutouts: (shouts.data ?? []) as Shoutout[],
       ledger: (ledger.data ?? []) as LedgerRow[],
       balances,
+      topics: (topics.data ?? []) as Topic[],
+      modules: (modules.data ?? []) as Module[],
+      progress: (progress.data ?? []) as Progress[],
+      autoModuleCredit: famRow.data?.module_auto_credit ?? true,
     })
   }, [])
 
@@ -175,12 +217,14 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
   const pendingCount = useMemo(() => role !== 'parent' ? 0 :
     state.submissions.filter((s) => s.decision === 'pending').length
     + state.shoutouts.filter((s) => s.status === 'pending').length
-    + state.ideas.filter((i) => i.status === 'pending').length,
-  [role, state.submissions, state.shoutouts, state.ideas])
+    + state.ideas.filter((i) => i.status === 'pending').length
+    + state.progress.filter((p) => p.credit_status === 'pending').length,
+  [role, state.submissions, state.shoutouts, state.ideas, state.progress])
 
   const newDecisions = useMemo(() => role !== 'teen' ? 0 :
-    [...state.submissions, ...state.shoutouts, ...state.ideas].filter((x) => x.decided_at && x.decided_at > seenAt).length,
-  [role, state.submissions, state.shoutouts, state.ideas, seenAt])
+    [...state.submissions, ...state.shoutouts, ...state.ideas].filter((x) => x.decided_at && x.decided_at > seenAt).length
+    + state.progress.filter((p) => p.credit_decided_at && p.credit_decided_at > seenAt).length,
+  [role, state.submissions, state.shoutouts, state.ideas, state.progress, seenAt])
 
   const markDecisionsSeen = useCallback(() => {
     const now = new Date().toISOString()
@@ -201,6 +245,13 @@ export function useFamily(): FamilyData {
 /** The newest submission for a task, if any. */
 export function latestSubmission(subs: Submission[], taskId: string): Submission | undefined {
   return subs.find((s) => s.task_id === taskId) // list is newest first
+}
+
+/** The topic a teen is working on: the first open topic with an unpassed module, else the last open one. */
+export function currentTopic(teen: TeenLite, topics: Topic[], modules: Module[], progress: Progress[]): Topic | undefined {
+  const open = topics.filter((t) => t.unlock_level <= teen.unlocked_level)
+  const passed = (m: Module) => progress.some((p) => p.teen_id === teen.id && p.module_id === m.id && p.passed_at)
+  return open.find((t) => modules.filter((m) => m.topic_id === t.id).some((m) => !passed(m))) ?? open[open.length - 1]
 }
 
 export const fmtDay = (iso: string) =>

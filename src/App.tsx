@@ -18,6 +18,8 @@ import TeenLogin from './pages/teen/Login'
 import Garden from './pages/teen/Garden'
 import TeenTasks from './pages/teen/Tasks'
 import TeenCredits from './pages/teen/Credits'
+import Learn from './pages/teen/Learn'
+import LearnModule from './pages/teen/LearnModule'
 import Approvals from './pages/parent/Approvals'
 import FamilySettings from './pages/parent/FamilySettings'
 
@@ -78,6 +80,8 @@ export default function App() {
             <Route path="/teen" element={<Garden />} />
             <Route path="/teen/tasks" element={<TeenTasks />} />
             <Route path="/teen/credits" element={<TeenCredits />} />
+            <Route path="/teen/learn" element={<Learn />} />
+            <Route path="/teen/learn/:id" element={<LearnModule />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

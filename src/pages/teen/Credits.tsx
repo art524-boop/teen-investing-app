@@ -23,7 +23,7 @@ export default function TeenCredits() {
             <div className="lbl">Credits earned</div>
             <div className="big" aria-live="polite">{balance}</div>
             {waiting > 0 && <p className="fine">+{waiting} more waiting for {parentName} to approve.</p>}
-            <p className="fine">Credits are points, not money. You earn them from tasks and shout-outs, and soon from learning. There's no limit.</p>
+            <p className="fine">Credits are points, not money. You earn them from tasks, shout-outs and passing learning modules. There's no limit.</p>
           </div>
           <span className="sec">Recent changes</span>
           {ledger.length === 0 ? (

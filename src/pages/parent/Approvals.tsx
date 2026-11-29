@@ -4,19 +4,21 @@ import { ParentTabs } from '../../components/Tabs'
 import { Avatar, Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
-import { PROOF_LABEL, fmtDay, useFamily, type Idea, type Shoutout, type Submission, type Task, type TeenLite } from '../../lib/familyData'
+import { PROOF_LABEL, fmtDay, useFamily, type Idea, type Module, type Progress, type Shoutout, type Submission, type Task, type TeenLite, type Topic } from '../../lib/familyData'
 
 // Quick reasons from v6 (weekly wording: tasks repeat weekly here).
 const TASK_REASONS = ['Nearly there, finish it off', "Let's chat about it", 'Have another go this week']
 const SHOUT_REASONS = ['Thanks for telling me. Not this time, but keep it up.', "Let's chat about it"]
+const MODULE_REASONS = ["Let's go over it together first", 'Read the key points again with me']
 
 type Item =
   | { kind: 'task'; at: string; sub: Submission; task: Task | undefined }
   | { kind: 'shout'; at: string; shout: Shoutout }
   | { kind: 'idea'; at: string; idea: Idea }
+  | { kind: 'module'; at: string; prog: Progress }
 
 export default function Approvals() {
-  const { loading, error, teens, tasks, submissions, shoutouts, ideas, reload } = useFamily()
+  const { loading, error, teens, tasks, submissions, shoutouts, ideas, progress, modules, topics, reload } = useFamily()
   useEffect(() => { void reload() }, [reload]) // fresh data whenever this tab opens
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -25,6 +27,7 @@ export default function Approvals() {
       .map((sub): Item => ({ kind: 'task', at: sub.submitted_at, sub, task: tasks.find((t) => t.id === sub.task_id) })),
     ...shoutouts.filter((s) => s.status === 'pending').map((shout): Item => ({ kind: 'shout', at: shout.created_at, shout })),
     ...ideas.filter((i) => i.status === 'pending').map((idea): Item => ({ kind: 'idea', at: idea.created_at, idea })),
+    ...progress.filter((p) => p.credit_status === 'pending').map((prog): Item => ({ kind: 'module', at: prog.updated_at, prog })),
   ].sort((a, b) => a.at.localeCompare(b.at))
 
   const teenOf = (id: string) => teens.find((t) => t.id === id)
@@ -51,12 +54,14 @@ export default function Approvals() {
       {!loading && items.length === 0 && (
         <div className="card lock">
           <b>All caught up.</b>
-          <p className="fine">Tasks, shout-outs and task ideas show up here as soon as they're sent.</p>
+          <p className="fine">Tasks, shout-outs, task ideas and (if you turn off automatic module credits) passed modules show up here.</p>
         </div>
       )}
       {items.map((it) =>
         it.kind === 'task' ? <TaskCard key={it.sub.id} sub={it.sub} task={it.task} teen={teenOf(it.sub.teen_id)} decide={decide} />
         : it.kind === 'shout' ? <ShoutCard key={it.shout.id} shout={it.shout} teen={teenOf(it.shout.teen_id)} decide={decide} />
+        : it.kind === 'module' ? <ModuleCard key={`${it.prog.teen_id}-${it.prog.module_id}`} prog={it.prog} teen={teenOf(it.prog.teen_id)}
+            module={modules.find((x) => x.id === it.prog.module_id)} topics={topics} decide={decide} />
         : <IdeaCard key={it.idea.id} idea={it.idea} teen={teenOf(it.idea.teen_id)} decide={decide} />,
       )}
     </Layout>
@@ -218,6 +223,38 @@ function IdeaCard({ idea, teen, decide }: { idea: Idea; teen: TeenLite | undefin
           <button type="button" className="btn sm" disabled={busy} onClick={() => setEditing(true)}>Edit and accept</button>
           <button type="button" className="btn sm" disabled={busy}
             onClick={() => run({ p_decision: 'decline' }, 'Declined with a kind note.')}>Decline</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ModuleCard({ prog, teen, module, topics, decide }: {
+  prog: Progress; teen: TeenLite | undefined; module: Module | undefined; topics: Topic[]; decide: Decide
+}) {
+  const [busy, setBusy] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const name = teen?.nickname ?? 'your teen'
+  const credits = module?.credits ?? 3
+  const run = async (args: Record<string, unknown>, done: string) => {
+    if (busy) return
+    setBusy(true)
+    const ok = await decide('decide_module_credit', { p_teen: prog.teen_id, p_module: prog.module_id, ...args }, done)
+    if (!ok) setBusy(false)
+  }
+  return (
+    <div className="card">
+      <From teen={teen} what="Module passed" at={prog.updated_at} />
+      <div className="row"><b>Module: {module?.title ?? prog.module_id}</b><span className="chip">{credits} credits</span></div>
+      <div className="lbl">{topics.find((t) => t.id === module?.topic_id)?.title} · passed {prog.best_score}/10</div>
+      {asking ? (
+        <ReasonPicker reasons={MODULE_REASONS} busy={busy} name={name} onCancel={() => setAsking(false)}
+          onPick={(r) => run({ p_decision: 'not_yet', p_reason: r }, `Sent back with a kind reason. ${name} can pass it again to ask again.`)} />
+      ) : (
+        <div className="two">
+          <button type="button" className="btn pri" disabled={busy}
+            onClick={() => run({ p_decision: 'approve' }, `Approved: +${credits} credits for ${name}.`)}>{busy ? 'Saving…' : 'Approve'}</button>
+          <button type="button" className="btn" disabled={busy} onClick={() => setAsking(true)}>Not yet</button>
         </div>
       )}
     </div>

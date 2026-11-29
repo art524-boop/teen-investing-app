@@ -4,6 +4,7 @@ import { Layout } from '../../components/Layout'
 import { ParentTabs } from '../../components/Tabs'
 import { Avatar, Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../lib/auth'
 import { errorText } from '../../lib/api'
 import { PROOF_LABEL, fmtDue, useFamily, type Proof, type Task } from '../../lib/familyData'
 
@@ -35,7 +36,22 @@ const toRow = (d: Draft) => ({
 
 /** Family settings → Tasks: add, edit and archive tasks for each teen. */
 export default function FamilySettings() {
-  const { loading, error, teens, tasks, reload } = useFamily()
+  const { loading, error, teens, tasks, reload, autoModuleCredit } = useFamily()
+  const { familyId } = useAuth()
+  const [autoBusy, setAutoBusy] = useState(false)
+  // The switch moves at once; it goes back if saving fails.
+  const [autoOn, setAutoOn] = useState(autoModuleCredit)
+  useEffect(() => { setAutoOn(autoModuleCredit) }, [autoModuleCredit])
+  const toggleAuto = async (on: boolean) => {
+    setAutoOn(on)
+    setAutoBusy(true)
+    setMsg(null)
+    const { error } = await supabase.from('families').update({ module_auto_credit: on }).eq('id', familyId ?? '')
+    setAutoBusy(false)
+    if (error) { setAutoOn(!on); return setMsg({ ok: false, text: errorText(error) }) }
+    setMsg({ ok: true, text: on ? 'Module credits will be added automatically.' : 'You will approve each module credit in Approvals.' })
+    await reload()
+  }
   useEffect(() => { void reload() }, [reload]) // fresh data whenever this tab opens
   const [teenId, setTeenId] = useState('')
   const [editing, setEditing] = useState<string | null>(null)
@@ -139,7 +155,24 @@ export default function FamilySettings() {
           )}
         </div>
       )}
-      <p className="fine">More family settings (milestones, module credits, showing real values) arrive in later stages.</p>
+      {!loading && (
+        <div className="card">
+          <div className="row" style={{ alignItems: 'flex-start' }}>
+            <div>
+              <b id="auto-l">Give module credits automatically</b>
+              <p className="fine" style={{ marginTop: 2 }}>
+                On: your teen gets 3 credits as soon as they pass a module (8 out of 10). Off: you approve each one in Approvals.
+              </p>
+            </div>
+            <label className="sw">
+              <input type="checkbox" aria-labelledby="auto-l" checked={autoOn} disabled={autoBusy}
+                onChange={(e) => toggleAuto(e.target.checked)} />
+              <span />
+            </label>
+          </div>
+        </div>
+      )}
+      <p className="fine">More family settings (milestones, showing real values) arrive in later stages.</p>
     </Layout>
   )
 }
