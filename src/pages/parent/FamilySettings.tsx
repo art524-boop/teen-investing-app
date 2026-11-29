@@ -39,12 +39,16 @@ export default function FamilySettings() {
   const { loading, error, teens, tasks, reload, autoModuleCredit } = useFamily()
   const { familyId } = useAuth()
   const [autoBusy, setAutoBusy] = useState(false)
+  // The switch moves at once; it goes back if saving fails.
+  const [autoOn, setAutoOn] = useState(autoModuleCredit)
+  useEffect(() => { setAutoOn(autoModuleCredit) }, [autoModuleCredit])
   const toggleAuto = async (on: boolean) => {
+    setAutoOn(on)
     setAutoBusy(true)
     setMsg(null)
     const { error } = await supabase.from('families').update({ module_auto_credit: on }).eq('id', familyId ?? '')
     setAutoBusy(false)
-    if (error) return setMsg({ ok: false, text: errorText(error) })
+    if (error) { setAutoOn(!on); return setMsg({ ok: false, text: errorText(error) }) }
     setMsg({ ok: true, text: on ? 'Module credits will be added automatically.' : 'You will approve each module credit in Approvals.' })
     await reload()
   }
@@ -161,7 +165,7 @@ export default function FamilySettings() {
               </p>
             </div>
             <label className="sw">
-              <input type="checkbox" aria-labelledby="auto-l" checked={autoModuleCredit} disabled={autoBusy}
+              <input type="checkbox" aria-labelledby="auto-l" checked={autoOn} disabled={autoBusy}
                 onChange={(e) => toggleAuto(e.target.checked)} />
               <span />
             </label>

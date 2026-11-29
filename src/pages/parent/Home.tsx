@@ -59,8 +59,9 @@ export default function ParentHome() {
     setLoading(false)
   }, [])
 
-  // Reload when the family data changes (e.g. a teen was just added and their tasks seeded).
-  useEffect(() => { load() }, [load, fam.teens.length])
+  // Reload whenever the live teen data changes: a teen added, joining (username), locked or unlocked.
+  const teensKey = fam.teens.map((t) => `${t.id}:${t.username}:${t.locked_until}`).join('|')
+  useEffect(() => { load() }, [load, teensKey])
 
   const pendingFor = (teenId: string) =>
     fam.submissions.filter((x) => x.teen_id === teenId && x.decision === 'pending').length
