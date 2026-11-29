@@ -181,3 +181,5 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
    blocked by our CSP and would cover the tab bar with a broken grey strip. The app lives
    entirely in #root, so hide anything else added to <body>. */
 body > :not(#root):not(script):not(noscript) { display: none !important; }
+/* Netlify's toolbar frames, by name (belt and braces). */
+#nl-hud-frame, #nl-badge-frame, iframe[title="Netlify"], iframe[title="Powered by Netlify"] { display: none !important; }
