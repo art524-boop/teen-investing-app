@@ -9,6 +9,7 @@ const IC: Record<string, string> = {
   garden: 'M12 21V11M12 11c0-4 3-7 8-7 0 5-3 7-8 7zM12 15c0-3-2-5-7-5 0 4 2 5 7 5z',
   tasks: 'M10 6h10M10 12h10M10 18h10M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17',
   journey: 'M4 4v16h16M8 15l3-4 3 2 5-6',
+  learn: 'M3 8l9-4 9 4-9 4zM7 10v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5',
 }
 
 interface Item { to: string; label: string; icon: string; badge?: number; badgeLabel?: string; end?: boolean }
@@ -46,6 +47,7 @@ export function TeenTabs() {
     <TabBar label="Teen sections" items={[
       { to: '/teen', label: 'Garden', icon: 'garden', end: true },
       { to: '/teen/tasks', label: 'Tasks', icon: 'tasks', badge: newDecisions, badgeLabel: `${newDecisions} new` },
+      { to: '/teen/learn', label: 'Learn', icon: 'learn' },
       { to: '/teen/credits', label: 'Credits', icon: 'journey' },
     ]} />
   )

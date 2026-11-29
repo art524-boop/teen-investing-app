@@ -42,7 +42,7 @@ export default function Garden() {
       </div>
       <div className="card">
         <b>Welcome to your garden</b>
-        <p className="fine">Your garden starts growing when your family's practice investing begins. For now, earn credits by doing tasks.</p>
+        <p className="fine">Your garden starts growing when your family's practice investing begins. For now, earn credits by doing tasks and passing learning modules.</p>
       </div>
       <button type="button" className="btn wide" onClick={() => signOut('/teen/login')}>Log out</button>
     </Layout>

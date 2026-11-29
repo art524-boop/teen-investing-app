@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Layout } from '../../components/Layout'
 import { ParentTabs } from '../../components/Tabs'
-import { useFamily } from '../../lib/familyData'
+import { currentTopic, useFamily } from '../../lib/familyData'
 import { Avatar, Field, PinInput, Sheet, Spinner } from '../../components/ui'
 import { InviteCard, type Invite } from './InviteCard'
 import { supabase } from '../../lib/supabase'
@@ -129,6 +129,16 @@ export default function ParentHome() {
                       : <span className="lbl">Nothing waiting</span>}
                   </div>
                 )}
+                {row.username && (() => {
+                  const ft = fam.teens.find((x) => x.id === row.id)
+                  const passedN = fam.progress.filter((x) => x.teen_id === row.id && x.passed_at).length
+                  const cur = ft ? currentTopic(ft, fam.topics, fam.modules, fam.progress) : undefined
+                  return (
+                    <p className="fine" style={{ marginTop: 6 }}>
+                      Learning: {passedN} of {fam.modules.length} modules passed{cur ? ` · current topic: ${cur.title}` : ''}
+                    </p>
+                  )
+                })()}
                 {locked && (
                   <p className="warn">Locked after 5 wrong PINs until {fmtTime(row.locked_until!)}. Resetting the PIN unlocks it now.</p>
                 )}
