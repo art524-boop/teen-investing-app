@@ -147,6 +147,7 @@ export default function ParentHome() {
                     {busyId === row.id ? 'Making…' : 'New invite code'}
                   </button>
                 </div>
+                <Link className="btn sm wide" to="/parent/family" style={{ marginTop: 8 }}>Tasks for {row.nickname}</Link>
                 {!row.username && <span className="sr-only" id={`nr-${row.id}`}>Available after {row.nickname} joins</span>}
               </div>
             )

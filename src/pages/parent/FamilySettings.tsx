@@ -76,6 +76,7 @@ export default function FamilySettings() {
   return (
     <Layout side="parent" title="Family settings" tabs={<ParentTabs />}>
       <h1>Family settings</h1>
+      <p className="lead">Add, change or archive your teen's tasks. Changes show on their phone within seconds.</p>
       {loading && <Spinner />}
       {error && <p className="err" role="alert">{error}</p>}
       {!loading && teens.length === 0 && (
