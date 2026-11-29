@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { onScreenChange } from './lib/pwa'
 import { AuthProvider, useAuth } from './lib/auth'
 import { FamilyDataProvider } from './lib/familyData'
 import { configured } from './lib/supabase'
@@ -56,11 +57,25 @@ function NotConfigured() {
   )
 }
 
+/** On each screen change, move onto a new app version if one is waiting (and nobody is busy). */
+function UpdateOnScreenChange() {
+  const { pathname } = useLocation()
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    // Let the new screen render first, then check whether it's safe to reload.
+    const t = setTimeout(onScreenChange, 50)
+    return () => clearTimeout(t)
+  }, [pathname])
+  return null
+}
+
 export default function App() {
   if (!configured) return <NotConfigured />
   return (
     <AuthProvider>
       <BrowserRouter>
+        <UpdateOnScreenChange />
         <Routes>
           <Route path="/" element={<Start />} />
           <Route path="/privacy" element={<Privacy />} />

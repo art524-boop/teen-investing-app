@@ -218,3 +218,7 @@ body > :not(#root):not(script):not(noscript) { display: none !important; }
 .sw input:checked + span { background: var(--green); }
 .sw input:checked + span::after { transform: translateX(20px); }
 .sw input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* New app version banner */
+.upd { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--sun); color: #1d2a22; font-weight: 600; font-size: 15px; padding: 6px 16px; }
+.upd .btn { min-height: 44px; background: #fff; }

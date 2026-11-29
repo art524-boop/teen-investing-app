@@ -56,6 +56,7 @@ export default function Account() {
       <p><Link to="/privacy">Read how we handle your family's data</Link></p>
 
       <button type="button" className="btn wide" style={{ marginTop: 24 }} onClick={logOut}>Log out</button>
+      <p className="fine" style={{ textAlign: 'center' }}>App version {__APP_VERSION__}</p>
     </Layout>
   )
 }

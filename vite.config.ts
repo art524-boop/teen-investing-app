@@ -3,12 +3,17 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
+// Shown in Account so we can tell which release a phone is running.
+const version = `${process.env.COMMIT_REF?.slice(0, 7) ?? 'local'}-${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}`
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'script',
+      // Registered in src/lib/pwa.ts so the app can control when it reloads onto a new version.
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
         name: 'Teen Investing (practice)',
@@ -33,6 +38,10 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/\.netlify\//],
         runtimeCaching: [],
+        // A new version takes over as soon as it has downloaded.
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
       },
     }),
   ],

@@ -6,6 +6,10 @@ import '@fontsource/lexend/600.css'
 import '@fontsource/lexend/700.css'
 import './styles.css'
 import App from './App'
+import { startPwa } from './lib/pwa'
+
+document.documentElement.dataset.version = __APP_VERSION__
+startPwa()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
