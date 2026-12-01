@@ -157,7 +157,9 @@ export function InvestProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(t)
   }, [state.market, load])
 
-  const [teenId, setTeenId] = useState('')
+  const [chosenTeen, setTeenId] = useState('')
+  // The Invest tab's teen: the one chosen, else the first teen (so a page opened directly still works).
+  const teenId = chosenTeen && teens.some((t) => t.id === chosenTeen) ? chosenTeen : teens[0]?.id ?? ''
   const basketKey = `basket:${userId}:${teenId}`
   const [basket, setBasketState] = useState<BasketLine[]>([])
   useEffect(() => {

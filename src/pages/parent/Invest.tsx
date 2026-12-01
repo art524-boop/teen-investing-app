@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Layout } from '../../components/Layout'
 import { ParentTabs } from '../../components/Tabs'
@@ -21,8 +21,7 @@ export default function Invest() {
   const [params, setParams] = useSearchParams()
   const way = (params.get('way') as Way) || 'now'
   const setWay = (w: Way) => setParams((p) => { p.set('way', w); return p }, { replace: true })
-  const teenId = inv.teenId && teens.some((t) => t.id === inv.teenId) ? inv.teenId : teens[0]?.id ?? ''
-  useEffect(() => { if (teenId && teenId !== inv.teenId) inv.setTeenId(teenId) }, [teenId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const teenId = inv.teenId
   const teen = teens.find((t) => t.id === teenId)
 
   const [addOpen, setAddOpen] = useState(false)

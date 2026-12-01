@@ -18,7 +18,7 @@ export default function EtfDetail() {
   const { open, nextOpen } = useMarketNow()
   const e = etfs.find((x) => x.code === code)
   const c = cats.find((x) => x.code === e?.category)
-  const tid = teenId || teens[0]?.id || ''
+  const tid = teenId
   const teen = teens.find((t) => t.id === tid)
   const [hist, setHist] = useState<PricePoint[] | null>(null)
   const [range, setRange] = useState<'1y' | 'all'>('1y')
