@@ -222,7 +222,8 @@ try {
   await t.getByRole('link', { name: /^Tasks/ }).click()
   const card = t.locator('.card', { hasText: `Big project ${stamp}` })
   await card.getByRole('button', { name: 'Mark as done' }).click()
-  await card.getByRole('button', { name: /^Send/ }).click()
+  // a task with no proof is sent straight away; otherwise there's a Send step
+  if (await seen(card.getByRole('button', { name: /^Send/ }), 1500)) await card.getByRole('button', { name: /^Send/ }).click()
   await p.getByRole('link', { name: /Approvals/ }).click()
   await t.getByRole('link', { name: /^Garden/ }).click()
   await t.getByText('0 of 100 credits').waitFor()
