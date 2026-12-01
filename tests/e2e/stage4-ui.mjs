@@ -161,8 +161,8 @@ try {
   await p.getByLabel('Amount for EX21 ($)').fill('2000')
   await p.getByRole('button', { name: 'Review order' }).click()
   check(await seen(p.getByText('The wallet has $1,000.00 free. Add $1,060.00 to the wallet first.')), 'more than free cash: "The wallet has $1,000.00 free. Add … first."')
-  check(await p.getByRole('button', { name: /^Buy / }).isDisabled(), 'confirm is blocked when it is more than free cash')
-  await p.getByRole('button', { name: 'Back' }).click()
+  check(await p.getByRole('dialog').getByRole('button', { name: /^Buy / }).isDisabled(), 'confirm is blocked when it is more than free cash')
+  await p.getByRole('dialog').getByRole('button', { name: 'Back' }).click()
   await p.getByLabel('Amount for EX21 ($)').fill('75.50')
 
   // confirm, double tap
@@ -170,7 +170,7 @@ try {
   check(await seen(p.getByRole('dialog').getByText('General information only, not advice.')), 'confirm sheet lists the ETFs with the general-information note')
   await p.getByLabel('I understand this is general information, not advice.').check()
   await shot(p, 's4-parent-03-confirm')
-  const buy = p.getByRole('button', { name: mktOpen ? 'Buy now $135.50' : 'Buy at market open $135.50' })
+  const buy = p.getByRole('dialog').getByRole('button', { name: mktOpen ? 'Buy now $135.50' : 'Buy at market open $135.50' })
   await buy.dblclick({ force: true }).catch(() => {})
   if (mktOpen) {
     await p.getByRole('heading', { name: 'Order filled' }).waitFor()
@@ -183,7 +183,7 @@ try {
     check(/^(\d+d )?(\d+h )?\d+m \d\ds$/.test(c1) && c1 !== c2, `market closed: "Waiting for the market — opens in ${c1}" counting down`)
   }
   await shot(p, 's4-parent-04-result')
-  await p.getByRole('button', { name: 'Done' }).click()
+  await p.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
   const ids = new Set(investCalls.map((r) => r.order_id).filter(Boolean))
   check(ids.size === 1, `double tap on Buy: one order (${investCalls.length} call(s), ${ids.size} order)`)
   await p.waitForTimeout(800)
@@ -249,9 +249,9 @@ try {
   await p.getByRole('button', { name: /Add to order/ }).click()
   await p.getByRole('link', { name: /Review order/ }).click()
   await p.getByRole('button', { name: 'Review order' }).click()
-  await p.getByLabel('I understand this is general information, not advice.').check()
-  await p.getByRole('button', { name: /^Buy / }).click()
-  await p.getByRole('button', { name: 'Done' }).click()
+  await p.getByRole('dialog').getByLabel('I understand this is general information, not advice.').check()
+  await p.getByRole('dialog').getByRole('button', { name: /^Buy / }).click()
+  await p.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
   await goInvest('Milestones')
   check(await seen(p.getByText('The wallet has $50.00 free. Add $50.00 to the wallet first.')), 'short wallet: "The wallet has $50.00 free. Add $50.00 to the wallet first."')
   await p.locator('#approve-card').getByRole('button', { name: 'Add practice money' }).click()
