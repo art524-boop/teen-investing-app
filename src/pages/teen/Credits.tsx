@@ -2,8 +2,9 @@ import { Layout } from '../../components/Layout'
 import { TeenTabs } from '../../components/Tabs'
 import { Spinner } from '../../components/ui'
 import { fmtDay, useFamily } from '../../lib/familyData'
+import { Portfolio, TeenMilestoneCard } from '../../components/MilestoneProgress'
 
-/** Current balance and recent credit changes. Milestones arrive in Stage 4. */
+/** Current balance, progress to the next milestone, and recent credit changes. */
 export default function TeenCredits() {
   const { loading, error, teens, balances, ledger, submissions, tasks, parentName } = useFamily()
   const me = teens[0]
@@ -20,11 +21,13 @@ export default function TeenCredits() {
       {!loading && (
         <>
           <div className="card">
-            <div className="lbl">Credits earned</div>
+            <div className="lbl">Your credits</div>
             <div className="big" aria-live="polite">{balance}</div>
             {waiting > 0 && <p className="fine">+{waiting} more waiting for {parentName} to approve.</p>}
             <p className="fine">Credits are points, not money. You earn them from tasks, shout-outs and passing learning modules. There's no limit.</p>
           </div>
+          <TeenMilestoneCard />
+          {me?.show_real_values && <Portfolio teenId={me.id} name={me.nickname} compact />}
           <span className="sec">Recent changes</span>
           {ledger.length === 0 ? (
             <div className="card lock"><p className="fine" style={{ margin: 0 }}>Nothing yet. Finish a task to earn your first credits.</p></div>

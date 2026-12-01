@@ -118,7 +118,7 @@ try {
 
   // ---------------- 3. approve (double-tap) -> teen balance
   await t.getByRole('link', { name: /^Credits/ }).click()
-  await t.getByText('Credits earned').waitFor()
+  await t.getByText('Your credits', { exact: true }).waitFor()
   await t.waitForTimeout(1000)
   const approve = p.locator('.card', { hasText: `Feed the cat ${stamp}` }).getByRole('button', { name: 'Approve' })
   await approve.dblclick({ force: true }).catch(() => {})

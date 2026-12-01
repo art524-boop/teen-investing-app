@@ -8,6 +8,7 @@ import { InviteCard, type Invite } from './InviteCard'
 import { supabase } from '../../lib/supabase'
 import { callFn, errorText, fmtTime } from '../../lib/api'
 import { weakPin } from '../../lib/avatars'
+import { ParentMilestoneCard, Portfolio } from '../../components/MilestoneProgress'
 
 interface Teen {
   id: string
@@ -159,13 +160,21 @@ export default function ParentHome() {
                   </button>
                 </div>
                 <Link className="btn sm wide" to="/parent/family" style={{ marginTop: 8 }}>Tasks for {row.nickname}</Link>
+                <Link className="btn sm wide" to="/parent/invest" style={{ marginTop: 8 }}>Invest for {row.nickname}</Link>
                 {!row.username && <span className="sr-only" id={`nr-${row.id}`}>Available after {row.nickname} joins</span>}
               </div>
             )
           })}
           <Link className="btn pri wide" to="/parent/add-teen">Add a teen</Link>
+          {rows.filter((r) => r.username).map((r) => (
+            <section key={r.id} aria-label={`${r.nickname}'s practice portfolio`}>
+              <h2>{r.nickname}'s portfolio</h2>
+              <ParentMilestoneCard teenId={r.id} name={r.nickname} />
+              <Portfolio teenId={r.id} name={r.nickname} />
+            </section>
+          ))}
           <p className="fine" style={{ marginTop: 16 }}>
-            Credits are points, not money. Learning and practice investing arrive in the next stages of this test app.
+            Credits are points, not money. All investing in this test app uses practice money.
           </p>
         </>
       )}

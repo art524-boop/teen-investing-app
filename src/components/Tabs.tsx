@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useFamily } from '../lib/familyData'
+import { useInvest } from '../lib/investData'
 
 // Icon paths copied from reference/prototype-v6.html
 const IC: Record<string, string> = {
@@ -10,6 +11,7 @@ const IC: Record<string, string> = {
   tasks: 'M10 6h10M10 12h10M10 18h10M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17',
   journey: 'M4 4v16h16M8 15l3-4 3 2 5-6',
   learn: 'M3 8l9-4 9 4-9 4zM7 10v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5',
+  invest: 'M4 19h16M7 15l4-4 3 3 5-6M15 8h4v4',
 }
 
 interface Item { to: string; label: string; icon: string; badge?: number; badgeLabel?: string; end?: boolean }
@@ -32,11 +34,14 @@ function TabBar({ items, label }: { items: Item[]; label: string }) {
 
 export function ParentTabs() {
   const { pendingCount } = useFamily()
+  const { milestones } = useInvest()
+  const reached = milestones.filter((m) => !m.approved_at).length
   return (
     <TabBar label="Parent sections" items={[
       { to: '/parent', label: 'Home', icon: 'home', end: true },
       { to: '/parent/approvals', label: 'Approvals', icon: 'approve', badge: pendingCount, badgeLabel: `${pendingCount} waiting` },
       { to: '/parent/family', label: 'Family', icon: 'plan' },
+      { to: '/parent/invest', label: 'Invest', icon: 'invest', badge: reached, badgeLabel: `${reached} milestone${reached === 1 ? '' : 's'} reached` },
     ]} />
   )
 }
