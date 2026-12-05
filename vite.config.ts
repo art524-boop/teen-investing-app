@@ -15,6 +15,7 @@ export default defineConfig({
       // Registered in src/lib/pwa.ts so the app can control when it reloads onto a new version.
       injectRegister: false,
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
+      // Splash screens are fetched by iOS when the app is added to the home screen, not precached.
       manifest: {
         name: 'Teen Investing (practice)',
         short_name: 'Teen Invest',
@@ -35,6 +36,7 @@ export default defineConfig({
       workbox: {
         // App shell only. Supabase API calls always go to the network.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['splash/**'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/\.netlify\//],
         runtimeCaching: [],
