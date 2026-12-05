@@ -7,6 +7,8 @@
 //     device or IP blocks demo logins and joins from it for 15 minutes.
 //   * First use creates the demo family: parent "Alex" (demo-parent@demo.invalid) and teen
 //     "Jamie" (@demo_teen), each with a random password / PIN kept only in the database.
+//   * Only for a family flagged is_demo (checked in svc_demo_get), and only while the
+//     demo_enabled setting is 1.
 //   * Self-healing: if someone changes the demo password, PIN or authenticator, the next demo
 //     login puts it back.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2'
@@ -89,6 +91,8 @@ async function setup(admin: SupabaseClient): Promise<Demo> {
     username: 'demo_teen', consent_at: new Date().toISOString(),
   })
   if (rowErr) throw rowErr
+  const { error: markErr } = await admin.rpc('svc_demo_mark', { p_family: familyId })
+  if (markErr) throw markErr
   const { error: pwErr } = await admin.auth.admin.updateUserById(teenId, { email: teenEmail(teenId), password: await pinPassword(teenId, pin) })
   if (pwErr) throw pwErr
   await audit(admin, { family_id: familyId, actor: p.user.id, action: 'demo_family_created', details: { teen_id: teenId } })
@@ -161,6 +165,14 @@ serve(async (req, body) => {
     ? await admin.rpc('svc_demo_get', { p_code_hash: await sha256(code) })
     : { data: null, error: null }
   if (getErr) throw getErr
+  if (found && (found as { disabled?: boolean }).disabled) {
+    throw new HttpError(403, 'demo_off', 'The demo is switched off right now.')
+  }
+  if (found && (found as { refused?: boolean }).refused) {
+    // The stored demo accounts don't belong to a family flagged is_demo: never sign them in.
+    console.error('demo-login refused: stored accounts are not in a demo family')
+    throw new HttpError(403, 'not_demo', 'This code does not open a demo family.')
+  }
   if (!found) {
     const { data: until, error } = await admin.rpc('svc_join_record_failure', { p_keys: keys })
     if (error) throw error

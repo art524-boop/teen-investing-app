@@ -105,3 +105,32 @@ begin
 end $$;
 revoke all on function private.reset_demo() from public, anon, authenticated;
 select cron.schedule('demo-reset', '10 16 * * *', 'select private.reset_demo()');
+
+-- ---------------------------------------------------------------------------
+-- Test helpers (SQL editor / service role only): clear the join rate-limit our API test
+-- triggers, and remove throwaway test families (names starting "E2E", @example.com parents).
+-- ---------------------------------------------------------------------------
+create or replace function private.clear_join_blocks()
+returns integer language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  delete from private.join_failures;
+  delete from private.join_blocks;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+create or replace function private.delete_test_families()
+returns integer language plpgsql security definer set search_path = '' as $$
+declare f record; n integer := 0;
+begin
+  for f in select id from public.families where name like 'E2E%' and not is_demo loop
+    perform private.delete_family(f.id);
+    n := n + 1;
+  end loop;
+  -- test parents whose family is already gone
+  perform set_config('app.deleting_family', 'on', true);
+  delete from auth.users where email like 'e2e-parent-%@example.com';
+  return n;
+end $$;
+revoke all on function private.clear_join_blocks(), private.delete_test_families() from public, anon, authenticated;
