@@ -1,51 +1,169 @@
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Layout } from '../../components/Layout'
 import { TeenTabs } from '../../components/Tabs'
 import { Avatar, Spinner } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
-import { useFamily } from '../../lib/familyData'
+import { currentTopic, useFamily } from '../../lib/familyData'
+import { useInvest } from '../../lib/investData'
+import { milestoneState, money, signed } from '../../lib/invest'
+import { FLORA, WXN, growthSteps, type GardenState } from '../../lib/garden'
+import { monthEnd, monthStart, useGarden } from '../../lib/gardenData'
+import { GardenScene, WxIcon } from '../../components/GardenScene'
 import { TeenMilestoneCard } from '../../components/MilestoneProgress'
+import { Disc } from '../../components/invest'
 
-/** Garden placeholder (the real garden arrives in Stage 5): greeting, family, today's summary. */
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+export const monthLabel = (d: string) => `${MON[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`
+function monthsFrom(start: string, end: string) {
+  const out: string[] = []
+  let [y, m] = start.split('-').map(Number)
+  const [ey, em] = end.split('-').map(Number)
+  while (y < ey || (y === ey && m <= em)) { out.push(`${y}-${String(m).padStart(2, '0')}-01`); m++; if (m > 12) { m = 1; y++ } }
+  return out
+}
+
+// v6 weather card wording, without rain and without anything alarming.
+const WX_CARD = {
+  sun: 'Sunny skies: prices rose a little this month. Sunny spells come and go too.',
+  part: 'Mostly sunny: prices barely moved this month.',
+  cloud: 'Cloudy skies: markets move around — your plants keep growing with time. Clouds pass.',
+}
+
+/** v6 cmpText: then versus now. */
+function compareText(then: GardenState, now: GardenState, label: string) {
+  const dd = now.deposits - then.deposits
+  const gs = growthSteps(now) - growthSteps(then)
+  const nk = now.plants.length - then.plants.length
+  return `${label} → now: ${dd} more deposit${dd === 1 ? '' : 's'}, ${gs} more growth step${gs === 1 ? '' : 's'}${nk > 0 ? `, ${nk} new kind${nk === 1 ? '' : 's'} of plant` : ''}. Your garden grows with deposits and time, whatever the weather was.`
+}
+
+/** Teen home: the garden (v6 tGarden). */
 export default function Garden() {
   const { signOut } = useAuth()
-  const { loading, error, teens, familyName, tasks, balances } = useFamily()
-  const me = teens[0]
-  const due = tasks.filter((t) => t.status === 'open').length
+  const fam = useFamily()
+  const inv = useInvest()
+  const me = fam.teens[0]
+  const teenId = me?.id ?? ''
+  const passedN = fam.progress.filter((p) => p.passed_at).length
+  const approvedN = inv.milestones.filter((m) => m.approved_at).length
+  const refreshKey = `${passedN}|${me?.unlocked_level}|${approvedN}|${me?.show_real_values}`
+  const now = useGarden(teenId, null, refreshKey)
+  const today = now.snap?.state.at ?? new Date().toISOString().slice(0, 10)
+  const months = useMemo(() => {
+    const s = now.snap?.state
+    const start = s?.first_fill ?? s?.started ?? today
+    return monthsFrom(monthStart(start), monthStart(today))
+  }, [now.snap, today])
+  const [idx, setIdx] = useState<number | null>(null)
+  const last = months.length - 1
+  const i = idx == null ? last : Math.min(idx, last)
+  const at = i < last ? monthEnd(months[i]) : null
+  const then = useGarden(teenId, at, refreshKey)
 
-  if (loading) return <Spinner />
+  if (fam.loading || inv.loading || !now.snap) {
+    return <Layout side="teen" title="Garden" tabs={<TeenTabs />}>{now.error ? <p className="err" role="alert">{now.error}</p> : <Spinner />}</Layout>
+  }
+
+  const N = now.snap.state
+  const W = now.snap.weather
+  const shown = at ? then.snap : now.snap
+  const plan = inv.plans.find((p) => p.teen_id === teenId && p.kind === 'milestone')
+  const st = milestoneState(fam.balances[teenId] ?? 0, plan, inv.milestones.filter((m) => m.teen_id === teenId))
+  const due = fam.tasks.filter((t) => t.status === 'open').length
+  const cur = me ? currentTopic(me, fam.topics, fam.modules, fam.progress) : undefined
+  const nextMod = fam.modules.find((m) => cur && m.topic_id === cur.id && !fam.progress.some((p) => p.module_id === m.id && p.passed_at))
+  const real = !!me?.show_real_values
+  const hs = inv.holdings.filter((h) => h.teen_id === teenId)
+  const value = hs.reduce((a, h) => a + h.value, 0), put = hs.reduce((a, h) => a + h.invested, 0)
+  const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
 
   return (
     <Layout side="teen" title="Garden" tabs={<TeenTabs />}>
       <div className="topbar">
-        <span className="lbl">{familyName}</span>
+        <span className="lbl">{fam.familyName}</span>
         {me && <Avatar avatar={me.avatar} size={40} />}
       </div>
       <h1>Hi {me?.nickname}</h1>
-      {error && <p className="err" role="alert">{error}</p>}
-      <div className="wrap" aria-label="Today" style={{ marginTop: 0, marginBottom: 10 }}>
-        <Link className="chip" to="/teen/tasks">{due} task{due === 1 ? '' : 's'} to do</Link>
-        <Link className="chip" to="/teen/credits">{me ? balances[me.id] ?? 0 : 0} credits</Link>
+      {(fam.error || inv.error) && <p className="err" role="alert">{fam.error || inv.error}</p>}
+      <div className="today" aria-label="Today">
+        <Link to="/teen/tasks">{due} task{due === 1 ? '' : 's'} due</Link>
+        <Link to="/teen/learn">{nextMod ? `Next module: ${nextMod.title}` : 'Modules: all caught up'}</Link>
+        <Link to="/teen/journey">{st.credits}/{st.z} to Level {st.level}</Link>
       </div>
-      <div className="garden" aria-hidden="true">
-        <svg viewBox="0 0 400 300">
-          <rect width="400" height="300" fill="#bfe7f7" />
-          <circle cx="330" cy="62" r="30" fill="#ffc83d" />
-          <path d="M0 210 Q100 185 200 205 T400 200 V300 H0Z" fill="#8fcf7a" />
-          <path d="M0 238 Q120 220 240 236 T400 232 V300 H0Z" fill="#6bb35a" />
-          <ellipse cx="200" cy="246" rx="46" ry="10" fill="#7a5a3a" opacity=".55" />
-          <g className="grow">
-            <path d="M200 246 V200" stroke="#2f7d3c" strokeWidth="6" strokeLinecap="round" />
-            <path d="M200 214 C182 206 172 192 174 178 C192 182 202 196 200 214Z" fill="#3fae5a" />
-            <path d="M200 204 C218 196 230 182 228 166 C210 170 198 186 200 204Z" fill="#4fc06a" />
-          </g>
-        </svg>
+
+      {at && (
+        <div className="row" style={{ marginBottom: 6 }}>
+          <span className="chip wait">Looking back: {monthLabel(months[i])}</span>
+          <button type="button" className="btn sm" onClick={() => setIdx(null)}>Back to now</button>
+        </div>
+      )}
+      {shown ? (
+        <GardenScene state={shown.state} weather={shown.weather.weather} progress={at ? null : Math.min(1, st.credits / st.z)}
+          who={`${me?.nickname}'s`} when={at ? `in ${monthLabel(months[i])}` : 'now'} teenId={teenId} now={!at} />
+      ) : <div className="garden" aria-busy="true" />}
+
+      {N.plants.length === 0 && (
+        <div className="card">
+          <b>Your first plant arrives with your first milestone</b>
+          <p className="fine">Earn {st.z} credits from tasks, shout-outs and learning modules. When {fam.parentName} approves your milestone, it's invested for you and your first plant appears here.</p>
+        </div>
+      )}
+
+      {months.length > 1 && (
+        <div className="card">
+          <label className="lbl" htmlFor="gAt" style={{ display: 'block' }}>Garden over time: <b>{at ? monthLabel(months[i]) : `Now (${monthLabel(months[last])})`}</b></label>
+          <input id="gAt" type="range" min={0} max={last} step={1} value={i} aria-valuetext={at ? monthLabel(months[i]) : 'Now'}
+            onChange={(e) => setIdx(Number(e.target.value) === last ? null : Number(e.target.value))} />
+          <p className="fine" aria-live="polite">
+            {at ? (then.snap ? compareText(then.snap.state, N, monthLabel(months[i])) : 'Loading…') : 'Drag the slider back to see how your garden looked in an earlier month.'}
+          </p>
+        </div>
+      )}
+
+      <div className={`card ${W.weather === 'cloud' ? 'calm' : ''}`}>
+        <div className="row al"><b>This month's garden weather</b><span className="wxi"><WxIcon w={W.weather} /></span></div>
+        <p className="fine" style={{ marginTop: 2 }}>
+          {WX_CARD[W.weather]} The weather changes; your plants don't shrink. The garden counts deposits and time, not daily prices.
+          {real && W.pct != null ? ` About ${W.pct >= 0 ? '+' : '−'}${Math.abs(W.pct).toFixed(1)}% this month.` : ''}
+        </p>
+        {W.categories.length ? W.categories.map((c) => (
+          <div className="wx" key={c.category}>
+            <WxIcon w={c.weather} />
+            <div><b>{c.title}: {WXN[c.weather]}</b>
+              <p className="fine" style={{ margin: '2px 0 0' }}>{c.note}{real && c.pct != null ? ` About ${c.pct >= 0 ? '+' : '−'}${Math.abs(c.pct).toFixed(1)}% this month.` : ''}</p></div>
+          </div>
+        )) : <p className="fine">Once something is planted, you will see the weather for each kind of ETF here.</p>}
+        {W.categories.length > 0 && <p className="fine">Example market notes, made up for this practice app.</p>}
+        <Disc />
       </div>
+
       <TeenMilestoneCard />
+
       <div className="card">
-        <b>Welcome to your garden</b>
-        <p className="fine">Your garden starts growing when your family's practice investing begins. For now, earn credits by doing tasks and passing learning modules.</p>
+        <b>What's growing</b>
+        {N.plants.map((p) => (
+          <div className="leg" key={p.category}>
+            <div className="row al">
+              <span><span className="swc" style={{ background: FLORA[p.category].col }} aria-hidden="true" />{FLORA[p.category].plant}, growth step {p.stage + 1}</span>
+              <span className="lbl">{p.title}</span>
+            </div>
+            <div className="lbl" style={{ paddingLeft: 20 }}>{p.etfs.map((c) => byCode[c]?.short_name ?? c).join(', ')}</div>
+          </div>
+        ))}
+        {N.plants.length === 0 && <p className="fine">Nothing planted yet.</p>}
+        <p className="fine">One plant for each kind of ETF your family holds. Each grows a step with every deposit and every two months it stays planted. Finished learning topics add things to the garden.</p>
+        <Disc />
       </div>
+
+      {real && (
+        <div className="card">
+          <div className="lbl">Practice value, shared by {fam.parentName}</div>
+          <div className="big">{money(value)}</div>
+          <div className={`chg ${value >= put ? 'up' : 'down'}`}>{signed(value - put)} on {money(put)} put in</div>
+          <p className="fine">Practice money. Values go up and down. The garden only counts what's planted and how long it's held.</p>
+        </div>
+      )}
       <button type="button" className="btn wide" onClick={() => signOut('/teen/login')}>Log out</button>
     </Layout>
   )

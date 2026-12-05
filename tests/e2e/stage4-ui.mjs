@@ -273,7 +273,7 @@ try {
     const w = p.locator('.card.calm', { hasText: 'Waiting for the market to open' })
     check(await seen(w.getByText(/Milestone · Level 1/)) && await seen(w.getByText("Milestone orders can't be cancelled.")), 'waiting milestone order has no Cancel button')
   }
-  await t.getByRole('link', { name: /^Credits/ }).click()
+  await t.goto(`${APP}/teen/credits`)
   check(await seen(t.getByText('Level 1 milestone invested')) && await seen(t.locator('.big', { hasText: /^0$/ })), 'teen credits: 100 taken for Level 1 (v6), balance 0')
   check(await seen(t.getByText('0 of 200 credits')), 'teen: next level at 200 credits in total (mileNext)')
 

@@ -8,7 +8,9 @@ import { InviteCard, type Invite } from './InviteCard'
 import { supabase } from '../../lib/supabase'
 import { callFn, errorText, fmtTime } from '../../lib/api'
 import { weakPin } from '../../lib/avatars'
-import { ParentMilestoneCard, Portfolio } from '../../components/MilestoneProgress'
+import { Portfolio } from '../../components/MilestoneProgress'
+import { ActivityCard, SnapshotCard, ValueCard } from '../../components/HomePortfolio'
+import { useInvest } from '../../lib/investData'
 
 interface Teen {
   id: string
@@ -26,6 +28,7 @@ interface Row extends Teen {
 /** Home: each teen's credits and waiting approvals, plus Reset PIN and New invite code. */
 export default function ParentHome() {
   const fam = useFamily()
+  const inv = useInvest()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [parentName, setParentName] = useState('')
@@ -103,6 +106,25 @@ export default function ParentHome() {
               <span><b style={{ fontSize: 16 }}>Approvals</b><span className="lbl">Tasks, shout-outs and ideas to look at</span></span>
             </Link>
           )}
+          {(() => {
+            const joined = rows.filter((r) => r.username)
+            const sel = joined.find((r) => r.id === inv.teenId) ?? joined[0]
+            if (!sel) return null
+            return (
+              <section aria-label={`${sel.nickname}'s practice portfolio`}>
+                {joined.length > 1 && (
+                  <div className="chips" role="group" aria-label="Choose a teen">
+                    {joined.map((r) => <button key={r.id} type="button" aria-pressed={r.id === sel.id} onClick={() => inv.setTeenId(r.id)}>{r.nickname}</button>)}
+                  </div>
+                )}
+                <h2>{sel.nickname}'s portfolio</h2>
+                <ValueCard teenId={sel.id} name={sel.nickname} />
+                <Portfolio teenId={sel.id} name={sel.nickname} parts={['holdings']} />
+                <SnapshotCard teenId={sel.id} />
+                <ActivityCard teenId={sel.id} />
+              </section>
+            )
+          })()}
           <h2>Your teens</h2>
           {rows.length === 0 && (
             <div className="card">
@@ -166,13 +188,6 @@ export default function ParentHome() {
             )
           })}
           <Link className="btn pri wide" to="/parent/add-teen">Add a teen</Link>
-          {rows.filter((r) => r.username).map((r) => (
-            <section key={r.id} aria-label={`${r.nickname}'s practice portfolio`}>
-              <h2>{r.nickname}'s portfolio</h2>
-              <ParentMilestoneCard teenId={r.id} name={r.nickname} />
-              <Portfolio teenId={r.id} name={r.nickname} />
-            </section>
-          ))}
           <p className="fine" style={{ marginTop: 16 }}>
             Credits are points, not money. All investing in this test app uses practice money.
           </p>

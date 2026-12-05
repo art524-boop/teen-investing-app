@@ -117,7 +117,7 @@ try {
   await shot(p, 'parent-02-approvals')
 
   // ---------------- 3. approve (double-tap) -> teen balance
-  await t.getByRole('link', { name: /^Credits/ }).click()
+  await t.goto(`${APP}/teen/credits`)
   await t.getByText('Your credits', { exact: true }).waitFor()
   await t.waitForTimeout(1000)
   const approve = p.locator('.card', { hasText: `Feed the cat ${stamp}` }).getByRole('button', { name: 'Approve' })
@@ -143,7 +143,7 @@ try {
   await washT.getByRole('button', { name: 'Mark as done' }).click() // v6: "Try again" reopens the task
   await washT.getByRole('button', { name: 'Send to Sam' }).click()
   check(await seen(t.locator('.card', { hasText: 'Wash the car' }).getByText('Waiting for Sam')), 'teen can try again after "Not yet"')
-  await t.getByRole('link', { name: /^Credits/ }).click()
+  await t.goto(`${APP}/teen/credits`)
   check((await t.locator('.big').textContent()).trim() === '7', '"Not yet" cost nothing (balance still 7)')
 
   // ---------------- 5. task ideas
@@ -188,7 +188,7 @@ try {
   await synced(t.getByText('Sam added 40 credits'), '6d. any amount (no cap): 40 credits')
 
   // ---------------- 7. balances everywhere
-  await t.getByRole('link', { name: /^Credits/ }).click()
+  await t.goto(`${APP}/teen/credits`)
   check(await seen(t.locator('.big', { hasText: /^52$/ })), 'teen balance is 7 + 5 + 40 = 52')
   await p.getByRole('link', { name: /^Home/ }).click()
   check(await seen(p.locator('.big', { hasText: /^52$/ })), 'parent Home shows Mia\'s 52 credits')
