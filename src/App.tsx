@@ -9,6 +9,7 @@ import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
 import Start from './pages/Start'
 import Privacy from './pages/Privacy'
+import Demo from './pages/Demo'
 import ParentSignUp from './pages/parent/SignUp'
 import ParentLogin from './pages/parent/Login'
 import ParentTwoStep from './pages/parent/TwoStep'
@@ -83,6 +84,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Start />} />
           <Route path="/privacy" element={<Privacy />} />
+          <Route path="/demo" element={<Demo />} />
           <Route path="/parent/signup" element={<ParentSignUp />} />
           <Route path="/parent/login" element={<ParentLogin />} />
           <Route path="/parent/two-step" element={<ParentTwoStep />} />
