@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react'
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { onScreenChange } from './lib/pwa'
 import { AuthProvider, useAuth } from './lib/auth'
 import { FamilyDataProvider } from './lib/familyData'
+import { InvestProvider } from './lib/investData'
 import { configured } from './lib/supabase'
 import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
@@ -22,6 +24,8 @@ import Learn from './pages/teen/Learn'
 import LearnModule from './pages/teen/LearnModule'
 import Approvals from './pages/parent/Approvals'
 import FamilySettings from './pages/parent/FamilySettings'
+import Invest from './pages/parent/Invest'
+import EtfDetail from './pages/parent/EtfDetail'
 
 /** Parent pages need a parent login AND the authenticator code for this session. */
 function RequireParent({ children }: { children: ReactNode }) {
@@ -41,10 +45,10 @@ function RequireTeen({ children }: { children: ReactNode }) {
 
 /** Signed-in areas share one live copy of the family's data. */
 function ParentArea() {
-  return <RequireParent><FamilyDataProvider><Outlet /></FamilyDataProvider></RequireParent>
+  return <RequireParent><FamilyDataProvider><InvestProvider><Outlet /></InvestProvider></FamilyDataProvider></RequireParent>
 }
 function TeenArea() {
-  return <RequireTeen><FamilyDataProvider><Outlet /></FamilyDataProvider></RequireTeen>
+  return <RequireTeen><FamilyDataProvider><InvestProvider><Outlet /></InvestProvider></FamilyDataProvider></RequireTeen>
 }
 
 function NotConfigured() {
@@ -56,11 +60,25 @@ function NotConfigured() {
   )
 }
 
+/** On each screen change, move onto a new app version if one is waiting (and nobody is busy). */
+function UpdateOnScreenChange() {
+  const { pathname } = useLocation()
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    // Let the new screen render first, then check whether it's safe to reload.
+    const t = setTimeout(onScreenChange, 50)
+    return () => clearTimeout(t)
+  }, [pathname])
+  return null
+}
+
 export default function App() {
   if (!configured) return <NotConfigured />
   return (
     <AuthProvider>
       <BrowserRouter>
+        <UpdateOnScreenChange />
         <Routes>
           <Route path="/" element={<Start />} />
           <Route path="/privacy" element={<Privacy />} />
@@ -71,6 +89,8 @@ export default function App() {
             <Route path="/parent" element={<ParentHome />} />
             <Route path="/parent/approvals" element={<Approvals />} />
             <Route path="/parent/family" element={<FamilySettings />} />
+            <Route path="/parent/invest" element={<Invest />} />
+            <Route path="/parent/invest/etf/:code" element={<EtfDetail />} />
             <Route path="/parent/add-teen" element={<AddTeen />} />
             <Route path="/parent/account" element={<Account />} />
           </Route>

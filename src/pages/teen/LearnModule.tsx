@@ -96,7 +96,7 @@ export default function LearnModule() {
         <div className="dots" role="img" aria-label={`Question ${quiz.at + 1} of ${quiz.questions.length}, ${Object.keys(quiz.answers).length} answered`}>
           {quiz.questions.map((x, k) => <i key={x.id} className={k === quiz.at ? 'now' : quiz.answers[x.id] !== undefined ? 'done' : ''} />)}
         </div>
-        <div className="card" style={{ marginTop: 12 }}>
+        <div className="card" style={{ marginTop: 12 }} data-busy="true">
           <h2 id="qh" ref={headRef} tabIndex={-1} style={{ marginTop: 0 }}>{q.prompt}</h2>
           <div role="group" aria-labelledby="qh">
             {q.options.map((o) => (

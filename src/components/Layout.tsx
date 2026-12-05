@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { errorText } from '../lib/api'
 import { Field, Sheet } from './ui'
+import { applyUpdate, useUpdateReady } from '../lib/pwa'
 
 /** Every screen: the practice banner, the content, and the feedback button. */
 export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen' | 'neutral'; title: string; tabs?: ReactNode; children: ReactNode }) {
@@ -16,11 +17,23 @@ export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen
       <div className="banner" role="note">
         <b>Practice app</b> — no real money
       </div>
+      <UpdateBanner />
       <main className="scr" ref={mainRef} id="main">
         {children}
       </main>
       <FeedbackButton screen={title} />
       {tabs}
+    </div>
+  )
+}
+
+function UpdateBanner() {
+  const ready = useUpdateReady()
+  if (!ready) return null
+  return (
+    <div className="upd" role="status">
+      <span>New version ready</span>
+      <button type="button" className="btn sm" onClick={applyUpdate}>Update</button>
     </div>
   )
 }

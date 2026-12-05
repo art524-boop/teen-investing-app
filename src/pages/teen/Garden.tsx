@@ -4,6 +4,7 @@ import { TeenTabs } from '../../components/Tabs'
 import { Avatar, Spinner } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { useFamily } from '../../lib/familyData'
+import { TeenMilestoneCard } from '../../components/MilestoneProgress'
 
 /** Garden placeholder (the real garden arrives in Stage 5): greeting, family, today's summary. */
 export default function Garden() {
@@ -40,6 +41,7 @@ export default function Garden() {
           </g>
         </svg>
       </div>
+      <TeenMilestoneCard />
       <div className="card">
         <b>Welcome to your garden</b>
         <p className="fine">Your garden starts growing when your family's practice investing begins. For now, earn credits by doing tasks and passing learning modules.</p>
