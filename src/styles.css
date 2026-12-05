@@ -286,3 +286,4 @@ ul.fine li { margin: 4px 0; }
 .k { display: inline-block; width: 16px; height: 3px; background: var(--c, #1f6b4f); vertical-align: middle; margin-right: 6px; border-radius: 2px; }
 .k.dash { background: repeating-linear-gradient(90deg, #8a9a93 0 4px, transparent 4px 7px); }
 input[type=range] { width: 100%; min-height: 44px; accent-color: var(--teen-green); }
+.seg.four-up { grid-template-columns: repeat(4, minmax(0, 1fr)); }

@@ -45,7 +45,9 @@ export function TeenMilestoneCard() {
 }
 
 /** Holdings by ETF with units, value and change (parent Home; teen when real values are on). */
-export function Portfolio({ teenId, name, compact }: { teenId: string; name: string; compact?: boolean }) {
+export function Portfolio({ teenId, name, compact, parts = ['value', 'holdings', 'orders'] }: {
+  teenId: string; name: string; compact?: boolean; parts?: ('value' | 'holdings' | 'orders')[]
+}) {
   const { holdings, etfs, cats, orders, wallets } = useInvest()
   const hs = holdings.filter((h) => h.teen_id === teenId && h.units > 0).sort((a, b) => b.value - a.value)
   const value = hs.reduce((a, h) => a + h.value, 0)
@@ -59,13 +61,13 @@ export function Portfolio({ teenId, name, compact }: { teenId: string; name: str
   const w = wallets[teenId]
   return (
     <>
-      <div className="card">
+      {parts.includes('value') && <div className="card">
         <div className="row"><div className="lbl">{name}'s practice value</div><Practice /></div>
         <div className="big">{money(value)}</div>
         <div className={`chg ${g >= 0 ? 'up' : 'down'}`}>{signed(g)} ({put ? `${g >= 0 ? '+' : '−'}${Math.abs((g / put) * 100).toFixed(1)}%` : '0.0%'}) on {money(put)} put in</div>
         {w && <p className="fine">Practice wallet: {money(w.free_cash)} free{w.steady_cash ? ` · ${money(w.steady_cash)} in the steady plan` : ''}.</p>}
-      </div>
-      <div className="card">
+      </div>}
+      {parts.includes('holdings') && <div className="card">
         <div className="row"><b>Holdings</b><span className="lbl">{hs.length} ETF{hs.length === 1 ? '' : 's'}</span></div>
         <MixBar parts={Object.entries(mix).map(([cat, v]) => ({ cat, title: catTitle[cat] ?? cat, value: v }))} />
         {hs.length === 0 && <p className="fine">Nothing held yet.{compact ? '' : ' Go to Invest to start.'}</p>}
@@ -83,8 +85,8 @@ export function Portfolio({ teenId, name, compact }: { teenId: string; name: str
             : <Link className="etfrow" key={h.etf_code} to={`/parent/invest/etf/${h.etf_code}`} aria-label={`${h.etf_code} ${e?.short_name}, ${units(h.units)} units, value ${money(h.value)}, change ${signed(h.value - h.invested)}`}>{row}</Link>
         })}
         <Disc />
-      </div>
-      {recent.length > 0 && (
+      </div>}
+      {parts.includes('orders') && recent.length > 0 && (
         <div className="card">
           <b>Recent orders</b>
           {recent.map((o: Order) => (
