@@ -31,6 +31,14 @@ export default function Start() {
         </span>
       </Link>
 
+      <Link className="choice" to="/demo">
+        <span className="ico" style={{ background: '#e7f5fb' }} aria-hidden="true">🔑</span>
+        <span>
+          <b>Try the demo family</b>
+          <span className="lbl">Open a ready-made parent and teen with a demo code</span>
+        </span>
+      </Link>
+
       <p className="fine" style={{ marginTop: 20 }}>
         This is a test app for our two founding families. Everything uses practice money. Funds, fees and returns are made up — not predictions or advice.{' '}
         <Link to="/privacy">Privacy</Link>
