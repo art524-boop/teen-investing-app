@@ -15,7 +15,17 @@ import ParentLogin from './pages/parent/Login'
 import ParentTwoStep from './pages/parent/TwoStep'
 import ParentHome from './pages/parent/Home'
 import AddTeen from './pages/parent/AddTeen'
-import Account from './pages/parent/Account'
+import AccountMenu from './pages/parent/AccountMenu'
+import Security from './pages/parent/Security'
+import Details from './pages/parent/Details'
+import DeleteFamily from './pages/parent/DeleteFamily'
+import Teens from './pages/parent/Teens'
+import Activity from './pages/parent/Activity'
+import PrivacyTeen from './pages/PrivacyTeen'
+import Notice from './pages/Notice'
+import Help from './pages/Help'
+import Owner from './pages/Owner'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import TeenJoin from './pages/teen/Join'
 import TeenLogin from './pages/teen/Login'
 import Garden from './pages/teen/Garden'
@@ -78,12 +88,17 @@ function UpdateOnScreenChange() {
 export default function App() {
   if (!configured) return <NotConfigured />
   return (
+    <ErrorBoundary>
     <AuthProvider>
       <BrowserRouter>
         <UpdateOnScreenChange />
         <Routes>
           <Route path="/" element={<Start />} />
           <Route path="/privacy" element={<Privacy />} />
+          <Route path="/privacy/teen" element={<PrivacyTeen />} />
+          <Route path="/notice" element={<Notice />} />
+          <Route path="/help" element={<Help />} />
+          <Route path="/owner" element={<Owner />} />
           <Route path="/demo" element={<Demo />} />
           <Route path="/parent/signup" element={<ParentSignUp />} />
           <Route path="/parent/login" element={<ParentLogin />} />
@@ -95,7 +110,12 @@ export default function App() {
             <Route path="/parent/invest" element={<Invest />} />
             <Route path="/parent/invest/etf/:code" element={<EtfDetail />} />
             <Route path="/parent/add-teen" element={<AddTeen />} />
-            <Route path="/parent/account" element={<Account />} />
+            <Route path="/parent/account" element={<AccountMenu />} />
+            <Route path="/parent/account/security" element={<Security />} />
+            <Route path="/parent/account/details" element={<Details />} />
+            <Route path="/parent/account/delete" element={<DeleteFamily />} />
+            <Route path="/parent/teens" element={<Teens />} />
+            <Route path="/parent/activity" element={<Activity />} />
           </Route>
           <Route path="/teen/join" element={<TeenJoin />} />
           <Route path="/teen/login" element={<TeenLogin />} />
@@ -111,5 +131,6 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+    </ErrorBoundary>
   )
 }

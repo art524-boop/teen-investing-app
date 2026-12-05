@@ -71,7 +71,7 @@ export default function AddTeen() {
         <AvatarPicker value={avatar} onChange={setAvatar} />
         <label className="chk">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>I am this teen's parent or guardian and I agree to the <Link to="/privacy" target="_blank">privacy policy</Link>.</span>
+          <span>I am this teen's parent or guardian and I agree to the <Link to="/privacy" target="_blank">privacy policy</Link> (teen version: <Link to="/privacy/teen" target="_blank">teen privacy guide</Link>).</span>
         </label>
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn pri wide" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add teen and get invite code'}</button>

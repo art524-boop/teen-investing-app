@@ -77,7 +77,7 @@ export function Portfolio({ teenId, name, compact, parts = ['value', 'holdings',
             <>
               <span><b><span className="swc" style={{ background: CAT_COLOUR[e?.category ?? ''] }} />{h.etf_code}</b><span className="lbl">{e?.short_name} · {units(h.units)} units</span></span>
               <span />
-              <span className="px">{money(h.value)}<span className={`lbl ${h.value >= h.invested ? 'up' : 'down'}`} style={{ textAlign: 'right' }}>{signed(h.value - h.invested)}</span></span>
+              <span className="px">{money(h.value)}<span className={`lbl ${h.value >= h.invested ? 'up' : 'down'}`} style={{ textAlign: 'right' }}>{signed(h.value - h.invested)} ({h.invested ? `${h.value >= h.invested ? '+' : '−'}${Math.abs(((h.value - h.invested) / h.invested) * 100).toFixed(1)}%` : '0.0%'})</span></span>
             </>
           )
           return compact

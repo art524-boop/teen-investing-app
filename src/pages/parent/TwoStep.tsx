@@ -54,14 +54,14 @@ export default function ParentTwoStep() {
   const started = useRef(false)
 
   useEffect(() => {
-    if (loading || !session || role !== 'parent' || aal === 'aal2' || started.current) return
+    if (loading || !session || (role !== 'parent' && role !== 'owner') || aal === 'aal2' || started.current) return
     started.current = true
     setupOnce().then(setMode)
   }, [loading, session, role, aal])
 
   if (loading) return <Spinner />
-  if (!session || role !== 'parent') return <Navigate to="/parent/login" replace />
-  if (aal === 'aal2') return <Navigate to="/parent" replace />
+  if (!session || (role !== 'parent' && role !== 'owner')) return <Navigate to="/parent/login" replace />
+  if (aal === 'aal2') return <Navigate to={role === 'owner' ? '/owner' : '/parent'} replace />
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -82,7 +82,7 @@ export default function ParentTwoStep() {
     }
     pending = null
     await refresh()
-    navigate('/parent', { replace: true })
+    navigate(role === 'owner' ? '/owner' : '/parent', { replace: true })
   }
 
   const logOut = () => signOut('/')

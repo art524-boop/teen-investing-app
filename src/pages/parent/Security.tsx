@@ -6,8 +6,8 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { errorText } from '../../lib/api'
 
-export default function Account() {
-  const { session, signOut } = useAuth()
+export default function Security() {
+  const { session } = useAuth()
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
   const [busy, setBusy] = useState(false)
@@ -26,16 +26,15 @@ export default function Account() {
     setMsg({ ok: true, text: 'Your password has been changed.' })
   }
 
-  const logOut = () => signOut('/')
 
   return (
-    <Layout side="parent" title="Account">
-      <p><Link to="/parent">← Home</Link></p>
-      <h1>Account</h1>
+    <Layout side="parent" title="Security">
+      <p><Link to="/parent/account">← Account</Link></p>
+      <h1>Security</h1>
       <div className="card">
         <div className="lbl">Logged in as</div>
         <div>{session?.user.email}</div>
-        <p className="fine">Two-step verification is on.</p>
+        <p className="fine">Two-step verification is on: you enter a code from your authenticator app each time you log in.</p>
       </div>
 
       <h2>Change password</h2>
@@ -52,11 +51,7 @@ export default function Account() {
         <button className="btn pri wide" type="submit" disabled={busy || !pw}>{busy ? 'Saving…' : 'Change password'}</button>
       </form>
 
-      <h2>Privacy</h2>
-      <p><Link to="/privacy">Read how we handle your family's data</Link></p>
-
-      <button type="button" className="btn wide" style={{ marginTop: 24 }} onClick={logOut}>Log out</button>
-      <p className="fine" style={{ textAlign: 'center' }}>App version {__APP_VERSION__}</p>
+      <p className="fine" style={{ marginTop: 16 }}>Lost your authenticator app? For now, ask the app owners to reset it for you.</p>
     </Layout>
   )
 }

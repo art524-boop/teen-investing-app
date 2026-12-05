@@ -100,6 +100,8 @@ interface FamilyData {
   loading: boolean
   error: string
   familyName: string
+  /** The demo family (banner: resets every night). */
+  isDemo: boolean
   parentName: string
   teens: TeenLite[]
   tasks: Task[]
@@ -133,7 +135,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
   const userId = session?.user.id ?? ''
   const token = session?.access_token ?? ''
   const [state, setState] = useState<Omit<FamilyData, 'reload' | 'markDecisionsSeen' | 'pendingCount' | 'newDecisions'>>({
-    loading: true, error: '', familyName: '', parentName: '', teens: [], tasks: [], submissions: [],
+    loading: true, error: '', familyName: '', isDemo: false, parentName: '', teens: [], tasks: [], submissions: [],
     ideas: [], shoutouts: [], ledger: [], balances: {}, topics: [], modules: [], progress: [], autoModuleCredit: true,
   })
   const seenKey = `seenDecisions:${userId}`
@@ -142,8 +144,9 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
   })
 
   const load = useCallback(async () => {
-    const [fam, teens, tasks, subs, ideas, shouts, ledger, bal, topics, modules, progress, famRow] = await Promise.all([
+    const [fam, flags, teens, tasks, subs, ideas, shouts, ledger, bal, topics, modules, progress, famRow] = await Promise.all([
       supabase.rpc('my_family').maybeSingle<{ family_name: string; parent_name: string }>(),
+      supabase.rpc('my_family_flags'),
       supabase.from('teens').select('id, nickname, age_band, avatar, username, locked_until, unlocked_level, show_real_values').order('created_at'),
       supabase.from('tasks').select('id, teen_id, title, category, credits, repeats, proof_type, due_date, status, reopen_at, created_at').order('created_at'),
       supabase.from('task_submissions').select('id, task_id, teen_id, note, submitted_at, decision, reason, credits_given, decided_at').order('submitted_at', { ascending: false }).limit(300),
@@ -156,6 +159,12 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
       supabase.from('module_progress').select('teen_id, module_id, attempts, best_score, last_score, passed_at, credit_status, credit_reason, credit_decided_at, updated_at'),
       supabase.from('families').select('module_auto_credit').maybeSingle(),
     ])
+    // The family was deleted (on another phone): sign this one out too.
+    if (!flags.error && (flags.data as { exists?: boolean } | null)?.exists === false) {
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+      window.location.replace('/?deleted=1')
+      return
+    }
     const err = fam.error ?? teens.error ?? tasks.error ?? subs.error ?? ideas.error ?? shouts.error ?? ledger.error ?? bal.error
       ?? topics.error ?? modules.error ?? progress.error ?? famRow.error
     if (err) {
@@ -168,6 +177,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
       loading: false,
       error: '',
       familyName: fam.data?.family_name ?? '',
+      isDemo: !!(flags.data as { is_demo?: boolean } | null)?.is_demo,
       parentName: fam.data?.parent_name ?? 'your parent',
       teens: (teens.data ?? []) as TeenLite[],
       tasks: (tasks.data ?? []) as Task[],
@@ -235,6 +245,11 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
 
   const value: FamilyData = { ...state, pendingCount, newDecisions, markDecisionsSeen, reload: load }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+/** For screens that may be shown outside a signed-in family (e.g. the banner in Layout). */
+export function useFamilyMaybe(): FamilyData | null {
+  return useContext(Ctx)
 }
 
 export function useFamily(): FamilyData {

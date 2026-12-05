@@ -12,6 +12,7 @@ const IC: Record<string, string> = {
   journey: 'M4 4v16h16M8 15l3-4 3 2 5-6',
   learn: 'M3 8l9-4 9 4-9 4zM7 10v5c0 1.5 2.5 3 5 3s5-1.5 5-3v-5',
   invest: 'M4 19h16M7 15l4-4 3 3 5-6M15 8h4v4',
+  log: 'M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3',
 }
 
 interface Item { to: string; label: string; icon: string; badge?: number; badgeLabel?: string; end?: boolean }
@@ -39,9 +40,9 @@ export function ParentTabs() {
   return (
     <TabBar label="Parent sections" items={[
       { to: '/parent', label: 'Home', icon: 'home', end: true },
-      { to: '/parent/approvals', label: 'Approvals', icon: 'approve', badge: pendingCount, badgeLabel: `${pendingCount} waiting` },
-      { to: '/parent/family', label: 'Family', icon: 'plan' },
       { to: '/parent/invest', label: 'Invest', icon: 'invest', badge: reached, badgeLabel: `${reached} milestone${reached === 1 ? '' : 's'} reached` },
+      { to: '/parent/activity', label: 'Activity', icon: 'log' },
+      { to: '/parent/approvals', label: 'Approvals', icon: 'approve', badge: pendingCount, badgeLabel: `${pendingCount} waiting` },
     ]} />
   )
 }
