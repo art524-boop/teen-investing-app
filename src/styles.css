@@ -266,3 +266,23 @@ ul.fine { padding-left: 18px; }
 ul.fine li { margin: 4px 0; }
 .chg.up, .up { color: var(--up); }
 .chg.down, .down { color: var(--down); }
+
+/* ---- Stage 5: garden, journey (copied from v6) ---- */
+.garden { border-radius: 20px; overflow: hidden; aspect-ratio: 4/3; margin: 2px 0 12px; background: #bfe7f7; }
+.garden.small { border-radius: 14px; margin: 8px 0 4px; }
+.garden svg { display: block; width: 100%; height: 100%; }
+.grew { transform-box: fill-box; transform-origin: 50% 100%; animation: grew .9s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes grew { from { transform: scale(.8); } }
+@media (prefers-reduced-motion: reduce) { .grew { animation: none; } .bar i { transition: none; } }
+.wx { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--teen-line); }
+.wx svg, .wxi svg { width: 34px; height: 34px; flex: none; display: block; }
+.leg { padding: 8px 0; font-size: 15px; border-top: 1px solid var(--teen-line); }
+.today { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 10px; padding-bottom: 2px; }
+.today a { flex: none; display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; background: #fff; border: 1px solid var(--teen-line); border-radius: 999px; padding: 0 12px; white-space: nowrap; color: var(--ink); text-decoration: none; }
+.badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+.bdg { text-align: center; font-size: 13px; line-height: 1.3; }
+.bdg svg { width: 52px; height: 52px; display: block; margin: 0 auto 4px; }
+.bdg.off { color: #6f7d76; }
+.k { display: inline-block; width: 16px; height: 3px; background: var(--c, #1f6b4f); vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+.k.dash { background: repeating-linear-gradient(90deg, #8a9a93 0 4px, transparent 4px 7px); }
+input[type=range] { width: 100%; min-height: 44px; accent-color: var(--teen-green); }

@@ -161,7 +161,7 @@ try {
   await t.locator('#qh').waitFor()
   await takeQuiz('m1', 10)
   check(await seen(t.getByText('Retakes are for practice, so no extra credits this time.')), 'second pass: no extra credits')
-  await t.getByRole('link', { name: /^Credits/ }).click()
+  await t.goto(`${APP}/teen/credits`)
   check(await seen(t.locator('.big', { hasText: /^3$/ })), 'teen balance is 3 after two passes')
 
   // ---------------- automatic credits off -> parent approves
@@ -179,7 +179,7 @@ try {
   check(await seen(t.getByText('Your 3 credits are waiting for Sam to approve.')), 'with automatic credits off, the pass waits for the parent')
   await synced(p.getByText('Module: Saving and interest'), 'pending module credit appears in parent Approvals')
   await shot(p, 'learn-06-approvals')
-  await t.getByRole('link', { name: /^Credits/ }).click()
+  await t.goto(`${APP}/teen/credits`)
   await t.locator('.big', { hasText: /^3$/ }).waitFor()
   await p.locator('.card', { hasText: 'Module: Saving and interest' }).getByRole('button', { name: 'Approve' }).dblclick({ force: true }).catch(() => {})
   await synced(t.locator('.big', { hasText: /^6$/ }), 'approval adds 3 credits on the teen phone (6)')
