@@ -158,10 +158,10 @@ export const orderTitle = (o: Order) =>
 export function EtfRow({ e, pts, held, to }: { e: Etf; pts: PricePoint[] | undefined; held?: boolean; to: string }) {
   const p = priceInfo(pts)
   return (
-    <Link className="etfrow" to={to} aria-label={`${e.code} ${e.name}, ${money(p.price)}`}>
-      <span><b>{e.code}{held ? <> <span className="chip ok" style={{ fontSize: 12 }}>held</span></> : null}</b><span className="lbl">{e.short_name} · {e.fee.toFixed(2)}%</span></span>
-      <Spark pts={pts ?? []} />
-      <span className="px">{money(p.price)}<span className="lbl" style={{ textAlign: 'right' }}>{pct(p.m1)} 1M</span></span>
+    <Link className="etfrow" to={to}>
+      <span><b>{e.code}{held ? <> <span className="chip ok" style={{ fontSize: 12 }}>held</span></> : null}</b>{' '}<span className="lbl">{e.short_name} · {e.fee.toFixed(2)}%<span className="sr-only"> fee</span></span></span>
+      <Spark pts={pts ?? []} />{' '}
+      <span className="px">{money(p.price)}{' '}<span className="lbl" style={{ textAlign: 'right' }}>{pct(p.m1)} 1M</span></span>
     </Link>
   )
 }

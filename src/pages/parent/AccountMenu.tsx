@@ -35,9 +35,9 @@ export default function AccountMenu() {
       <h1>Account</h1>
       <p className="lbl" style={{ marginTop: -6 }}>{fam.parentName} · {fam.familyName}{session?.user.email ? ` · ${session.user.email}` : ''}</p>
 
-      <button type="button" className="card teenswitch" onClick={() => setSwitcher(true)} aria-label={teen ? `${teen.nickname} selected. Switch or add a teen` : 'Add a teen'}>
+      <button type="button" className="card teenswitch" onClick={() => setSwitcher(true)}>
         {teen ? <Avatar avatar={teen.avatar} size={44} /> : <span className="initial" aria-hidden="true">+</span>}
-        <span><b>{teen ? teen.nickname : 'No teen yet'}</b><span className="lbl">Switch or add a teen</span></span>
+        <span><b>{teen ? teen.nickname : 'No teen yet'}</b>{teen && <span className="sr-only"> (selected)</span>}{' '}<span className="lbl">Switch or add a teen</span></span>
         <span aria-hidden="true" className="chev">›</span>
       </button>
 

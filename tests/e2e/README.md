@@ -16,6 +16,8 @@ All tests run against the real Supabase project:
 | `supabase/tests/rls_stage5.sql` | 38 Stage 5 checks with a moved clock: empty garden, first fill plants the right plant, July 2026 (prices fell) is cloudy with a calm note and no plant shrinks, a second category adds a plant, a deposit grows it, time slider months, topic feature (bird bath), badges incl. six months and held through a cloudy month, journey credits match the ledger, portfolio history = units × price, access (teen needs real values for history; other families and visitors see nothing), speed | Paste into the Supabase SQL editor (rolls itself back). |
 | `tests/e2e/stage5-ui.mjs` | Two phones: empty garden, Journey timeline and badges, the gum tree appearing live when the milestone fills, time slider, weather card, parent Home (value chart 1M/6M/1Y/All, holdings add up, snapshot with garden, activity), passing topic 1 adds the bird bath live, real values switch, screen-reader text, reduced motion, load times | `npm run build && npm run preview`, then `node tests/e2e/stage5-ui.mjs` (needs a fresh `E2E_PARENT_C`). It prints `READY_FOR_FILL <username>` and waits: fill that teen's waiting order from the SQL editor (`begin; select set_config('app.now','2026-09-15 11:00+10',true); select private.fill_order(o.id) from orders o join teens t on t.id=o.teen_id where t.username='<username>' and o.status='waiting'; commit;`). |
 | `tests/e2e/demo-ui.mjs` | Demo family: the parent and teen demo links open straight in (no password or authenticator code), the Start page's "Try the demo family" with a typed code, a wrong code is refused, the two demo phones stay in sync | `npm run build && npm run preview`, then `DEMO_CODE=<code> node tests/e2e/demo-ui.mjs`. The code lives only in the founders' hands; the database keeps just its SHA-256 hash (`private.demo_family`). |
+| `supabase/tests/rls_stage6.sql` | 35 Stage 6 checks: earlier access rules after the one-SELECT-policy-per-table merge, Activity feed (parent only, own family, Money/Tasks chips, teen filter, search by ETF or amount, paging, $0.00 amounts), owner numbers/feedback only for an owner with the authenticator, `app_errors` blanks emails/ids/long numbers, demo hardening (right code only, refused for a real family, `demo_enabled` switch, demo can't be deleted), and "Delete our family's data": no rows left in any table, logins and sessions gone, feedback gone, anonymous `deletion_log` row, other family untouched | Paste into the Supabase SQL editor (rolls itself back, so nothing is really deleted). |
+| `tests/e2e/stage6-ui.mjs` | Two phones: privacy pages linked from Start and marked draft, axe (WCAG 2.1 A/AA, serious + critical) on every main parent and teen screen, wallet chip → "Add practice money", Home order, Activity (Sydney date headings, live update, chips, search, read-only details), account menu groups, teen switcher, version, offline banner, `/owner` refused for parents and teens, then a real "Delete our family's data" (wrong code refused, both phones signed out, the login no longer works) | `npm run build && npm run preview`, then `node tests/e2e/stage6-ui.mjs` (needs a fresh `E2E_PARENT_C`; the family is deleted at the end — `SKIP_DELETE=1` keeps it) |
 | `tests/e2e/stage1-ui.mjs` | 22 checks with two emulated phones (iPhone 13 + Pixel 7) walking the whole Stage 1 loop in the browser, plus PWA manifest and service worker | `npm run build && npm run preview`, then `node tests/e2e/stage1-ui.mjs` |
 
 ## Test accounts
@@ -52,16 +54,13 @@ Environment for the scripts:
 - `SHOTS` – optional folder for screenshots
 
 The API test ends with the join rate-limit check, which blocks your IP from joining for 15
-minutes. Clear it afterwards with `delete from private.join_blocks; delete from private.join_failures;`.
+minutes. Clear it afterwards with `select private.clear_join_blocks();` (SQL editor).
 
 ## Cleaning up test data
 
+In the SQL editor (the demo family and real families are never touched):
+
 ```sql
-begin;
-set local app.deleting_family = 'on';  -- lets audit_log rows go with their family
-delete from auth.users where id in (
-  select t.id from public.teens t join public.families f on f.id = t.family_id where f.name like 'E2E%');
-delete from auth.users where email like 'e2e-parent-%@example.com';
-delete from public.families where name like 'E2E%';
-commit;
+select private.delete_test_families();  -- every family named "E2E…" plus the e2e-parent-…@example.com logins
+select private.clear_join_blocks();     -- the join rate-limit the API test sets off
 ```
