@@ -76,7 +76,7 @@ try {
   check(true, 'authenticator code accepted, parent lands on Home')
 
   // Log out and back in: should ask for the code, not set-up again
-  await p.getByRole('link', { name: 'Account' }).click()
+  await p.getByRole('link', { name: 'Account menu' }).click()
   await p.getByRole('button', { name: 'Log out' }).click()
   await p.getByRole('link', { name: /I'm a parent/ }).click()
   await p.getByLabel('Email').fill(EMAIL)
@@ -107,7 +107,9 @@ try {
   check(await seen(p.getByRole('button', { name: 'Copy code' })) && await seen(p.getByText(/Expires/)), 'copy button and expiry shown')
   await shot(p, '05-invite-code')
   await p.getByRole('link', { name: 'Done' }).click()
-  check(await seen(p.getByText('Not joined yet')), 'Home lists Zoe as not joined yet')
+  check(await seen(p.getByText("Zoe hasn't joined yet")), 'Home says Zoe has not joined yet')
+  await p.goto(`${APP}/parent/teens`)
+  check(await seen(p.getByText('Not joined yet')), 'Your teens lists Zoe as not joined yet')
 
   // ---------------- teen phone
   await t.goto(APP)
@@ -157,7 +159,7 @@ try {
   // Parent sees the lock, resets the PIN
   await p.reload()
   await p.getByText('Locked', { exact: true }).waitFor()
-  check(true, 'parent Home shows the teen is locked')
+  check(true, 'Your teens shows the teen is locked')
   await p.getByRole('button', { name: 'Reset PIN' }).click()
   await p.getByLabel('New PIN').fill('926351')
   await p.getByLabel('Enter it again').fill('926351')
@@ -187,8 +189,9 @@ try {
   await shot(p, '12-parent-home')
 
   // Account: password change screen exists
-  await p.getByRole('link', { name: 'Account' }).click()
-  check(await seen(p.getByLabel('New password')), 'Account has change password')
+  await p.goto(`${APP}/parent/account`)
+  await p.getByRole('link', { name: /Security/ }).click()
+  check(await seen(p.getByLabel('New password')), 'Account → Security has change password')
 
   // PWA bits
   const manifest = await p.evaluate(async () => {

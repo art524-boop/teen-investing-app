@@ -6,6 +6,7 @@ import { Disc } from '../../components/invest'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { useFamily } from '../../lib/familyData'
+import { useInvest } from '../../lib/investData'
 import { money, units } from '../../lib/invest'
 
 interface Row {
@@ -43,7 +44,9 @@ const ICON: Record<string, string> = {
 
 /** Parent → Activity: everything from the family's audit log and orders, newest first. Read-only. */
 export default function Activity() {
-  const { teens } = useFamily()
+  const fam = useFamily()
+  const inv = useInvest()
+  const { teens } = fam
   const [kind, setKind] = useState<Kind>('all')
   const [teen, setTeen] = useState('')
   const [q, setQ] = useState('')
@@ -74,6 +77,26 @@ export default function Activity() {
   }, [teen, kind, search])
 
   useEffect(() => { setRows(null); void load(null) }, [load])
+
+  // Live: when the family's data changes on another phone, refresh the first page (unless paged further).
+  const liveKey = [
+    fam.submissions.map((x) => `${x.id}${x.decided_at ?? ''}`).join(),
+    fam.shoutouts.map((x) => `${x.id}${x.decided_at ?? ''}`).join(),
+    fam.ideas.map((x) => `${x.id}${x.decided_at ?? ''}`).join(),
+    fam.progress.map((x) => `${x.module_id}${x.passed_at ?? ''}`).join(),
+    Object.values(fam.balances).join(),
+    inv.orders.map((o) => `${o.id}${o.status}`).join(),
+    Object.values(inv.wallets).map((w) => `${w?.free_cash}/${w?.steady_cash}`).join(),
+    inv.milestones.map((m) => `${m.level}${m.approved_at ?? ''}`).join(),
+    teens.map((t) => `${t.id}${t.username ?? ''}`).join(),
+  ].join('|')
+  const first = useRef(true)
+  const rowCount = rows?.length ?? 0
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    if (rowCount <= 40) void load(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveKey])
 
   const groups = useMemo(() => {
     const out: { day: string; rows: Row[] }[] = []

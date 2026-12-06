@@ -95,7 +95,7 @@ try {
   await t.waitForTimeout(1500) // let the live connection settle
 
   // ---------------- 1. parent creates a task -> teen phone
-  await p.getByRole('link', { name: /^Family/ }).click()
+  await p.goto(`${APP}/parent/family`)
   await p.getByRole('button', { name: 'Add a task' }).click()
   await p.getByLabel('Task', { exact: true }).fill(`Feed the cat ${stamp}`)
   await p.getByLabel('Credits', { exact: true }).fill('7')
@@ -191,14 +191,14 @@ try {
   await t.goto(`${APP}/teen/credits`)
   check(await seen(t.locator('.big', { hasText: /^52$/ })), 'teen balance is 7 + 5 + 40 = 52')
   await p.getByRole('link', { name: /^Home/ }).click()
-  check(await seen(p.locator('.big', { hasText: /^52$/ })), 'parent Home shows Mia\'s 52 credits')
-  check(await seen(p.getByText('1 waiting for you')), 'parent Home shows the waiting count (the retried car wash)')
+  check(await seen(p.getByText(/^52 of \d+ credits$/)), 'parent Home shows Mia\'s 52 credits')
+  check(await seen(p.locator('.choice', { hasText: 'Approvals' }).getByText('1 waiting')), 'parent Home shows the waiting count (the retried car wash)')
   await shot(p, 'parent-03-home')
   await t.getByRole('link', { name: /^Tasks/ }).click()
   await shot(t, 'teen-04-tasks-after')
 
   // ---------------- 8. archive
-  await p.getByRole('link', { name: /^Family/ }).click()
+  await p.goto(`${APP}/parent/family`)
   await p.getByRole('button', { name: 'Edit Mow the lawn' }).click()
   await p.getByRole('button', { name: 'Archive this task' }).click()
   const t0 = Date.now()

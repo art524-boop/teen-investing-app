@@ -112,7 +112,7 @@ try {
   await shot(t, 's5-teen-01-empty')
 
   // ---------------- 100 credits → milestone → approve (market closed: it waits)
-  await p.getByRole('link', { name: /^Family/ }).click()
+  await p.goto(`${APP}/parent/family`)
   await p.getByRole('button', { name: 'Add a task' }).click()
   await p.getByLabel('Task', { exact: true }).fill(`Big project ${stamp}`)
   await p.getByLabel('Credits', { exact: true }).fill('100')
@@ -191,19 +191,21 @@ try {
   check(await seen(p.getByText(/on \$100\.00 put in/)), 'Home: change on $100.00 put in')
   for (const r of ['1M', '6M', '1Y', 'All']) await p.getByRole('group', { name: 'Chart range' }).getByRole('button', { name: r, exact: true }).click()
   check(await seen(p.locator('#value svg[role=img][aria-label*="Practice value from"]')), 'value chart with 1M / 6M / 1Y / All')
-  check(await seen(p.getByText(/Bought: Milestone · Level 1 · EX07/)), 'Home recent activity: the milestone purchase')
+  check(await seen(p.getByRole('link', { name: 'See all activity' })), 'Home: "See all activity"')
   check(await seen(p.locator('section .garden.small svg[aria-label*="gum tree"]')), 'Home snapshot: small garden preview with the gum tree')
   check(await seen(p.getByText('General information only, not advice.')), 'Home holdings: general-information note')
   await shot(p, 's5-parent-01-home')
 
   // ---------------- pass topic 1 → bird bath appears (garden, journey, parent Home) live
+  await p.getByRole('link', { name: 'See all activity' }).click()
+  check(await seen(p.getByRole('button', { name: /Buy · Milestone, Level 1/ })), 'Activity: the milestone purchase (Filled)')
   await t.getByRole('link', { name: /^Learn/ }).click()
   for (const [mod, title] of [['m1', 'Needs, wants and budgets'], ['m2', MODS.m2.t]]) {
     await t.locator('.mod', { hasText: title }).getByRole('link', { name: /Start|Retake/ }).click()
     await t.getByRole('button', { name: 'Start quiz' }).click()
     await t.locator('#qh').waitFor()
     await takeQuiz(mod)
-    if (mod === 'm1') await synced(p.getByText(/Mia passed Needs, wants and budgets \(10\/10\)/), 'parent Home activity: module pass appears')
+    if (mod === 'm1') await synced(p.getByRole('button', { name: /Module passed · Needs, wants and budgets/ }), 'parent Activity: module pass appears live')
     await t.getByRole('link', { name: /^Learn/ }).click()
   }
   await t.getByRole('link', { name: /^Garden/ }).click()
@@ -222,7 +224,7 @@ try {
   check(homeMs < 1000, `Home value chart shows in ${homeMs} ms after the page (under 1 s)`)
 
   // ---------------- real values on → teen sees the practice value
-  await p.getByRole('link', { name: /^Family/ }).click()
+  await p.goto(`${APP}/parent/family`)
   await p.getByLabel('Show Mia real dollar values').check()
   await synced(t.getByText(/Practice value, shared by Sam/), 'real values on: teen garden shows the practice value')
   await p.getByLabel('Show Mia real dollar values').uncheck()

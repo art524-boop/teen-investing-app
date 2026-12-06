@@ -149,7 +149,8 @@ try {
   check((await t.getByText(/Correct answer:|Your answer:/).count()) === 10, 'a pass lists every answer')
   await shot(t, 'learn-05-passed')
   await p.getByRole('link', { name: /^Home/ }).click().catch(() => {})
-  await synced(p.getByText(/Learning: 1 of 12 modules passed · current topic: Money basics/), 'parent Home shows the pass')
+  await synced(p.getByText('1 of 12 modules'), 'parent Home shows the pass')
+  check(await seen(p.getByText('Current topic: Money basics')), 'parent Home: current topic Money basics')
 
   // ---------------- network: no answers before submitting
   const leaked = startBodies.some((b) => /correct/i.test(b))
@@ -165,7 +166,7 @@ try {
   check(await seen(t.locator('.big', { hasText: /^3$/ })), 'teen balance is 3 after two passes')
 
   // ---------------- automatic credits off -> parent approves
-  await p.getByRole('link', { name: /^Family/ }).click()
+  await p.goto(`${APP}/parent/family`)
   const sw = p.getByRole('checkbox', { name: 'Give module credits automatically' })
   await sw.uncheck()
   check(await seen(p.getByText('You will approve each module credit in Approvals.')), 'parent turns automatic module credits off')
@@ -187,7 +188,7 @@ try {
   check((await t.locator('.big').textContent()).trim() === '6', 'double-tap on Approve paid once (still 6)')
   check(await seen(t.getByText('Module: Saving and interest')), 'credit history shows the module')
   await p.getByRole('link', { name: /^Home/ }).click()
-  check(await seen(p.getByText(/Learning: 2 of 12 modules passed/)), 'parent Home: 2 of 12 modules passed')
+  check(await seen(p.getByText('2 of 12 modules')), 'parent Home: 2 of 12 modules passed')
   await shot(p, 'learn-07-home')
 } catch (e) {
   check(false, 'browser flow crashed', e.message.split('\n')[0])
