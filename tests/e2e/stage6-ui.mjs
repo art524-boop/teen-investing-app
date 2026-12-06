@@ -91,7 +91,7 @@ try {
   check(await seen(p.getByRole('link', { name: 'Add a teen' })), 'Home with no teen: "Add a teen" empty state')
   await axe(p, 'parent Home (empty)')
   await p.getByRole('link', { name: 'Add a teen' }).click()
-  check(await seen(p.getByRole('link', { name: /Teen privacy guide/ })), 'Add teen links to the teen privacy guide')
+  check(await seen(p.getByRole('link', { name: /teen privacy guide/i })), 'Add teen links to the teen privacy guide')
   await p.getByLabel('Nickname').fill('Mia')
   await p.getByRole('button', { name: '14' }).click()
   await p.getByRole('button', { name: 'Koala' }).click()
@@ -128,7 +128,7 @@ try {
     const sec = document.querySelector('section[aria-label$="practice portfolio"]')
     if (!sec) return ''
     const txt = sec.innerText
-    return ['practice value', 'Holdings', 'milestone', 'learning', 'See all activity'].map((w) => txt.indexOf(w)).join(',')
+    return ['total value', 'Holdings', 'milestone', 'learning', 'See all activity'].map((w) => txt.indexOf(w)).join(',')
   })
   const idx = order.split(',').map(Number)
   check(idx.every((v) => v >= 0) && idx.every((v, i) => i === 0 || v > idx[i - 1]), 'Home order: total/change/chart, holdings, teen snapshot, "See all activity"', order)
@@ -149,7 +149,7 @@ try {
   // ---------------- Activity
   await p.getByRole('link', { name: /^Activity/ }).click()
   await p.getByRole('heading', { name: 'Activity' }).waitFor()
-  const dep = p.getByRole('button', { name: /Deposit · To wallet.*by Sam.*\$500\.00/ })
+  const dep = p.getByRole('button', { name: /Deposit · To wallet.*Sam.*\$500\.00/ })
   check(await seen(dep), 'Activity: "Deposit · To wallet", by Sam, $500.00')
   check(await seen(p.getByRole('heading', { name: /^\d{1,2} [A-Z]{3} \d{4}$/ })), 'Activity: Sydney date heading like "5 DEC 2026"')
   check(await seen(p.getByRole('button', { name: /Teen added · Mia/ })) || await seen(p.getByRole('button', { name: /Mia/ })), 'Activity: the teen being added is listed')

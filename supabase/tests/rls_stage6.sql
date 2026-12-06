@@ -161,7 +161,7 @@ begin
 
     -- ---------- delete our family's data
     perform pg_temp.as_admin();
-    insert into public.feedback (family_id, user_id, role, screen, text) values (fa, pa, 'parent', '/parent', 's6 feedback');
+    insert into public.feedback (user_id, screen, text) values (pa, '/parent', 's6 feedback');
     select count(*) into n from public.deletion_log;
     perform private.delete_family(fa);
     for tbl in

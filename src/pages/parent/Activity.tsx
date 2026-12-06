@@ -134,15 +134,15 @@ export default function Activity() {
             <h2 className="dayh">{g.day}</h2>
             <div className="card actlist">
               {g.rows.map((r) => (
-                <button key={r.id} type="button" className="arow" onClick={() => setOpen(r)}
-                  aria-label={`${r.title}${r.sub ? `, ${r.sub}` : ''}, by ${r.who}${r.teen ? ` for ${r.teen}` : ''}, ${TIME.format(new Date(r.at))}${r.status ? `, ${r.status}` : ''}${r.amount ? `, ${r.amount}` : ''}`}>
+                <button key={r.id} type="button" className="arow" onClick={() => setOpen(r)}>
                   <span className={`aico k-${r.kind}`} aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICON[r.icon] ?? ICON.account} /></svg>
                   </span>
                   <span className="amid">
-                    <b>{r.title}</b>
+                    <b>{r.title}</b><span className="sr-only">, by </span>
                     <span className="lbl">{r.who}{r.teen && r.who !== r.teen ? ` · for ${r.teen}` : ''} · {TIME.format(new Date(r.at))}</span>
                   </span>
+                  <span className="sr-only">, </span>
                   <span className="aright">
                     {r.status === 'Filled' && <><b>{r.amount}</b><span className="lbl">Filled</span></>}
                     {r.status && r.status !== 'Filled' && <><span className={`chip ${r.status === 'Waiting' ? 'wait' : 'grey'}`}>{r.status}</span><span className="lbl">{r.amount}</span></>}
