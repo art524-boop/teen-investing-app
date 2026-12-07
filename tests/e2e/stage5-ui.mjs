@@ -154,7 +154,7 @@ try {
   await p.getByRole('link', { name: /^Home/ }).click()
   console.log(`READY_FOR_FILL mia_${stamp}`)
   const t0 = Date.now()
-  const grew = await seen(t.locator('.garden svg[aria-label*="gum tree"]'), 240000)
+  const grew = await seen(t.locator('.garden svg[aria-label*="gum tree"]'), Number(process.env.FILL_WAIT_MS ?? 240000))
   console.log(`FILL_SEEN_AT ${new Date().toISOString()}`)
   check(grew, `after the first milestone fills, a gum tree (global shares) appears on the teen phone (${((Date.now() - t0) / 1000).toFixed(1)} s after the prompt)`)
   check(await seen(t.getByText('Gum tree, growth step', { exact: false })), '"What\'s growing" lists the gum tree')
