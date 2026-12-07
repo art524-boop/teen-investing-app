@@ -30,7 +30,7 @@ export default function Privacy() {
           <li><b>What your family does in the app:</b> tasks and their approvals, notes your teen types when finishing a task, shout-outs and task ideas, credits, quiz answers and scores, the practice wallet, practice orders and holdings, milestones, and a log of these actions.</li>
           <li><b>Feedback</b> you or your teen send with the Feedback button.</li>
           <li><b>App errors:</b> when something breaks, the error message, the screen and the app version. Email addresses, ids and long numbers in the message are blanked out first.</li>
-          <li><b>To stop guessing:</b> a short-lived record of wrong invite or demo codes from a device or internet address, used to block repeated guesses for 15 minutes.</li>
+          <li><b>To stop guessing:</b> a record of wrong invite or demo codes from a device id or internet (IP) address, used to block repeated guesses for 15 minutes. These records are deleted automatically after 24 hours.</li>
         </ul>
       </Sec>
 
@@ -42,22 +42,23 @@ export default function Privacy() {
       </Sec>
 
       <Sec title="Where it's stored">
-        <p>The app's data is stored with Supabase in their Sydney, Australia data centre. The app itself is delivered by Netlify. Login is handled by Supabase Auth.</p>
-        <p style={{ marginBottom: 0 }}>On your phone, the app keeps your sign-in and a few conveniences (such as a quiz in progress) in the browser's storage.</p>
+        <p>Your data is stored in Sydney, Australia (Supabase). The app is delivered through Netlify's global network, so some requests are handled outside Australia.</p>
+        <p><b>Login records:</b> our providers (Supabase for sign-in, Netlify for hosting) keep sign-in and request records, including IP addresses, for security.</p>
+        <p style={{ marginBottom: 0 }}><b>Browser storage:</b> used only to keep you signed in and remember settings and your place in the app (such as a quiz in progress, and a random device id used to stop code guessing). No tracking cookies.</p>
       </Sec>
 
       <Sec title="Who can see it">
         <ul>
           <li><b>You</b> see everything for your family. Your teen sees their own tasks, credits, learning and garden, and dollar amounts only if you turn on "show real values".</li>
           <li><b>Other families</b> can't see anything about yours. Each family's data is locked to that family in the database.</li>
-          <li><b>The app owners</b> can read feedback (with your family name, but no teen names), app error messages, and totals such as how many families were active each week. As the people running the service, they can also access the database if something needs fixing.</li>
+          <li><b>The app owners:</b> the two of us who run the app can access the database to operate and fix it. We only look at family data when needed for support or safety. Our owner screen shows feedback with a short family code (not your family name and no teen names), app error messages, and totals such as how many families were active each week.</li>
           <li><b>Our service providers</b> (Supabase for the database and login, Netlify for hosting) store or process data so the app can run.</li>
         </ul>
       </Sec>
 
       <Sec title="What we never do">
         <ul>
-          <li>No ads, no third-party trackers and no third-party analytics. Usage totals are counted inside our own database.</li>
+          <li>No ads. We don't use advertising or analytics trackers. Our hosting providers (Supabase and Netlify) process requests only to run the app. Usage totals are counted inside our own database.</li>
           <li>We don't sell or share your data for marketing.</li>
           <li>No chat between families and no public profiles.</li>
           <li>No real money: everything is practice money, and the funds and prices are made up.</li>
@@ -66,7 +67,8 @@ export default function Privacy() {
 
       <Sec title="Deleting everything">
         <p>In <b>Account → Delete our family's data</b>, enter your password and an authenticator code, then type your family name. We delete your account, your teens' accounts and every record for your family straight away, and sign out every phone.</p>
-        <p style={{ marginBottom: 0 }}>We keep only an anonymous note that a family was deleted: a random number, the date and the number of teens.</p>
+        <p>We keep only an anonymous note that a family was deleted: a random number, the date and the number of teens.</p>
+        <p style={{ marginBottom: 0 }}><b>Backups:</b> we're on Supabase's Free plan, which doesn't include database backups, so deleted data isn't kept in any backup we can restore. If we move to a paid plan, deleted data could stay in its daily backups for up to 7 days (Pro plan) before they expire, and we'll update this policy first.</p>
       </Sec>
 
       <Sec title="Questions">

@@ -49,6 +49,12 @@ try {
   check(p.url().endsWith('/owner'), 'with the authenticator the owner lands on /owner')
   const fb = p.getByRole('button', { name: /Mark as (not )?done/ })
   await fb.or(p.getByText('No feedback yet.')).first().waitFor({ timeout: 15000 })
+  const fam = p.getByText(/^From a (parent|teen)/)
+  if (await fam.count()) {
+    const lbls = await fam.allTextContents()
+    check(lbls.every((t) => /· family code ([0-9A-F]{6}|DEMO)$/.test(t)), 'feedback shows a short family code', lbls[0])
+    check(!(await p.getByText(/E2E The Parkers/).count()), 'feedback shows no family names')
+  }
   if (await fb.count()) {
     // done items move to the bottom (greyed), so count the "not done" buttons rather than reading one card
     const undo = p.getByRole('button', { name: 'Mark as not done' })

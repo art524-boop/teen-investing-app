@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { errorText, fmtDate } from '../lib/api'
 
-interface Fb { id: number; screen: string | null; text: string; created_at: string; done_at: string | null; from: string; family: string | null }
+interface Fb { id: number; screen: string | null; text: string; created_at: string; done_at: string | null; from: string; family_code: string | null }
 interface Err { id: number; message: string; screen: string | null; version: string | null; kind: string; created_at: string }
 interface Stats {
   families: number; teens: number; avg_decision_hours: number | null; modules_passed_per_teen: number | null
@@ -58,7 +58,7 @@ export default function Owner() {
           {fb.map((f) => (
             <div className={`card ${f.done_at ? 'lock' : ''}`} key={f.id}>
               <div className="row al"><b style={{ fontWeight: 600 }}>{f.screen ?? 'Unknown screen'}</b><span className="lbl">{fmtDate(f.created_at)}</span></div>
-              <div className="lbl">From a {f.from}{f.family ? ` · ${f.family}` : ''}</div>
+              <div className="lbl">From a {f.from}{f.family_code ? <> · family code <span style={{ fontFamily: 'ui-monospace, monospace' }}>{f.family_code}</span></> : ''}</div>
               <div className="quote">“{f.text}”</div>
               <button type="button" className="btn sm" style={{ marginTop: 8 }} onClick={() => done(f.id, !f.done_at)}>{f.done_at ? 'Mark as not done' : 'Mark as done'}</button>
             </div>
