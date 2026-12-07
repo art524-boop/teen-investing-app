@@ -15,7 +15,7 @@ export default function ParentLogin() {
   const [error, setError] = useState('')
 
   if (loading) return <Spinner />
-  if (session && role === 'parent') return <Navigate to={aal === 'aal2' ? '/parent' : '/parent/two-step'} replace />
+  if (session && (role === 'parent' || role === 'owner')) return <Navigate to={aal === 'aal2' ? (role === 'owner' ? '/owner' : '/parent') : '/parent/two-step'} replace />
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -30,7 +30,7 @@ export default function ParentLogin() {
           : error.code === 'invalid_credentials' ? 'That email or password isn’t right.' : errorText(error),
       )
     }
-    if ((data.user?.app_metadata as Record<string, unknown>)?.role !== 'parent') {
+    if (!['parent', 'owner'].includes(String((data.user?.app_metadata as Record<string, unknown>)?.role))) {
       await supabase.auth.signOut()
       await refresh()
       return setError('This login is for parents. Teens log in with their username and PIN.')

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 
-export type Role = 'parent' | 'teen' | null
+export type Role = 'parent' | 'teen' | 'owner' | null
 
 export interface AuthState {
   loading: boolean
@@ -22,11 +22,11 @@ const AuthContext = createContext<AuthState | null>(null)
 
 async function describe(session: Session | null) {
   const meta = (session?.user.app_metadata ?? {}) as Record<string, unknown>
-  const role: Role = meta.role === 'parent' || meta.role === 'teen' ? meta.role : null
+  const role: Role = meta.role === 'parent' || meta.role === 'teen' || meta.role === 'owner' ? meta.role : null
   const familyId = typeof meta.family_id === 'string' ? meta.family_id : null
   let aal: AuthState['aal'] = null
   let hasFactor = false
-  if (session && role === 'parent') {
+  if (session && (role === 'parent' || role === 'owner')) {
     const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
     aal = data?.currentLevel === 'aal2' ? 'aal2' : 'aal1'
     hasFactor = data?.nextLevel === 'aal2'

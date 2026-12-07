@@ -9,10 +9,14 @@ export default function Start() {
   // Someone is already signed in on this phone: open their side.
   if (session && role === 'parent') return <Navigate to={aal === 'aal2' ? '/parent' : '/parent/two-step'} replace />
   if (session && role === 'teen') return <Navigate to="/teen" replace />
+  if (session && role === 'owner') return <Navigate to="/owner" replace />
 
   const last = lastSide()
   return (
     <Layout side="neutral" title="Welcome">
+      {new URLSearchParams(window.location.search).get('deleted') === '1' && (
+        <p className="ok" role="status">Your family's data has been deleted and you've been signed out.</p>
+      )}
       <h1>Grow your family's money skills</h1>
       <p className="lead">A parent invests practice money for their teen. The teen earns credits by doing tasks and learning, and watches their garden grow.</p>
 
@@ -41,7 +45,7 @@ export default function Start() {
 
       <p className="fine" style={{ marginTop: 20 }}>
         This is a test app for our two founding families. Everything uses practice money. Funds, fees and returns are made up — not predictions or advice.{' '}
-        <Link to="/privacy">Privacy</Link>
+        <Link to="/privacy">Privacy policy</Link> · <Link to="/privacy/teen">Teen privacy guide</Link> · <Link to="/notice">Practice money notice</Link>
       </p>
     </Layout>
   )

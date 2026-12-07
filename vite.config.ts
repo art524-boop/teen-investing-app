@@ -1,10 +1,14 @@
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 // Shown in Account so we can tell which release a phone is running.
-const version = `${process.env.COMMIT_REF?.slice(0, 7) ?? 'local'}-${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '')}`
+// "0.6.0 · abc1234 · 20261206-142205": package version, commit (Netlify COMMIT_REF) and build time
+// (seconds, so every build is different — the self-update test relies on that).
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
+const version = `${pkg.version} · ${process.env.COMMIT_REF?.slice(0, 7) ?? 'local'} · ${new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}`
 
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version) },
@@ -15,6 +19,7 @@ export default defineConfig({
       // Registered in src/lib/pwa.ts so the app can control when it reloads onto a new version.
       injectRegister: false,
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
+      // Splash screens are fetched by iOS when the app is added to the home screen, not precached.
       manifest: {
         name: 'Teen Investing (practice)',
         short_name: 'Teen Invest',
@@ -35,6 +40,7 @@ export default defineConfig({
       workbox: {
         // App shell only. Supabase API calls always go to the network.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['splash/**'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/\.netlify\//],
         runtimeCaching: [],

@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth'
 import { errorText } from '../lib/api'
 import { Field, Sheet } from './ui'
 import { applyUpdate, useUpdateReady } from '../lib/pwa'
+import { useFamilyMaybe } from '../lib/familyData'
 
 /** Every screen: the practice banner, the content, and the feedback button. */
 export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen' | 'neutral'; title: string; tabs?: ReactNode; children: ReactNode }) {
@@ -17,6 +18,8 @@ export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen
       <div className="banner" role="note">
         <b>Practice app</b> — no real money
       </div>
+      <DemoBanner />
+      <OfflineBanner />
       <UpdateBanner />
       <main className="scr" ref={mainRef} id="main">
         {children}
@@ -25,6 +28,28 @@ export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen
       {tabs}
     </div>
   )
+}
+
+function DemoBanner() {
+  const fam = useFamilyMaybe()
+  if (!fam?.isDemo) return null
+  return <div className="demo-banner" role="note"><b>Demo family</b> — resets every night</div>
+}
+
+/** "You're offline" while the phone has no connection. */
+export function useOnline() {
+  const [online, setOnline] = useState(() => navigator.onLine)
+  useEffect(() => {
+    const on = () => setOnline(true), off = () => setOnline(false)
+    window.addEventListener('online', on); window.addEventListener('offline', off)
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) }
+  }, [])
+  return online
+}
+function OfflineBanner() {
+  const online = useOnline()
+  if (online) return null
+  return <div className="offline" role="status">You're offline — changes will sync when you're back.</div>
 }
 
 function UpdateBanner() {
@@ -62,7 +87,7 @@ function FeedbackButton({ screen }: { screen: string }) {
 
   return (
     <>
-      <button type="button" className="fb-btn" onClick={() => { setMsg(null); setOpen(true) }}>
+      <button type="button" className="fb-btn" id="feedback-open" onClick={() => { setMsg(null); setOpen(true) }}>
         Feedback
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Send feedback">

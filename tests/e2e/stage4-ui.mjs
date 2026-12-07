@@ -209,12 +209,15 @@ try {
     const total = dollars(await port.locator('.big').first().textContent())
     check(Math.abs(sum - total) < 0.005, `Home: practice value = sum of holdings ($${total.toFixed(2)})`)
     check(await seen(port.getByText(/on \$135\.50 put in/)), 'Home: change shown against $135.50 put in')
-    check(await seen(port.getByText(/units/)) && await seen(port.getByText('Recent orders')), 'Home: units per ETF and recent orders')
+    check(await seen(port.getByText(/units/)), 'Home: units per ETF')
+    await p.getByRole('link', { name: 'See all activity' }).click()
+    check(await seen(p.getByRole('button', { name: /Buy · Invest now/ }).first()), 'Activity: the Invest now order')
+    await p.getByRole('link', { name: /^Home/ }).click()
     await shot(p, 's4-parent-05-home')
   }
 
   // ---------------- teen earns 100 credits -> milestone reached on both phones
-  await p.getByRole('link', { name: /^Family/ }).click()
+  await p.goto(`${APP}/parent/family`)
   await p.getByRole('button', { name: 'Add a task' }).click()
   await p.getByLabel('Task', { exact: true }).fill(`Big project ${stamp}`)
   await p.getByLabel('Credits', { exact: true }).fill('100')
@@ -287,7 +290,7 @@ try {
   check(!/\$\s?\d/.test(await teenText()), 'teen Credits shows no dollar amounts (real values off)')
 
   // ---------------- show real values
-  await p.getByRole('link', { name: /^Family/ }).click()
+  await p.goto(`${APP}/parent/family`)
   await p.getByLabel('Show Mia real dollar values').check()
   await synced(t.getByText("Mia's practice value"), 'show real values on: teen sees the practice value')
   check(/\$\s?\d/.test(await teenText()), 'teen now sees dollar amounts')

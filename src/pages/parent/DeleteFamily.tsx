@@ -1,0 +1,75 @@
+import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { Layout } from '../../components/Layout'
+import { Field } from '../../components/ui'
+import { supabase } from '../../lib/supabase'
+import { callFn, errorText } from '../../lib/api'
+import { useFamily } from '../../lib/familyData'
+
+/**
+ * "Delete our family's data": password + a fresh authenticator code + the family name typed.
+ * Everything for the family is deleted on the server; every signed-in phone is signed out.
+ */
+export default function DeleteFamily() {
+  const fam = useFamily()
+  const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const matches = confirm.trim().toLowerCase() === fam.familyName.trim().toLowerCase() && !!fam.familyName
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      await callFn('delete-family', { password, code, family_name: confirm })
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+      window.location.replace('/?deleted=1')
+    } catch (err) {
+      setBusy(false)
+      setCode('')
+      setError(errorText(err))
+    }
+  }
+
+  if (fam.isDemo) {
+    return (
+      <Layout side="parent" title="Delete our family's data">
+        <p><Link to="/parent/account">← Account</Link></p>
+        <h1>Delete our family's data</h1>
+        <p>The demo family can't be deleted. It resets to its starting state every night.</p>
+      </Layout>
+    )
+  }
+
+  return (
+    <Layout side="parent" title="Delete our family's data">
+      <p><Link to="/parent/account">← Account</Link></p>
+      <h1>Delete our family's data</h1>
+      <div className="warn" role="note">
+        <b>This can't be undone.</b> It deletes everything for <b>{fam.familyName}</b>: your account and your teens' accounts,
+        tasks, credits, learning progress, the practice wallet, orders and holdings, the activity log, invite codes and any
+        feedback you sent. Every phone signed in to your family is signed out.
+      </div>
+      <p className="fine">We keep only an anonymous note that a family was deleted: a random number, the date and how many teens it had. Nothing that identifies you.</p>
+      <form onSubmit={submit} noValidate>
+        <Field label="Your password">
+          {({ id }) => <input id={id} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+        </Field>
+        <Field label="6-digit code from your authenticator app">
+          {({ id }) => <input id={id} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />}
+        </Field>
+        <Field label={`Type your family name to confirm: ${fam.familyName}`}>
+          {({ id }) => <input id={id} type="text" autoComplete="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} />}
+        </Field>
+        {error && <p className="err" role="alert">{error}</p>}
+        <button className="btn danger wide" type="submit" disabled={busy || !password || code.length !== 6 || !matches}>
+          {busy ? 'Deleting…' : 'Delete everything for our family'}
+        </button>
+      </form>
+      <p className="fine">Teens can't do this. Only a parent, with their password and authenticator, can.</p>
+    </Layout>
+  )
+}

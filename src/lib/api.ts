@@ -1,4 +1,5 @@
 import { SUPABASE_KEY, SUPABASE_URL, supabase } from './supabase'
+import { reportError } from './errors'
 
 export class ApiError extends Error {
   code: string
@@ -52,6 +53,7 @@ export async function callFn<T>(name: string, body: Record<string, unknown>): Pr
   }
   if (!res.ok) {
     const { error, message, ...extra } = json
+    if (res.status >= 500) reportError(`${name}: ${String(error ?? res.status)}`, 'server')
     throw new ApiError(res.status, String(error ?? 'error'), String(message ?? 'Something went wrong. Please try again.'), extra)
   }
   return json as T

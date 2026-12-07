@@ -70,7 +70,7 @@ export default function ParentSignUp() {
         </Field>
         <label className="chk">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>I agree to the <Link to="/privacy" target="_blank">privacy policy</Link>.</span>
+          <span>I agree to the <Link to="/privacy" target="_blank">privacy policy</Link> (also: <Link to="/privacy/teen" target="_blank">teen privacy guide</Link>).</span>
         </label>
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn pri wide" type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create account'}</button>

@@ -36,7 +36,7 @@ ok(await q.getByText("That demo code didn't work.").waitFor({ timeout: 15000 }).
 // live sync between the two demo phones
 await t.getByRole('link', { name: /^Tasks/ }).click()
 await t.waitForTimeout(2500) // let the live connection settle after signing in
-await p.getByRole('link', { name: /^Family/ }).click()
+await p.goto(`${APP}/parent/family`)
 await p.getByRole('button', { name: 'Add a task' }).click()
 const name = `Feed the dog ${Date.now().toString(36).slice(-4)}`
 await p.getByLabel('Task', { exact: true }).fill(name)
