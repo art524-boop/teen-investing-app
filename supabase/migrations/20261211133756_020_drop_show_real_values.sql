@@ -1,9 +1,6 @@
--- Migration 020 (apply AFTER Stage 7 is merged and live): drop the retired "show real values" column.
--- The Stage 6 app still reads teens.show_real_values, so dropping it earlier would break the live app.
--- Paste into the Supabase SQL editor, then record it:
---   insert into supabase_migrations.schema_migrations (version, name, statements)
---   values ('<yyyymmddhhmmss>', '020_drop_show_real_values', array['-- applied by hand']);
--- and move this file to supabase/migrations/<yyyymmddhhmmss>_020_drop_show_real_values.sql.
+-- Migration 020: drop the retired "show real values" column (Stage 7 made it unused).
+-- Applied after Stage 7 went live, because the Stage 6 app still read the column.
+-- The demo reset is recreated first without the column, then the column is dropped.
 
 -- The nightly demo reset (migration 014) set the column; recreate it without that.
 create or replace function private.reset_demo()
