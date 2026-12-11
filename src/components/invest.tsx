@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '../lib/router'
 import { useInvest, useTick } from '../lib/investData'
 import {
   CAT_COLOUR, KIND, RISKS, countdown, money, pct, splitParts, splitTotal, sydDayTime, sydWhen, unitsFull,

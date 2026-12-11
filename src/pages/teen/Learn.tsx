@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { TeenTabs } from '../../components/Tabs'
 import { Spinner } from '../../components/ui'

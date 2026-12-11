@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
-import { useFamily } from '../../lib/familyData'
+import { fmtDay, useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import {
   FREQ, PER_MONTH, cents, milestoneState, money, progressText, newKey, parseAmount, splitParts, splitTotal, sydDate, sydDayTime, unitsFull, whole,
   type Order, type Split,
 } from '../../lib/invest'
-import { Countdown, Disc, SplitEditor, useMarketNow } from '../../components/invest'
+import { Countdown, Disc, Practice, SplitEditor, useMarketNow } from '../../components/invest'
 import { Bar } from '../teen/Learn'
 import { Sheet } from '../../components/ui'
 
@@ -41,7 +41,7 @@ export function WalletCard({ teenId, openAdd, onAddOpen }: { teenId: string; ope
 
   return (
     <div className="card" id="wallet">
-      <div className="row"><b>Practice wallet</b><span className="lbl">practice money only</span></div>
+      <div className="row"><b>Practice wallet</b><Practice /></div>
       <div className="kv">
         <div><span>Free to invest</span><b>{money(w.free_cash)}</b></div>
         <div><span>Steady plan</span><b>{money(w.steady_cash)}</b></div>
@@ -73,8 +73,11 @@ export function WalletCard({ teenId, openAdd, onAddOpen }: { teenId: string; ope
 }
 
 /** Confirm sheet for an Invest now order, then the result ("Filled at $x" or the countdown). */
-export function OrderSheet({ open, onClose, teenId, onAddMoney }: { open: boolean; onClose: () => void; teenId: string; onAddMoney: () => void }) {
+export function OrderSheet({ open, onClose, onEdit, teenId, onAddMoney }: { open: boolean; onClose: () => void; onEdit?: () => void; teenId: string; onAddMoney: () => void }) {
   const { basket, setBasket, etfs, wallets, minPerEtf, reload } = useInvest()
+  const { generalInfoAckAt, ackGeneralInfo } = useFamily()
+  // The general-information tick is asked once per account; after that it's a reminder line.
+  const needAck = !generalInfoAckAt
   const { open: mktOpen, nextOpen } = useMarketNow()
   const [chk, setChk] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -93,6 +96,9 @@ export function OrderSheet({ open, onClose, teenId, onAddMoney }: { open: boolea
 
   const confirm = async () => {
     setBusy(true); setMsg(null)
+    if (needAck) {
+      try { await ackGeneralInfo() } catch (e) { setBusy(false); return setMsg(errOf(e as Parameters<typeof errOf>[0])) }
+    }
     const { data, error } = await supabase.rpc('invest_now', {
       p_teen: teenId, p_lines: lines.map((l) => ({ etf_code: l.etf_code, amount: l.n })), p_idempotency_key: key,
     })
@@ -105,7 +111,7 @@ export function OrderSheet({ open, onClose, teenId, onAddMoney }: { open: boolea
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={result ? (result.status === 'filled' ? 'Order filled' : 'Waiting for the market') : `Invest ${money(total)} now?`}>
+    <Sheet open={open} onClose={onClose} title={result ? (result.status === 'filled' ? 'Order filled' : 'Waiting for the market') : mktOpen ? `Buy ${money(total)} now?` : `Buy ${money(total)} when the market opens?`}>
       {result ? (
         <div role="status">
           {result.status === 'filled' ? (
@@ -115,7 +121,7 @@ export function OrderSheet({ open, onClose, teenId, onAddMoney }: { open: boolea
           ) : (
             <p className="fine"><b>Waiting for the market — opens in <Countdown /></b><br />It buys when the ASX opens ({sydDayTime(nextOpen)}). You can cancel it until then.</p>
           )}
-          <p className="fine">Practice money. Your order is recorded in the log.</p>
+          <p className="fine">Your order is recorded in the log.</p>
           <Disc />
           <button type="button" className="btn pri wide" onClick={onClose}>Done</button>
         </div>
@@ -132,10 +138,12 @@ export function OrderSheet({ open, onClose, teenId, onAddMoney }: { open: boolea
           {msg && <p className="err" role="alert">{msg.text}</p>}
           {(msg?.addMoney || total > free) && <button type="button" className="btn sm" onClick={() => { onClose(); onAddMoney() }}>Add practice money</button>}
           <Disc />
-          <label className="chk"><input type="checkbox" checked={chk} onChange={(e) => setChk(e.target.checked)} />I understand this is general information, not advice.</label>
+          {needAck
+            ? <label className="chk"><input type="checkbox" checked={chk} onChange={(e) => setChk(e.target.checked)} />I understand this is general information, not advice.</label>
+            : <p className="fine" id="ack-note">General information, not advice (you confirmed this on {fmtDay(generalInfoAckAt!)}).</p>}
           <div className="two" style={{ marginTop: 12 }}>
-            <button type="button" className="btn" onClick={onClose}>Back</button>
-            <button type="button" className="btn pri" disabled={busy || !chk || !!problem} onClick={confirm}>
+            <button type="button" className="btn" onClick={onEdit ?? onClose}>{onEdit ? 'Edit order' : 'Back'}</button>
+            <button type="button" className="btn pri" disabled={busy || (needAck && !chk) || !!problem} onClick={confirm}>
               {busy ? 'Placing…' : mktOpen ? `Buy now ${money(total)}` : `Buy at market open ${money(total)}`}
             </button>
           </div>

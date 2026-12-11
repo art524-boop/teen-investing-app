@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from '../lib/router'
 import { Layout } from '../components/Layout'
-import { Field } from '../components/ui'
+import { Field, Spinner } from '../components/ui'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { callFn, errorText } from '../lib/api'
@@ -22,13 +22,16 @@ export default function Demo() {
     if (q) return q
     try { return localStorage.getItem(KEY) ?? '' } catch { return '' }
   })
-  const [busy, setBusy] = useState<'' | 'parent' | 'teen'>('')
+  const linkAs = params.get('code') ? params.get('as') : null
+  const [busy, setBusy] = useState<'' | 'parent' | 'teen'>(linkAs === 'parent' || linkAs === 'teen' ? linkAs : '')
   const [error, setError] = useState('')
   const auto = useRef(false)
 
   const open = async (as: 'parent' | 'teen') => {
     setError('')
     setBusy(as)
+    // Fetch the first screen's code while the demo family is being set up.
+    void (as === 'teen' ? import('./teen/Garden') : import('./parent/Home')).catch(() => {})
     try {
       const r = await callFn<{ session: { access_token: string; refresh_token: string } }>('demo-login', { code: code.trim(), as })
       try { localStorage.setItem(KEY, code.trim()) } catch { /* private mode */ }
@@ -53,6 +56,17 @@ export default function Demo() {
 
   const submit = (e: FormEvent) => { e.preventDefault(); void open('parent') }
 
+  if (busy) {
+    return (
+      <Layout side="neutral" title="Demo family">
+        <div className="demo-loading">
+          <Spinner label="Setting up the demo family…" />
+          <p className="fine">Opening as {busy === 'teen' ? 'Jamie (teen)' : 'Alex (parent)'}. This takes a few seconds.</p>
+        </div>
+      </Layout>
+    )
+  }
+
   return (
     <Layout side="neutral" title="Demo family">
       <p><Link to="/">← Back</Link></p>
@@ -67,8 +81,8 @@ export default function Demo() {
         </Field>
         {error && <p className="err" role="alert">{error}</p>}
         <div className="two">
-          <button className="btn pri" type="submit" disabled={!!busy || code.trim().length < 6}>{busy === 'parent' ? 'Opening…' : 'Open as parent'}</button>
-          <button className="btn pri" type="button" disabled={!!busy || code.trim().length < 6} onClick={() => open('teen')}>{busy === 'teen' ? 'Opening…' : 'Open as teen'}</button>
+          <button className="btn pri" type="submit" disabled={!!busy || code.trim().length < 6}>Open as parent</button>
+          <button className="btn pri" type="button" disabled={!!busy || code.trim().length < 6} onClick={() => open('teen')}>Open as teen</button>
         </div>
       </form>
       {session && <p className="fine">Opening the demo logs this phone out of any other account first.</p>}

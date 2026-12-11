@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { Field } from '../../components/ui'
 import { supabase } from '../../lib/supabase'

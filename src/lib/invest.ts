@@ -66,9 +66,10 @@ export const FREQ: Record<'weekly' | 'fortnightly' | 'monthly', string> = { week
 export const PER_MONTH: Record<'weekly' | 'fortnightly' | 'monthly', number> = { weekly: 4, fortnightly: 2, monthly: 1 }
 
 // v6 category colours (holdings mix bar).
+// Category colours for bars, legends and swatches: no red or green (those read as loss or gain).
 export const CAT_COLOUR: Record<string, string> = {
-  au: '#e9a900', sm: '#d9534f', gl: '#2f8f5b', em: '#c46a2b', se: '#3f9a7a',
-  pr: '#c2334d', bo: '#6c9bb8', ca: '#9fb27a', di: '#84976a', et: '#8e4a8a',
+  au: '#c99400', sm: '#7b5cc4', gl: '#2f6fb3', em: '#d0782a', se: '#2a8fa8',
+  pr: '#b24a9b', bo: '#5f7a96', ca: '#8a6a3e', di: '#4b55a3', et: '#6fb0de',
 }
 
 const AUD2 = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD', minimumFractionDigits: 2, maximumFractionDigits: 2 })

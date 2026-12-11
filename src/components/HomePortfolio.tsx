@@ -1,7 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
-import { errorText } from '../lib/api'
+import { useMemo, useState } from 'react'
+import { Link } from '../lib/router'
 import { currentTopic, fmtDay, useFamily } from '../lib/familyData'
 import { useInvest } from '../lib/investData'
 import { KIND, milestoneState, money, progressText, signed, whole } from '../lib/invest'
@@ -9,6 +7,7 @@ import { useGarden } from '../lib/gardenData'
 import { Chart } from './Chart'
 import { Practice } from './invest'
 import { GardenScene } from './GardenScene'
+import { rpc, useCached } from '../lib/cache'
 import { Bar } from '../pages/teen/Learn'
 
 type Range = '1M' | '6M' | '1Y' | 'All'
@@ -24,20 +23,11 @@ function monthsAgo(n: number) {
 export function ValueCard({ teenId, name }: { teenId: string; name: string }) {
   const { orders, holdings } = useInvest()
   const [range, setRange] = useState<Range>('All')
-  const [pts, setPts] = useState<{ date: string; value: number; put_in: number }[] | null>(null)
-  const [error, setError] = useState('')
-  const filledKey = orders.filter((o) => o.teen_id === teenId && o.status === 'filled').length
-  useEffect(() => {
-    let live = true
-    const n = FROM[range]
-    supabase.rpc('portfolio_history', { p_teen: teenId, p_from: n ? monthsAgo(n) : null }).then(({ data, error: e }) => {
-      if (!live) return
-      if (e) return setError(errorText(e))
-      setError('')
-      setPts(((data ?? []) as { date: string; value: number; put_in: number }[]).map((p) => ({ date: p.date, value: Number(p.value), put_in: Number(p.put_in) })))
-    })
-    return () => { live = false }
-  }, [teenId, range, filledKey])
+  const filledKey = orders.filter((o) => o.teen_id === teenId && o.status === 'filled').map((o) => o.id).join(',')
+  const n = FROM[range]
+  const { data: pts, error } = useCached(`ph:${teenId}:${range}:${monthsAgo(0)}:${filledKey}`, () =>
+    rpc<{ date: string; value: number; put_in: number }[]>('portfolio_history', { p_teen: teenId, p_from: n ? monthsAgo(n) : null })
+      .then((d) => (d ?? []).map((p) => ({ date: p.date, value: Number(p.value), put_in: Number(p.put_in) }))))
 
   const hs = holdings.filter((h) => h.teen_id === teenId)
   const value = hs.reduce((a, h) => a + h.value, 0)
@@ -59,7 +49,7 @@ export function ValueCard({ teenId, name }: { teenId: string; name: string }) {
           <div className="legend"><span><span className="k" style={{ ['--c' as string]: '#1f6b4f' }} />Value</span><span><span className="k dash" />Money put in</span></div>
         </>
       ) : pts && <p className="fine">The chart starts with the first investment.</p>}
-      <p className="fine">Practice money. Made-up prices, one per trading day. Past performance is not a reliable indicator of future performance.</p>
+      <p className="fine">Made-up prices, one per trading day. Past performance is not a reliable indicator of future performance.</p>
     </div>
   )
 }

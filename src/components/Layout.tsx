@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation } from '../lib/router'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { errorText } from '../lib/api'
@@ -15,10 +15,7 @@ export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen
   }, [title])
   return (
     <div className={`app ${side === 'teen' ? 'teen' : ''} ${tabs ? 'has-tabs' : ''}`}>
-      <div className="banner" role="note">
-        <b>Practice app</b> — no real money
-      </div>
-      <DemoBanner />
+      <TopBanner />
       <OfflineBanner />
       <UpdateBanner />
       <main className="scr" ref={mainRef} id="main">
@@ -30,10 +27,11 @@ export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen
   )
 }
 
-function DemoBanner() {
+/** One banner: practice money always; the demo family's banner also says it resets nightly. */
+function TopBanner() {
   const fam = useFamilyMaybe()
-  if (!fam?.isDemo) return null
-  return <div className="demo-banner" role="note"><b>Demo family</b> — resets every night</div>
+  if (fam?.isDemo) return <div className="banner" role="note" id="top-banner"><b>Demo family</b> · practice money · resets nightly</div>
+  return <div className="banner" role="note" id="top-banner"><b>Practice app</b> — no real money</div>
 }
 
 /** "You're offline" while the phone has no connection. */

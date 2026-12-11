@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { supabase } from './supabase'
+import { firstScreenDone, liveChannel, supabase } from './supabase'
 import { useAuth } from './auth'
 import { errorText } from './api'
+import { bumpLive, clearCache, loadReference } from './cache'
+import type { RealtimePostgresChangesPayload } from '@supabase/realtime-js'
 
 export type Proof = 'none' | 'note' | 'check-in'
 
@@ -115,6 +117,9 @@ interface FamilyData {
   progress: Progress[]
   /** families.module_auto_credit: module credits given automatically on a first pass. */
   autoModuleCredit: boolean
+  /** Parent: when they ticked "general information, not advice" (asked once per account). */
+  generalInfoAckAt: string | null
+  ackGeneralInfo: () => Promise<string>
   /** Parent: items waiting for a decision. */
   pendingCount: number
   /** Teen: decisions made since they last opened Tasks. */
@@ -127,16 +132,82 @@ const Ctx = createContext<FamilyData | null>(null)
 
 const TABLES = ['tasks', 'task_submissions', 'task_ideas', 'shoutouts', 'credit_ledger', 'module_progress', 'teens'] as const
 
+type Table = typeof TABLES[number]
+type Row = Record<string, unknown>
+type State = Omit<FamilyData, 'reload' | 'markDecisionsSeen' | 'pendingCount' | 'newDecisions' | 'ackGeneralInfo'>
+interface Snapshot {
+  family: { family_name: string; parent_name: string } | null
+  flags: { exists?: boolean; is_demo?: boolean } | null
+  module_auto_credit: boolean | null
+  general_info_ack_at?: string | null
+  teens: TeenLite[]; tasks: Task[]; submissions: Submission[]; ideas: Idea[]; shoutouts: Shoutout[]
+  ledger: LedgerRow[]; balances: Record<string, number>; progress: Progress[]
+}
+
+/** Upsert or remove one row from a Realtime change; null when it can't be applied (then refetch). */
+function patch<T extends Row>(list: T[], p: RealtimePostgresChangesPayload<Row>, same: (a: T, b: Row) => boolean, pick: (r: Row) => T, first = false): T[] | null {
+  if (p.eventType === 'DELETE') {
+    const old = p.old as Row
+    if (!old || Object.keys(old).length === 0) return null
+    return list.filter((x) => !same(x, old))
+  }
+  const row = pick(p.new as Row)
+  const i = list.findIndex((x) => same(x, row))
+  if (i >= 0) return list.map((x, k) => (k === i ? row : x))
+  return first ? [row, ...list] : [...list, row]
+}
+const only = (keys: string[]) => (r: Row): Row => Object.fromEntries(keys.map((k) => [k, r[k] ?? null]))
+const byId = (a: Row, b: Row) => a.id === b.id
+
+function applyChange(s: State, table: Table, p: RealtimePostgresChangesPayload<Row>): State | null {
+  switch (table) {
+    case 'tasks': {
+      const v = patch(s.tasks as unknown as Row[], p, byId, only(['id', 'teen_id', 'title', 'category', 'credits', 'repeats', 'proof_type', 'due_date', 'status', 'reopen_at', 'created_at']))
+      return v && { ...s, tasks: v as unknown as Task[] }
+    }
+    case 'task_submissions': {
+      const v = patch(s.submissions as unknown as Row[], p, byId, only(['id', 'task_id', 'teen_id', 'note', 'submitted_at', 'decision', 'reason', 'credits_given', 'decided_at']), true)
+      return v && { ...s, submissions: v as unknown as Submission[] }
+    }
+    case 'task_ideas': {
+      const v = patch(s.ideas as unknown as Row[], p, byId, only(['id', 'teen_id', 'title', 'credits_asked', 'status', 'final_title', 'final_credits', 'created_at', 'decided_at']), true)
+      return v && { ...s, ideas: v as unknown as Idea[] }
+    }
+    case 'shoutouts': {
+      const v = patch(s.shoutouts as unknown as Row[], p, byId, only(['id', 'teen_id', 'text', 'status', 'reason', 'credits_given', 'created_at', 'decided_at']), true)
+      return v && { ...s, shoutouts: v as unknown as Shoutout[] }
+    }
+    case 'module_progress': {
+      const same = (a: Row, b: Row) => a.teen_id === b.teen_id && a.module_id === b.module_id
+      const v = patch(s.progress as unknown as Row[], p, same, only(['teen_id', 'module_id', 'attempts', 'best_score', 'last_score', 'passed_at', 'credit_status', 'credit_reason', 'credit_decided_at', 'updated_at']))
+      return v && { ...s, progress: v as unknown as Progress[] }
+    }
+    case 'teens': {
+      if (p.eventType !== 'UPDATE') return null // a teen added or removed: refetch
+      const v = patch(s.teens as unknown as Row[], p, byId, only(['id', 'nickname', 'age_band', 'avatar', 'username', 'locked_until', 'unlocked_level', 'created_at']))
+      return v && { ...s, teens: v as unknown as TeenLite[] }
+    }
+    case 'credit_ledger': {
+      if (p.eventType !== 'INSERT') return null // the ledger is append-only; anything else: refetch
+      const r = p.new as Row
+      if (s.ledger.some((x) => x.id === r.id)) return s
+      const row = only(['id', 'teen_id', 'change', 'reason', 'source_type', 'created_at'])(r) as unknown as LedgerRow
+      const t = row.teen_id
+      return { ...s, ledger: [row, ...s.ledger].slice(0, 200), balances: { ...s.balances, [t]: (s.balances[t] ?? 0) + Number(row.change) } }
+    }
+  }
+  return null
+}
+
 export const PROOF_LABEL: Record<Proof, string> = { none: 'No proof', note: 'Note', 'check-in': 'Parent check-in' }
 
 /** Loads everything Stage 2 needs for the signed-in family and keeps it live. */
 export function FamilyDataProvider({ children }: { children: ReactNode }) {
   const { session, role, familyId } = useAuth()
   const userId = session?.user.id ?? ''
-  const token = session?.access_token ?? ''
-  const [state, setState] = useState<Omit<FamilyData, 'reload' | 'markDecisionsSeen' | 'pendingCount' | 'newDecisions'>>({
+  const [state, setState] = useState<State>({
     loading: true, error: '', familyName: '', isDemo: false, parentName: '', teens: [], tasks: [], submissions: [],
-    ideas: [], shoutouts: [], ledger: [], balances: {}, topics: [], modules: [], progress: [], autoModuleCredit: true,
+    ideas: [], shoutouts: [], ledger: [], balances: {}, topics: [], modules: [], progress: [], autoModuleCredit: true, generalInfoAckAt: null,
   })
   const seenKey = `seenDecisions:${userId}`
   const [seenAt, setSeenAt] = useState<string>(() => {
@@ -144,86 +215,86 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
   })
 
   const load = useCallback(async () => {
-    const [fam, flags, teens, tasks, subs, ideas, shouts, ledger, bal, topics, modules, progress, famRow] = await Promise.all([
-      supabase.rpc('my_family').maybeSingle<{ family_name: string; parent_name: string }>(),
-      supabase.rpc('my_family_flags'),
-      supabase.from('teens').select('id, nickname, age_band, avatar, username, locked_until, unlocked_level, created_at').order('created_at'),
-      supabase.from('tasks').select('id, teen_id, title, category, credits, repeats, proof_type, due_date, status, reopen_at, created_at').order('created_at'),
-      supabase.from('task_submissions').select('id, task_id, teen_id, note, submitted_at, decision, reason, credits_given, decided_at').order('submitted_at', { ascending: false }).limit(300),
-      supabase.from('task_ideas').select('id, teen_id, title, credits_asked, status, final_title, final_credits, created_at, decided_at').order('created_at', { ascending: false }).limit(100),
-      supabase.from('shoutouts').select('id, teen_id, text, status, reason, credits_given, created_at, decided_at').order('created_at', { ascending: false }).limit(100),
-      supabase.from('credit_ledger').select('id, teen_id, change, reason, source_type, created_at').order('created_at', { ascending: false }).limit(200),
-      supabase.from('teen_balances').select('teen_id, balance'),
-      supabase.from('topics').select('id, sort_order, title, unlock_level').order('sort_order'),
-      supabase.from('modules').select('id, topic_id, sort_order, title, minutes, key_points, credits').order('topic_id').order('sort_order'),
-      supabase.from('module_progress').select('teen_id, module_id, attempts, best_score, last_score, passed_at, credit_status, credit_reason, credit_decided_at, updated_at'),
-      supabase.from('families').select('module_auto_credit').maybeSingle(),
+    // One call for the family (family_snapshot) plus reference data, fetched once per app start.
+    const [ref, snap] = await Promise.all([
+      loadReference().then((r) => ({ r, e: null }), (e: unknown) => ({ r: null, e })),
+      supabase.rpc('family_snapshot'),
     ])
+    const flags = (snap.data as Snapshot | null)?.flags
     // The family was deleted (on another phone): sign this one out too.
-    if (!flags.error && (flags.data as { exists?: boolean } | null)?.exists === false) {
+    if (!snap.error && flags?.exists === false) {
       await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
       window.location.replace('/?deleted=1')
       return
     }
-    const err = fam.error ?? teens.error ?? tasks.error ?? subs.error ?? ideas.error ?? shouts.error ?? ledger.error ?? bal.error
-      ?? topics.error ?? modules.error ?? progress.error ?? famRow.error
-    if (err) {
-      setState((s) => ({ ...s, loading: false, error: errorText(err) }))
+    const err = snap.error ?? (ref.e as { message?: string } | null)
+    if (err || !ref.r || !snap.data) {
+      setState((s) => ({ ...s, loading: false, error: errorText(err ?? { message: 'Could not load.' }) }))
       return
     }
-    const balances: Record<string, number> = {}
-    for (const b of (bal.data ?? []) as { teen_id: string; balance: number }[]) balances[b.teen_id] = b.balance
+    const d = snap.data as Snapshot
     setState({
       loading: false,
       error: '',
-      familyName: fam.data?.family_name ?? '',
-      isDemo: !!(flags.data as { is_demo?: boolean } | null)?.is_demo,
-      parentName: fam.data?.parent_name ?? 'your parent',
-      teens: (teens.data ?? []) as TeenLite[],
-      tasks: (tasks.data ?? []) as Task[],
-      submissions: (subs.data ?? []) as Submission[],
-      ideas: (ideas.data ?? []) as Idea[],
-      shoutouts: (shouts.data ?? []) as Shoutout[],
-      ledger: (ledger.data ?? []) as LedgerRow[],
-      balances,
-      topics: (topics.data ?? []) as Topic[],
-      modules: (modules.data ?? []) as Module[],
-      progress: (progress.data ?? []) as Progress[],
-      autoModuleCredit: famRow.data?.module_auto_credit ?? true,
+      familyName: d.family?.family_name ?? '',
+      isDemo: !!flags?.is_demo,
+      parentName: d.family?.parent_name ?? 'your parent',
+      teens: d.teens,
+      tasks: d.tasks,
+      submissions: d.submissions,
+      ideas: d.ideas,
+      shoutouts: d.shoutouts,
+      ledger: d.ledger,
+      balances: Object.fromEntries(Object.entries(d.balances).map(([k, v]) => [k, Number(v)])),
+      topics: ref.r.topics,
+      modules: ref.r.modules,
+      progress: d.progress,
+      autoModuleCredit: d.module_auto_credit ?? true,
+      generalInfoAckAt: d.general_info_ack_at ?? null,
     })
   }, [])
 
-  // Live sync: any change to the family's rows triggers a (debounced) reload.
+  // Live sync: Realtime changes are applied straight to the data we hold (no refetch). A full
+  // refetch (one call) only happens when the app comes back after a while, or goes back online.
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => {
-    if (!familyId || !role || !token) return
-    load()
-    // Realtime keeps the token it had at sign-in. A parent's data needs the token from
-    // AFTER the authenticator code (aal2), so hand the current one over explicitly;
-    // this effect re-runs whenever the token changes (two-step, hourly refresh).
-    supabase.realtime.setAuth(token)
+    if (!familyId || !role || !userId) return
+    void load().finally(firstScreenDone)
     const schedule = () => {
       window.clearTimeout(timer.current)
       timer.current = window.setTimeout(load, 150)
     }
-    let channel = supabase.channel(`family:${familyId}:${userId}`)
-    for (const table of TABLES) {
-      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `family_id=eq.${familyId}` }, schedule)
+    const apply = (table: Table, p: RealtimePostgresChangesPayload<Row>) => {
+      setState((s) => applyChange(s, table, p) ?? (schedule(), s))
     }
-    channel.subscribe()
-    // Phones drop sockets when asleep: catch up whenever the app comes back.
-    const onVisible = () => { if (document.visibilityState === 'visible') schedule() }
+    // If the live connection drops and comes back, catch up once.
+    let joined = false
+    const stop = liveChannel(`family:${familyId}:${userId}`, (channel) => {
+      for (const table of TABLES) {
+        channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `family_id=eq.${familyId}` }, (p: RealtimePostgresChangesPayload<Row>) => apply(table, p))
+      }
+      channel.subscribe((status) => {
+        if (status === 'SUBSCRIBED') { if (joined) schedule(); joined = true }
+      })
+    })
+    // Phones drop sockets when asleep: catch up when the app comes back after 30 s or more.
+    let hiddenAt = 0
+    const onVisible = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now()
+      else if (hiddenAt && Date.now() - hiddenAt > 30000) { bumpLive(); schedule() }
+    }
+    const onOnline = () => { bumpLive(); schedule() }
     document.addEventListener('visibilitychange', onVisible)
-    window.addEventListener('online', schedule)
-    const safety = window.setInterval(schedule, 60000)
+    window.addEventListener('online', onOnline)
     return () => {
       window.clearTimeout(timer.current)
-      window.clearInterval(safety)
       document.removeEventListener('visibilitychange', onVisible)
-      window.removeEventListener('online', schedule)
-      supabase.removeChannel(channel)
+      window.removeEventListener('online', onOnline)
+      stop()
     }
-  }, [familyId, role, userId, token, load])
+  }, [familyId, role, userId, load])
+  // Signed-in user changed (or signed out): forget cached screens.
+  useEffect(() => () => clearCache(), [userId])
 
   const pendingCount = useMemo(() => role !== 'parent' ? 0 :
     state.submissions.filter((s) => s.decision === 'pending').length
@@ -243,7 +314,15 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem(seenKey, now) } catch { /* private mode */ }
   }, [seenKey])
 
-  const value: FamilyData = { ...state, pendingCount, newDecisions, markDecisionsSeen, reload: load }
+  const ackGeneralInfo = useCallback(async () => {
+    const { data, error } = await supabase.rpc('ack_general_info')
+    if (error) throw error
+    const at = String(data)
+    setState((s) => ({ ...s, generalInfoAckAt: at }))
+    return at
+  }, [])
+
+  const value: FamilyData = { ...state, pendingCount, newDecisions, markDecisionsSeen, ackGeneralInfo, reload: load }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

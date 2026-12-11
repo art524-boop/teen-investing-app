@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { TeenTabs } from '../../components/Tabs'
 import { Spinner } from '../../components/ui'

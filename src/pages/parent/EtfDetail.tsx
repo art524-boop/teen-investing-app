@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { ParentTabs } from '../../components/Tabs'
 import { Spinner } from '../../components/ui'
-import { supabase } from '../../lib/supabase'
+import { priceHistory, useCached } from '../../lib/cache'
 import { fmtDay, useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { money, parseAmount, pct, signed, sydDayTime, units, whole, type PricePoint } from '../../lib/invest'
+import { money, parseAmount, pct, signed, sydDayTime, units, whole } from '../../lib/invest'
 import { Disc, Meter, PriceChart, Practice, m1Of, useMarketNow } from '../../components/invest'
 
 /** v6 etfDetail: price, chart, holding, add an amount to the order, key facts. */
@@ -20,20 +20,14 @@ export default function EtfDetail() {
   const c = cats.find((x) => x.code === e?.category)
   const tid = teenId
   const teen = teens.find((t) => t.id === tid)
-  const [hist, setHist] = useState<PricePoint[] | null>(null)
   const [range, setRange] = useState<'1y' | 'all'>('1y')
   const inBasket = basket.find((l) => l.etf_code === code)
   const [amt, setAmt] = useState(inBasket?.amount ?? '')
   const [added, setAdded] = useState(false)
 
-  useEffect(() => {
-    let live = true
-    supabase.from('prices').select('date, price').eq('etf_code', code).order('date').limit(2000)
-      .then(({ data }) => { if (live) setHist((data ?? []).map((p) => ({ date: p.date, price: Number(p.price) }))) })
-    return () => { live = false }
-  }, [code])
-
   const q = quotes[code]
+  // Price history for the chart only (the headline price comes from the same quote as the list).
+  const { data: hist } = useCached(q ? `hist:${code}:${q.date}` : null, () => priceHistory(code))
   // The chart ends on the same latest price and date as the list (etf_quotes).
   const shown = useMemo(() => {
     if (!hist || !q) return []

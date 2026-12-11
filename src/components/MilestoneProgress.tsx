@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from '../lib/router'
 import { useFamily } from '../lib/familyData'
 import { useInvest } from '../lib/investData'
 import { CAT_COLOUR, milestoneState, money, progressText, signed, units, whole, type Order } from '../lib/invest'

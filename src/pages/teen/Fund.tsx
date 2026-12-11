@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useMemo } from 'react'
+import { Link, useParams } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { ParentTabs, TeenTabs } from '../../components/Tabs'
 import { Spinner } from '../../components/ui'
 import { Chart } from '../../components/Chart'
 import { Disc, Meter, OrderSteps, Practice } from '../../components/invest'
 import { Back } from '../Privacy'
-import { supabase } from '../../lib/supabase'
-import { errorText } from '../../lib/api'
+import { priceHistory, useCached } from '../../lib/cache'
 import { fmtDay, useFamily } from '../../lib/familyData'
 
 const fmtDate = (iso: string) =>
@@ -20,18 +19,8 @@ import { PlantIcon } from './MyInvestments'
 /** This fund's value since you first bought it: units held each day × that day's price. */
 function SinceBoughtChart({ teenId, f }: { teenId: string; f: Fund }) {
   const { orders } = useInvest()
-  const [prices, setPrices] = useState<{ date: string; price: number }[] | null>(null)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    let live = true
-    supabase.from('prices').select('date, price').eq('etf_code', f.code).gte('date', f.first_bought).order('date').limit(2000)
-      .then(({ data, error: e }) => {
-        if (!live) return
-        if (e) return setError(errorText(e))
-        setPrices((data ?? []).map((p) => ({ date: p.date, price: Number(p.price) })))
-      })
-    return () => { live = false }
-  }, [f.code, f.first_bought, f.value])
+  const { data: all, error } = useCached(`hist:${f.code}:${f.price_date}`, () => priceHistory(f.code))
+  const prices = useMemo(() => all ? all.filter((p) => p.date >= f.first_bought && p.date <= f.price_date) : null, [all, f.first_bought, f.price_date])
   const pts = useMemo(() => {
     if (!prices) return null
     const fills = orders.filter((o) => o.teen_id === teenId && o.status === 'filled' && o.filled_at)
@@ -74,7 +63,7 @@ export function FundView({ teenId, code, backTo, preview }: { teenId: string; co
   return (
     <>
       <div className="fund-head">
-        <PlantIcon category={f.category} size={44} />
+        <PlantIcon category={f.category} size={64} />
         <div><h1>{f.short_name}</h1><div className="lbl">{f.code} · {f.name} · your {f.plant.toLowerCase()}</div></div>
       </div>
       <div className="card">

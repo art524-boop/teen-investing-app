@@ -1,5 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { Suspense, lazy, useEffect, useRef, type ReactNode } from 'react'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from './lib/router'
 import { onScreenChange } from './lib/pwa'
 import { AuthProvider, useAuth } from './lib/auth'
 import { FamilyDataProvider } from './lib/familyData'
@@ -7,39 +7,43 @@ import { InvestProvider } from './lib/investData'
 import { configured } from './lib/supabase'
 import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
-import Start from './pages/Start'
-import Privacy from './pages/Privacy'
-import Demo from './pages/Demo'
-import ParentSignUp from './pages/parent/SignUp'
-import ParentLogin from './pages/parent/Login'
-import ParentTwoStep from './pages/parent/TwoStep'
-import ParentHome from './pages/parent/Home'
-import AddTeen from './pages/parent/AddTeen'
-import AccountMenu from './pages/parent/AccountMenu'
-import Security from './pages/parent/Security'
-import Details from './pages/parent/Details'
-import DeleteFamily from './pages/parent/DeleteFamily'
-import Teens from './pages/parent/Teens'
-import Activity from './pages/parent/Activity'
-import PrivacyTeen from './pages/PrivacyTeen'
-import Notice from './pages/Notice'
-import Help from './pages/Help'
-import Owner from './pages/Owner'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import TeenJoin from './pages/teen/Join'
-import TeenLogin from './pages/teen/Login'
-import Garden from './pages/teen/Garden'
-import TeenTasks from './pages/teen/Tasks'
-import TeenCredits from './pages/teen/Credits'
-import Learn from './pages/teen/Learn'
-import LearnModule from './pages/teen/LearnModule'
-import Journey from './pages/teen/Journey'
-import MyInvestments, { ParentTeenView } from './pages/teen/MyInvestments'
-import FundPage, { ParentTeenFund } from './pages/teen/Fund'
-import Approvals from './pages/parent/Approvals'
-import FamilySettings from './pages/parent/FamilySettings'
-import Invest from './pages/parent/Invest'
-import EtfDetail from './pages/parent/EtfDetail'
+
+// Every screen is its own chunk, so the first screen only downloads what it needs.
+const Start = lazy(() => import('./pages/Start'))
+const Privacy = lazy(() => import('./pages/Privacy'))
+const Demo = lazy(() => import('./pages/Demo'))
+const ParentSignUp = lazy(() => import('./pages/parent/SignUp'))
+const ParentLogin = lazy(() => import('./pages/parent/Login'))
+const ParentTwoStep = lazy(() => import('./pages/parent/TwoStep'))
+const ParentHome = lazy(() => import('./pages/parent/Home'))
+const AddTeen = lazy(() => import('./pages/parent/AddTeen'))
+const AccountMenu = lazy(() => import('./pages/parent/AccountMenu'))
+const Security = lazy(() => import('./pages/parent/Security'))
+const Details = lazy(() => import('./pages/parent/Details'))
+const DeleteFamily = lazy(() => import('./pages/parent/DeleteFamily'))
+const Teens = lazy(() => import('./pages/parent/Teens'))
+const Activity = lazy(() => import('./pages/parent/Activity'))
+const PrivacyTeen = lazy(() => import('./pages/PrivacyTeen'))
+const Notice = lazy(() => import('./pages/Notice'))
+const Help = lazy(() => import('./pages/Help'))
+const Owner = lazy(() => import('./pages/Owner'))
+const TeenJoin = lazy(() => import('./pages/teen/Join'))
+const TeenLogin = lazy(() => import('./pages/teen/Login'))
+const Garden = lazy(() => import('./pages/teen/Garden'))
+const TeenTasks = lazy(() => import('./pages/teen/Tasks'))
+const TeenCredits = lazy(() => import('./pages/teen/Credits'))
+const Learn = lazy(() => import('./pages/teen/Learn'))
+const LearnModule = lazy(() => import('./pages/teen/LearnModule'))
+const Journey = lazy(() => import('./pages/teen/Journey'))
+const MyInvestments = lazy(() => import('./pages/teen/MyInvestments'))
+const ParentTeenView = lazy(() => import('./pages/teen/MyInvestments').then((m) => ({ default: m.ParentTeenView })))
+const FundPage = lazy(() => import('./pages/teen/Fund'))
+const ParentTeenFund = lazy(() => import('./pages/teen/Fund').then((m) => ({ default: m.ParentTeenFund })))
+const Approvals = lazy(() => import('./pages/parent/Approvals'))
+const FamilySettings = lazy(() => import('./pages/parent/FamilySettings'))
+const Invest = lazy(() => import('./pages/parent/Invest'))
+const EtfDetail = lazy(() => import('./pages/parent/EtfDetail'))
 
 /** Parent pages need a parent login AND the authenticator code for this session. */
 function RequireParent({ children }: { children: ReactNode }) {
@@ -94,6 +98,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <UpdateOnScreenChange />
+        <Suspense fallback={<Spinner />}>
         <Routes>
           <Route path="/" element={<Start />} />
           <Route path="/privacy" element={<Privacy />} />
@@ -135,6 +140,7 @@ export default function App() {
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
     </ErrorBoundary>

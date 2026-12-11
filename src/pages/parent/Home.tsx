@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { ParentTabs } from '../../components/Tabs'
 import { Avatar, Sheet, Spinner } from '../../components/ui'

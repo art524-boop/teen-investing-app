@@ -1,7 +1,5 @@
 // Stage 7: what a teen sees about their own investments (teen_investments, value history, calm wording).
-import { useEffect, useState } from 'react'
-import { supabase } from './supabase'
-import { errorText } from './api'
+import { rpc, useCached } from './cache'
 import { useInvest } from './investData'
 import { money } from './invest'
 
@@ -44,17 +42,8 @@ export function useOrdersKey(teenId: string) {
 /** teen_investments(teen), refreshed live when an order changes. */
 export function useTeenInvestments(teenId: string) {
   const key = useOrdersKey(teenId)
-  const [data, setData] = useState<TeenInvestments | null>(null)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    if (!teenId) return
-    let live = true
-    supabase.rpc('teen_investments', { p_teen: teenId }).then(({ data: d, error: e }) => {
-      if (!live) return
-      if (e) { setError(errorText(e)); return }
-      const r = d as Record<string, unknown> & { funds: Record<string, unknown>[] }
-      setError('')
-      setData({
+  const { data, error } = useCached(teenId ? `ti:${teenId}:${key}` : null, () =>
+    rpc<Record<string, unknown> & { funds: Record<string, unknown>[] }>('teen_investments', { p_teen: teenId }).then((r): TeenInvestments => ({
         value: n(r.value), put_in: n(r.put_in), growth: n(r.growth), growth_pct: n(r.growth_pct), first_bought: (r.first_bought as string) ?? null,
         funds: (r.funds ?? []).map((f) => ({
           ...(f as unknown as Fund),
@@ -62,11 +51,8 @@ export function useTeenInvestments(teenId: string) {
           growth_pct: n(f.growth_pct), share_pct: n(f.share_pct),
           sources: ((f.sources as FundSource[] | null) ?? []).map((s) => ({ ...s, amount: n(s.amount) })),
         })),
-      })
-    })
-    return () => { live = false }
-  }, [teenId, key])
-  return { data, error }
+      })))
+  return { data: data ?? null, error }
 }
 
 /** Whole months from a yyyy-mm-dd date to today. */

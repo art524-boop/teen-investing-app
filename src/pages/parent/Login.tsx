@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { Field, Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'

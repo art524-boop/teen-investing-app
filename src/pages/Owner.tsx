@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate } from '../lib/router'
 import { Layout } from '../components/Layout'
 import { Spinner } from '../components/ui'
 import { supabase } from '../lib/supabase'

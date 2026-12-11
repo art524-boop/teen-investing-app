@@ -23,16 +23,16 @@ export interface MonthWeather {
 
 // v6 FCAT artwork: plant, shape, palette, colour.
 export const FLORA: Record<string, { plant: string; shape: 'tree' | 'bush' | 'shrub'; pal: string[]; col: string }> = {
-  au: { plant: 'Wattle', shape: 'bush', pal: ['#ffc83d', '#eaa400'], col: '#e9a900' },
-  sm: { plant: 'Kangaroo paw', shape: 'bush', pal: ['#e0453a', '#b8322a'], col: '#d9534f' },
-  gl: { plant: 'Gum tree', shape: 'tree', pal: ['#2c784b', '#379759', '#4bb067'], col: '#2f8f5b' },
-  em: { plant: 'Banksia', shape: 'tree', pal: ['#9a5a1e', '#c46a2b', '#e08a3c'], col: '#c46a2b' },
-  se: { plant: 'Tree fern', shape: 'tree', pal: ['#2f6f66', '#3f9a7a', '#62b896'], col: '#3f9a7a' },
-  pr: { plant: 'Bottlebrush', shape: 'bush', pal: ['#c2334d', '#9e2238'], col: '#c2334d' },
-  bo: { plant: 'Saltbush', shape: 'shrub', pal: ['#759d91', '#8bb4a6', '#a5c8bb'], col: '#6c9bb8' },
-  ca: { plant: 'Tussock grass', shape: 'shrub', pal: ['#9fb27a', '#b6c78f', '#cdd9a8'], col: '#9fb27a' },
-  di: { plant: 'Paperbark', shape: 'tree', pal: ['#6b7d55', '#84976a', '#a1b388'], col: '#84976a' },
-  et: { plant: 'Lilly pilly', shape: 'bush', pal: ['#8e4a8a', '#6e2f6a'], col: '#8e4a8a' },
+  au: { plant: 'Wattle', shape: 'bush', pal: ['#ffc83d', '#eaa400'], col: '#c99400' },
+  sm: { plant: 'Kangaroo paw', shape: 'bush', pal: ['#e0453a', '#b8322a'], col: '#7b5cc4' },
+  gl: { plant: 'Gum tree', shape: 'tree', pal: ['#2c784b', '#379759', '#4bb067'], col: '#2f6fb3' },
+  em: { plant: 'Banksia', shape: 'tree', pal: ['#9a5a1e', '#c46a2b', '#e08a3c'], col: '#d0782a' },
+  se: { plant: 'Tree fern', shape: 'tree', pal: ['#2f6f66', '#3f9a7a', '#62b896'], col: '#2a8fa8' },
+  pr: { plant: 'Bottlebrush', shape: 'bush', pal: ['#c2334d', '#9e2238'], col: '#b24a9b' },
+  bo: { plant: 'Saltbush', shape: 'shrub', pal: ['#759d91', '#8bb4a6', '#a5c8bb'], col: '#5f7a96' },
+  ca: { plant: 'Tussock grass', shape: 'shrub', pal: ['#9fb27a', '#b6c78f', '#cdd9a8'], col: '#8a6a3e' },
+  di: { plant: 'Paperbark', shape: 'tree', pal: ['#6b7d55', '#84976a', '#a1b388'], col: '#4b55a3' },
+  et: { plant: 'Lilly pilly', shape: 'bush', pal: ['#8e4a8a', '#6e2f6a'], col: '#6fb0de' },
 }
 // v6 LC[i].feat, one per learning topic (sort_order 1–6).
 export const FEATURE_NAME: Record<number, string> = { 1: 'a bird bath', 2: 'a garden bench', 3: 'bees', 4: 'a pond', 5: 'a birdhouse', 6: 'a flower bed' }
@@ -81,6 +81,11 @@ function plantSVG(c: string, st: number): string {
     s += `<ellipse cx="0" cy="-28" rx="14" ry="11" fill="${P[2]}"/><ellipse cx="4" cy="-33" rx="6" ry="3.5" fill="#ffffff" opacity=".45"/>`
   }
   return s
+}
+
+/** One plant on its own, for fund cards: the same artwork as the garden, at a growth step. */
+export function plantArt(c: string, st = 6): string {
+  return FLORA[c] ? plantSVG(c, Math.max(0, Math.min(12, st))) : ''
 }
 
 /** v6 FEAT: c1 bird bath, c2 bench, c3 bees, c4 pond, c5 birdhouse, c6 flower bed */

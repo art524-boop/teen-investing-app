@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { AvatarPicker, Field } from '../../components/ui'
 import { InviteCard, type Invite } from './InviteCard'
