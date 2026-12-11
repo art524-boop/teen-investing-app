@@ -195,8 +195,10 @@ begin
     select count(*) into n from pg_policies where schemaname = 'public' and (qual ilike '%show%values%' or with_check ilike '%show%values%');
     r := r || pg_temp.res(n = 0, 'no access rule mentions "show real values"');
     select count(*) into n from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
-     where ns.nspname in ('public', 'private') and p.prokind = 'f' and p.proname <> 'reset_demo' and pg_get_functiondef(p.oid) ilike '%show_real_values%';
+     where ns.nspname in ('public', 'private') and p.prokind = 'f' and pg_get_functiondef(p.oid) ilike '%show_real_values%';
     r := r || pg_temp.res(n = 0, 'no function reads "show real values" (' || n || ')');
+    select count(*) into n from information_schema.columns where table_schema = 'public' and table_name = 'teens' and column_name = 'show_real_values';
+    r := r || pg_temp.res(n = 0, 'the show_real_values column is gone (migration 020)');
     raise exception 'stage7_tests_rollback';
   exception when others then
     if sqlerrm <> 'stage7_tests_rollback' then r := r || ('ERROR | ' || sqlerrm); end if;
