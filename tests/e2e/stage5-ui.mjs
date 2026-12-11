@@ -1,7 +1,7 @@
 // Stage 5 browser test: two phones — empty garden, first milestone → the right plant appears live,
 // time slider, weather card, topic feature (bird bath) after passing a topic, Journey (credits,
 // milestone timeline, topics, badges), parent Home (value chart 1M/6M/1Y/All, holdings, snapshot
-// with garden, activity), no teen dollars, screen-reader text, reduced motion, load times.
+// with garden, activity), teen dollars (Stage 7), screen-reader text, reduced motion, load times.
 //
 // The milestone order is filled from the database mid-test (the test prints READY_FOR_FILL and
 // waits): outside market hours that's the only way to fill it, and backdating the fill to
@@ -106,7 +106,7 @@ try {
   // ---------------- empty garden
   check(await seen(t.getByText('Your first plant arrives with your first milestone')), 'empty garden: "Your first plant arrives with your first milestone"')
   check(/nothing planted yet/.test(await gardenLabel()), `screen-reader text for the empty garden ("${await gardenLabel()}")`)
-  check(!/\$\s?\d/.test(await teenMain()), 'teen garden shows no dollar amounts')
+  check(await seen(t.locator('#garden-value').getByText('$0.00')), 'teen garden shows the value in dollars ($0.00 so far)')
   const anim = await t.evaluate(() => { const g = document.createElement('div'); g.className = 'grew'; document.body.appendChild(g); const a = getComputedStyle(g).animationName; g.remove(); return a })
   check(anim === 'none', `reduced motion: the "grew" animation is off (${anim})`)
   await shot(t, 's5-teen-01-empty')
@@ -145,7 +145,7 @@ try {
   await synced(t.getByText('Invested when the market opens'), 'teen Journey: Level 1 reached → approved → "Invested when the market opens"')
   check(await seen(t.locator('.bdg:not(.off)', { hasText: 'First task' })) && await seen(t.locator('.bdg:not(.off)', { hasText: 'First milestone' })), 'Journey badges: First task, First milestone')
   check(await seen(t.getByText('100 credits', { exact: true })), 'Journey: 100 credits added over time')
-  check(!/\$\s?\d/.test(await teenMain()), 'teen Journey shows no dollar amounts')
+  check(await seen(t.getByText(/Level 1 — \$100\.00 to invest/)), 'teen Journey shows the milestone amount in dollars')
   await shot(t, 's5-teen-02-journey')
 
   // ---------------- the order fills (backdated to 15 Sep 2026) → the gum tree appears live
@@ -163,7 +163,7 @@ try {
   check(!(await t.getByText('Your first plant arrives').count()), 'empty-garden message is gone')
   check(await seen(t.getByText("This month's garden weather")) && await seen(t.locator('.wx', { hasText: 'Global shares:' })), 'weather card with a calm note for global shares')
   check(!/crash|loss|plunge/i.test(await teenMain()), 'no alarming words on the garden')
-  check(!/\$\s?\d/.test(await teenMain()), 'still no dollar amounts')
+  check(await seen(t.locator('#garden-value .chip.prac', { hasText: 'Practice money' })), 'garden value says "Practice money"')
   await shot(t, 's5-teen-03-garden')
 
   // ---------------- time slider
@@ -183,6 +183,7 @@ try {
   await p.locator('#value svg[role=img]').waitFor({ timeout: 10000 })
   const homeMs = Date.now() - homeT0
   check(await seen(p.locator('#value .chip.prac', { hasText: 'Practice money' })), 'Home value card says "Practice money"')
+  await p.locator('section .etfrow').first().waitFor({ timeout: 10000 }).catch(() => {})
   const total = Number((await p.locator('#value .big').textContent()).replace(/[^0-9.]/g, ''))
   const rows = p.locator('section .etfrow')
   check(await rows.count() === 1 && await seen(rows.first().getByText(/EX07/)), 'Home holdings: EX07')
@@ -223,13 +224,9 @@ try {
   check(gardenMs < 1000, `Garden shows in ${gardenMs} ms (under 1 s)`)
   check(homeMs < 1000, `Home value chart shows in ${homeMs} ms after the page (under 1 s)`)
 
-  // ---------------- real values on → teen sees the practice value
-  await p.goto(`${APP}/parent/family`)
-  await p.getByLabel('Show Mia real dollar values').check()
-  await synced(t.getByText(/Practice value, shared by Sam/), 'real values on: teen garden shows the practice value')
-  await p.getByLabel('Show Mia real dollar values').uncheck()
-  const gone = await t.getByText(/Practice value, shared by Sam/).waitFor({ state: 'hidden', timeout: SYNC_MS }).then(() => true, () => false)
-  check(gone && !/\$\s?\d/.test(await teenMain()), 'real values off: dollars hidden again')
+  // ---------------- teens always see dollars (Stage 7): garden value = parent Home
+  await t.getByRole('link', { name: /^Garden/ }).click()
+  check(await seen(t.locator('#garden-value').getByText(`$${total.toFixed(2)}`)), `teen garden value = parent Home ($${total.toFixed(2)})`)
   await shot(t, 's5-teen-05-final')
 } catch (e) {
   check(false, 'test run', e.message.split('\n')[0])

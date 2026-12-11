@@ -60,10 +60,8 @@ begin
     r := r || pg_temp.res(n = 1, 'teen sees only their own teens row');
     select count(*) into n from public.tasks where teen_id <> ta;
     r := r || pg_temp.res(n = 0, 'teen sees no sibling tasks');
-    select (select count(*) from public.wallets) + (select count(*) from public.orders) + (select count(*) from public.order_lines) + (select count(*) from public.holdings) into n;
-    r := r || pg_temp.res(n = 0, 'real values off: teen sees no wallet, orders, lines or holdings (' || n || ')');
     select count(*) into n from public.plans;
-    r := r || pg_temp.res(n = 1, 'teen reads only their milestone plan (' || n || ')');
+    r := r || pg_temp.res(n = 2, 'teen reads both their plans (' || n || ')');
     begin
       perform public.add_practice_money(ta, 100);
       r := r || text 'FAIL | teen cannot move money';
@@ -72,11 +70,8 @@ begin
       update public.wallets set free_cash = 9999 where teen_id = ta;
       r := r || text 'FAIL | teen cannot write the wallet';
     exception when insufficient_privilege then r := r || text 'PASS | teen cannot write the wallet'; end;
-    perform pg_temp.as_admin();
-    update public.teens set show_real_values = true where id = ta;
-    perform pg_temp.as_user(c_ta);
     select (select count(*) from public.wallets) * 100 + (select count(*) from public.orders) * 10 + (select count(*) from public.plans) into n;
-    r := r || pg_temp.res(n = 112, 'real values on: teen reads own wallet, order and both plans (' || n || ')');
+    r := r || pg_temp.res(n = 112, 'teen reads own wallet, order and both plans (' || n || ')');
     perform pg_temp.as_user(c_pb);
     select (select count(*) from public.wallets where teen_id = ta) + (select count(*) from public.orders where teen_id = ta)
          + (select count(*) from public.order_lines where teen_id = ta) + (select count(*) from public.plans where teen_id = ta)
@@ -88,10 +83,8 @@ begin
     j := public.activity_feed();
     r := r || pg_temp.res(not (j::text ilike '%Mia%'), 'family B''s activity feed shows nothing of family A');
     perform pg_temp.as_user(c_ta);
-    begin
-      perform public.activity_feed();
-      r := r || text 'FAIL | teens cannot open the parent activity feed';
-    exception when insufficient_privilege then r := r || text 'PASS | teens cannot open the parent activity feed'; end;
+    j := public.activity_feed();
+    r := r || pg_temp.res(not exists (select 1 from jsonb_array_elements(j -> 'rows') e where e ->> 'kind' <> 'money'), 'teens get only their own money items from the activity feed (Stage 7)');
     perform pg_temp.as_user(c_pa);
     j := public.activity_feed(null, 'money', 'EX07', null, 10);
     r := r || pg_temp.res(jsonb_array_length(j -> 'rows') = 1 and j -> 'rows' -> 0 ->> 'status' = 'Filled' and j -> 'rows' -> 0 ->> 'title' = 'Buy · Invest now'

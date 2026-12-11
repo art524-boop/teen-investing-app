@@ -49,7 +49,7 @@ export default function Privacy() {
 
       <Sec title="Who can see it">
         <ul>
-          <li><b>You</b> see everything for your family. Your teen sees their own tasks, credits, learning and garden, and dollar amounts only if you turn on "show real values".</li>
+          <li><b>You</b> see everything for your family. Your teen sees their own tasks, credits, learning and garden, and everything about their own practice investments in dollars (value, funds, orders, wallet and plans). They can look but can't buy, add money or change plans.</li>
           <li><b>Other families</b> can't see anything about yours. Each family's data is locked to that family in the database.</li>
           <li><b>The app owners:</b> the two of us who run the app can access the database to operate and fix it. We only look at family data when needed for support or safety. Our owner screen shows feedback with a short family code (not your family name and no teen names), app error messages, and totals such as how many families were active each week.</li>
           <li><b>Our service providers</b> (Supabase for the database and login, Netlify for hosting) store or process data so the app can run.</li>

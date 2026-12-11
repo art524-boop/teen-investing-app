@@ -52,6 +52,7 @@ export function TeenTabs() {
   return (
     <TabBar label="Teen sections" items={[
       { to: '/teen', label: 'Garden', icon: 'garden', end: true },
+      { to: '/teen/investments', label: 'My investments', icon: 'invest' },
       { to: '/teen/tasks', label: 'Tasks', icon: 'tasks', badge: newDecisions, badgeLabel: `${newDecisions} new` },
       { to: '/teen/learn', label: 'Learn', icon: 'learn' },
       { to: '/teen/journey', label: 'Journey', icon: 'journey' },

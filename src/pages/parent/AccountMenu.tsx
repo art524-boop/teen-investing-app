@@ -42,7 +42,7 @@ export default function AccountMenu() {
       </button>
 
       <Group title="Family">
-        <Item to="/parent/family" label="Family settings" hint="Tasks, module credits, show real values" />
+        <Item to="/parent/family" label="Family settings" hint="Tasks, module credits, what your teen sees" />
         <Item to="/parent/invest?way=mile" label="Milestone and steady plan settings" hint="Amount, ETFs, family perk, regular deposits" />
         <Item to="/parent/teens" label="Reset teen PIN / New invite code" />
       </Group>

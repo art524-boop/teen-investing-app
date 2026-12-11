@@ -1,7 +1,7 @@
 // Stage 4 browser test: two emulated phones — practice wallet, ETF list and details, Invest now
 // (basket, confirm sheet, double tap), "Filled at" or the waiting countdown + Cancel, steady plan,
 // milestones at $100 and $2,500 (reached live on both phones, approval unlocks the next topic),
-// holdings adding up, and the teen seeing no dollars unless "show real values" is on.
+// holdings adding up, and the teen seeing their investments in dollars (Stage 7).
 //
 // The real market clock decides which path runs: during ASX hours (Mon–Fri 10–4 Sydney) orders
 // fill straight away; outside them they wait with a live countdown and can be cancelled. Run it
@@ -106,7 +106,7 @@ try {
   check(await seen(t.getByText(/Your milestones: 100, 200, 300 credits and on/)), 'teen sees "Your milestones: 100, 200, 300 credits and on"')
   check(await seen(t.getByText(/unlocks a new learning topic: Earning and banking/)), 'teen sees which topic the next milestone unlocks')
   const teenText = async () => (await t.locator('main').innerText())
-  check(!/\$\s?\d/.test(await teenText()), 'teen Garden shows no dollar amounts')
+  check(await seen(t.locator('#garden-value').getByText('$0.00')), 'teen Garden shows the practice value in dollars (Stage 7)')
   await shot(t, 's4-teen-01-progress')
 
   // ---------------- parent: Invest tab, market, wallet
@@ -287,19 +287,15 @@ try {
   await p.getByText('Milestone plan saved.').waitFor()
   await synced(t.getByText('0 of 2600 credits'), 'milestone set to $2,500 (no upper limit): teen sees "0 of 2600 credits"')
   check(await seen(t.getByText(/Your milestones: 2600, 5100, 7600 credits and on/)), 'teen: milestones 2600, 5100, 7600 and on')
-  check(!/\$\s?\d/.test(await teenText()), 'teen Credits shows no dollar amounts (real values off)')
+  check(await seen(t.getByText(/invest \$2,500 of practice money for you/)), 'teen Credits shows the milestone amount in dollars (Stage 7)')
 
-  // ---------------- show real values
+  // ---------------- teens always see their investments (Stage 7; the switch is gone)
   await p.goto(`${APP}/parent/family`)
-  await p.getByLabel('Show Mia real dollar values').check()
-  await synced(t.getByText("Mia's practice value"), 'show real values on: teen sees the practice value')
-  check(/\$\s?\d/.test(await teenText()), 'teen now sees dollar amounts')
-  await p.getByLabel('Show Mia real dollar values').uncheck()
-  const t0 = Date.now()
-  const gone = await t.getByText("Mia's practice value").waitFor({ state: 'hidden', timeout: SYNC_MS }).then(() => true, () => false)
-  timings.push(Date.now() - t0)
-  check(gone, `show real values off again: portfolio hidden — live in ${((Date.now() - t0) / 1000).toFixed(1)} s`)
-  check(!/\$\s?\d/.test(await teenText()), 'show real values off: dollars hidden again')
+  check(!(await p.getByLabel(/real dollar values/).count()), 'no "show real values" switch in Family settings')
+  await t.getByRole('link', { name: 'See my investments' }).click()
+  await t.getByRole('heading', { name: 'My investments' }).waitFor()
+  check(await seen(t.locator('#headline .big', { hasText: /^\$\d/ })) && await seen(t.locator('#wallet')), 'teen sees the practice value and wallet in dollars')
+  await t.goto(`${APP}/teen/credits`)
   await shot(t, 's4-teen-03-credits')
 
   // ---------------- steady plan

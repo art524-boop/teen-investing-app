@@ -39,7 +39,7 @@ The design reference is `reference/prototype-v6.html` (a single-file prototype).
 6. Market hours: Mon–Fri 10:00–16:00 Sydney time. Inside: fill instantly at the current price. Outside: wait for the next open with a countdown. Waiting orders can be cancelled, except milestone orders. Weekends only (no public holidays yet).
 7. Prices: made-up, one per ETF per trading day, created by a scheduled server job using v6's `priceSource` logic. The app only reads prices from its own database.
 8. Modules: 10 questions, pass at 8/10, 3 credits on the first pass only. Retakes reshuffle questions and answers.
-9. Teen view: no dollar amounts unless the parent turns on "show real values". The garden never shrinks. Weather updates monthly.
+9. Teen view: teens always see everything about their own investments in dollars (read-only): value, money put in, growth, each fund, every order, wallet, steady plan and milestone amounts. The garden never shrinks. Weather updates monthly.
 10. Audit log: every approval and money action is recorded (who, what, when, how much). Never edited or deleted.
 
 ## Data model (20 tables; create each in the stage that needs it)
@@ -59,3 +59,4 @@ Field lists are in `docs/scope.md`. Holdings are calculated from order_lines. Mo
 4. Practice wallet, prices, Invest now, market hours, steady plan, milestones
 5. Garden, Journey, Home portfolio
 6. Audit log screen, delete-data, privacy pages, feedback, PWA polish
+7. Teens see their investments

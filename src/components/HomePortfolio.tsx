@@ -83,6 +83,7 @@ export function SnapshotCard({ teenId }: { teenId: string }) {
       <div className="row" style={{ marginTop: 12 }}><b>{t.nickname}'s learning</b><span className="amt">{passed} of {fam.modules.length} modules</span></div>
       <Bar value={passed} max={fam.modules.length || 12} label="Modules passed" />
       <p className="fine" style={{ marginTop: 4 }}>{cur ? `Current topic: ${cur.title}` : 'All topics finished.'}</p>
+      <Link className="btn wide" to={`/parent/teen-view/${t.id}`} style={{ marginTop: 8 }}>What {t.nickname} sees</Link>
       {garden.snap && (
         <>
           <GardenScene state={garden.snap.state} weather={garden.snap.weather.weather} progress={Math.min(1, st.credits / st.z)}

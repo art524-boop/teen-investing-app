@@ -2,7 +2,8 @@ import { Layout } from '../../components/Layout'
 import { TeenTabs } from '../../components/Tabs'
 import { Spinner } from '../../components/ui'
 import { fmtDay, useFamily } from '../../lib/familyData'
-import { Portfolio, TeenMilestoneCard } from '../../components/MilestoneProgress'
+import { Link } from 'react-router-dom'
+import { TeenMilestoneCard } from '../../components/MilestoneProgress'
 
 /** Current balance, progress to the next milestone, and recent credit changes. */
 export default function TeenCredits() {
@@ -27,7 +28,7 @@ export default function TeenCredits() {
             <p className="fine">Credits are points, not money. You earn them from tasks, shout-outs and passing learning modules. There's no limit.</p>
           </div>
           <TeenMilestoneCard />
-          {me?.show_real_values && <Portfolio teenId={me.id} name={me.nickname} compact />}
+          <Link className="btn wide" to="/teen/investments">See my investments</Link>
           <span className="sec">Recent changes</span>
           {ledger.length === 0 ? (
             <div className="card lock"><p className="fine" style={{ margin: 0 }}>Nothing yet. Finish a task to earn your first credits.</p></div>

@@ -172,40 +172,19 @@ export default function FamilySettings() {
           </div>
         </div>
       )}
-      {teen && <RealValuesSwitch teenId={teen.id} name={teen.nickname} on={teen.show_real_values} onDone={reload} />}
+      {teen && (
+        <div className="card">
+          <b>What {teen.nickname} sees</b>
+          <p className="fine" style={{ marginTop: 2 }}>{teen.nickname} always sees their own investments in dollars (practice money): value, money put in, each fund, orders, wallet and plans. They can look but can't buy, add money or change plans.</p>
+          <Link className="btn wide" to={`/parent/teen-view/${teen.id}`}>See what {teen.nickname} sees</Link>
+        </div>
+      )}
       <div className="card">
         <b>Milestones and steady plan</b>
         <p className="fine" style={{ marginTop: 2 }}>Set the milestone amount, the ETFs it buys and the family perk in Invest.</p>
         <Link className="btn wide" to="/parent/invest?way=mile">Milestone amount and plan</Link>
       </div>
     </Layout>
-  )
-}
-
-function RealValuesSwitch({ teenId, name, on, onDone }: { teenId: string; name: string; on: boolean; onDone: () => Promise<void> }) {
-  const [val, setVal] = useState(on)
-  const [busy, setBusy] = useState(false)
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  useEffect(() => { setVal(on) }, [on])
-  const toggle = async (v: boolean) => {
-    setVal(v); setBusy(true); setMsg(null)
-    const { error } = await supabase.from('teens').update({ show_real_values: v }).eq('id', teenId)
-    setBusy(false)
-    if (error) { setVal(!v); return setMsg({ ok: false, text: errorText(error) }) }
-    setMsg({ ok: true, text: v ? `${name} can now see practice dollar values.` : `${name} sees credits only.` })
-    await onDone()
-  }
-  return (
-    <div className="card">
-      <div className="row" style={{ alignItems: 'flex-start' }}>
-        <div>
-          <b id="real-l">Show {name} real dollar values</b>
-          <p className="fine" style={{ marginTop: 2 }}>Off by default. {name} sees credits, their garden and their progress. On: they also see the practice portfolio in dollars.</p>
-        </div>
-        <label className="sw"><input type="checkbox" aria-labelledby="real-l" checked={val} disabled={busy} onChange={(e) => toggle(e.target.checked)} /><span /></label>
-      </div>
-      <div role="status" aria-live="polite">{msg && <p className={msg.ok ? 'ok' : 'err'}>{msg.text}</p>}</div>
-    </div>
   )
 }
 

@@ -6,9 +6,10 @@ import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { fmtDay, useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { whole } from '../../lib/invest'
+import { money } from '../../lib/invest'
 import { Chart } from '../../components/Chart'
-import { Portfolio, TeenMilestoneCard } from '../../components/MilestoneProgress'
+import { Link } from 'react-router-dom'
+import { TeenMilestoneCard } from '../../components/MilestoneProgress'
 
 interface JourneyData {
   credits: { date: string; added: number; balance: number }[]
@@ -56,7 +57,6 @@ export default function Journey() {
   }, [me, key])
 
   const balance = me ? fam.balances[me.id] ?? 0 : 0
-  const real = !!me?.show_real_values
   const lifetime = data?.credits.length ? data.credits[data.credits.length - 1].added : 0
 
   return (
@@ -86,8 +86,8 @@ export default function Journey() {
             {data.milestones.map((m) => (
               <div className="act" key={m.level}>
                 <div className="row al">
-                  <span>Level {m.level}{m.perk ? ` · perk: ${m.perk}` : ''}</span>
-                  <b>{real && m.amount != null ? whole(m.amount) : `${m.credits_total} credits`}</b>
+                  <span>Level {m.level}{m.amount != null ? ` — ${money(m.amount)} ${m.invested_at ? 'invested' : 'to invest'}` : ''}{m.perk ? ` · perk: ${m.perk}` : ''}</span>
+                  <b>{m.credits_total} credits</b>
                 </div>
                 <ol className="steps" aria-label={`Level ${m.level} steps`}>
                   <li className="on"><span>Reached</span><span>{fmtDay(m.reached_at)}</span></li>
@@ -115,7 +115,7 @@ export default function Journey() {
             </div>
           </div>
 
-          {real && me ? <Portfolio teenId={me.id} name={me.nickname} compact /> : <p className="fine">{fam.parentName} can choose to show real dollar values here.</p>}
+          <Link className="btn wide" to="/teen/investments">See my investments</Link>
 
           <span className="sec">Recent changes</span>
           {fam.ledger.length === 0 ? (

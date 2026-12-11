@@ -6,12 +6,12 @@ import { Avatar, Spinner } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { currentTopic, useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { milestoneState, money, signed } from '../../lib/invest'
+import { milestoneState, money } from '../../lib/invest'
 import { FLORA, WXN, growthSteps, type GardenState } from '../../lib/garden'
 import { monthEnd, monthStart, useGarden } from '../../lib/gardenData'
 import { GardenScene, WxIcon } from '../../components/GardenScene'
 import { TeenMilestoneCard } from '../../components/MilestoneProgress'
-import { Disc } from '../../components/invest'
+import { Disc, Practice } from '../../components/invest'
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 export const monthLabel = (d: string) => `${MON[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`
@@ -47,7 +47,7 @@ export default function Garden() {
   const teenId = me?.id ?? ''
   const passedN = fam.progress.filter((p) => p.passed_at).length
   const approvedN = inv.milestones.filter((m) => m.approved_at).length
-  const refreshKey = `${passedN}|${me?.unlocked_level}|${approvedN}|${me?.show_real_values}`
+  const refreshKey = `${passedN}|${me?.unlocked_level}|${approvedN}`
   const now = useGarden(teenId, null, refreshKey)
   const today = now.snap?.state.at ?? new Date().toISOString().slice(0, 10)
   const months = useMemo(() => {
@@ -73,7 +73,6 @@ export default function Garden() {
   const due = fam.tasks.filter((t) => t.status === 'open').length
   const cur = me ? currentTopic(me, fam.topics, fam.modules, fam.progress) : undefined
   const nextMod = fam.modules.find((m) => cur && m.topic_id === cur.id && !fam.progress.some((p) => p.module_id === m.id && p.passed_at))
-  const real = !!me?.show_real_values
   const hs = inv.holdings.filter((h) => h.teen_id === teenId)
   const value = hs.reduce((a, h) => a + h.value, 0), put = hs.reduce((a, h) => a + h.invested, 0)
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
@@ -125,13 +124,13 @@ export default function Garden() {
         <div className="row al"><b>This month's garden weather</b><span className="wxi"><WxIcon w={W.weather} /></span></div>
         <p className="fine" style={{ marginTop: 2 }}>
           {WX_CARD[W.weather]} The weather changes; your plants don't shrink. The garden counts deposits and time, not daily prices.
-          {real && W.pct != null ? ` About ${W.pct >= 0 ? '+' : '−'}${Math.abs(W.pct).toFixed(1)}% this month.` : ''}
+          {W.pct != null ? ` About ${W.pct >= 0 ? '+' : '−'}${Math.abs(W.pct).toFixed(1)}% this month.` : ''}
         </p>
         {W.categories.length ? W.categories.map((c) => (
           <div className="wx" key={c.category}>
             <WxIcon w={c.weather} />
             <div><b>{c.title}: {WXN[c.weather]}</b>
-              <p className="fine" style={{ margin: '2px 0 0' }}>{c.note}{real && c.pct != null ? ` About ${c.pct >= 0 ? '+' : '−'}${Math.abs(c.pct).toFixed(1)}% this month.` : ''}</p></div>
+              <p className="fine" style={{ margin: '2px 0 0' }}>{c.note}{c.pct != null ? ` About ${c.pct >= 0 ? '+' : '−'}${Math.abs(c.pct).toFixed(1)}% this month.` : ''}</p></div>
           </div>
         )) : <p className="fine">Once something is planted, you will see the weather for each kind of ETF here.</p>}
         {W.categories.length > 0 && <p className="fine">Example market notes, made up for this practice app.</p>}
@@ -156,14 +155,13 @@ export default function Garden() {
         <Disc />
       </div>
 
-      {real && (
-        <div className="card">
-          <div className="lbl">Practice value, shared by {fam.parentName}</div>
-          <div className="big">{money(value)}</div>
-          <div className={`chg ${value >= put ? 'up' : 'down'}`}>{signed(value - put)} on {money(put)} put in</div>
-          <p className="fine">Practice money. Values go up and down. The garden only counts what's planted and how long it's held.</p>
-        </div>
-      )}
+      <div className="card" id="garden-value">
+        <div className="row al"><div className="lbl">What's in your garden is worth</div><Practice /></div>
+        <div className="big">{money(value)}</div>
+        <div className="calm-chg">{value >= put ? '+' : '−'}{money(Math.abs(value - put))} on {money(put)} put in</div>
+        <p className="fine">Values go up and down. The garden only counts what's planted and how long it's held, so it never shrinks.</p>
+        <Link className="btn pri wide" to="/teen/investments">See what's in your garden</Link>
+      </div>
       <button type="button" className="btn wide" onClick={() => signOut('/teen/login')}>Log out</button>
     </Layout>
   )
