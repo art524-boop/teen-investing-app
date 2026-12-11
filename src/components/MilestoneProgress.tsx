@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useFamily } from '../lib/familyData'
 import { useInvest } from '../lib/investData'
-import { CAT_COLOUR, milestoneState, money, signed, units, whole, type Order } from '../lib/invest'
+import { CAT_COLOUR, milestoneState, money, progressText, signed, units, whole, type Order } from '../lib/invest'
 import { Bar } from '../pages/teen/Learn'
 import { Disc, MixBar, OrderSteps, Practice, orderTitle } from './invest'
 
@@ -18,19 +18,16 @@ export function TeenMilestoneCard() {
   const fresh = last?.approved_at && Date.now() - new Date(last.approved_at).getTime() < 3 * 86400000
   return (
     <div className="card" id="milestone">
-      <div className="row"><b>{st.pending ? `${st.pending.credits_total} of ${st.pending.credits_total} credits` : `${st.total} of ${st.next} credits`}</b><span className="lbl">Level {st.pending?.level ?? st.level}</span></div>
+      <b id="milestone-progress">{progressText(st)}</b>
       <Bar value={st.pending ? 1 : st.credits} max={st.pending ? 1 : st.z} label={`Credits toward your Level ${st.level} milestone`} />
       {st.pending ? (
         <p className="ok" role="status"><b>Milestone reached — waiting for {parentName}.</b> They'll review and approve it.</p>
-      ) : (
-        <p className="fine">{st.z - st.credits} more credits to Level {st.level}.</p>
-      )}
+      ) : null}
       {fresh && !st.pending && (
         <p className="ok"><b>Level {last.level} approved!</b> {nextTopic || me.unlocked_level > 1 ? 'A new learning topic is open in Learn.' : ''}</p>
       )}
       <p className="fine">
-        Your milestones: {[0, 1, 2].map((i) => st.next + i * st.z).join(', ')} credits and on.{' '}
-        {nextTopic ? <>The next one unlocks a new learning topic: <b>{nextTopic.title}</b>.</> : 'Every learning topic is unlocked.'}
+        {nextTopic ? <>Level {st.pending?.level ?? st.level} unlocks a new learning topic: <b>{nextTopic.title}</b>.</> : 'Every learning topic is unlocked.'}
       </p>
       {(st.pending?.perk || st.perk) && (
         <p className="fine">{st.pending ? <><b>Perk unlocked: {st.pending.perk ?? st.perk}!</b> Enjoy it with {parentName}.</> : <>Family perk at this milestone: <b>{st.perk}</b></>}</p>
@@ -74,7 +71,7 @@ export function Portfolio({ teenId, name, compact, parts = ['value', 'holdings',
           const e = byCode[h.etf_code]
           const row = (
             <>
-              <span><b><span className="swc" style={{ background: CAT_COLOUR[e?.category ?? ''] }} />{h.etf_code}</b><span className="lbl">{e?.short_name} · {units(h.units)} units</span></span>
+              <span><b><span className="swc" style={{ background: CAT_COLOUR[e?.category ?? ''] }} />{h.etf_code}</b><span className="lbl">{e?.short_name}</span><span className="lbl">{units(h.units)} units</span></span>
               <span />
               <span className="px">{money(h.value)}<span className={`lbl ${h.value >= h.invested ? 'up' : 'down'}`} style={{ textAlign: 'right' }}>{signed(h.value - h.invested)} ({h.invested ? `${h.value >= h.invested ? '+' : '−'}${Math.abs(((h.value - h.invested) / h.invested) * 100).toFixed(1)}%` : '0.0%'})</span></span>
             </>
@@ -110,7 +107,8 @@ export function ParentMilestoneCard({ teenId, name }: { teenId: string; name: st
   const st = milestoneState(balances[teenId] ?? 0, plan, milestones.filter((m) => m.teen_id === teenId))
   return (
     <div className="card">
-      <div className="row"><b>{name}'s Level {st.pending?.level ?? st.level} milestone</b><span className="amt">{st.credits} of {st.z} credits</span></div>
+      <b>{name}'s next milestone</b>
+      <div className="amt progress-line">{progressText(st)}</div>
       <Bar value={st.credits} max={st.z} label={`${name}'s credits toward the milestone`} />
       <p className="fine">When {name} reaches it, you approve {whole(st.z)} of practice money from the wallet into the milestone plan.</p>
       {st.perk && <p className="fine">Family perk at this milestone: <b>{st.perk}</b></p>}

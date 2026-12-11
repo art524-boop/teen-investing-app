@@ -11,6 +11,8 @@ export interface Etf {
 }
 export interface EtfCategory { code: string; title: string; purpose: string; moves: string; sort_order: number }
 export interface PricePoint { date: string; price: number }
+/** One ETF's latest price (etf_quotes): the same price and date everywhere in the app. */
+export interface Quote { etf_code: string; date: string; price: number; m1Pct: number | null; y1Pct: number | null; spark: number[] }
 export interface Wallet { teen_id: string; free_cash: number; steady_cash: number }
 export type Split = Record<string, number>
 export interface Plan {
@@ -78,7 +80,10 @@ export const whole = (n: number) => AUD0.format(n).replace('A$', '$')
 /** +$12.30 / −$4.10 */
 export const signed = (n: number) => `${n >= 0 ? '+' : '−'}${money(Math.abs(n))}`
 export const pct = (n: number) => `${n >= 0 ? '▲ +' : '▼ −'}${Math.abs(n * 100).toFixed(1)}%`
-export const units = (n: number) => n.toLocaleString('en-AU', { minimumFractionDigits: 3, maximumFractionDigits: 6 })
+/** Units in lists: 3 decimals. */
+export const units = (n: number) => n.toLocaleString('en-AU', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+/** Units on an order's own detail: full precision (up to 6 decimals). */
+export const unitsFull = (n: number) => n.toLocaleString('en-AU', { minimumFractionDigits: 3, maximumFractionDigits: 6 })
 export const cents = (n: number) => Math.round(n * 100) / 100
 
 /** Parse a typed dollar amount ("1,250.5" → 1250.5). NaN when it isn't a number. */
@@ -142,6 +147,11 @@ export function milestoneState(credits: number, plan: Plan | undefined, ms: Mile
     done,
     perk: plan?.perk ?? null,
   }
+}
+
+/** The one milestone progress form, used everywhere: "64 of 100 credits to Level 2". */
+export function progressText(st: ReturnType<typeof milestoneState>) {
+  return st.pending ? `Level ${st.pending.level} reached` : `${st.credits} of ${st.z} credits to Level ${st.level}`
 }
 
 /** A fresh key for one order attempt; the server turns a repeat of the same key into the same order. */

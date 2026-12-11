@@ -53,7 +53,7 @@ try {
   // ---------------- parent phone
   await p.goto(APP)
   check(await seen(p.getByText('Practice app').first()), 'start screen shows the practice banner')
-  check(await seen(p.getByRole('button', { name: 'Feedback' })), 'feedback button on the start screen')
+  check(await seen(p.getByRole('button', { name: /^Send feedback/ })), 'feedback button on the start screen')
   await shot(p, '01-start')
   await p.getByRole('link', { name: /I'm a parent/ }).click()
   await p.getByLabel('Email').fill(EMAIL)
@@ -133,7 +133,7 @@ try {
   await shot(t, '08-garden')
 
   // Feedback from the teen
-  await t.getByRole('button', { name: 'Feedback' }).click()
+  await t.getByRole('button', { name: /^Send feedback/ }).click()
   await t.getByLabel('Your feedback').fill('E2E: the garden sprout is cute')
   await t.getByRole('button', { name: 'Send' }).click()
   check(await seen(t.getByText('Your feedback was sent')), 'feedback saves from the teen phone')

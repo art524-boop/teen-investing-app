@@ -9,7 +9,7 @@ import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { fmtDay, useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { CAT_COLOUR, FREQ, KIND, milestoneState, money, sydDate, sydDayTime } from '../../lib/invest'
+import { CAT_COLOUR, FREQ, KIND, milestoneState, money, progressText, sydDate, sydDayTime } from '../../lib/invest'
 import { FLORA } from '../../lib/garden'
 import { calmChange, monthsSince, sourceText, useOrdersKey, useTeenInvestments, type Fund } from '../../lib/teenInvest'
 import { Bar } from './Learn'
@@ -17,9 +17,9 @@ import { Bar } from './Learn'
 type Range = 'since' | '1M' | '6M' | '1Y' | 'All'
 const RANGES: { r: Range; label: string; phrase: string; months: number | null }[] = [
   { r: 'since', label: 'Since you started', phrase: 'since you started', months: null },
-  { r: '1M', label: '1M', phrase: 'this month', months: 1 },
-  { r: '6M', label: '6M', phrase: 'over 6 months', months: 6 },
-  { r: '1Y', label: '1Y', phrase: 'this year', months: 12 },
+  { r: '1M', label: '1 month', phrase: 'over 1 month', months: 1 },
+  { r: '6M', label: '6 months', phrase: 'over 6 months', months: 6 },
+  { r: '1Y', label: '1 year', phrase: 'over 1 year', months: 12 },
   { r: 'All', label: 'All', phrase: 'since you joined', months: null },
 ]
 function monthsAgo(n: number) {
@@ -39,7 +39,7 @@ export function PlantIcon({ category, size = 28 }: { category: string; size?: nu
   )
 }
 
-/** Value over time: Since you started, 1M, 6M, 1Y, All. No 1-day view and no live prices. */
+/** Value over time: Since you started, 1 month, 6 months, 1 year, All. No 1-day view and no live prices. */
 function ValueChart({ teenId, joined, firstBought }: { teenId: string; joined: string; firstBought: string | null }) {
   const key = useOrdersKey(teenId)
   const [range, setRange] = useState<Range>('since')
@@ -197,7 +197,7 @@ function HowYouGotHere({ teenId }: { teenId: string }) {
       </div>
       <div className="act row"><span>Steady plan</span><b className="amt">{money(sum('steady'))}{steadyWaiting ? ` +${money(steadyWaiting)} waiting` : ''}</b></div>
       <div className="act row"><span>Extra your parent invested</span><b className="amt">{money(sum('now'))}{nowWaiting ? ` +${money(nowWaiting)} waiting` : ''}</b></div>
-      <p className="fine">Next: {st.credits} of {st.z} credits toward your Level {st.pending?.level ?? st.level} milestone, which invests {money(st.z)}.</p>
+      <p className="fine">Next: {progressText(st)}, which invests {money(st.z)}.</p>
     </div>
   )
 }

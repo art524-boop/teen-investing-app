@@ -47,7 +47,6 @@ export default function Approvals() {
   return (
     <Layout side="parent" title="Approvals" tabs={<ParentTabs />}>
       <h1>Approvals</h1>
-      <p className="fine" style={{ marginTop: 0 }}>No monthly cap: every credit you approve counts.</p>
       <div role="status" aria-live="polite">{msg && <p className={msg.ok ? 'ok' : 'err'}>{msg.text}</p>}</div>
       {loading && <Spinner />}
       {error && <p className="err" role="alert">{error}</p>}

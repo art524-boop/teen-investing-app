@@ -7,7 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { money, units } from '../../lib/invest'
+import { money, unitsFull } from '../../lib/invest'
 
 interface Row {
   id: string
@@ -179,7 +179,7 @@ function Details({ r }: { r: Row }) {
           <ul className="fine">
             {d.lines.map((l) => (
               <li key={l.etf_code}><b>{l.etf_code}</b> {l.name}: {money(Number(l.amount))}
-                {l.units != null && l.price != null ? ` · ${units(Number(l.units))} units at ${money(Number(l.price))}` : ' · not bought yet'}</li>
+                {l.units != null && l.price != null ? ` · ${unitsFull(Number(l.units))} units at ${money(Number(l.price))}` : ' · not bought yet'}</li>
             ))}
           </ul>
           <ol className="steps">

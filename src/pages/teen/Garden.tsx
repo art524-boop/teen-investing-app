@@ -6,7 +6,7 @@ import { Avatar, Spinner } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { currentTopic, useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { milestoneState, money } from '../../lib/invest'
+import { milestoneState, money, progressText } from '../../lib/invest'
 import { FLORA, WXN, growthSteps, type GardenState } from '../../lib/garden'
 import { monthEnd, monthStart, useGarden } from '../../lib/gardenData'
 import { GardenScene, WxIcon } from '../../components/GardenScene'
@@ -86,9 +86,9 @@ export default function Garden() {
       <h1>Hi {me?.nickname}</h1>
       {(fam.error || inv.error) && <p className="err" role="alert">{fam.error || inv.error}</p>}
       <div className="today" aria-label="Today">
-        <Link to="/teen/tasks">{due} task{due === 1 ? '' : 's'} due</Link>
+        <Link to="/teen/tasks">{due} task{due === 1 ? '' : 's'} ready to do</Link>
         <Link to="/teen/learn">{nextMod ? `Next module: ${nextMod.title}` : 'Modules: all caught up'}</Link>
-        <Link to="/teen/journey">{st.credits}/{st.z} to Level {st.level}</Link>
+        <Link to="/teen/journey">{progressText(st)}</Link>
       </div>
 
       {at && (

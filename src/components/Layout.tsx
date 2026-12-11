@@ -23,8 +23,8 @@ export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen
       <UpdateBanner />
       <main className="scr" ref={mainRef} id="main">
         {children}
+        <footer className="scr-foot"><FeedbackButton screen={title} /></footer>
       </main>
-      <FeedbackButton screen={title} />
       {tabs}
     </div>
   )
@@ -87,8 +87,8 @@ function FeedbackButton({ screen }: { screen: string }) {
 
   return (
     <>
-      <button type="button" className="fb-btn" id="feedback-open" onClick={() => { setMsg(null); setOpen(true) }}>
-        Feedback
+      <button type="button" className="fb-link" id="feedback-open" onClick={() => { setMsg(null); setOpen(true) }}>
+        Send feedback about this screen
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Send feedback">
         {session ? (

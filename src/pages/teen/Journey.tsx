@@ -67,7 +67,7 @@ export default function Journey() {
         <>
           <div className="card">
             <div className="lbl">Credits added over time</div>
-            <div className="big">{lifetime} credits</div>
+            <div className="big">{lifetime} credits earned in total</div>
             <p className="fine" style={{ margin: 0 }}>Your credits now: <b>{balance}</b>. Milestones use credits; what you've earned stays on this chart.</p>
             {data.credits.length > 0 ? (
               <>
@@ -87,7 +87,7 @@ export default function Journey() {
               <div className="act" key={m.level}>
                 <div className="row al">
                   <span>Level {m.level}{m.amount != null ? ` — ${money(m.amount)} ${m.invested_at ? 'invested' : 'to invest'}` : ''}{m.perk ? ` · perk: ${m.perk}` : ''}</span>
-                  <b>{m.credits_total} credits</b>
+                  <b>{m.amount != null ? `${m.amount} credits` : ''}</b>
                 </div>
                 <ol className="steps" aria-label={`Level ${m.level} steps`}>
                   <li className="on"><span>Reached</span><span>{fmtDay(m.reached_at)}</span></li>

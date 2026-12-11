@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import { useAuth } from './auth'
 import { useFamily } from './familyData'
 import { errorText } from './api'
-import type { Etf, EtfCategory, Holding, Market, Milestone, Order, OrderLine, Plan, PricePoint, Wallet } from './invest'
+import type { Etf, EtfCategory, Holding, Market, Milestone, Order, OrderLine, Plan, Quote, Wallet } from './invest'
 
 /** One ETF line the parent is putting together before confirming. */
 export interface BasketLine { etf_code: string; amount: string }
@@ -13,8 +13,8 @@ interface InvestData {
   error: string
   etfs: Etf[]
   cats: EtfCategory[]
-  /** Last ~6 weeks of prices per ETF, oldest first (sparklines, "1M" change, current price). */
-  recent: Record<string, PricePoint[]>
+  /** Latest price per ETF with its rolling 1-month change and a sparkline (one row per ETF). */
+  quotes: Record<string, Quote>
   minPerEtf: number
   walletMax: number
   market: Market
@@ -35,10 +35,6 @@ const Ctx = createContext<InvestData | null>(null)
 const TABLES = ['wallets', 'plans', 'orders', 'order_lines', 'milestones'] as const
 const num = (v: unknown) => (v == null ? 0 : Number(v))
 
-function isoDaysAgo(n: number) {
-  const d = new Date(Date.now() - n * 86400000)
-  return d.toISOString().slice(0, 10)
-}
 
 /** Investing data for the signed-in family (parent: everything; teen: what RLS allows), kept live. */
 export function InvestProvider({ children }: { children: ReactNode }) {
@@ -46,7 +42,7 @@ export function InvestProvider({ children }: { children: ReactNode }) {
   const userId = session?.user.id ?? ''
   const token = session?.access_token ?? ''
   const [state, setState] = useState<Omit<InvestData, 'reload' | 'teenId' | 'setTeenId' | 'basket' | 'setBasket'>>({
-    loading: true, error: '', etfs: [], cats: [], recent: {}, minPerEtf: 50, walletMax: 5000,
+    loading: true, error: '', etfs: [], cats: [], quotes: {}, minPerEtf: 50, walletMax: 5000,
     market: { open: false, nextOpen: Date.now(), closesAt: null, offset: 0 },
     wallets: {}, plans: [], orders: [], milestones: [], holdings: [],
   })
@@ -72,7 +68,7 @@ export function InvestProvider({ children }: { children: ReactNode }) {
     }
     const [mkt, prices, wallets, plans, orders, lines, miles, holdings] = await Promise.all([
       supabase.rpc('market_status'),
-      supabase.from('prices').select('etf_code, date, price').gte('date', isoDaysAgo(45)).order('date').limit(2000),
+      supabase.rpc('etf_quotes'),
       supabase.from('wallets').select('teen_id, free_cash, steady_cash'),
       supabase.from('plans').select('teen_id, kind, etf_split, amount, frequency, auto_amount, next_due, perk, active'),
       supabase.from('orders').select('id, teen_id, kind, amount, status, placed_at, filled_at, cancelled_at, milestone_level').order('placed_at', { ascending: false }).limit(200),
@@ -87,8 +83,10 @@ export function InvestProvider({ children }: { children: ReactNode }) {
     const serverNow = new Date(m.now).getTime()
     const offset = serverNow - (t0 + Date.now()) / 2
 
-    const recent: Record<string, PricePoint[]> = {}
-    for (const p of prices.data ?? []) (recent[p.etf_code] ??= []).push({ date: p.date, price: num(p.price) })
+    const quotes: Record<string, Quote> = {}
+    for (const q of (prices.data ?? []) as { etf_code: string; date: string; price: unknown; m1_pct: unknown; y1_pct: unknown; spark: unknown[] | null }[]) {
+      quotes[q.etf_code] = { etf_code: q.etf_code, date: q.date, price: num(q.price), m1Pct: q.m1_pct == null ? null : num(q.m1_pct), y1Pct: q.y1_pct == null ? null : num(q.y1_pct), spark: (q.spark ?? []).map(num) }
+    }
     const byOrder: Record<string, OrderLine[]> = {}
     for (const l of lines.data ?? []) {
       (byOrder[l.order_id] ??= []).push({ ...l, amount: num(l.amount), units: l.units == null ? null : num(l.units), price: l.price == null ? null : num(l.price) })
@@ -101,7 +99,7 @@ export function InvestProvider({ children }: { children: ReactNode }) {
       cats: s.cats,
       minPerEtf: s.min,
       walletMax: s.max,
-      recent,
+      quotes,
       market: { open: m.open, nextOpen: new Date(m.next_open).getTime(), closesAt: m.closes_at ? new Date(m.closes_at).getTime() : null, offset },
       wallets: Object.fromEntries((wallets.data ?? []).map((w) => [w.teen_id, { teen_id: w.teen_id, free_cash: num(w.free_cash), steady_cash: num(w.steady_cash) }])),
       plans: (plans.data ?? []).map((p) => ({ ...p, amount: num(p.amount), auto_amount: p.auto_amount == null ? null : num(p.auto_amount) })) as Plan[],

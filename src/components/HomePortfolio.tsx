@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { errorText } from '../lib/api'
 import { currentTopic, fmtDay, useFamily } from '../lib/familyData'
 import { useInvest } from '../lib/investData'
-import { KIND, milestoneState, money, signed, whole } from '../lib/invest'
+import { KIND, milestoneState, money, progressText, signed, whole } from '../lib/invest'
 import { useGarden } from '../lib/gardenData'
 import { Chart } from './Chart'
 import { Practice } from './invest'
@@ -13,13 +13,14 @@ import { Bar } from '../pages/teen/Learn'
 
 type Range = '1M' | '6M' | '1Y' | 'All'
 const FROM: Record<Range, number | null> = { '1M': 1, '6M': 6, '1Y': 12, All: null }
+const LABEL: Record<Range, string> = { '1M': '1 month', '6M': '6 months', '1Y': '1 year', All: 'All' }
 function monthsAgo(n: number) {
   const d = new Date()
   d.setMonth(d.getMonth() - n)
   return d.toISOString().slice(0, 10)
 }
 
-/** Practice value with a chart (1M, 6M, 1Y, All) from portfolio_history, total put in and change. */
+/** Practice value with a chart (1 month, 6 months, 1 year, All) from portfolio_history, total put in and change. */
 export function ValueCard({ teenId, name }: { teenId: string; name: string }) {
   const { orders, holdings } = useInvest()
   const [range, setRange] = useState<Range>('All')
@@ -48,7 +49,7 @@ export function ValueCard({ teenId, name }: { teenId: string; name: string }) {
       <div className="big">{money(value)}</div>
       <div className={`chg ${g >= 0 ? 'up' : 'down'}`}>{signed(g)} ({put ? `${g >= 0 ? '+' : '−'}${Math.abs((g / put) * 100).toFixed(1)}%` : '0.0%'}) on {money(put)} put in</div>
       <div className="seg four-up" role="group" aria-label="Chart range" style={{ marginTop: 10 }}>
-        {(['1M', '6M', '1Y', 'All'] as Range[]).map((r) => <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>)}
+        {(['1M', '6M', '1Y', 'All'] as Range[]).map((r) => <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)}>{LABEL[r]}</button>)}
       </div>
       {error && <p className="err" role="alert">{error}</p>}
       {pts && pts.length > 0 ? (
@@ -77,7 +78,8 @@ export function SnapshotCard({ teenId }: { teenId: string }) {
   if (!t) return null
   return (
     <div className="card">
-      <div className="row"><b>{t.nickname}'s Level {st.pending?.level ?? st.level} milestone</b><span className="amt">{st.credits} of {st.z} credits</span></div>
+      <b>{t.nickname}'s next milestone</b>
+      <div className="amt progress-line">{progressText(st)}</div>
       <Bar value={st.credits} max={st.z} label={`${t.nickname}'s credits toward the milestone`} />
       {st.pending && <Link className="btn pri wide" to="/parent/invest?way=mile" style={{ marginTop: 8 }}>Milestone reached: invest {whole(st.pending.amount)}</Link>}
       <div className="row" style={{ marginTop: 12 }}><b>{t.nickname}'s learning</b><span className="amt">{passed} of {fam.modules.length} modules</span></div>
@@ -89,7 +91,7 @@ export function SnapshotCard({ teenId }: { teenId: string }) {
           <GardenScene state={garden.snap.state} weather={garden.snap.weather.weather} progress={Math.min(1, st.credits / st.z)}
             who={`${t.nickname}'s`} when="now" teenId={`p-${teenId}`} now={false} small />
           <p className="fine" style={{ marginTop: 0 }}>
-            {garden.snap.state.plants.length ? `${garden.snap.state.plants.length} plant${garden.snap.state.plants.length === 1 ? '' : 's'} growing` : 'Nothing planted yet'} · {garden.snap.weather.line}
+            {garden.snap.state.plants.length ? `${garden.snap.state.plants.length} plant${garden.snap.state.plants.length === 1 ? '' : 's'} growing` : 'Nothing planted yet'} · {garden.snap.weather.line.replace(/your plants/g, `${t.nickname}'s plants`)}
           </p>
         </>
       )}

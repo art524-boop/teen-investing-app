@@ -4,7 +4,7 @@ import { errorText } from '../../lib/api'
 import { useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import {
-  FREQ, PER_MONTH, cents, milestoneState, money, newKey, parseAmount, splitParts, splitTotal, sydDate, sydDayTime, units, whole,
+  FREQ, PER_MONTH, cents, milestoneState, money, progressText, newKey, parseAmount, splitParts, splitTotal, sydDate, sydDayTime, unitsFull, whole,
   type Order, type Split,
 } from '../../lib/invest'
 import { Countdown, Disc, SplitEditor, useMarketNow } from '../../components/invest'
@@ -110,7 +110,7 @@ export function OrderSheet({ open, onClose, teenId, onAddMoney }: { open: boolea
         <div role="status">
           {result.status === 'filled' ? (
             <ul className="fine">
-              {result.lines.map((l) => <li key={l.etf_code}><b>{l.etf_code}</b>: filled at {money(Number(l.price))} · {units(Number(l.units))} units for {money(Number(l.amount))}</li>)}
+              {result.lines.map((l) => <li key={l.etf_code}><b>{l.etf_code}</b>: filled at {money(Number(l.price))} · {unitsFull(Number(l.units))} units for {money(Number(l.amount))}</li>)}
             </ul>
           ) : (
             <p className="fine"><b>Waiting for the market — opens in <Countdown /></b><br />It buys when the ASX opens ({sydDayTime(nextOpen)}). You can cancel it until then.</p>
@@ -309,11 +309,11 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
     <div>
       <b style={{ display: 'block', marginTop: 6 }}>{name}'s milestones</b>
       <p className="fine" style={{ marginTop: 2 }}>
-        Milestones keep {name} learning. Each level needs as many credits as the milestone amount, and invests that amount from your wallet into the milestone plan. {name}'s next level is at {st.next} credits in total.
+        Milestones keep {name} learning. Each level needs as many credits as the milestone amount, and invests that amount from your wallet into the milestone plan.
       </p>
       <label className="lbl" htmlFor="m-amt" style={{ display: 'block', marginTop: 8 }}>Milestone amount for each level ($, at least 100, no upper limit)</label>
       <input id="m-amt" type="text" inputMode="numeric" value={amt} onChange={(e) => setAmt(e.target.value)} />
-      <div className="row" style={{ marginTop: 8 }}><span>Level {st.level}</span><b className="amt">{st.credits} of {st.z} credits</b></div>
+      <div className="amt progress-line" style={{ marginTop: 8 }}>{progressText(st)}</div>
       <Bar value={st.credits} max={st.z} label={`${name}'s credits toward Level ${st.level}`} />
       <label className="lbl" htmlFor="m-perk" style={{ display: 'block', marginTop: 10 }}>Family perk for the Level {st.level} milestone (lives outside the app)</label>
       <input id="m-perk" type="text" maxLength={60} placeholder="For example, movie night" value={perk} onChange={(e) => setPerk(e.target.value)} />
@@ -349,7 +349,7 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
         <div className="quote" style={{ marginTop: 12 }} role="status">
           <b>Level {done.level} approved.</b>
           {done.order.status === 'filled'
-            ? <ul className="fine">{done.order.lines.map((l) => <li key={l.etf_code}>{l.etf_code}: filled at {money(Number(l.price))} · {units(Number(l.units))} units</li>)}</ul>
+            ? <ul className="fine">{done.order.lines.map((l) => <li key={l.etf_code}>{l.etf_code}: filled at {money(Number(l.price))} · {unitsFull(Number(l.units))} units</li>)}</ul>
             : <p className="fine"><b>Waiting for the market — opens in <Countdown /></b>. Milestone orders can't be cancelled.</p>}
           <p className="fine">A new learning topic is open for {name}.</p>
           <button type="button" className="btn sm" onClick={() => setDone(null)}>OK</button>

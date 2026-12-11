@@ -5,10 +5,10 @@ import { ParentTabs } from '../../components/Tabs'
 import { Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
-import { useFamily } from '../../lib/familyData'
+import { fmtDay, useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { cents, milestoneState, money, parseAmount, whole } from '../../lib/invest'
-import { Disc, EtfRow, MarketCard, OrderSteps, Practice, orderTitle, priceInfo } from '../../components/invest'
+import { Disc, EtfRow, MarketCard, OrderSteps, Practice, orderTitle } from '../../components/invest'
 import { MilestonePanel, OrderSheet, SteadyPanel, WalletCard } from './InvestPanels'
 
 type Way = 'now' | 'steady' | 'mile'
@@ -17,7 +17,7 @@ type Way = 'now' | 'steady' | 'mile'
 export default function Invest() {
   const { teens, balances, loading: famLoading } = useFamily()
   const inv = useInvest()
-  const { etfs, cats, recent, orders, holdings, plans, milestones, basket, setBasket, minPerEtf, wallets } = inv
+  const { etfs, cats, quotes, orders, holdings, plans, milestones, basket, setBasket, minPerEtf, wallets } = inv
   const [params, setParams] = useSearchParams()
   const way = (params.get('way') as Way) || 'now'
   const setWay = (w: Way) => setParams((p) => { p.set('way', w); return p }, { replace: true })
@@ -156,7 +156,7 @@ export default function Invest() {
                 </select>
               </label>
             </div>
-            {list.map((e) => <EtfRow key={e.code} e={e} pts={recent[e.code]} held={held.has(e.code)} to={`/parent/invest/etf/${e.code}`} />)}
+            {list.map((e) => <EtfRow key={e.code} e={e} q={quotes[e.code]} held={held.has(e.code)} to={`/parent/invest/etf/${e.code}`} />)}
             {list.length === 0 && <p className="fine">No ETFs match. Try another word or category.</p>}
             <p className="fine">Prices, fees and codes are made up. One price per trading day. Sorting is not a ranking or a recommendation.</p>
             <Disc />
@@ -175,7 +175,7 @@ export default function Invest() {
             </>
           )}
           <OrderSheet open={sheet} onClose={() => setSheet(false)} teenId={teenId} onAddMoney={openAdd} />
-          <p className="fine">Current prices from {priceInfo(recent.EX01).date || '—'}.</p>
+          <p className="fine">Latest prices from {quotes.EX01 ? fmtDay(quotes.EX01.date) : '—'}.</p>
         </>
       )}
     </Layout>
