@@ -5,7 +5,7 @@ import { CAT_COLOUR, milestoneState, money, signed, units, whole, type Order } f
 import { Bar } from '../pages/teen/Learn'
 import { Disc, MixBar, OrderSteps, Practice, orderTitle } from './invest'
 
-/** Teen: v6 progressCard. Credits only, unless the parent has turned on "show real values". */
+/** Teen: v6 progressCard: credits toward the next milestone and the dollars it invests. */
 export function TeenMilestoneCard() {
   const { teens, balances, topics, parentName } = useFamily()
   const { plans, milestones } = useInvest()
@@ -13,7 +13,6 @@ export function TeenMilestoneCard() {
   if (!me) return null
   const plan = plans.find((p) => p.teen_id === me.id && p.kind === 'milestone')
   const st = milestoneState(balances[me.id] ?? 0, plan, milestones.filter((m) => m.teen_id === me.id))
-  const real = me.show_real_values
   const nextTopic = topics.find((t) => t.unlock_level === me.unlocked_level + 1)
   const last = st.done[st.done.length - 1]
   const fresh = last?.approved_at && Date.now() - new Date(last.approved_at).getTime() < 3 * 86400000
@@ -37,14 +36,14 @@ export function TeenMilestoneCard() {
         <p className="fine">{st.pending ? <><b>Perk unlocked: {st.pending.perk ?? st.perk}!</b> Enjoy it with {parentName}.</> : <>Family perk at this milestone: <b>{st.perk}</b></>}</p>
       )}
       <p className="fine">
-        Credits are points, not money. Every {st.z} credits is a milestone: when {parentName} approves, {real ? `they invest ${whole(st.z)} for you` : 'it is invested for you'}.
+        Credits are points, not money. Every {st.z} credits is a milestone: when {parentName} approves, they invest {whole(st.z)} of practice money for you.
       </p>
       {fresh && <Link className="btn sm" to="/teen/learn">Open Learn</Link>}
     </div>
   )
 }
 
-/** Holdings by ETF with units, value and change (parent Home; teen when real values are on). */
+/** Holdings by ETF with units, value and change (parent Home). */
 export function Portfolio({ teenId, name, compact, parts = ['value', 'holdings', 'orders'] }: {
   teenId: string; name: string; compact?: boolean; parts?: ('value' | 'holdings' | 'orders')[]
 }) {

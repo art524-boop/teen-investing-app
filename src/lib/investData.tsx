@@ -138,14 +138,7 @@ export function InvestProvider({ children }: { children: ReactNode }) {
     }
   }, [familyId, role, userId, token, load])
 
-  // A teen's "show real values" switch changes what RLS lets them read: fetch again.
   const { teens } = useFamily()
-  const realKey = teens.map((t) => `${t.id}:${t.show_real_values}`).join('|')
-  const first = useRef(true)
-  useEffect(() => {
-    if (first.current) { first.current = false; return }
-    void load()
-  }, [realKey, load])
 
   // When the market opens or closes, refresh so waiting orders show as filled.
   useEffect(() => {

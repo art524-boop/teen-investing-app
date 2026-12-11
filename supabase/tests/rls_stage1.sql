@@ -220,7 +220,7 @@ begin
          + (select count(*) from public.audit_log) into n;
     r := r || (case when n = 0 then 'PASS' else 'FAIL' end || ' | teen cannot read parents, invites or audit_log (' || n || ')');
 
-    update public.teens set nickname = 'Me', show_real_values = true where id = ta1;
+    update public.teens set nickname = 'Me' where id = ta1;
     get diagnostics n = row_count;
     r := r || (case when n = 0 then 'PASS' else 'FAIL' end || ' | teen cannot update their own row');
     update public.families set name = 'Teen rules' where id = fa;

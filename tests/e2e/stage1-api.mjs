@@ -121,7 +121,7 @@ const PIN2 = '739164'
   check(fam.length === 1 && fam[0].name === 'E2E Family A', 'teen reads their family name (for "Hi Mia" + family)')
   const { data: inv } = await t.from('invites').select('code')
   check(inv.length === 0, 'teen cannot read invite codes')
-  const { error: upErr, data: up } = await t.from('teens').update({ show_real_values: true }).eq('id', teenId).select()
+  const { error: upErr, data: up } = await t.from('teens').update({ nickname: 'Hacked' }).eq('id', teenId).select()
   check(!upErr ? up.length === 0 : true, 'teen cannot update their own row')
   const tTok = (await t.auth.getSession()).data.session.access_token
   const r = await fn('create-teen', { nickname: 'X', age_band: 14, avatar: 'fox', consent: true }, tTok)

@@ -13,7 +13,7 @@ export default function PrivacyTeen() {
         <ul className="pts">
           <li>We only know your <b>nickname, age band, avatar, username</b> and your PIN (scrambled, so nobody can read it).</li>
           <li>We never ask for your email, phone number, birthday, photos or where you are.</li>
-          <li>Your parent sees your tasks, credits, learning and garden. Other families can't see anything about you.</li>
+          <li>Your parent sees your tasks, credits, learning and garden. You see all of your own practice investments in dollars. Other families and your brothers or sisters can't see yours.</li>
           <li>Notes you type when you finish a task go to your parent. Keep them about the task.</li>
           <li>There are no ads and no chat with strangers. We don't use advertising or analytics trackers. Our hosting companies (Supabase and Netlify) handle requests only to run the app.</li>
           <li>Your info is stored in Sydney, Australia. The app reaches your phone through Netlify's worldwide network, so some requests pass through other countries.</li>

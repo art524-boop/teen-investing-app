@@ -362,14 +362,9 @@ begin
     select count(*) into n from public.milestones;
     r := r || pg_temp.res(n = 3, 'teen reads their own milestones');
     select count(*) into n from public.plans;
-    r := r || pg_temp.res(n = 1, 'teen reads only the milestone plan (credits target)');
-    select (select count(*) from public.wallets) + (select count(*) from public.orders) + (select count(*) from public.order_lines) + (select count(*) from public.holdings) into n;
-    r := r || pg_temp.res(n = 0, 'real values off: teen sees no wallet, orders, order lines or holdings');
-    perform pg_temp.as_admin();
-    update public.teens set show_real_values = true where id = ta;
-    perform pg_temp.as_user(c_ta);
+    r := r || pg_temp.res(n = 2, 'teen reads both their plans (Stage 7: teens see their investments)');
     select (select count(*) from public.wallets), (select count(*) from public.order_lines) into n, x;
-    r := r || pg_temp.res(n = 1 and x > 0, 'real values on: teen reads their wallet and order lines');
+    r := r || pg_temp.res(n = 1 and x > 0, 'teen reads their wallet and order lines (Stage 7)');
     perform pg_temp.as_user(c_pb);
     select (select count(*) from public.wallets where teen_id = ta) + (select count(*) from public.orders where teen_id = ta)
          + (select count(*) from public.order_lines where teen_id = ta) + (select count(*) from public.milestones where teen_id = ta)

@@ -13,7 +13,7 @@ export interface TeenLite {
   username: string | null
   locked_until: string | null
   unlocked_level: number
-  show_real_values: boolean
+  created_at: string
 }
 export interface Topic {
   id: number
@@ -147,7 +147,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
     const [fam, flags, teens, tasks, subs, ideas, shouts, ledger, bal, topics, modules, progress, famRow] = await Promise.all([
       supabase.rpc('my_family').maybeSingle<{ family_name: string; parent_name: string }>(),
       supabase.rpc('my_family_flags'),
-      supabase.from('teens').select('id, nickname, age_band, avatar, username, locked_until, unlocked_level, show_real_values').order('created_at'),
+      supabase.from('teens').select('id, nickname, age_band, avatar, username, locked_until, unlocked_level, created_at').order('created_at'),
       supabase.from('tasks').select('id, teen_id, title, category, credits, repeats, proof_type, due_date, status, reopen_at, created_at').order('created_at'),
       supabase.from('task_submissions').select('id, task_id, teen_id, note, submitted_at, decision, reason, credits_given, decided_at').order('submitted_at', { ascending: false }).limit(300),
       supabase.from('task_ideas').select('id, teen_id, title, credits_asked, status, final_title, final_credits, created_at, decided_at').order('created_at', { ascending: false }).limit(100),

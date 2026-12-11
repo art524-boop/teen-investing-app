@@ -75,7 +75,7 @@ begin
     w := public.month_weather(ta, '2026-07-01');
     r := r || pg_temp.res(w ->> 'weather' = 'cloud', 'July 2026 (EX07 down ~9%): cloudy (' || (w ->> 'weather') || ')');
     r := r || pg_temp.res(w ->> 'line' like '%your plants keep growing with time%', 'cloudy line: "' || (w ->> 'line') || '"');
-    r := r || pg_temp.res(not (w ? 'pct') and not ((w -> 'categories' -> 0) ? 'pct'), 'teen without real values: weather has no numbers');
+    r := r || pg_temp.res(w ? 'pct' and (w -> 'categories' -> 0) ? 'pct', 'teen sees the weather numbers too (Stage 7)');
     ok := true;
     for mo in select generate_series('2026-06-01'::date, '2026-12-01'::date, interval '1 month')::date loop
       w := public.month_weather(ta, mo);
@@ -159,16 +159,9 @@ begin
 
     -- ---------------------------------------------------------- access
     perform pg_temp.as_user(c_ta);
-    begin
-      perform * from public.portfolio_history(ta);
-      r := r || text 'FAIL | teen without real values cannot read portfolio history';
-    exception when insufficient_privilege then r := r || text 'PASS | teen without real values cannot read portfolio history'; end;
-    perform pg_temp.as_admin();
-    update public.teens set show_real_values = true where id = ta;
-    perform pg_temp.as_user(c_ta);
     select count(*) into n from public.portfolio_history(ta);
-    r := r || pg_temp.res(n > 100, 'real values on: teen reads their history');
-    r := r || pg_temp.res(public.month_weather(ta, '2026-07-01') ? 'pct', 'real values on: weather shows the %');
+    r := r || pg_temp.res(n > 100, 'teen reads their own value history (Stage 7)');
+    r := r || pg_temp.res(public.month_weather(ta, '2026-07-01') ? 'pct', 'teen weather shows the % (Stage 7)');
     perform pg_temp.as_user(c_pb);
     begin
       perform public.garden_state(ta);

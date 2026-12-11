@@ -52,7 +52,21 @@ export default function LearnModule() {
   if (loading) return <Spinner />
   if (!m || !me) return <Navigate to="/teen/learn" replace />
   const topic = topics.find((t) => t.id === m.topic_id)
-  if (topic && topic.unlock_level > me.unlocked_level) return <Navigate to="/teen/learn" replace />
+  if (topic && topic.unlock_level > me.unlocked_level) {
+    // Locked topic (e.g. "Learn more" from a fund): a peek at what it covers, no quiz yet.
+    return (
+      <Layout side="teen" title={m.title} tabs={<TeenTabs />}>
+        <p><Link className="btn ghost sm" to="/teen/learn">← Learn</Link></p>
+        <h1>{m.title}</h1>
+        <p className="lbl">{topic.title} · opens with your Level {topic.unlock_level} milestone</p>
+        <div className="card lock">
+          <b>What it covers</b>
+          <ul className="pts">{m.key_points.map((k) => <li key={k}>{k}</li>)}</ul>
+          <p className="fine">The quiz opens when {parentName} approves your Level {topic.unlock_level} milestone.</p>
+        </div>
+      </Layout>
+    )
+  }
   const p = progress.find((x) => x.teen_id === me.id && x.module_id === id)
 
   const start = async () => {

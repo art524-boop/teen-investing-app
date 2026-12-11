@@ -14,12 +14,13 @@ The test app turns Prototype v6 into a real, installable app with logins and sav
 - Home (portfolio): practice value and chart, holdings, the teen's milestone and learning, recent activity.
 - Approvals: tasks, shout-outs, task ideas, and module credits when automatic credits are off.
 - Invest: practice wallet; Invest now on any listed ETF; steady plan; milestones; orders waiting for the market.
-- Family settings: tasks and credit values; proof type (note or check-in); family perk; module credits on or off; show real values to the teen.
+- Family settings: tasks and credit values; proof type (note or check-in); family perk; module credits on or off; a "What <teen> sees" preview.
 - Approval log: read-only.
 
 ### Teen
 - Login: invite code once, then username and PIN.
-- Garden: time slider, monthly weather and calm market notes, progress to the next milestone.
+- Garden: time slider, monthly weather and calm market notes, progress to the next milestone, value in dollars.
+- My investments (Stage 7): total value, money put in, growth; chart (Since you started, 1M, 6M, 1Y, All); mix by plant; fund cards and fund pages (fee and risk in plain words, orders, "Learn more"); wallet and steady plan; waiting orders with a countdown; "How you got here"; money activity. Read-only.
 - Tasks: mark done with a note, try again after "Not yet", suggest a task, send shout-outs.
 - Learn: 12 modules in 6 topics, 10 questions each, pass at 8 out of 10.
 - Journey: credits over time, milestones, badges.
@@ -52,13 +53,13 @@ The test app turns Prototype v6 into a real, installable app with logins and sav
 6. Market hours: Mon–Fri 10:00–16:00 Sydney. Inside: fill instantly at the current price. Outside: wait for the next open with a countdown. Waiting orders can be cancelled, except milestone orders.
 7. Prices: made-up, one per ETF per trading day, from a server job using v6's priceSource. The app reads prices only from its own database.
 8. Modules: 10 questions, pass at 8/10, 3 credits on the first pass only. Retakes reshuffle.
-9. Teen view: no dollar amounts unless "show real values" is on. The garden never shrinks. Weather updates monthly.
+9. Teen view: teens always see everything about their own investments in dollars (read-only). The garden never shrinks. Weather updates monthly.
 10. Audit log: every approval and money action recorded (who, what, when, how much). Never edited or deleted.
 
 ## Screens
 **Parent (11):** Sign up · Log in · Add teen and invite code · Home · Approvals · Invest · ETF details and buy · Family settings · Approval log · Account (password, switch teen, delete family data, privacy policy) · Feedback
 
-**Teen (7):** Join with code · Log in · Garden · Tasks, ideas and shout-outs · Learn (topics, key points, quiz, result) · Journey · Feedback
+**Teen (8):** Join with code · Log in · Garden · My investments · Tasks, ideas and shout-outs · Learn (topics, key points, quiz, result) · Journey · Feedback
 
 ## Data model
 All tables use RLS. Parents see and change their own family's data. Teens see their own rows and can only add submissions, ideas, shout-outs and quiz attempts. All money and credit changes happen in server code.
@@ -67,7 +68,7 @@ All tables use RLS. Parents see and change their own family's data. Teens see th
 | --- | --- | --- |
 | families | id, name, created_at, module_auto_credit | Its parent |
 | parents | id (auth user), family_id, display_name, consent_at | Self |
-| teens | id (auth user), family_id, nickname, age_band, avatar, username, show_real_values, consent_at, failed_pin_count, locked_until | Parent: all; teen: own row, read |
+| teens | id (auth user), family_id, nickname, age_band, avatar, username, consent_at, failed_pin_count, locked_until | Parent: all; teen: own row, read |
 | invites | code, teen_id, expires_at, used_at | Parent |
 | tasks | id, teen_id, title, category, credits, repeats, proof_type (none, note, check-in), due_date, status | Parent: all; teen: read |
 | task_submissions | id, task_id, note, submitted_at, decision, reason, credits_given, decided_at | Parent: decide; teen: add |
@@ -77,10 +78,10 @@ All tables use RLS. Parents see and change their own family's data. Teens see th
 | module_attempts | id, teen_id, module_id, score, answers, created_at | Read; teen adds |
 | module_progress | teen_id, module_id, best_score, passed_at, credit_status | Read; server updates |
 | milestones | id, teen_id, level, amount, credits_total, perk, reached_at, approved_at | Parent: approve; teen: read |
-| plans | teen_id, kind (milestone, steady), etf_split, amount, frequency, auto_amount, active | Parent |
-| wallets | teen_id, free_cash, steady_cash | Parent; server updates |
-| orders | id, teen_id, kind (now, steady, milestone), amount, status (waiting, filled, cancelled), placed_at, filled_at | Parent; server fills |
-| order_lines | order_id, etf_code, amount, units, price | Parent; teen reads if real values are shown |
+| plans | teen_id, kind (milestone, steady), etf_split, amount, frequency, auto_amount, active | Parent; teen reads own |
+| wallets | teen_id, free_cash, steady_cash | Parent; teen reads own; server updates |
+| orders | id, teen_id, kind (now, steady, milestone), amount, status (waiting, filled, cancelled), placed_at, filled_at | Parent; teen reads own; server fills |
+| order_lines | order_id, etf_code, amount, units, price | Parent; teen reads own |
 | etfs | code, name, category, fee, risk, description | Everyone reads |
 | prices | etf_code, date, price | Everyone reads; server adds |
 | audit_log | id, family_id, actor, action, amount, created_at | Parent reads; server adds only |

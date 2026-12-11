@@ -34,6 +34,8 @@ import TeenCredits from './pages/teen/Credits'
 import Learn from './pages/teen/Learn'
 import LearnModule from './pages/teen/LearnModule'
 import Journey from './pages/teen/Journey'
+import MyInvestments, { ParentTeenView } from './pages/teen/MyInvestments'
+import FundPage, { ParentTeenFund } from './pages/teen/Fund'
 import Approvals from './pages/parent/Approvals'
 import FamilySettings from './pages/parent/FamilySettings'
 import Invest from './pages/parent/Invest'
@@ -116,6 +118,8 @@ export default function App() {
             <Route path="/parent/account/delete" element={<DeleteFamily />} />
             <Route path="/parent/teens" element={<Teens />} />
             <Route path="/parent/activity" element={<Activity />} />
+            <Route path="/parent/teen-view/:teenId" element={<ParentTeenView />} />
+            <Route path="/parent/teen-view/:teenId/:code" element={<ParentTeenFund />} />
           </Route>
           <Route path="/teen/join" element={<TeenJoin />} />
           <Route path="/teen/login" element={<TeenLogin />} />
@@ -124,6 +128,8 @@ export default function App() {
             <Route path="/teen/tasks" element={<TeenTasks />} />
             <Route path="/teen/credits" element={<TeenCredits />} />
             <Route path="/teen/journey" element={<Journey />} />
+            <Route path="/teen/investments" element={<MyInvestments />} />
+            <Route path="/teen/investments/:code" element={<FundPage />} />
             <Route path="/teen/learn" element={<Learn />} />
             <Route path="/teen/learn/:id" element={<LearnModule />} />
           </Route>

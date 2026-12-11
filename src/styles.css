@@ -330,3 +330,21 @@ h1.hi { font-size: 22px; margin: 4px 0 10px; }
 .tbl th, .tbl td { text-align: left; padding: 6px 4px; border-top: 1px solid var(--line-soft); }
 details.card summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 .kv { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+
+/* Stage 7: My investments (calm by design: changes in neutral ink, never flashing red) */
+.seg.five-up { grid-template-columns: 1.9fr repeat(4, minmax(0, 1fr)); }
+.seg.five-up button { font-size: 14px; line-height: 1.15; }
+.two-num { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 4px; }
+.mid { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.calm-chg { color: var(--ink); }
+.calmline { font-size: 15px; margin: 8px 0 0; color: var(--ink); }
+.card.glow { border-color: #f0cf6a; background: #fffbea; }
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0; font-size: 15px; }
+.fund { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-soft); min-height: 64px; color: inherit; text-decoration: none; }
+.fund:first-child { border-top: 0; }
+.fund-main, .fund-num { display: flex; flex-direction: column; min-width: 0; }
+.fund-main .lbl { white-space: normal; }
+.fund-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plant-ic { flex: none; }
+.fund-head { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
+.fund-head h1 { margin: 0; }
