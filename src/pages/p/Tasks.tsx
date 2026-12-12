@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { PROOF_LABEL, useFamily, type Idea, type Module, type Progress, type Proof, type Shoutout, type Submission, type Task, type TeenLite } from '../../lib/familyData'
-import { auDate, sydDay } from '../../lib/stats'
+import { auDate, dueWords, sydDay } from '../../lib/stats'
 import { Avatar, Coin, Empty, Flow, Icon, Segments, Sheet, useBack, useMore, useUi } from '../../components/rd'
 import { PShell, useTeen } from './common'
 
@@ -305,7 +305,6 @@ function duePicks() {
   const dow = new Date(`${today}T12:00:00Z`).getUTCDay() // 0 = Sunday
   return [['today', 'Today', today], ['weekend', 'This weekend', add(dow === 0 ? 0 : 7 - dow)], ['next', 'Next week', add(7)]] as const
 }
-export const dueWords = (d: string) => `${new Intl.DateTimeFormat('en-AU', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`))} ${auDate(d)}`
 
 function DuePicker({ value, onChange }: { value: string; onChange: (d: string) => void }) {
   const picks = duePicks()

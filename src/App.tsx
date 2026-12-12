@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, type ComponentType, type ReactNode } from 'react'
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from './lib/router'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from './lib/router'
 import { onScreenChange } from './lib/pwa'
 import { AuthProvider, useAuth } from './lib/auth'
 import { FamilyDataProvider } from './lib/familyData'
@@ -50,16 +50,17 @@ const Help = screen(() => import('./pages/Help'))
 const Owner = screen(() => import('./pages/Owner'))
 const TeenJoin = screen(() => import('./pages/teen/Join'))
 const TeenLogin = screen(() => import('./pages/teen/Login'))
-const Garden = screen(() => import('./pages/teen/Garden'))
-const TeenTasks = screen(() => import('./pages/teen/Tasks'))
-const TeenCredits = screen(() => import('./pages/teen/Credits'))
-const Learn = screen(() => import('./pages/teen/Learn'))
-const LearnModule = screen(() => import('./pages/teen/LearnModule'))
-const Journey = screen(() => import('./pages/teen/Journey'))
-const MyInvestments = screen(() => import('./pages/teen/MyInvestments'))
-const ParentTeenView = screen(() => import('./pages/teen/MyInvestments').then((m) => ({ default: m.ParentTeenView })))
-const FundPage = screen(() => import('./pages/teen/Fund'))
-const ParentTeenFund = screen(() => import('./pages/teen/Fund').then((m) => ({ default: m.ParentTeenFund })))
+const Garden = screen(() => import('./pages/t/Garden'))
+const WhatTeenSees = screen(() => import('./pages/t/Garden').then((m) => ({ default: m.WhatTeenSees })))
+const TeenTasks = screen(() => import('./pages/t/Tasks'))
+const Learn = screen(() => import('./pages/t/Learn'))
+const Topic = screen(() => import('./pages/t/Learn').then((m) => ({ default: m.TopicScreen })))
+const ModuleCards = screen(() => import('./pages/t/Learn').then((m) => ({ default: m.ModuleCards })))
+const Quiz = screen(() => import('./pages/t/Learn').then((m) => ({ default: m.QuizScreen })))
+const Money = screen(() => import('./pages/t/Money'))
+const TeenFund = screen(() => import('./pages/t/Money').then((m) => ({ default: m.TeenFund })))
+const TeenActivity = screen(() => import('./pages/t/Money').then((m) => ({ default: m.TeenActivity })))
+const Me = screen(() => import('./pages/t/Me'))
 const ParentTasks = screen(() => import('./pages/p/Tasks'))
 const AddTask = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.AddTaskFlow })))
 const TaskScreen = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.TaskScreen })))
@@ -73,6 +74,12 @@ const Orders = screen(() => import('./pages/p/Invest').then((m) => ({ default: m
 const Steady = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Steady })))
 const Milestones = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Milestones })))
 const MilestoneFlow = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.MilestoneFlow })))
+
+/** Old addresses with a parameter (bookmarks, links in earlier versions) go to their new home. */
+function ParamRedirect({ to }: { to: string }) {
+  const params = useParams()
+  return <Navigate to={to.replace(/:(\w+)/g, (_, k: string) => encodeURIComponent(params[k] ?? ''))} replace />
+}
 
 /** Parent pages need a parent login AND the authenticator code for this session. */
 function RequireParent({ children }: { children: ReactNode }) {
@@ -175,8 +182,8 @@ export default function App() {
             <Route path="/parent/account/delete" element={<DeleteFamily />} />
             <Route path="/parent/teens" element={<Teens />} />
             <Route path="/parent/activity" element={<Activity />} />
-            <Route path="/parent/teen-view/:teenId" element={<ParentTeenView />} />
-            <Route path="/parent/teen-view/:teenId/:code" element={<ParentTeenFund />} />
+            <Route path="/parent/teen-view/:teenId" element={<WhatTeenSees />} />
+            <Route path="/parent/teen-view/:teenId/:code" element={<ParamRedirect to="/parent/invest/etf/:code" />} />
           </Route>
           <Route path="/teen/join" element={<TeenJoin />} />
           <Route path="/teen/login" element={<TeenLogin />} />
@@ -184,12 +191,19 @@ export default function App() {
             <Route path="/teen" element={<Garden />} />
             <Route path="/teen/intro" element={<TeenIntro />} />
             <Route path="/teen/tasks" element={<TeenTasks />} />
-            <Route path="/teen/credits" element={<TeenCredits />} />
-            <Route path="/teen/journey" element={<Journey />} />
-            <Route path="/teen/investments" element={<MyInvestments />} />
-            <Route path="/teen/investments/:code" element={<FundPage />} />
             <Route path="/teen/learn" element={<Learn />} />
-            <Route path="/teen/learn/:id" element={<LearnModule />} />
+            <Route path="/teen/learn/topic/:id" element={<Topic />} />
+            <Route path="/teen/learn/m/:id" element={<ModuleCards />} />
+            <Route path="/teen/learn/quiz/:id" element={<Quiz />} />
+            <Route path="/teen/learn/:id" element={<ParamRedirect to="/teen/learn/m/:id" />} />
+            <Route path="/teen/money" element={<Money />} />
+            <Route path="/teen/money/activity" element={<TeenActivity />} />
+            <Route path="/teen/money/fund/:code" element={<TeenFund />} />
+            <Route path="/teen/me" element={<Me />} />
+            <Route path="/teen/investments" element={<Navigate to="/teen/money" replace />} />
+            <Route path="/teen/investments/:code" element={<ParamRedirect to="/teen/money/fund/:code" />} />
+            <Route path="/teen/journey" element={<Navigate to="/teen/me" replace />} />
+            <Route path="/teen/credits" element={<Navigate to="/teen/me" replace />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

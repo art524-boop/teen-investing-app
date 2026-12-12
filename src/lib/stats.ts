@@ -30,6 +30,9 @@ export function auDate(d: string, withYear?: boolean) {
   return `${dm(d)}${withYear || y !== sydDay().slice(0, 4) ? ` ${y}` : ''}`
 }
 
+/** Due date in Australian form: "Sat 19 Dec". */
+export const dueWords = (d: string) => `${new Intl.DateTimeFormat('en-AU', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`))} ${auDate(d)}`
+
 /* ------------------------------------------------------------------ levels (change #1: one format everywhere) */
 
 export type LevelState = ReturnType<typeof milestoneState>
@@ -115,6 +118,17 @@ export function weekTip(topicId: number | undefined, now = Date.now()) {
   const list = pool.length ? pool : TIPS
   return list[week % list.length]
 }
+
+/* ------------------------------------------------------------------ badges (garden_state decides when each is earned) */
+
+export const BADGES: { key: 'task' | 'mod' | 'mile' | 'dip' | 'cert' | 'six'; name: string; emoji: string; how: string }[] = [
+  { key: 'task', name: 'First task', emoji: '✅', how: 'Get a task approved' },
+  { key: 'mod', name: 'First lesson passed', emoji: '📘', how: 'Pass any lesson' },
+  { key: 'mile', name: 'First milestone', emoji: '⭐', how: 'Reach Level 1' },
+  { key: 'dip', name: 'Held through a dip', emoji: '🌦️', how: 'Stay invested through a cloudy month' },
+  { key: 'cert', name: 'First topic done', emoji: '🎓', how: 'Finish every lesson in a topic' },
+  { key: 'six', name: 'Six months planted', emoji: '🌳', how: 'Six months since your first plant' },
+]
 
 /* ------------------------------------------------------------------ small words */
 
