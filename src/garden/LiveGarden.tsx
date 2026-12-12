@@ -113,6 +113,9 @@ export function GSheet({ open, title, onClose, children }: { open: boolean; titl
   // thing (two plants) can batch "closed" and "open again" into one update, so `open` never
   // changes even though Escape shut the dialog. And the native close event arrives a moment
   // late: if the sheet is open again by then, or another sheet took over, it is ignored.
+  // Escape is handled on `cancel`, which fires at once: the state closes the dialog. Before, the
+  // dialog shut natively and a re-render in the gap before the close event (a toast or garden
+  // moment landing) opened it again, so it took a second Escape.
   const isOpen = useRef(open)
   isOpen.current = open
   useLayoutEffect(() => {
@@ -122,7 +125,7 @@ export function GSheet({ open, title, onClose, children }: { open: boolean; titl
     if (!open && d.open) d.close()
   })
   return (
-    <dialog ref={ref} className="rd-sheet gl-sheet" aria-labelledby={id} onClose={() => { if (isOpen.current && !ref.current?.open) onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}>
+    <dialog ref={ref} className="rd-sheet gl-sheet" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose() }} onClose={() => { if (isOpen.current && !ref.current?.open) onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}>
       <div className="grab" aria-hidden="true" />
       <div className="sheethead"><h2 id={id}>{title}</h2><button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button></div>
       {open && children}
@@ -214,6 +217,16 @@ function Ambient({ w, h, rain, time, paused, reduced, skyBottom, lawnTop }: { w:
 }
 
 /* ------------------------------------------------------------------ the garden */
+/** Things in the garden, left to right, so a screen reader or the Tab key walks the garden in the
+ *  order it is laid out. Stacking does not change: every item sets its own z-index. */
+function inGardenOrder(els: ReactNode[]): ReactNode[] {
+  const at = (e: ReactNode) => {
+    const st = (e as { props?: { style?: CSSProperties } } | null)?.props?.style
+    return st ? Number(st.left ?? 0) + Number(st.width ?? 0) / 2 : 0
+  }
+  return els.filter(Boolean).map((e, i) => ({ e, x: at(e), i })).sort((a, b) => a.x - b.x || a.i - b.i).map((o) => o.e)
+}
+
 export function LiveGarden(props: GardenProps) {
   const { model, time, now, marketOpen, readOnly, reduced, sounds, arrange } = props
   const ins = props.insets ?? NO_INSETS
@@ -709,6 +722,8 @@ export function LiveGarden(props: GardenProps) {
   return (
     <section ref={root} className={`gl t-${time} w-${m.weather} ${reduced ? 'rm' : ''} ${paused ? 'paused' : ''} ${arranging ? 'arranging' : ''}`}
       aria-label={label} aria-describedby={descId} style={{ ['--gw' as string]: `${size.w}px` }} data-s={s.toFixed(3)}>
+      {/* Read first: what the garden looks like, before any of its buttons. */}
+      <p id={descId} className="sr-only" data-desc="">{description}</p>
       <div className="gl-sky" style={{ background: `linear-gradient(180deg, ${sky[0]}, ${sky[1]} ${Math.round(clamp(skyH / size.h, 0.3, 0.9) * 100)}%)` }} aria-hidden="true">
         {m.weather === 'rainbow' && !night && <div className="rainbow" style={{ height: skyH * 0.55 }} dangerouslySetInnerHTML={{ __html: A.RAINBOW_SVG }} />}
         {showSun && <div className="sun" style={{ left: `${sun[0] * 100}%`, top: Math.max(ins.top + 30, sun[1] * skyH * 0.75) }}>{(m.weather === 'sun' || m.weather === 'rainbow') && <span className="rays" />}<span className={`disc ${time}`} /></div>}
@@ -726,8 +741,8 @@ export function LiveGarden(props: GardenProps) {
             <div ref={mid} className="gl-par" aria-hidden="true"><Svg svg={midSvg} w={midW} h={M.H} vb={`0 0 ${midW} ${M.H}`} style={{ width: midW, height: M.H }} /></div>
             <div className="gl-ground" style={{ width: wv }} aria-hidden="true"><Svg svg={groundSvg} w={wv} h={M.H} vb={`${-ox} 0 ${wv} ${M.H}`} /></div>
             <div className="gl-items" style={{ left: ox }}>
-              {bedEls}
-              {gate}{lockEls}{extraEls}{decorEls}{plantsEls}{trayEl}{noteEl}{creatureEls}{bfEls}{spotEls}
+              {bedEls}{gate}
+              {inGardenOrder([...lockEls, ...extraEls, ...decorEls, ...plantsEls, trayEl, noteEl, ...creatureEls, ...bfEls])}{spotEls}
               {night && scene.lights && <div className="gl-glow" aria-hidden="true"><Svg svg={A.lightsSVG(M.W, M.FENCE_Y - 30, true)} w={M.W} h={M.H} vb={`0 0 ${M.W} ${M.H}`} /></div>}
             </div>
             <div className="gl-tint" style={{ width: wv, background: A.TINT[time] }} aria-hidden="true" />
@@ -763,7 +778,6 @@ export function LiveGarden(props: GardenProps) {
       </>}
       {props.jarHost ? (jar ? createPortal(jar, props.jarHost) : null) : jar}
       {toast && <div className="gl-toast" style={{ top: ins.top + 4, left: ins.left + 60, right: ins.right + 60 }} aria-hidden="true">{toast}</div>}
-      <p id={descId} className="sr-only" data-desc="">{description}</p>
       <div className="sr-only" aria-live="polite">{say}</div>
 
       {arranging && <Suspense fallback={null}><div className="gl-arrange-wrap" style={{ left: ins.left + 8, right: ins.right + 8 }}><ArrangePanel m={m} fence={fence} picked={picked} count={scene.decor.length} onFence={(f) => props.onFence?.(f)} onDone={() => { setPicked(null); props.onArrange?.(false) }} /></div></Suspense>}
@@ -890,7 +904,11 @@ export function DiversityCard({ m }: { m: M.GardenModel }) {
   return (
     <section className="card gl-div" aria-labelledby="div-h">
       <div className="row"><h2 id="div-h" className="h3" style={{ margin: 0 }}>Garden variety</h2><button type="button" className="info-btn" onClick={() => setOpen(true)} aria-label="About garden variety"><span aria-hidden="true">i</span></button></div>
-      <div className="div-row" aria-hidden="true">{m.plants.map((p) => <span key={p.category} className="div-p"><svg viewBox={`-34 -${A.plantBox(p.category, 3).h - 6} 68 ${A.plantBox(p.category, 3).h}`} width="34" height="34" dangerouslySetInnerHTML={{ __html: A.plantSVG(p.category, 3) }} /></span>)}{Array.from({ length: Math.max(0, 4 - n) }, (_, i) => <span key={i} className="div-p empty" />)}</div>
+      <div className="div-row" aria-hidden="true">{m.plants.map((p) => {
+        // Each icon shows the plant at the stage it has reached in the garden (not the grown-up form).
+        const vs = M.visualStage(p), b = A.plantBox(p.category, vs)
+        return <span key={p.category} className="div-p"><svg viewBox={`${-b.w / 2} -${b.h - 6} ${b.w} ${b.h}`} width="34" height="34" dangerouslySetInnerHTML={{ __html: A.plantSVG(p.category, vs) }} /></span>
+      })}{Array.from({ length: Math.max(0, 4 - n) }, (_, i) => <span key={i} className="div-p empty" />)}</div>
       <p className="small" style={{ margin: '6px 0 0' }}><b>{line}</b></p>
       <GSheet open={open} title="Why variety?" onClose={() => setOpen(false)}>
         <p>Each kind of plant is a different kind of fund. Spreading money across different kinds means one quiet season for one kind matters less — that's called diversification.</p>
