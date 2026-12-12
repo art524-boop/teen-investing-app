@@ -1,43 +1,282 @@
-// Stage 10 teen Garden tab: the full-width garden, three tiles, the weather pill, every waiting
-// order, the weekly recap and the money tip. The parent's "What Jamie sees" shows the same body read-only.
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link, useParams } from '../../lib/router'
+// Stage 11 teen home: the living garden fills the whole screen. Floating over it: the weather pill,
+// the ✎ menu (Arrange, Postcard, Rename) and the avatar (Me); chips for ready tasks and the next
+// lesson; a see-through tab bar; and a swipe-up sheet with Your week, Garden variety and the money
+// tip. The seed jar sits in the sheet's peek strip, so it never covers the garden. In landscape the
+// tabs and jar move to a rail on the left and the sheet becomes a side panel.
+// The parent's "Visit Jamie's garden" is the same garden, read-only, with garden notes.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link, useNavigate, useParams } from '../../lib/router'
 import { currentTopic, useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
+import { rpc } from '../../lib/cache'
 import { money, countdown, sydDayTime } from '../../lib/invest'
-import { describeGarden, growthSteps, sydneyEvening, WXN, wxIconSVG, type GardenState, type Weather } from '../../lib/garden'
+import { describeGarden, growthSteps, wxIconSVG, type GardenState } from '../../lib/garden'
 import { monthEnd, monthStart, useGarden } from '../../lib/gardenData'
-import { MONTHS, levelParts, nextModule, plural, weekStats, weekTip } from '../../lib/stats'
-import { useMarketNow } from '../../components/invest'
-import { Coin, Disclaimer, Flow, GardenPic, Icon, Ring, Sheet, useBack } from '../../components/rd'
-import { TShell, cap, useLevel, useMe } from './common'
+import { nextModule, plural, weekStats, weekTip } from '../../lib/stats'
+import { Avatar, Coin, Disclaimer, GardenPic, Icon, Sheet, TabBar, reducedMotion, useTitle, useUi } from '../../components/rd'
+import { DiversityCard, LiveGarden, NameSheet, type Insets } from '../../garden/LiveGarden'
+import { REACTIONS, sydneyTime, type GardenModel } from '../../garden/model'
+import type { Fence } from '../../garden/art'
+import { useGardenModel } from '../../garden/useGardenModel'
+import { useMe, useReady } from './common'
+import '../../garden/home.css'
 
 export default function Garden() {
   const me = useMe()
-  return <TShell title={`Hi ${me?.nickname ?? ''}`}>{me && <GardenBody teen={me} />}</TShell>
+  return me ? <GardenHome teen={me} /> : <div className="th" />
 }
 
-/** Parent → "What Jamie sees": the teen's Garden tab, read-only. */
+/** Parent → "Visit Jamie's garden": the same full-screen garden, read-only, with garden notes. */
 export function WhatTeenSees() {
   const { teenId = '' } = useParams()
   const fam = useFamily()
-  const back = useBack('/parent')
   const teen = fam.teens.find((t) => t.id === teenId)
+  return teen ? <GardenHome teen={teen} readOnly /> : <div className="th" />
+}
+
+/* ------------------------------------------------------------------ screen size and safe areas */
+function useViewport() {
+  const get = () => ({ w: window.innerWidth, h: window.innerHeight })
+  const [v, setV] = useState(get)
+  useEffect(() => {
+    const on = () => setV(get())
+    window.addEventListener('resize', on)
+    window.visualViewport?.addEventListener('resize', on)
+    return () => { window.removeEventListener('resize', on); window.visualViewport?.removeEventListener('resize', on) }
+  }, [])
+  return v
+}
+/** The phone's safe areas (notch, home indicator) in px, read from CSS env(). */
+function useSafeArea(dep: unknown) {
+  const [sa, setSa] = useState({ t: 0, b: 0, l: 0, r: 0 })
+  useLayoutEffect(() => {
+    const d = document.createElement('div')
+    d.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'
+    document.body.appendChild(d)
+    const cs = getComputedStyle(d)
+    setSa({ t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0 })
+    d.remove()
+  }, [dep])
+  return sa
+}
+function useReducedMotion() {
+  const [r, setR] = useState(reducedMotion)
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    const on = () => setR(!!mq?.matches)
+    mq?.addEventListener?.('change', on)
+    return () => mq?.removeEventListener?.('change', on)
+  }, [])
+  return r
+}
+/** A clock that ticks once a minute (the garden doesn't need seconds). */
+function useMinute() {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t) }, [])
+  return now
+}
+
+const PEEK = 76, TABS = 64, ROW = 44
+
+/* ------------------------------------------------------------------ the home */
+function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) {
+  const fam = useFamily()
+  const inv = useInvest()
+  const nav = useNavigate()
+  const ui = useUi()
+  const vp = useViewport()
+  const safe = useSafeArea(`${vp.w}x${vp.h}`)
+  const reduced = useReducedMotion()
+  const clock = useMinute()
+  const { model: base, error, sounds, home, reload } = useGardenModel(teen)
+  const g = useGarden(teen.id, null)
+  useTitle(readOnly ? `${teen.nickname}'s garden` : `Hi ${teen.nickname}`)
+
+  // Saved changes show at once (then the server's copy replaces them).
+  const [patch, setPatch] = useState<Partial<GardenModel>>({})
+  useEffect(() => { setPatch({}) }, [home])
+  const model = useMemo(() => (base ? { ...base, ...patch } : null), [base, patch])
+
+  const now = clock + inv.market.offset
+  const marketOpen = inv.market.open ? !inv.market.closesAt || now < inv.market.closesAt : now >= inv.market.nextOpen
+  const time = sydneyTime(new Date(now))
+  const [arrange, setArrange] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const [rename, setRename] = useState(false)
+  const [card, setCard] = useState<string | null>(null)
+  const [notes, setNotes] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [jarHost, setJarHost] = useState<HTMLElement | null>(null)
+
+  const land = vp.w > vp.h
+  const panelFixed = land && vp.w >= 1000 && !readOnly
+  const ready = useReady(teen.id)
+  const next = nextModule(teen, fam.topics, fam.modules, fam.progress)
+  const railW = 84 + safe.l
+  const insets: Insets = readOnly
+    ? { top: safe.t + 8 + ROW + 6, bottom: 80 + safe.b, left: safe.l, right: safe.r }
+    : land
+      ? { top: safe.t + 8 + ROW + 6, bottom: safe.b, left: railW, right: (panelFixed ? 360 : 0) + safe.r }
+      : { top: safe.t + 8 + ROW + 6 + ROW + 6, bottom: TABS + safe.b + PEEK, left: safe.l, right: safe.r }
+
+  const save = useCallback(async (p: { name?: string; fence?: Fence; layout?: Record<string, string> }) => {
+    setPatch((x) => ({ ...x, ...p }))
+    try {
+      await rpc('save_garden', { p_name: p.name ?? null, p_fence: p.fence ?? null, p_layout: p.layout ?? null, p_sounds: null })
+      reload()
+    } catch (e) { setPatch({}); ui.say(e instanceof Error ? e.message : 'Could not save that. Try again.') }
+  }, [reload, ui])
+  const react = useCallback(async (noteId: string, emoji: string) => {
+    const key = REACTIONS.find(([, e]) => e === emoji)?.[0]
+    if (!key) return
+    try { await rpc('react_garden_note', { p_note: noteId, p_reaction: key }); reload() } catch (e) { ui.say(e instanceof Error ? e.message : 'Could not send that. Try again.') }
+  }, [reload, ui])
+  const makePostcard = async () => {
+    setMenu(false)
+    if (!model) return
+    try { const { postcard } = await import('../../garden/postcard'); setCard(await postcard(model, time)) } catch { ui.say('Could not make the postcard') }
+  }
+
+  const W = g.snap?.weather
+  const weatherExtra = W && W.categories.length > 0 ? (
+    <ul className="rows">
+      {W.categories.map((c) => (
+        <li key={c.category} className="row-static">
+          <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: `<svg width="26" height="26" viewBox="0 0 32 32">${wxIconSVG(c.weather)}</svg>` }} />
+          <span className="grow"><b>{c.title}</b><span className="muted clamp2">{c.note}</span></span>
+          {c.pct != null && <span className={c.pct >= 0 ? 'up' : 'down'}>{`${c.pct >= 0 ? '+' : '−'}${Math.abs(c.pct).toFixed(1)}%`}</span>}
+        </li>
+      ))}
+    </ul>
+  ) : null
+
+  const chips = !readOnly && (
+    <>
+      <Link className="th-chip" to="/teen/tasks" id="chip-tasks"><Icon n="tasks" size={18} /><span>{ready ? `${plural(ready, 'task')} ready` : 'No tasks ready'}</span></Link>
+      <Link className="th-chip" to={next ? `/teen/learn/m/${next.id}` : '/teen/learn'} id="chip-lesson"><Icon n="learn" size={18} /><span>{next ? `Next lesson: ${next.title}` : 'Lessons: all caught up'}</span></Link>
+    </>
+  )
+  const week = model && <WeekPanel teen={teen} model={model} readOnly={readOnly} />
+  const style = { ['--safe-t' as string]: `${safe.t}px`, ['--safe-b' as string]: `${safe.b}px`, ['--safe-l' as string]: `${safe.l}px`, ['--safe-r' as string]: `${safe.r}px` } as CSSProperties
+
   return (
-    <Flow side="parent" title={`What ${teen?.nickname ?? 'your teen'} sees`} onBack={back}>
-      <p className="hint" style={{ marginTop: 0 }}>Read-only: this is {teen?.nickname ?? 'your teen'}'s Garden tab right now.</p>
-      {teen && <GardenBody teen={teen} readOnly />}
-    </Flow>
+    <div className={`th teen ${land ? "land" : "port"} ${readOnly ? "visit" : ""} ${arrange ? "arranging" : ""}`} style={style}>
+      <main id="main" className="th-main">
+        <h1 className="sr-only">{readOnly ? `${teen.nickname}'s garden (read-only)` : `${teen.nickname}'s garden`}</h1>
+        {model ? (
+          <LiveGarden model={model} time={time} now={now} marketOpen={marketOpen} readOnly={readOnly} reduced={reduced} sounds={!readOnly && sounds}
+            arrange={arrange} insets={insets} jarHost={jarHost} compactWx={land && vp.w < 900} weatherExtra={weatherExtra} idPrefix={readOnly ? 'p' : 't'}
+            onArrange={setArrange} onLayout={(layout) => void save({ layout })} onFence={(fence) => void save({ fence })} onRename={(name) => void save({ name })}
+            onReact={readOnly ? undefined : (id, e) => void react(id, e)}
+            onFund={(code) => nav(readOnly ? `/parent/invest/etf/${code}` : `/teen/money/fund/${code}`)} onLesson={(id) => nav(readOnly ? '/parent/docs' : `/teen/learn/m/${id}`)} />
+        ) : <div className="th-loading" aria-busy="true"><span className="sr-only">Loading the garden…</span></div>}
+        {error && <p className="err th-err" role="alert">{error}</p>}
+      </main>
+
+      {/* top right: ✎ and the avatar (teen) or Close (parent); chips under them or beside them */}
+      {!arrange && (
+        <div className="th-tr">
+          {land && chips && <div className="th-chips in-row">{chips}</div>}
+          {!readOnly && land && !panelFixed && <button type="button" className="th-btn" onClick={() => setSheetOpen(true)} aria-label="Your week, garden variety and money tip" aria-haspopup="dialog"><Icon n="list" size={22} /></button>}
+          {!readOnly && <button type="button" className="th-btn" id="garden-edit" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-label="Edit garden: arrange, postcard, rename"><span aria-hidden="true" className="pen">✎</span></button>}
+          {readOnly
+            ? <button type="button" className="th-btn" onClick={() => nav(-1)} aria-label="Close the garden"><Icon n="close" size={22} /></button>
+            : <Link to="/teen/me" className="th-av" id="me-open" aria-label="Me: level, badges and settings"><Avatar avatar={teen.avatar ?? 'fox'} size={40} /></Link>}
+        </div>
+      )}
+      {!land && chips && !arrange && <div className="th-chips row2">{chips}</div>}
+
+      {/* bottom: tabs + sheet (portrait), rail + panel (landscape), note bar (parent) */}
+      {readOnly ? (
+        <div className="th-visitbar">
+          <div className="th-jarhost" ref={setJarHost} />
+          <button type="button" className="b pri" onClick={() => setNotes(true)}>Garden notes</button>
+        </div>
+      ) : land ? (
+        <>
+          <aside className="th-rail" aria-label="Tabs and seed jar">
+            <TabBar side="teen" badge={ready} variant="rail" />
+            <div className="th-jarhost" ref={setJarHost} />
+          </aside>
+          {panelFixed && <aside className="th-panel" aria-label="Your week"><div className="th-panel-in">{week}</div></aside>}
+          {!panelFixed && <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Your week">{week}</Sheet>}
+        </>
+      ) : (
+        <>
+          <SwipeSheet open={sheetOpen} setOpen={setSheetOpen} peek={<div className="th-jarhost" ref={setJarHost} />} hidden={arrange}>{week}</SwipeSheet>
+          <TabBar side="teen" badge={ready} variant="glass" />
+        </>
+      )}
+
+      <Sheet open={menu} onClose={() => setMenu(false)} title="Edit garden">
+        <div className="th-menu">
+          <button type="button" className="b wide" onClick={() => { setMenu(false); setArrange(true) }}><span aria-hidden="true">🪴</span> Arrange decorations and fence</button>
+          <button type="button" className="b wide" onClick={() => void makePostcard()}><span aria-hidden="true">🖼️</span> Make a postcard</button>
+          <button type="button" className="b wide" onClick={() => { setMenu(false); setRename(true) }}><span aria-hidden="true">🪧</span> Rename the garden</button>
+        </div>
+      </Sheet>
+      {model && <NameSheet open={rename} name={model.name} onClose={() => setRename(false)} onSave={(n) => { setRename(false); void save({ name: n }) }} />}
+      <Sheet open={!!card} title="Your garden postcard" onClose={() => setCard(null)}>
+        {card && model && <><img src={card} alt={`Postcard of ${model.name}`} className="th-card" /><a className="b pri wide" href={card} download={`${model.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`}>Save to this device</a><p className="hint">Saved as a picture on this device only. No sharing links, no social apps.</p></>}
+      </Sheet>
+      {readOnly && <NotesSheet open={notes} onClose={() => setNotes(false)} teen={teen} notes={home?.notes ?? []} onChange={reload} />}
+    </div>
   )
 }
 
-const WX_WORDS: Record<Weather, string> = {
-  sun: 'Prices rose a little so far this month. Sunny spells come and go.',
-  part: 'Prices barely moved so far this month.',
-  cloud: 'Markets moved around so far this month. Clouds pass, and your plants keep growing.',
+/* ------------------------------------------------------------------ the swipe-up sheet (portrait) */
+/** Peeks above the tab bar (with the seed jar); drag it up to read, down to hide. The title button
+ *  does the same for keyboards and screen readers. */
+function SwipeSheet({ open, setOpen, peek, hidden, children }: { open: boolean; setOpen: (o: boolean) => void; peek: ReactNode; hidden?: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ y0: number; t0: number; base: number; id: number; moved: boolean } | null>(null)
+  const travel = () => (ref.current ? ref.current.offsetHeight - PEEK : 0)
+  const setY = (y: number | null) => { const el = ref.current; if (el) { el.style.transform = y == null ? '' : `translate3d(0,${y}px,0)`; el.classList.toggle('dragging', y != null) } }
+  const down = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('.gl-jar')) return
+    drag.current = { y0: e.clientY, t0: performance.now(), base: open ? 0 : travel(), id: e.pointerId, moved: false }
+  }
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current
+    if (!d) return
+    const dy = e.clientY - d.y0
+    if (!d.moved && Math.abs(dy) < 6) return
+    if (!d.moved) { d.moved = true; (e.currentTarget as HTMLElement).setPointerCapture?.(d.id) }
+    setY(Math.max(0, Math.min(travel(), d.base + dy)))
+  }
+  const up = (e: React.PointerEvent) => {
+    const d = drag.current
+    drag.current = null
+    if (!d || !d.moved) return
+    const dy = e.clientY - d.y0, v = dy / Math.max(1, performance.now() - d.t0)
+    setY(null)
+    setOpen(v < -0.4 || (v <= 0.4 && d.base + dy < travel() / 2))
+    swallow.current = true
+    setTimeout(() => { swallow.current = false }, 0)
+  }
+  const swallow = useRef(false)
+  useEffect(() => {
+    if (!open) return
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [open, setOpen])
+  return (
+    <section ref={ref} className={`th-sheet ${open ? 'open' : ''} ${hidden ? 'hide' : ''}`} aria-label="Your week, garden variety and money tip">
+      <div className="th-peek" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={(e) => { if (swallow.current) { e.stopPropagation(); e.preventDefault() } }}>
+        <span className="th-grab" aria-hidden="true" />
+        {peek}
+        <button type="button" className="th-peek-btn" aria-expanded={open} aria-controls="th-week" onClick={() => setOpen(!open)} id="sheet-toggle">
+          <span>Your week</span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" className="chev"><path d="M6 15l6-6 6 6" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" /></svg>
+        </button>
+      </div>
+      <div className="th-week" id="th-week" inert={!open ? true : undefined}>{children}</div>
+    </section>
+  )
 }
+
+/* ------------------------------------------------------------------ Your week, Garden variety, money tip */
 const MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const monthName = (d: string) => MONTHS[Number(d.slice(5, 7)) - 1]
 const monthLabel = (d: string) => `${MON3[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`
 function monthsFrom(start: string, end: string) {
   const out: string[] = []
@@ -46,22 +285,14 @@ function monthsFrom(start: string, end: string) {
   while (y < ey || (y === ey && m <= em)) { out.push(`${y}-${String(m).padStart(2, '0')}-01`); m++; if (m > 12) { m = 1; y++ } }
   return out
 }
-const pctText = (p: number) => `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(1)}%`
 
-export function GardenBody({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) {
+function WeekPanel({ teen, model, readOnly }: { teen: TeenLite; model: GardenModel; readOnly?: boolean }) {
   const fam = useFamily()
   const inv = useInvest()
   const g = useGarden(teen.id, null)
-  const st = useLevel(teen.id)
-  const [wx, setWx] = useState(false)
   const [past, setPast] = useState(false)
-  // Day or evening sky by Sydney time (checked again every 10 minutes).
-  const [evening, setEvening] = useState(() => sydneyEvening())
-  useEffect(() => { const t = window.setInterval(() => setEvening(sydneyEvening()), 600_000); return () => clearInterval(t) }, [])
-  const { untilOpen, nextOpen, open } = useMarketNow()
-  const [l1, l2] = levelParts(st)
-  const ready = fam.tasks.filter((t) => t.teen_id === teen.id && t.status === 'open').length
-  const next = nextModule(teen, fam.topics, fam.modules, fam.progress)
+  const now = Date.now() + inv.market.offset
+  const open = inv.market.open ? !inv.market.closesAt || now < inv.market.closesAt : now >= inv.market.nextOpen
   const waiting = inv.orders.filter((o) => o.teen_id === teen.id && o.status === 'waiting')
   const waitSum = waiting.reduce((a, o) => a + Number(o.amount), 0)
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
@@ -70,51 +301,14 @@ export function GardenBody({ teen, readOnly }: { teen: TeenLite; readOnly?: bool
   const tip = weekTip(topic?.id)
   const tipMod = fam.modules.find((m) => m.id === tip.module)
   const tipOpen = !!tipMod && (fam.topics.find((t) => t.id === tipMod.topic_id)?.unlock_level ?? 99) <= teen.unlocked_level
-  const progress = st.pending ? 1 : Math.min(1, st.credits / st.z)
-
-  // Tiles are links for the teen; plain boxes in the parent's read-only view.
-  // The tile's own words are its name (no aria-label, so what is heard matches what is seen).
-  const tile = (to: string, body: ReactNode) => readOnly
-    ? <div className="tile">{body}</div>
-    : <Link className="tile" to={to}>{body}</Link>
-
-  const W = g.snap?.weather
   const S = g.snap?.state
-  const month = W ? monthName(W.month ?? S?.at ?? '') : ''
   return (
-    <>
-      <div className="garden-wrap">
-        {S && W ? <GardenPic g={S} weather={W.weather} progress={progress} evening={evening} label={`${describeGarden(S, W.weather, `${teen.nickname}'s`, 'now')}${evening ? ' Evening sky.' : ''}`} />
-          : <div className="garden" style={{ aspectRatio: '400 / 260', background: '#e2f5fb' }} aria-busy="true" />}
-        {W && (
-          <button type="button" className="wxpill" id="weather-pill" onClick={() => setWx(true)} aria-haspopup="dialog">
-            <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: `<svg width="22" height="22" viewBox="0 0 32 32">${wxIconSVG(W.weather)}</svg>` }} />
-            {cap(WXN[W.weather])} so far in {month}
-          </button>
-        )}
-      </div>
-      {g.error && <p className="err" role="alert">{g.error}</p>}
-
-      <div className="tiles">
-        {tile('/teen/me', <>
-          <Ring value={Math.min(st.credits, st.z)} max={st.z} size={54} stroke={6}><Icon n="star" size={20} /></Ring>
-          <span><b>{l1}</b><span className="muted">{l2}</span></span>
-        </>)}
-        {tile('/teen/tasks', <>
-          <span className="tile-ic"><Icon n="tasks" size={24} /></span>
-          <span><b>Tasks</b><span className="muted">{ready} ready</span></span>
-        </>)}
-        {tile(next ? `/teen/learn/m/${next.id}` : '/teen/learn', <>
-          <span className="tile-ic"><Icon n="learn" size={24} /></span>
-          <span><b>Next lesson</b><span className="muted clamp2">{next?.title ?? 'All caught up'}</span></span>
-        </>)}
-      </div>
-
+    <div className="th-weekin">
       {waiting.length > 0 && (() => {
         const head = waiting.length === 1
           ? `${money(waitSum)} ${byCode[waiting[0].lines?.[0]?.etf_code ?? '']?.short_name ?? ''} on its way`.replace('  ', ' ')
           : `${plural(waiting.length, 'order')} on their way · ${money(waitSum)}`
-        const sub = open ? 'Buying now: the market is open' : `Arrives ${sydDayTime(nextOpen)} · in ${countdown(untilOpen)}`
+        const sub = open ? 'Buying now: the market is open' : `Arrives ${sydDayTime(inv.market.nextOpen)} · in ${countdown(Math.max(0, inv.market.nextOpen - now))}`
         const body = <><span className="seedico" aria-hidden="true">🌱</span><span className="grow"><b>{head}</b><span className="muted one">{sub}</span></span></>
         return readOnly ? <div className="waitbanner" id="waiting-banner">{body}</div> : <Link className="waitbanner" id="waiting-banner" to="/teen/money">{body}</Link>
       })()}
@@ -131,6 +325,8 @@ export function GardenBody({ teen, readOnly }: { teen: TeenLite; readOnly?: bool
         </ul>
       </section>
 
+      <DiversityCard m={model} />
+
       <section className="card tip" id="money-tip">
         <div className="lbl">Money tip of the week</div>
         <p>{tip.text}</p>
@@ -140,31 +336,48 @@ export function GardenBody({ teen, readOnly }: { teen: TeenLite; readOnly?: bool
       {S && S.plants.length === 0 && (
         <div className="card">
           <b>Your first plant arrives with your first milestone</b>
-          <p className="muted" style={{ marginBottom: 0 }}>Earn {st.z} credits from tasks, shout-outs and lessons. When {fam.parentName} approves your milestone, it's invested and your first plant appears.</p>
+          <p className="muted" style={{ marginBottom: 0 }}>Earn {model.z} credits from tasks, shout-outs and lessons. When {fam.parentName} approves your milestone, it's invested and your first plant appears.</p>
         </div>
       )}
       {S && (S.first_fill ?? S.started) && <button type="button" className="more-btn" onClick={() => setPast(true)}>See your garden over time</button>}
-
-      <Sheet open={wx} onClose={() => setWx(false)} title={W ? `${cap(WXN[W.weather])} so far in ${month}` : 'Weather'}>
-        {W && <>
-          <p className="muted">{WX_WORDS[W.weather]} The weather shows how markets moved this calendar month so far and changes once a month. Your plants keep growing either way — the garden never shrinks.</p>
-          {W.categories.length > 0 ? (
-            <ul className="rows">
-              {W.categories.map((c) => (
-                <li key={c.category} className="row-static">
-                  <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: `<svg width="26" height="26" viewBox="0 0 32 32">${wxIconSVG(c.weather)}</svg>` }} />
-                  <span className="grow"><b>{c.title}</b><span className="muted clamp2">{c.note}</span></span>
-                  {c.pct != null && <span className={c.pct >= 0 ? 'up' : 'down'}>{pctText(c.pct)}</span>}
-                </li>
-              ))}
-            </ul>
-          ) : <p className="muted">Once something is planted, you'll see the weather for each kind of fund here.</p>}
-          <p className="hint">Fund pages show a rolling “1 month” change, so their numbers can differ from this calendar-month weather. Example market notes, made up for practice.</p>
-        </>}
-      </Sheet>
       {S && <PastSheet open={past} onClose={() => setPast(false)} teen={teen} now={S} />}
+      <p className="hint">Practice money. Plants grow with deposits and time held — never with price, so the garden never shrinks.</p>
       <Disclaimer />
-    </>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ parent: garden notes */
+function NotesSheet({ open, onClose, teen, notes, onChange }: { open: boolean; onClose: () => void; teen: TeenLite; notes: { id: string; body: string; reaction: string | null; created_at: string; from: string }[]; onChange: () => void }) {
+  const ui = useUi()
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const emoji = Object.fromEntries(REACTIONS.map(([k, e, w]) => [k, `${e} ${w}`]))
+  const send = async () => {
+    setBusy(true)
+    try { await rpc('post_garden_note', { p_teen: teen.id, p_body: text.trim() }); setText(''); onChange(); ui.say(`Note left on ${teen.nickname}'s garden sign`) } catch (e) { ui.say(e instanceof Error ? e.message : 'Could not send the note.') } finally { setBusy(false) }
+  }
+  const del = async (id: string) => {
+    try { await rpc('delete_garden_note', { p_note: id }); onChange(); ui.say('Note removed') } catch (e) { ui.say(e instanceof Error ? e.message : 'Could not remove the note.') }
+  }
+  const ok = text.trim().length >= 1 && text.trim().length <= 140
+  return (
+    <Sheet open={open} onClose={onClose} title="Garden notes">
+      <p className="muted">A short note appears on a wooden sign in {teen.nickname}'s garden. {teen.nickname} can react with an emoji.</p>
+      <label className="fld"><span>Your note ({140 - text.length} characters left)</span><textarea value={text} maxLength={140} rows={3} onChange={(e) => setText(e.target.value)} /></label>
+      <button type="button" className="b pri wide" disabled={!ok || busy} onClick={() => void send()}>{busy ? 'Sending…' : 'Leave the note'}</button>
+      {notes.length > 0 && <>
+        <h3 className="h3" style={{ marginTop: 16 }}>Recent notes</h3>
+        <ul className="rows">
+          {notes.map((n) => (
+            <li key={n.id} className="row-static">
+              <span className="grow"><b className="clamp2">“{n.body}”</b><span className="muted one">{new Date(n.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })} · {n.reaction ? `${teen.nickname} reacted ${emoji[n.reaction] ?? ''}` : 'not reacted yet'}</span></span>
+              <button type="button" className="b sm" onClick={() => void del(n.id)} aria-label={`Remove the note “${n.body}”`}>Remove</button>
+            </li>
+          ))}
+        </ul>
+      </>}
+    </Sheet>
   )
 }
 

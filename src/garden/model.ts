@@ -53,6 +53,9 @@ export interface GardenModel {
   topic: number
 }
 
+/** Reactions to a parent's note: stored as words, shown as emoji. */
+export const REACTIONS: [string, string, string][] = [['heart', '❤️', 'Love'], ['smile', '😊', 'Smile'], ['party', '🙌', 'Hooray'], ['sprout', '🌱', 'Growing'], ['thumbs', '👍', 'Thumbs up']]
+
 /* ------------------------------------------------------------------ growth */
 
 /** Visual stage from growth steps: 0 seedling, 1 sprout, 2 young, 3 mature, 4 flourishing. */
@@ -91,7 +94,7 @@ export const BEDS = [
   { id: 'd', level: 6, x: 452, y: 556, w: 150, slots: [[422, 552], [486, 560]] },
 ] as const
 /** Plants beyond the open beds still show (real money is never hidden): along the fence. */
-const WILD: [number, number][] = [[250, 396], [470, 396], [180, 400], [330, 398]]
+export const WILD: [number, number][] = [[250, 396], [470, 396], [180, 400], [330, 398], [560, 400], [410, 404], [130, 590], [580, 590]]
 export const TRAY: [number, number] = [500, 398]
 export const NOTE_AT: [number, number] = [190, 400]
 export const STONES_AT: [number, number][] = [[96, 384], [118, 404], [144, 424], [174, 444], [204, 466], [230, 490], [252, 516], [272, 544], [292, 572]]

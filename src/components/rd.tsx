@@ -32,6 +32,7 @@ const P: Record<string, string> = {
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z',
   info: 'M12 8h.01M11 11h1v6h1',
   clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  list: 'M5 7h14M5 12h14M5 17h9',
 }
 export function Icon({ n, size = 22 }: { n: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]} />{n === 'info' && <circle cx="12" cy="12" r="9" />}</svg>
@@ -158,12 +159,13 @@ export function Shell({ side, title, avatar, children, tabs = true, sub, badge }
 
 const PARENT_TABS = [['/parent', 'Home', 'home'], ['/parent/tasks', 'Tasks', 'tasks'], ['/parent/invest', 'Invest', 'invest'], ['/parent/activity', 'Activity', 'activity']]
 const TEEN_TABS = [['/teen', 'Garden', 'garden'], ['/teen/tasks', 'Tasks', 'tasks'], ['/teen/learn', 'Learn', 'learn'], ['/teen/money', 'Money', 'money']]
-export function TabBar({ side, badge }: { side: 'parent' | 'teen'; badge?: number }) {
+/** The tab bar. `glass`: see-through over the garden; `rail`: down the left side (landscape garden). */
+export function TabBar({ side, badge, variant }: { side: 'parent' | 'teen'; badge?: number; variant?: 'glass' | 'rail' }) {
   const { pathname } = useLocation()
   const tabs = side === 'parent' ? PARENT_TABS : TEEN_TABS
   const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || pathname.startsWith('/parent/teen-view') && to === '/parent' : pathname === to || pathname.startsWith(`${to}/`))
   return (
-    <nav className="rd-tabs" aria-label="Main">
+    <nav className={`rd-tabs ${variant ?? ''}`} aria-label="Main">
       {tabs.map(([to, label, icon]) => (
         <Link key={to} to={to} className={active(to) ? 'on' : undefined} aria-current={active(to) ? 'page' : undefined}>
           <span className="ic"><Icon n={icon} />{label === 'Tasks' && !!badge && <span className="dot" aria-hidden="true">{badge}</span>}</span>

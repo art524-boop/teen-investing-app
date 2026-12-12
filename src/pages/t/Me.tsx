@@ -12,6 +12,8 @@ import { BADGES, auDate, levelLine, sydDay } from '../../lib/stats'
 import { Avatar, Flow, Icon, Sheet, TimeChart, useBack, useMore } from '../../components/rd'
 import { FeedbackSheet } from '../p/common'
 import { useLevel, useMe } from './common'
+import { useGardenHome } from '../../garden/useGardenModel'
+import { useUi } from '../../components/rd'
 
 interface JourneyData { credits: { date: string; added: number; balance: number }[] }
 
@@ -36,6 +38,14 @@ export default function Me() {
   const b = BADGES.find((x) => x.key === badge)
   const perk = st.perk
   const nextTopic = fam.topics.find((t) => t.unlock_level === st.done.length + 1)
+  const { home, reload } = useGardenHome(teenId)
+  const ui = useUi()
+  const [soundsNow, setSoundsNow] = useState<boolean | null>(null)
+  const sounds = soundsNow ?? !!home?.layout?.sounds
+  const setSounds = async (on: boolean) => {
+    setSoundsNow(on)
+    try { await rpc('save_garden', { p_name: null, p_fence: null, p_layout: null, p_sounds: on }); reload(); ui.say(on ? 'Garden sounds on' : 'Garden sounds off') } catch (e) { setSoundsNow(null); ui.say(e instanceof Error ? e.message : 'Could not save that.') }
+  }
   if (!me) return null
   return (
     <Flow side="teen" title="Me" onBack={back}>
@@ -83,6 +93,10 @@ export default function Me() {
 
       <section className="card perk"><span aria-hidden="true">🎁</span><div><div className="lbl">Your next perk</div><b>{perk || `Ask ${fam.parentName} to set one`}</b></div></section>
 
+      <h2 className="sec" id="settings-h">Settings</h2>
+      <ul className="rows card" aria-labelledby="settings-h">
+        <li><label className="row-link sw-row" htmlFor="sounds-sw"><span className="grow"><b>Gentle garden sounds</b><span className="muted one">Soft chimes when seeds drop and plants arrive</span></span><input id="sounds-sw" type="checkbox" role="switch" className="sw" checked={sounds} onChange={(e) => void setSounds(e.target.checked)} /></label></li>
+      </ul>
       <ul className="rows card">
         <li><Link className="row-link" to="/privacy/teen"><span className="grow">Privacy</span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/teen/intro"><span className="grow">See the intro again</span><Icon n="chev" size={18} /></Link></li>

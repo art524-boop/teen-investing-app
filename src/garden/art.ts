@@ -81,7 +81,7 @@ function sprout(c: Cat): string {
 /** Young (k ≈ .55), mature (1) and flourishing (1.1, with flowers or fruit). */
 function grown(c: Cat, vs: 2 | 3 | 4): string {
   const S = SPECIES[c], L = S.leaf, T = S.trunk, B = S.bloom, r = rng(`${c}-${vs}`)
-  const k = vs === 2 ? 0.56 : vs === 3 ? 1 : 1.1, h = S.h * k, bloom = vs === 4
+  const k = vs === 2 ? 0.7 : vs === 3 ? 1 : 1.1, h = S.h * k, bloom = vs === 4
   let s = ''
   if (S.kind === 'tree') {
     const tw = (c === 'em' ? 7 : 6) * (0.6 + k * 0.4), top = -h * 0.62, lean = c === 'em' ? 6 : c === 'di' ? -3 : 2
@@ -197,13 +197,14 @@ function grown(c: Cat, vs: 2 | 3 | 4): string {
 /** Plant artwork at a visual stage (0 seedling … 4 flourishing). Height in units: SPECIES[c].h × 1.1 at most. */
 export function plantSVG(c: Cat, vs: number): string {
   if (!SPECIES[c]) return ''
-  return vs <= 0 ? seedling(c) : vs === 1 ? sprout(c) : grown(c, Math.min(4, vs) as 2 | 3 | 4)
+  // Seedlings and sprouts are drawn 1.8× so they read clearly on a 320 px phone.
+  return vs <= 0 ? `<g transform="scale(1.8)">${seedling(c)}</g>` : vs === 1 ? `<g transform="scale(1.8)">${sprout(c)}</g>` : grown(c, Math.min(4, vs) as 2 | 3 | 4)
 }
 /** Width and height of the box that holds a plant at a stage (local units, base at bottom centre). */
 export function plantBox(c: Cat, vs: number): { w: number; h: number } {
   const S = SPECIES[c]
-  if (vs <= 1) return { w: 48, h: 44 }
-  const k = vs === 2 ? 0.56 : vs === 3 ? 1 : 1.1
+  if (vs <= 1) return { w: 86, h: 80 }
+  const k = vs === 2 ? 0.7 : vs === 3 ? 1 : 1.1
   const wide = S.kind === 'grass' ? 1.7 : S.kind === 'mound' ? 1.6 : S.kind === 'fern' ? 1.25 : S.kind === 'tree' ? 1.05 : 1.2
   return { w: Math.round(S.h * k * wide + 20), h: Math.round(S.h * k * 1.12 + 14) }
 }
@@ -236,28 +237,34 @@ export const DECOR_SVG: Record<string, { svg: string; w: number; h: number }> = 
   stones: { w: 0, h: 0, svg: '' },
 }
 
-/** The garden-name sign at the gate. */
-export function gateSVG(name: string, style: Fence): string {
+/** The garden-name sign at the gate. `minFont` (units) keeps the name at least 12 px on screen;
+ *  the board grows to fit and never reaches past the garden's left edge (the gate is 78 units in). */
+export function gateArt(name: string, style: Fence, minFont = 0, board = true): { svg: string; w: number; h: number; vb: string } {
   const post = style === 'picket' ? '#f4f1ea' : style === 'hedge' ? '#7c5034' : woodDk
   const esc = name.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!)
-  const size = name.length > 18 ? 9 : name.length > 13 ? 10.5 : 12
-  return shadow(40) + `<rect x="-40" y="-70" width="7" height="70" fill="${post}"/><rect x="33" y="-70" width="7" height="70" fill="${post}"/>` +
+  const size = Math.max(minFont, name.length > 18 ? 9 : name.length > 13 ? 10.5 : 12)
+  const bw = Math.max(96, Math.round(name.length * size * 0.58 + 18)), bh = Math.round(size + 12)
+  const bx = Math.max(-bw / 2, -74), cx = bx + bw / 2, top = -72 - bh
+  const half = Math.ceil(Math.max(55, -bx, bx + bw)) + 2, h = Math.ceil(-top + 4)
+  const svg = shadow(40) + `<rect x="-40" y="-70" width="7" height="70" fill="${post}"/><rect x="33" y="-70" width="7" height="70" fill="${post}"/>` +
     `<path d="M-33-44h66M-33-20h66" stroke="${style === 'picket' ? '#e2ddd2' : wood}" stroke-width="5"/><path d="M-33-44L33-20" stroke="${style === 'picket' ? '#e2ddd2' : wood}" stroke-width="4"/>` +
-    `<path d="M-30-72v-8M30-72v-8" stroke="#6e4a2e" stroke-width="1.6"/><rect x="-48" y="-96" width="96" height="24" rx="5" fill="#f6e7c4" stroke="#b9925c" stroke-width="2"/>` +
-    `<text x="0" y="-79.5" text-anchor="middle" font-family="Lexend, system-ui, sans-serif" font-weight="700" font-size="${size}" fill="#5a3a1e">${esc}</text>`
+    `<path d="M-30-72v-8M30-72v-8" stroke="#6e4a2e" stroke-width="1.6"/>` + (board ? `<rect x="${f1(bx)}" y="${top}" width="${bw}" height="${bh}" rx="5" fill="#f6e7c4" stroke="#b9925c" stroke-width="2"/>` +
+    `<text x="${f1(cx)}" y="${f1(top + bh / 2 + size * 0.36)}" text-anchor="middle" font-family="Lexend, system-ui, sans-serif" font-weight="700" font-size="${f1(size)}" fill="#5a3a1e">${esc}</text>` : '')
+  return { svg, w: half * 2, h, vb: `${-half} ${-h + 4} ${half * 2} ${h}` }
 }
+export const gateSVG = (name: string, style: Fence) => gateArt(name, style).svg
 
 export type Fence = 'rustic' | 'picket' | 'hedge'
 /** The back fence across the whole garden width, with a gap for the gate. */
-export function fenceSVG(style: Fence, W: number, y: number, gapFrom: number, gapTo: number): string {
+export function fenceSVG(style: Fence, W: number, y: number, gapFrom: number, gapTo: number, x0 = 0): string {
   let s = ''
   if (style === 'hedge') {
-    s += `<path d="M0 ${y + 4}V${y - 22}` + Array.from({ length: Math.ceil(W / 26) + 1 }, (_, i) => `Q${i * 26 + 13} ${y - 34} ${i * 26 + 26} ${y - 22}`).join('') + `V${y + 4}Z" fill="#4f8a45"/>`
-    s += Array.from({ length: Math.ceil(W / 26) }, (_, i) => `<ellipse cx="${i * 26 + 10}" cy="${y - 22}" rx="8" ry="4" fill="#6aa35a"/>`).join('')
+    s += `<path d="M${x0} ${y + 4}V${y - 22}` + Array.from({ length: Math.ceil(W / 26) + 1 }, (_, i) => `Q${x0 + i * 26 + 13} ${y - 34} ${x0 + i * 26 + 26} ${y - 22}`).join('') + `V${y + 4}Z" fill="#4f8a45"/>`
+    s += Array.from({ length: Math.ceil(W / 26) }, (_, i) => `<ellipse cx="${x0 + i * 26 + 10}" cy="${y - 22}" rx="8" ry="4" fill="#6aa35a"/>`).join('')
     s += `<rect x="${gapFrom}" y="${y - 40}" width="${gapTo - gapFrom}" height="48" fill="url(#gx-lawn)"/>`
     return s
   }
-  const segs: [number, number][] = [[0, gapFrom], [gapTo, W]]
+  const segs: [number, number][] = [[x0, gapFrom], [gapTo, x0 + W]]
   for (const [a, b] of segs) {
     if (style === 'picket') {
       for (let x = a + 4; x < b - 2; x += 11) s += `<path d="M${x} ${y + 2}V${y - 24}l3.5-4 3.5 4V${y + 2}Z" fill="#f4f1ea" stroke="#d8d1c2" stroke-width=".8"/>`
@@ -271,11 +278,11 @@ export function fenceSVG(style: Fence, W: number, y: number, gapFrom: number, ga
 }
 
 /** Fairy lights strung along the fence top; `glow` draws only the lit bulbs (the night layer). */
-export function lightsSVG(W: number, y: number, glow: boolean): string {
-  let s = glow ? '' : `<path d="M0 ${y}` + Array.from({ length: Math.ceil(W / 40) }, (_, i) => `Q${i * 40 + 20} ${y + 9} ${i * 40 + 40} ${y}`).join('') + '" stroke="#5a4a3a" stroke-width="1" fill="none"/>'
+export function lightsSVG(W: number, y: number, glow: boolean, x0 = 0): string {
+  let s = glow ? '' : `<path d="M${x0} ${y}` + Array.from({ length: Math.ceil(W / 40) }, (_, i) => `Q${x0 + i * 40 + 20} ${y + 9} ${x0 + i * 40 + 40} ${y}`).join('') + '" stroke="#5a4a3a" stroke-width="1" fill="none"/>'
   const cols = ['#ffe58a', '#ffb3c7', '#bfe6ff', '#c9f5b5']
   for (let i = 0; i < W / 20; i++) {
-    const x = i * 20 + 10, t = (x % 40) / 40, yy = y + 4 * 9 * t * (1 - t) * 0.9 + 3
+    const x = x0 + i * 20 + 10, t = ((x - x0) % 40) / 40, yy = y + 4 * 9 * t * (1 - t) * 0.9 + 3
     s += glow ? `<circle cx="${x}" cy="${f1(yy)}" r="7" fill="${cols[i % 4]}" opacity=".35"/><circle cx="${x}" cy="${f1(yy)}" r="2.6" fill="${cols[i % 4]}"/>` : `<circle cx="${x}" cy="${f1(yy)}" r="2.4" fill="${cols[i % 4]}" opacity=".9"/>`
   }
   return s
@@ -335,11 +342,11 @@ export function midHillsSVG(W: number): string {
   return s
 }
 /** Lawn, the winding path from the gate, grass texture and the soft speckles. */
-export function lawnSVG(W: number, H: number, y0: number): string {
-  let s = `<path d="M0 ${y0}Q${W * 0.5} ${y0 - 14} ${W} ${y0}V${H}H0Z" fill="url(#gx-lawn)"/>`
-  s += `<rect x="0" y="${y0 - 6}" width="${W}" height="${H - y0 + 6}" fill="url(#gx-tex)" opacity=".55"/>`
+export function lawnSVG(W: number, H: number, y0: number, x0 = 0): string {
+  let s = `<path d="M${x0} ${y0}Q${x0 + W * 0.5} ${y0 - 14} ${x0 + W} ${y0}V${H}H${x0}Z" fill="url(#gx-lawn)"/>`
+  s += `<rect x="${x0}" y="${y0 - 6}" width="${W}" height="${H - y0 + 6}" fill="url(#gx-tex)" opacity=".55"/>`
   const r = rng('lawn')
-  for (let i = 0; i < 16; i++) s += `<ellipse cx="${f1(r() * W)}" cy="${f1(y0 + 20 + r() * (H - y0 - 30))}" rx="${f1(18 + r() * 30)}" ry="${f1(5 + r() * 6)}" fill="#9bd48a" opacity=".35"/>`
+  for (let i = 0; i < Math.round(16 * W / 600); i++) s += `<ellipse cx="${f1(x0 + r() * W)}" cy="${f1(y0 + 20 + r() * (H - y0 - 30))}" rx="${f1(18 + r() * 30)}" ry="${f1(5 + r() * 6)}" fill="#9bd48a" opacity=".35"/>`
   s += `<path d="M58 ${y0 + 4}C80 ${y0 + 60} 220 ${y0 + 80} 250 ${y0 + 140}S300 ${H - 40} 320 ${H}H380C360 ${H - 40} 330 ${y0 + 130} 290 ${y0 + 120}S110 ${y0 + 50} 98 ${y0 + 4}Z" fill="#e8d6ad"/>`
   s += `<path d="M66 ${y0 + 8}C90 ${y0 + 58} 224 ${y0 + 82} 256 ${y0 + 140}" stroke="#d6bf8f" stroke-width="3" fill="none" opacity=".6"/>`
   return s
@@ -350,8 +357,19 @@ export function bedSVG(w: number, open: boolean): string {
   const r = rng('bed' + w)
   let s = `<ellipse cx="0" cy="3" rx="${w / 2 + 4}" ry="${f1(w * 0.14 + 4)}" fill="${woodDk}"/><ellipse cx="0" cy="0" rx="${w / 2 + 4}" ry="${f1(w * 0.14 + 4)}" fill="${wood}"/><ellipse cx="0" cy="0" rx="${w / 2}" ry="${f1(w * 0.14)}" fill="#6e4a2e"/>`
   for (let i = 0; i < w / 10; i++) s += `<ellipse cx="${f1((r() - 0.5) * w * 0.85)}" cy="${f1((r() - 0.5) * w * 0.2)}" rx="2.2" ry="1.3" fill="#8a6342"/>`
+  // Ground cover (creeping native groundcover with tiny flowers) so a bed never looks bare.
+  const g = ['#5c9a4c', '#74b05e', '#8fc673'], fl = ['#fff6f0', '#ffd23f', '#c9a4f0', '#ff9fb8']
+  const n = Math.round(w / 9)
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + r() * 0.3, d = 0.62 + r() * 0.33
+    const x = Math.cos(a) * (w / 2) * d, y = Math.sin(a) * w * 0.14 * d
+    s += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(5 + r() * 4)}" ry="${f1(3 + r() * 1.6)}" fill="${g[i % 3]}"/><ellipse cx="${f1(x - 1.5)}" cy="${f1(y - 1.2)}" rx="${f1(2.6 + r() * 1.6)}" ry="1.6" fill="${g[(i + 1) % 3]}"/>`
+    if (i % 3 === 0) s += `<circle cx="${f1(x + 2)}" cy="${f1(y - 2.4)}" r="1.7" fill="${fl[(i / 3) % 4]}"/>`
+  }
   return s
 }
+/** A bed's sign post; the live garden shows its "Level n" board as a 12 px+ overlay label. */
+export const LOCK_POST_SVG = `<rect x="-2" y="-30" width="4" height="30" fill="${woodDk}"/><ellipse cx="0" cy="0" rx="6" ry="2" fill="#173a1c" opacity=".2"/>`
 export const lockSignSVG = (lvl: number) => `<rect x="-1.5" y="-26" width="3" height="26" fill="${woodDk}"/><rect x="-22" y="-44" width="44" height="20" rx="3" fill="#fffdf5" stroke="#b9925c" stroke-width="1.5"/><text x="0" y="-30" text-anchor="middle" font-family="Lexend, system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#5a3a1e">Level ${lvl}</text>`
 export const STONES = (pts: [number, number][]) => pts.map(([x, y], i) => `<ellipse cx="${x}" cy="${y + 2}" rx="13" ry="5.5" fill="#9e968a"/><ellipse cx="${x}" cy="${y}" rx="13" ry="5.5" fill="${i % 2 ? '#d2cbbf' : '#c6bfb2'}"/>`).join('')
 
