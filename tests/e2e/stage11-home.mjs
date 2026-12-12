@@ -199,7 +199,13 @@ const layout = (page) => page.evaluate(() => {
   for (let i = 0; i < 4; i++) { if (await seen(card, i ? 2500 : 8000)) { await card.getByRole('button', { name: /Nice!|Yay!/ }).click(); await page.waitForTimeout(600) } else break }
   grow = true
   const lvl = await ev.approveLevel().catch((e) => `error ${e.message}`)
-  const shown = await seen(spot, 15000)
+  // The approval has its own card ("Level N!"); the teen closes it, then the seeds plant.
+  let shown = false, cards = []
+  for (const end = Date.now() + 20000; Date.now() < end && !shown;) {
+    if (await card.count()) { cards.push(((await card.getAttribute('aria-label')) ?? '').trim()); await card.getByRole('button', { name: /Nice!|Yay!/ }).click().catch(() => {}); await page.waitForTimeout(300) }
+    shown = await seen(spot, 700)
+  }
+  if (cards.length) console.log(`       (closed first: ${cards.join(' · ')})`)
   if (shown) await page.screenshot({ path: `${SHOTS}/interaction-spotlight.png` })
   check(shown && /^Your .+ (is planted|grew)!$/.test(((await spot.first().textContent()) ?? '').trim()), `spotlight + "${((await spot.first().textContent().catch(() => '')) ?? '').trim()}" (${lvl})`)
   await ctx.close()
