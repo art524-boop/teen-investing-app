@@ -140,15 +140,24 @@ type Ev =
   | { t: 'credits'; n: number } | { t: 'lesson' } | { t: 'full' } | { t: 'approve'; cats: A.Cat[]; bed: boolean }
   | { t: 'fill'; w: M.GWaiting; grew: boolean } | { t: 'water' } | { t: 'topic'; topic: number } | { t: 'note' }
 
-function diff(a: M.GardenModel, b: M.GardenModel): Ev[] {
+/** `early`: plants that grew (in the last two minutes) while the level stayed the same and no order
+ *  filled. The garden's plants and its level come from two answers; when the plants land first, the
+ *  level-up that follows still spotlights them. */
+function diff(a: M.GardenModel, b: M.GardenModel, early: Map<A.Cat, number> = new Map()): Ev[] {
   const ev: Ev[] = []
+  const grown = b.plants.filter((p) => { const o = a.plants.find((x) => x.category === p.category); return !o || p.steps > o.steps }).map((p) => p.category)
   if ((b as { lessonTick?: number }).lessonTick !== (a as { lessonTick?: number }).lessonTick) ev.push({ t: 'lesson' })
   if (b.level > a.level) {
-    const cats = b.plants.filter((p) => { const o = a.plants.find((x) => x.category === p.category); return !o || p.steps > o.steps }).map((p) => p.category)
+    const cats = grown.length ? grown : b.plants.filter((p) => Date.now() - (early.get(p.category) ?? 0) < 120_000).map((p) => p.category)
+    early.clear()
     ev.push({ t: 'approve', cats, bed: M.openBeds(b).length > M.openBeds(a).length })
   } else if (b.credits > a.credits) ev.push({ t: 'credits', n: b.credits - a.credits })
   if (b.pending && !a.pending) ev.push({ t: 'full' })
-  if (b.level === a.level) for (const w of a.waiting) if (!b.waiting.some((x) => x.id === w.id) && !b.cancelled?.includes(w.id)) ev.push({ t: 'fill', w, grew: !!b.plants.find((p) => p.category === w.category) })
+  if (b.level === a.level) {
+    const filled = new Set<A.Cat>()
+    for (const w of a.waiting) if (!b.waiting.some((x) => x.id === w.id) && !b.cancelled?.includes(w.id)) { filled.add(w.category); ev.push({ t: 'fill', w, grew: !!b.plants.find((p) => p.category === w.category) }) }
+    for (const c of grown) if (!filled.has(c)) early.set(c, Date.now())
+  }
   if (b.steadyTick > a.steadyTick) ev.push({ t: 'water' })
   for (const t of b.features) if (!a.features.includes(t)) ev.push({ t: 'topic', topic: t })
   if (b.notes.length > a.notes.length) ev.push({ t: 'note' })
@@ -503,11 +512,12 @@ export function LiveGarden(props: GardenProps) {
     running.current = false
   }, [burst, flash, mark, panTo, plantAt, sounds, sparkle, spawn, spotlight, toPx])
 
+  const early = useRef(new Map<A.Cat, number>())
   useLayoutEffect(() => {
     const prev = last.current
     last.current = model
     if (prev === model) return
-    const evs = diff(prev, model)
+    const evs = diff(prev, model, early.current)
     if (!evs.length) { if (!running.current) setDisp(model); else queue.current.push({ evs: [], target: model }); return }
     if (reduced) {
       // Reduced motion: no movement. New things fade in and the change is read out.

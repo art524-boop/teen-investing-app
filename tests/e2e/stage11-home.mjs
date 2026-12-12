@@ -203,9 +203,12 @@ const layout = (page) => page.evaluate(() => {
   // growing one plant in the next garden_state answer (what the server sends once it fills).
   let grow = false
   await page.route('**/rest/v1/rpc/garden_state', async (route) => {
+    // Decided when the request starts: an answer already on its way before the approval must not
+    // grow the plant (it would look grown before the level, and the approval would show nothing new).
+    const g = grow
     const r = await route.fetch(); const j = await r.json()
     const p = j.plants?.find((x) => x.stage < 4)
-    if (grow && p) p.stage += 1
+    if (g && p) p.stage += 1
     await route.fulfill({ response: r, json: j })
   })
   // Credits and cash first (the teen sees the reward cards and closes them), then only the approval.
