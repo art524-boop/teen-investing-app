@@ -46,14 +46,16 @@ const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypas
 const browser = await chromium.launch({ proxy, executablePath: process.env.PW_CHROMIUM || undefined })
 const parentCtx = await browser.newContext({ ...devices['iPhone 13'] })
 const teenCtx = await browser.newContext({ ...devices['Pixel 7'] })
+// The teen intro is checked in stage10-ui.mjs; here it counts as seen.
+await teenCtx.addInitScript(() => { try { localStorage.setItem('intro-seen:teen', '1') } catch { /* private mode */ } })
 const p = await parentCtx.newPage()
 const t = await teenCtx.newPage()
 
 try {
   // ---------------- parent phone
   await p.goto(APP)
-  check(await seen(p.getByText('Practice app').first()), 'start screen shows the practice banner')
-  check(await seen(p.getByRole('button', { name: /^Send feedback/ })), 'feedback button on the start screen')
+  check(await seen(p.locator('#top-banner', { hasText: 'Practice money' })), 'start screen shows the practice banner')
+  check(await seen(p.getByRole('list', { name: /earn, invest, grow/ })) && await seen(p.getByRole('link', { name: /I'm a teen/ })), 'start screen: one sentence, Earn → Invest → Grow, parent and teen buttons')
   await shot(p, '01-start')
   await p.getByRole('link', { name: /I'm a parent/ }).click()
   await p.getByLabel('Email').fill(EMAIL)
@@ -72,11 +74,16 @@ try {
   await p2.close()
   await p.getByLabel(/6-digit code/).fill(totp(secret))
   await p.getByRole('button', { name: 'Continue' }).click()
-  await p.getByRole('heading', { name: /^Hi Sam/ }).waitFor()
-  check(true, 'authenticator code accepted, parent lands on Home')
+  // Stage 10: first sign-in shows the 3-card intro (skippable), then the set-up checklist.
+  await p.locator('.ob-h').first().waitFor()
+  check(new URL(p.url()).pathname === '/parent/intro', 'first sign-in opens the 3-card intro')
+  await p.getByRole('button', { name: 'Next' }).click()
+  await p.getByRole('button', { name: 'Skip' }).click()
+  await p.getByRole('heading', { name: /^Welcome, Sam/ }).waitFor()
+  check(await seen(p.locator('#setup-checklist')) && (await p.locator('.checklist li').count()) === 5, 'authenticator code accepted, parent lands on the 5-step checklist')
 
   // Log out and back in: should ask for the code, not set-up again
-  await p.getByRole('link', { name: 'Account menu' }).click()
+  await p.getByRole('button', { name: 'Account menu' }).click()
   await p.getByRole('button', { name: 'Log out' }).click()
   await p.getByRole('link', { name: /I'm a parent/ }).click()
   await p.getByLabel('Email').fill(EMAIL)
@@ -89,10 +96,11 @@ try {
   await p.waitForTimeout(31000 - (Date.now() % 30000))
   await p.getByLabel(/6-digit code/).fill(totp(secret))
   await p.getByRole('button', { name: 'Continue' }).click()
-  await p.getByRole('heading', { name: /^Hi Sam/ }).waitFor()
+  await p.getByRole('heading', { name: /^Welcome, Sam/ }).waitFor()
+  check(true, 'the intro is shown only once on this phone')
 
-  // Add a teen
-  await p.getByRole('link', { name: 'Add a teen' }).click()
+  // Add a teen (checklist step 1)
+  await p.getByRole('link', { name: 'Start: Add your teen' }).click()
   await p.getByLabel('Nickname').fill('Zoe')
   await p.getByRole('button', { name: '15' }).click()
   await p.getByRole('button', { name: 'Owl' }).click()
@@ -107,7 +115,9 @@ try {
   check(await seen(p.getByRole('button', { name: 'Copy code' })) && await seen(p.getByText(/Expires/)), 'copy button and expiry shown')
   await shot(p, '05-invite-code')
   await p.getByRole('link', { name: 'Done' }).click()
-  check(await seen(p.getByText("Zoe hasn't joined yet")), 'Home says Zoe has not joined yet')
+  check(await seen(p.locator('.checklist li.done', { hasText: 'Add your teen' })), 'checklist: "Add your teen" ticked')
+  await p.getByRole('button', { name: 'Skip the list and show Home' }).click()
+  check(await seen(p.getByText("Zoe hasn't joined yet")), 'Home → Needs you says Zoe has not joined yet')
   await p.goto(`${APP}/parent/teens`)
   check(await seen(p.getByText('Not joined yet')), 'Your teens lists Zoe as not joined yet')
 
@@ -129,11 +139,12 @@ try {
   await shot(t, '07-teen-pin')
   await t.getByRole('button', { name: 'Join' }).click()
   await t.getByRole('heading', { name: 'Hi Zoe' }).waitFor()
-  check(await seen(t.getByText('E2E The Parkers').first()), 'teen lands on Garden with "Hi Zoe" and the family name')
+  check(await seen(t.locator('.tiles .tile')) && (await t.locator('.tiles .tile').count()) === 3, 'teen lands on Garden ("Hi Zoe", three tiles)')
   await shot(t, '08-garden')
 
-  // Feedback from the teen
-  await t.getByRole('button', { name: /^Send feedback/ }).click()
+  // Feedback from the teen (Me, via the avatar)
+  await t.getByRole('link', { name: /^Me:/ }).click()
+  await t.getByRole('button', { name: 'Feedback' }).click()
   await t.getByLabel('Your feedback').fill('E2E: the garden sprout is cute')
   await t.getByRole('button', { name: 'Send', exact: true }).click()
   check(await seen(t.getByText('Your feedback was sent')), 'feedback saves from the teen phone')
@@ -144,7 +155,8 @@ try {
   await t.getByRole('heading', { name: 'Hi Zoe' }).waitFor()
   check(true, 'reopening the app goes straight to the teen side')
 
-  // Log out, wrong PIN x5 -> locked message
+  // Log out (Me), wrong PIN x5 -> locked message
+  await t.getByRole('link', { name: /^Me:/ }).click()
   await t.getByRole('button', { name: 'Log out' }).click()
   await t.getByRole('heading', { name: 'Welcome back' }).waitFor()
   for (let i = 0; i < 5; i++) {

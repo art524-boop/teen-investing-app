@@ -1,11 +1,11 @@
 // Stage 10 teen Garden tab: the full-width garden, three tiles, the weather pill, every waiting
 // order, the weekly recap and the money tip. The parent's "What Jamie sees" shows the same body read-only.
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from '../../lib/router'
 import { currentTopic, useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { money, countdown, sydDayTime } from '../../lib/invest'
-import { describeGarden, growthSteps, WXN, wxIconSVG, type GardenState, type Weather } from '../../lib/garden'
+import { describeGarden, growthSteps, sydneyEvening, WXN, wxIconSVG, type GardenState, type Weather } from '../../lib/garden'
 import { monthEnd, monthStart, useGarden } from '../../lib/gardenData'
 import { MONTHS, levelParts, nextModule, plural, weekStats, weekTip } from '../../lib/stats'
 import { useMarketNow } from '../../components/invest'
@@ -55,6 +55,9 @@ export function GardenBody({ teen, readOnly }: { teen: TeenLite; readOnly?: bool
   const st = useLevel(teen.id)
   const [wx, setWx] = useState(false)
   const [past, setPast] = useState(false)
+  // Day or evening sky by Sydney time (checked again every 10 minutes).
+  const [evening, setEvening] = useState(() => sydneyEvening())
+  useEffect(() => { const t = window.setInterval(() => setEvening(sydneyEvening()), 600_000); return () => clearInterval(t) }, [])
   const { untilOpen, nextOpen, open } = useMarketNow()
   const [l1, l2] = levelParts(st)
   const ready = fam.tasks.filter((t) => t.teen_id === teen.id && t.status === 'open').length
@@ -70,9 +73,10 @@ export function GardenBody({ teen, readOnly }: { teen: TeenLite; readOnly?: bool
   const progress = st.pending ? 1 : Math.min(1, st.credits / st.z)
 
   // Tiles are links for the teen; plain boxes in the parent's read-only view.
-  const tile = (to: string, body: ReactNode, label: string) => readOnly
-    ? <div className="tile" aria-label={label}>{body}</div>
-    : <Link className="tile" to={to} aria-label={label}>{body}</Link>
+  // The tile's own words are its name (no aria-label, so what is heard matches what is seen).
+  const tile = (to: string, body: ReactNode) => readOnly
+    ? <div className="tile">{body}</div>
+    : <Link className="tile" to={to}>{body}</Link>
 
   const W = g.snap?.weather
   const S = g.snap?.state
@@ -80,7 +84,7 @@ export function GardenBody({ teen, readOnly }: { teen: TeenLite; readOnly?: bool
   return (
     <>
       <div className="garden-wrap">
-        {S && W ? <GardenPic g={S} weather={W.weather} progress={progress} label={describeGarden(S, W.weather, `${teen.nickname}'s`, 'now')} />
+        {S && W ? <GardenPic g={S} weather={W.weather} progress={progress} evening={evening} label={`${describeGarden(S, W.weather, `${teen.nickname}'s`, 'now')}${evening ? ' Evening sky.' : ''}`} />
           : <div className="garden" style={{ aspectRatio: '400 / 260', background: '#e2f5fb' }} aria-busy="true" />}
         {W && (
           <button type="button" className="wxpill" id="weather-pill" onClick={() => setWx(true)} aria-haspopup="dialog">
@@ -95,15 +99,15 @@ export function GardenBody({ teen, readOnly }: { teen: TeenLite; readOnly?: bool
         {tile('/teen/me', <>
           <Ring value={Math.min(st.credits, st.z)} max={st.z} size={54} stroke={6}><Icon n="star" size={20} /></Ring>
           <span><b>{l1}</b><span className="muted">{l2}</span></span>
-        </>, `${l1}. ${l2}`)}
+        </>)}
         {tile('/teen/tasks', <>
           <span className="tile-ic"><Icon n="tasks" size={24} /></span>
           <span><b>Tasks</b><span className="muted">{ready} ready</span></span>
-        </>, `Tasks: ${ready} ready`)}
+        </>)}
         {tile(next ? `/teen/learn/m/${next.id}` : '/teen/learn', <>
           <span className="tile-ic"><Icon n="learn" size={24} /></span>
           <span><b>Next lesson</b><span className="muted clamp2">{next?.title ?? 'All caught up'}</span></span>
-        </>, `Next lesson: ${next?.title ?? 'all caught up'}`)}
+        </>)}
       </div>
 
       {waiting.length > 0 && (() => {

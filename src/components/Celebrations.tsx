@@ -44,6 +44,8 @@ export function Celebrations() {
   const badges = garden.snap?.state.badges
   const name = (id: string) => fam.teens.find((t) => t.id === id)?.nickname ?? 'Your teen'
 
+  // The parent phone gets a toast only for things it didn't just do itself (a lesson passed, a
+  // level reached, an order filled); its own approvals are already confirmed where they were made.
   const events = useMemo<Event[]>(() => {
     if (fam.loading || inv.loading) return []
     const now = Date.now()
@@ -64,12 +66,12 @@ export function Celebrations() {
       const task = fam.tasks.find((t) => t.id === s.task_id)?.title ?? 'Task'
       const c = s.credits_given ?? 0
       add(`sub:${s.id}`, s.decided_at, { kind: 'credits', title: c ? `+${c} credits` : 'Task approved', sub: `${task} · approved by ${fam.parentName}`, credits: c, ...ring(s.teen_id, c) },
-        `${name(s.teen_id)}: ${task} approved${c ? ` · +${c} credits` : ''}`)
+        '')
     }
     for (const s of fam.shoutouts) {
       if (s.status !== 'approved' || !s.credits_given) continue
       add(`sh:${s.id}`, s.decided_at, { kind: 'credits', title: `+${s.credits_given} credits`, sub: `For your shout-out · from ${fam.parentName}`, credits: s.credits_given, ...ring(s.teen_id, s.credits_given) },
-        `${name(s.teen_id)}'s shout-out · +${s.credits_given} credits`)
+        '')
     }
     for (const p of fam.progress) {
       if (!p.passed_at) continue
@@ -80,7 +82,7 @@ export function Celebrations() {
       // Module credits approved later by the parent: their own small reward.
       if (p.credit_status === 'given' && p.credit_decided_at && p.credit_decided_at !== p.passed_at) {
         add(`modc:${p.teen_id}:${p.module_id}`, p.credit_decided_at, { kind: 'credits', title: `+${c} credits`, sub: `${m?.title ?? 'Lesson'} · approved by ${fam.parentName}`, credits: c, ...ring(p.teen_id, c) },
-          `${name(p.teen_id)}: lesson credits added`)
+          '')
       }
     }
     for (const ms of inv.milestones) {
@@ -92,7 +94,7 @@ export function Celebrations() {
         if (ms.perk) lines.push(`Perk: ${ms.perk}`)
         if (topic) lines.push(`New topic: ${topic.title}`)
         add(`mileok:${ms.id}`, ms.approved_at, { kind: 'milestone', title: `Level ${ms.level} approved!`, sub: `${fam.parentName} approved your milestone.`, lines },
-          `Level ${ms.level} approved for ${name(ms.teen_id)}`, true)
+          '', true)
       }
     }
     // Filled orders; the first order with a new kind of fund also brings a new plant.
@@ -154,7 +156,8 @@ export function Celebrations() {
     setTick((t) => t + 1)
   }, [events, key, session, fam.loading, inv.loading, teen]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return teen ? <RewardOverlay avatar={me?.avatar} /> : null
+  const st = me ? teenLevel(me.id, fam.balances[me.id] ?? 0, inv.plans, inv.milestones) : null
+  return teen ? <RewardOverlay avatar={me?.avatar} live={st ? { credits: st.credits, z: st.z, level: st.done.length + 1 } : undefined} /> : null
 }
 
 /** Orders shown as a "new plant" don't also get an "order filled" reward. */

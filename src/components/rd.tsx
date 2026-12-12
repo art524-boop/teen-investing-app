@@ -60,6 +60,8 @@ interface Ui {
   celebrate: (r: Reward) => void
   reward: Reward | null
   closeReward: () => void
+  /** While a screen is celebrating by itself (quiz result), queued rewards wait their turn. */
+  holdRewards: (on: boolean) => void
   announce: string
 }
 const UiCtx = createContext<Ui | null>(null)
@@ -80,7 +82,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
     clearTimeout(t.current); t.current = window.setTimeout(() => setToast(null), 3200)
   }, [])
   const speak = useCallback((msg: string) => { setAnnounce(msg); buzz() }, [])
-  const reward = queue[0] ?? null
+  const [hold, setHold] = useState(false)
+  const reward = hold ? null : (queue[0] ?? null)
   // Each reward is read out once, when it appears.
   useEffect(() => {
     if (!reward) return
@@ -97,7 +100,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     mq?.addEventListener?.('change', set)
     return () => mq?.removeEventListener?.('change', set)
   }, [])
-  const v = useMemo(() => ({ toast, say, speak, celebrate, reward, closeReward, announce }), [toast, say, speak, celebrate, reward, closeReward, announce])
+  const v = useMemo(() => ({ toast, say, speak, celebrate, reward, closeReward, holdRewards: setHold, announce }), [toast, say, speak, celebrate, reward, closeReward, announce])
   return <UiCtx.Provider value={v}>{children}<div className="sr-only" aria-live="polite" role="status" id="rd-announce">{announce}</div></UiCtx.Provider>
 }
 
@@ -164,7 +167,7 @@ export function TabBar({ side, badge }: { side: 'parent' | 'teen'; badge?: numbe
       {tabs.map(([to, label, icon]) => (
         <Link key={to} to={to} className={active(to) ? 'on' : undefined} aria-current={active(to) ? 'page' : undefined}>
           <span className="ic"><Icon n={icon} />{label === 'Tasks' && !!badge && <span className="dot" aria-hidden="true">{badge}</span>}</span>
-          {label}{label === 'Tasks' && !!badge && <span className="sr-only">, {badge} {side === 'parent' ? 'to approve' : 'to do'}</span>}
+          {label}{label === 'Tasks' && !!badge && <span className="sr-only">({badge} {side === 'parent' ? 'to approve' : 'new'})</span>}
         </Link>
       ))}
     </nav>
@@ -250,12 +253,12 @@ export function Info({ title, children, label }: { title: string; children: Reac
   )
 }
 
-export function Segments<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: { v: T; label: string; badge?: number }[]; label: string }) {
+export function Segments<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: { v: T; label: string; badge?: number; word?: string }[]; label: string }) {
   return (
     <div className="rd-seg" role="tablist" aria-label={label} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       {items.map((it) => (
         <button key={it.v} type="button" role="tab" aria-selected={value === it.v} onClick={() => onChange(it.v)}>
-          {it.label}{!!it.badge && <span className="segdot" aria-label={`, ${it.badge} waiting`}>{it.badge}</span>}
+          {it.label}{!!it.badge && <><span className="segdot" aria-hidden="true">{it.badge}</span><span className="sr-only">({it.badge} {it.word ?? 'waiting'})</span></>}
         </button>
       ))}
     </div>
@@ -443,7 +446,7 @@ export function RangeChips({ value, onChange }: { value: Range; onChange: (v: Ra
   const label: Record<Range, string> = { '1M': '1 month', '6M': '6 months', '1Y': '1 year', All: 'All time' }
   return (
     <div className="range" role="group" aria-label="Chart range">
-      {RANGES.map((r) => <button key={r} type="button" aria-pressed={value === r} aria-label={label[r]} onClick={() => onChange(r)}>{r}</button>)}
+      {RANGES.map((r) => <button key={r} type="button" aria-pressed={value === r} title={label[r]} onClick={() => onChange(r)}>{r}</button>)}
     </div>
   )
 }
@@ -497,7 +500,9 @@ export function MovingRing({ from, to, max, level, size = 120 }: { from: number;
   return <Ring value={shown} max={max} size={size} stroke={size / 11} label={`${Math.min(to, max)} of ${max} credits to Level ${level}`}><b className="ringnum">{shown}</b><span className="ringof">/ {max}</span></Ring>
 }
 
-export function RewardOverlay({ avatar }: { avatar?: string }) {
+/** `live`: the teen's level right now, so a credits ring ends on the real balance even when the
+ * reward was queued a moment before the new credits arrived. */
+export function RewardOverlay({ avatar, live }: { avatar?: string; live?: { credits: number; z: number; level: number } }) {
   const { reward: r, closeReward } = useUi()
   const btn = useRef<HTMLButtonElement>(null)
   useEffect(() => { if (r) btn.current?.focus() }, [r])
@@ -512,7 +517,7 @@ export function RewardOverlay({ avatar }: { avatar?: string }) {
     <div className={`reward k-${r.kind}`} role="dialog" aria-modal="true" aria-label={r.title}>
       {(r.kind === 'module' || r.kind === 'milestone' || r.kind === 'badge') && <Confetti />}
       <div className="reward-card">
-        <RewardArt r={r} avatar={avatar} />
+        <RewardArt r={r} avatar={avatar} live={live} />
         <h2>{r.title}</h2>
         {r.sub && <p>{r.sub}</p>}
         {r.lines && <ul className="reward-lines">{r.lines.map((l) => <li key={l}>{l}</li>)}</ul>}
@@ -522,13 +527,18 @@ export function RewardOverlay({ avatar }: { avatar?: string }) {
   )
 }
 
-function RewardArt({ r, avatar }: { r: Reward; avatar?: string }) {
-  if (r.kind === 'credits' || r.kind === 'module') return (
-    <div className="r-credits">
-      <div className="pop-coin"><Coin n={r.credits ?? 0} /></div>
-      {r.from != null && r.to != null && r.max != null && <MovingRing from={r.from} to={r.to} max={r.max} level={r.level ?? 2} />}
-    </div>
-  )
+function RewardArt({ r, avatar, live }: { r: Reward; avatar?: string; live?: { credits: number; z: number; level: number } }) {
+  if (r.kind === 'credits' || r.kind === 'module') {
+    const to = live ? Math.min(Math.max(live.credits, r.to ?? 0), live.z) : r.to
+    const max = live?.z ?? r.max
+    const from = live && to != null ? Math.max(0, to - (r.credits ?? 0)) : r.from
+    return (
+      <div className="r-credits">
+        <div className="pop-coin"><Coin n={r.credits ?? 0} /></div>
+        {from != null && to != null && max != null && <MovingRing from={from} to={to} max={max} level={live?.level ?? r.level ?? 2} />}
+      </div>
+    )
+  }
   if (r.kind === 'order') return <SeedPlanting />
   if ((r.kind === 'filled' || r.kind === 'plant') && r.cat) return <div className="r-plant"><div className="grow-in"><PlantArt c={r.cat} st={r.kind === 'plant' ? 2 : 5} size={140} /></div>{r.kind === 'plant' && <span className="chip-new">New: {FLORA[r.cat]?.plant}</span>}</div>
   if (r.kind === 'badge') return <div className="r-badge"><span className="badge-big" aria-hidden="true">{r.badge ?? '🏅'}</span></div>

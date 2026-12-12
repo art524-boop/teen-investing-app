@@ -55,26 +55,6 @@ export function useTeenInvestments(teenId: string) {
   return { data: data ?? null, error }
 }
 
-/** Whole months from a yyyy-mm-dd date to today. */
-export function monthsSince(d: string | null, today = new Date().toISOString().slice(0, 10)) {
-  if (!d) return 0
-  const [y1, m1, d1] = d.split('-').map(Number)
-  const [y2, m2, d2] = today.split('-').map(Number)
-  return Math.max(0, (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0))
-}
-export const heldFor = (months: number) => (months < 1 ? 'less than a month' : `${months} month${months === 1 ? '' : 's'}`)
-
-/**
- * Calm wording for a change (no red, no alarm): "Up $12.40 (3.1%) this year." or
- * "Down $14.00 (2.1%) this year — markets move around; you've held for 14 months."
- */
-export function calmChange(change: number, base: number, phrase: string, months?: number) {
-  const p = base > 0 ? Math.abs((change / base) * 100).toFixed(1) : '0.0'
-  if (Math.abs(change) < 0.005) return `No change ${phrase}.`
-  if (change > 0) return `Up ${money(change)} (${p}%) ${phrase}.`
-  return `Down ${money(-change)} (${p}%) ${phrase} — markets move around${months != null ? `; you've held for ${heldFor(months)}` : ''}.`
-}
-
 /** "Added at your Level 2 milestone" / "From your steady plan" / "Your parent invested". */
 export function sourceText(sources: FundSource[]) {
   const out: string[] = []

@@ -47,10 +47,9 @@ export default function LearnPath() {
             const cls = s.done ? 'done' : cur ? 'cur' : s.open ? 'open' : 'lock'
             return (
               <li key={t.id} style={{ left: `${(xs[i] / W) * 100}%`, top: top + i * step - 34 }}>
-                <button type="button" className={`node ${cls}`} onClick={() => (s.open ? navigate(`/teen/learn/topic/${t.id}`) : setLocked(t.id))}
-                  aria-label={`${t.title}: ${s.done ? 'done' : s.open ? `${s.n} of ${s.total} lessons passed` : `locked until Level ${t.unlock_level}`}`}>
-                  <span className="disc">{s.done ? <Icon n="check" size={28} /> : s.open ? <span className="tnum">{i + 1}</span> : <Icon n="lock" size={24} />}</span>
-                  <span className="nlabel"><b>{t.title}</b><span className="muted">{s.done ? 'Done' : s.open ? `${s.n}/${s.total} lessons` : `Unlocks at Level ${t.unlock_level}`}</span></span>
+                <button type="button" className={`node ${cls}`} onClick={() => (s.open ? navigate(`/teen/learn/topic/${t.id}`) : setLocked(t.id))}>
+                  <span className="disc" aria-hidden="true">{s.done ? <Icon n="check" size={28} /> : s.open ? <span className="tnum">{i + 1}</span> : <Icon n="lock" size={24} />}</span>
+                  <span className="nlabel"><b>{t.title}</b><span className="muted">{s.done ? 'Done' : s.open ? <>{s.n}/{s.total} lessons<span className="sr-only"> passed</span></> : `Unlocks at Level ${t.unlock_level}`}</span></span>
                 </button>
               </li>
             )
@@ -243,6 +242,9 @@ function QuizResult({ m, r, onRetry, busy }: { m: Module; r: Result & { before: 
   const { parentName } = useFamily()
   const navigate = useNavigate()
   const [review, setReview] = useState(false)
+  const { holdRewards } = useUi()
+  // This screen is the celebration: badges and other rewards show once the teen moves on.
+  useEffect(() => { holdRewards(true); return () => holdRewards(false) }, [holdRewards])
   const gave = r.passed && r.first_pass && r.credit_status === 'given'
   const after = Math.min(r.before + (gave ? r.credits : 0), r.max)
   return (

@@ -1,6 +1,6 @@
 // Stage 10 teen Tasks tab: To do / Waiting / Done, coin badges, a Mark done sheet, and
 // Suggest a task / Shout-out sheets. Approval arrives live as a +credits reward (see Rewards).
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useSearchParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
@@ -30,7 +30,8 @@ export default function TeenTasks() {
   // Opening Tasks clears the "new decisions" badge.
   useEffect(() => { if (newDecisions > 0) markDecisionsSeen() }, [newDecisions, markDecisionsSeen])
 
-  const todo = tasks.filter((t) => t.status === 'open')
+  // Newest first, so a task the parent just added is at the top (not behind "Show more").
+  const todo = tasks.filter((t) => t.status === 'open').sort((a, b) => b.created_at.localeCompare(a.created_at))
   const waitTasks = tasks.filter((t) => t.status === 'submitted')
   const waitIdeas = ideas.filter((i) => i.status === 'pending')
   const waitShouts = shoutouts.filter((s) => s.status === 'pending')
@@ -47,7 +48,7 @@ export default function TeenTasks() {
   return (
     <TShell title="Tasks">
       <Segments label="Task lists" value={seg} onChange={(v) => setParams(new URLSearchParams({ s: v }), { replace: true })} items={[
-        { v: 'todo', label: 'To do', badge: todo.length },
+        { v: 'todo', label: 'To do', badge: todo.length, word: 'to do' },
         { v: 'wait', label: 'Waiting', badge: waitN },
         { v: 'done', label: 'Done' },
       ]} />
@@ -105,7 +106,8 @@ function MarkDone({ task: t, onClose }: { task: Task | null; onClose: () => void
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  useEffect(() => { setNote(''); setErr('') }, [t?.id])
+  // Before paint, so a note typed straight away is never wiped.
+  useLayoutEffect(() => { setNote(''); setErr('') }, [t?.id])
   const send = async () => {
     if (!t || busy) return
     if (t.proof_type === 'note' && !note.trim()) { setErr(`Add a short note for ${parentName} first.`); return }

@@ -105,7 +105,7 @@ function HomeBody({ teen }: { teen: TeenLite }) {
   return (
     <PShell title={`Hi ${fam.parentName || 'there'}`}>
       <TeenBar teen={teen} />
-      <Link className="hero" to="/parent/invest" aria-label={`${teen.nickname}'s investments: ${money(pf.value)}. Growth since start ${signed(pf.growth)}. Open Invest.`}>
+      <Link className="hero" to="/parent/invest">
         <div className="lbl">{teen.nickname}'s investments</div>
         <div className="hero-row">
           <div>

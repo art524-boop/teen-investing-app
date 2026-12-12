@@ -219,7 +219,7 @@ a.row-link.card, .row-link.card { border: 1px solid var(--line); }
 .legend i.t { background: var(--leaf); }
 .legend i.l2 { background: repeating-linear-gradient(90deg, #8a9a93 0 4px, transparent 4px 7px); margin-left: 6px; }
 .range { display: inline-flex; gap: 4px; background: var(--soft); border-radius: 999px; padding: 3px; }
-.range button { min-height: 36px; min-width: 44px; border: 0; background: transparent; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.range button { min-height: 44px; min-width: 44px; border: 0; background: transparent; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .range button[aria-pressed=true] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px #0002; }
 .spark { flex: none; }
 .links .row-link { min-height: 64px; }
@@ -253,6 +253,7 @@ a.row-link.card, .row-link.card { border: 1px solid var(--line); }
 .timeline li.cur .tl-dot { background: #fff; border: 3px solid var(--sun); }
 .timeline li.lock b, .timeline li.lock .muted { color: var(--muted); }
 .timeline li.lock .tl-dot { background: #ece6d2; }
+.timeline li > span:last-child > .muted { display: block; }
 .ms-hero { display: flex; gap: 14px; align-items: center; }
 .ring-done { width: 64px; height: 64px; border-radius: 999px; border: 7px solid var(--sun); display: grid; place-items: center; font-weight: 700; }
 .lvl-badge { width: 120px; height: 120px; margin: 8px auto; border-radius: 999px; background: radial-gradient(circle at 35% 30%, #ffe486, #ffc83d 60%, #e5a900); display: grid; place-items: center; box-shadow: 0 8px 30px #e5a90066; animation: pop .6s cubic-bezier(.3,1.6,.5,1); }

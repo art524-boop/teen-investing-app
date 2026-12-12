@@ -175,7 +175,8 @@ function TaskList() {
   const fam = useFamily()
   const teen = useTeen()
   const [showArchived, setShowArchived] = useState(false)
-  const mine = fam.tasks.filter((t) => !teen || t.teen_id === teen.id)
+  // Newest first, so a task just added is at the top (not behind "Show more").
+  const mine = fam.tasks.filter((t) => !teen || t.teen_id === teen.id).sort((a, b) => b.created_at.localeCompare(a.created_at))
   const live = mine.filter((t) => t.status !== 'archived')
   const archived = mine.filter((t) => t.status === 'archived')
   const [list, more] = useMore(live)

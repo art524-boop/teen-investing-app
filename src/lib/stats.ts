@@ -1,6 +1,6 @@
 // Stage 10: numbers that appear on more than one screen are worked out once, here, so the parent
 // and the teen always see the same thing (the level line, "This week" / "Your week", tips).
-import type { LedgerRow, Module, Progress, Shoutout, Submission, TeenLite, Topic } from './familyData'
+import type { LedgerRow, Module, Progress, Submission, TeenLite, Topic } from './familyData'
 import type { Milestone, Order, Plan } from './invest'
 import { milestoneState } from './invest'
 
@@ -39,8 +39,6 @@ export type LevelState = ReturnType<typeof milestoneState>
 export function teenLevel(teenId: string, credits: number, plans: Plan[], milestones: Milestone[]): LevelState {
   return milestoneState(credits, plans.find((p) => p.teen_id === teenId && p.kind === 'milestone'), milestones.filter((m) => m.teen_id === teenId))
 }
-/** Levels reached so far (approved milestones). */
-export const levelReached = (st: LevelState) => st.done.length
 /** "Level 1 reached · 91 of 100 to Level 2" — the one level line, on every screen. */
 export function levelLine(st: LevelState) {
   if (st.pending) return `Level ${st.pending.level} reached · waiting for approval`
@@ -142,5 +140,3 @@ export function heldFor(fromDay: string, now = Date.now()) {
   return `${m < n - 0.1 ? 'almost ' : ''}${plural(n, 'month')}`
 }
 
-/** Teen credits: sum of shout-outs given (for recaps). */
-export const shoutCredits = (s: Shoutout[]) => s.reduce((a, x) => a + (x.credits_given ?? 0), 0)

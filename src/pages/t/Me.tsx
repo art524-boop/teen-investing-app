@@ -57,8 +57,8 @@ export default function Me() {
         <h2 className="h3" id="bd-h">Badges</h2>
         <div className="badges">
           {BADGES.map((x) => { const on = earned[x.key]; return (
-            <button key={x.key} type="button" className={`bd ${on ? 'on' : ''}`} onClick={() => setBadge(x.key)} aria-label={`${x.name}: ${on ? `earned ${auDate(on.slice(0, 10))}` : `not earned yet. ${x.how}`}`}>
-              <span className="bdi" aria-hidden="true">{x.emoji}</span><span className="bdn">{x.name}</span>{!on && <span className="bdh" aria-hidden="true">{x.how}</span>}
+            <button key={x.key} type="button" className={`bd ${on ? 'on' : ''}`} onClick={() => setBadge(x.key)}>
+              <span className="bdi" aria-hidden="true">{x.emoji}</span><span className="bdn">{x.name}</span><span className="sr-only">{on ? `, earned ${auDate(on.slice(0, 10))}` : ', not earned yet:'}</span>{!on && <span className="bdh">{x.how}</span>}
             </button>
           ) })}
         </div>
