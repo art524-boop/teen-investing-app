@@ -133,6 +133,21 @@ const layout = (page) => page.evaluate(() => {
     const d = page.locator('dialog[open]')
     const ok = await seen(d) && title.test((await d.locator('h2').textContent()) ?? '')
     check(ok, `tapping ${k.replace(/-$/, '')} opens its sheet ("${(await d.locator('h2').textContent().catch(() => ''))?.trim()}")`)
+    if (k === 'pl-' && ok) {
+      // Growth stage follows the rule (first deposit = seedling; +1 per later deposit and per two
+      // whole months held), from what the server sends; and "How it was fed" lists each deposit.
+      const txt = (await d.innerText()).replace(/\s+/g, ' ')
+      const gs = await rpcAs(teen, 'garden_state', { p_teen: teenId, p_at: null })
+      const sp = { gl: 'Gum tree', di: 'Paperbark', em: 'Banksia', se: 'Tree fern', au: 'Wattle', pr: 'Bottlebrush', et: 'Lilly pilly', sm: 'Kangaroo paw', ca: 'Tussock grass', bo: 'Saltbush' }
+      const pl = (gs.state?.plants ?? gs.plants ?? []).find((x) => txt.startsWith(`${sp[x.category]} · `) || txt.includes(`${sp[x.category]} · ${x.title}`))
+      const names = ['Seedling', 'Sprout', 'Young', 'Mature', 'Flourishing']
+      const want = pl ? (pl.stage >= 12 ? 4 : Math.max(0, Math.min(4, pl.stage - (pl.deposits - 1)))) : -1
+      check(want >= 0 && txt.includes(`${names[want]} · ${want + 1} of 5`), `plant sheet stage follows the rule (${pl ? `${pl.deposits} deposits, server steps ${pl.stage}` : 'plant not found'} → ${names[want] ?? '?'}): "${(txt.match(/Growth stage (\w+ · \d of 5)/) ?? [])[1] ?? ''}"`)
+      const fed = d.locator('.ps-fed li')
+      const rows = await fed.allInnerTexts()
+      check(/How it was fed/.test(txt) && rows.length >= 1 && rows.every((r) => /(Milestone|Steady plan|Invest now)[\s\S]*\d{1,2} \w+ \d{4}[\s\S]*\$[\d,]+\.\d\d/.test(r)) && (!pl || rows.length >= Math.min(pl.deposits, 12)),
+        `plant sheet: "How it was fed" lists ${rows.length} deposit(s) with how, when and how much ("${(rows[0] ?? '').replace(/\s+/g, ' ')}")`)
+    }
     if (k === 'note') {
       const love = d.getByRole('button', { name: 'Love' })
       if (await love.count()) { await love.click(); check(await seen(d.locator('button[aria-pressed=true]')), 'reacting to a note marks the reaction') }
@@ -284,8 +299,11 @@ for (const [w, h] of SIZES) {
     await page.getByRole('dialog', { name: 'Cancel this order?' }).getByRole('button', { name: 'Cancel order' }).click()
     check(await seen(page.getByText(/Order cancelled/)), 'confirmed: "Order cancelled · money back in the wallet"')
   } else check(!id, 'the market is open: the order filled at once (nothing to cancel)')
-  // the parent's read-only view of the garden
-  await page.goto(`${APP}/parent/teen-view/${teenId}`)
+  // the parent's read-only view of the garden, from Home: "Visit Jamie's garden"
+  await page.goto(`${APP}/parent`)
+  const visit = page.getByRole('link', { name: /Visit .+'s garden/ })
+  check(await seen(visit, 15000) && !(await page.getByText(/What .+ sees/).count()), 'parent Home: "Visit Jamie\'s garden" (not "What Jamie sees")')
+  if (await visit.count()) await visit.first().click(); else await page.goto(`${APP}/parent/teen-view/${teenId}`)
   check(await seen(page.locator('section.gl'), 20000) && await seen(page.getByRole('button', { name: 'Garden notes' })), 'parent sees the same full-screen garden, read-only, with Garden notes')
   check(await page.locator('#garden-edit').count() === 0, 'parent view has no ✎ edit menu')
   await page.screenshot({ path: `${SHOTS}/parent-visit.png` })

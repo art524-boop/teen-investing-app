@@ -92,7 +92,7 @@ try {
   const tid = await p.evaluate(() => new URL(document.querySelector('a[href^="/parent/teen-view/"]')?.getAttribute('href') ?? '/', location.href).pathname)
   if (tid.startsWith('/parent/teen-view/')) {
     const view = await screen(p, tid)
-    check(/What .+ sees/.test(view.h1) || /Hi /.test(view.text), 'parent "What Jamie sees" opens read-only')
+    check(/garden/i.test(view.h1) || /Hi /.test(view.text), 'parent "Visit Jamie\'s garden" opens read-only')
   }
 
   // ---------------- teen

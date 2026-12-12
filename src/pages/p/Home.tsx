@@ -158,7 +158,7 @@ function GardenCard({ teen, progress }: { teen: TeenLite; progress: number }) {
   return (
     <Link className="card garden-card" to={`/parent/teen-view/${teen.id}`}>
       {g.snap ? <GardenPic g={g.snap.state} weather={g.snap.weather.weather} progress={progress} small label={`${teen.nickname}'s garden: ${plants ? plural(plants, 'plant') : 'nothing planted yet'}`} /> : <div className="garden small" style={{ aspectRatio: '400 / 190', background: '#e2f5fb' }} />}
-      <div className="row"><span><b>What {teen.nickname} sees</b><span className="muted one">Garden, tasks, lessons and money</span></span><Icon n="chev" size={18} /></div>
+      <div className="row"><span><b>Visit {teen.nickname}'s garden</b><span className="muted one">See their garden, tasks, lessons and money</span></span><Icon n="chev" size={18} /></div>
     </Link>
   )
 }

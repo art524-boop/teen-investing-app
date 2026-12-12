@@ -9,7 +9,7 @@ export interface GPlant {
   category: Cat
   /** Fund category title, e.g. "World shares". */
   title: string
-  /** garden_state growth steps: 2 per deposit after the first, plus 1 per two months held. */
+  /** garden_state growth steps (v6): 2 per deposit after the first, plus 1 per two months held, up to 12. Use visualStage() for the stage. */
   steps: number
   since: string
   deposits: number
@@ -61,28 +61,43 @@ export const REACTIONS: [string, string, string][] = [['heart', '❤️', 'Love'
 
 /* ------------------------------------------------------------------ growth */
 
-/** Visual stage from growth steps: 0 seedling, 1 sprout, 2 young, 3 mature, 4 flourishing. */
-export const STAGE_AT = [0, 2, 4, 7, 10]
-export const visualStage = (steps: number) => (steps >= 10 ? 4 : steps >= 7 ? 3 : steps >= 4 ? 2 : steps >= 2 ? 1 : 0)
+/**
+ * Growth stage (0 seedling, 1 sprout, 2 young, 3 mature, 4 flourishing): the first deposit plants a
+ * seedling, then each later deposit and each two whole months held moves it up one stage.
+ * The server's v6 step count is 2 per later deposit plus 1 per two months (capped at 12), so the
+ * stage is that count minus the later deposits. A capped count (12) always means 6+ stages: full.
+ * Growth never depends on price, and neither number ever goes down, so a plant never shrinks.
+ */
+export function growthStage(steps: number, deposits: number) {
+  if (steps >= 12) return 4
+  return Math.max(0, Math.min(4, steps - Math.max(0, deposits - 1)))
+}
+export const visualStage = (p: Pick<GPlant, 'steps' | 'deposits'>) => growthStage(p.steps, p.deposits)
+
+const SYD_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit' })
 const DAY = 86400000
-/** What grows this plant to its next stage: deposits (2 steps each) or time (1 step per 2 months). */
+/** `since` plus n whole months (a Sydney date, as the server counts them), at midnight UTC. */
+function addMonths(since: string, n: number) {
+  const [y, m, d] = since.split('-').map(Number)
+  const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate()
+  return Date.UTC(y, m - 1 + n, Math.min(d, last))
+}
+/** What grows this plant to its next stage: its next deposit, or the next two-month mark. */
 export function nextStage(p: GPlant, now: number) {
-  const vs = visualStage(p.steps)
-  if (vs >= 4) return { vs, frac: 1, need: 0, deposits: 0, days: 0 }
-  const need = STAGE_AT[vs + 1] - p.steps
-  const from = STAGE_AT[vs], frac = (p.steps - from) / (STAGE_AT[vs + 1] - from)
-  // Time steps arrive every two months after the first fill (the server counts whole months).
-  const since = Date.parse(`${p.since}T00:00:00+10:00`)
-  const held = Math.max(0, (now - since) / DAY)
-  const timeSteps = Math.floor(held / 61)
-  const days = Math.max(1, Math.round((timeSteps + need) * 61 - held))
-  return { vs, frac, need, deposits: Math.ceil(need / 2), days }
+  const vs = visualStage(p)
+  if (vs >= 4) return { vs, frac: 1, deposits: 0, days: 0 }
+  const today = Date.parse(`${SYD_DATE.format(now)}T00:00:00Z`)
+  let k = 1
+  while (addMonths(p.since, 2 * k) <= today) k++
+  const prev = addMonths(p.since, 2 * (k - 1)), next = addMonths(p.since, 2 * k)
+  const frac = Math.min(1, Math.max(0, (today - prev) / (next - prev)))
+  return { vs, frac, deposits: 1, days: Math.max(1, Math.round((next - today) / DAY)) }
 }
 export function growText(p: GPlant, now: number) {
   const n = nextStage(p, now)
   if (n.vs >= 4) return 'Flourishing — fully grown. It keeps flowering with every deposit.'
   const t = n.days < 14 ? `${n.days} days` : n.days < 70 ? `${Math.round(n.days / 7)} weeks` : `${Math.round(n.days / 30)} months`
-  return `Next stage with ${n.deposits === 1 ? 'your next deposit' : `${n.deposits} more deposits`} or in about ${t}.`
+  return `Next stage with the next deposit, or in about ${t} as it grows over time.`
 }
 
 /* ------------------------------------------------------------------ layout (world units, 600 × 600) */

@@ -45,6 +45,7 @@ export function useGardenHome(teenId: string) {
   return { home: data ?? null, error, reload: bump }
 }
 
+const SYD_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit' })
 const WHEN = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short' })
 const fmtWhen = (iso: string) => WHEN.format(new Date(iso))
 
@@ -67,8 +68,18 @@ export function useGardenModel(teen: TeenLite | undefined) {
     const cat = Object.fromEntries(inv.etfs.map((e) => [e.code, e.category]))
     const catTitle = Object.fromEntries(inv.cats.map((c) => [c.code, c.title]))
     const funds = ti.data?.funds ?? []
+    // How each plant was fed: every filled order with money in that plant's kind of fund.
+    const filled = inv.orders.filter((o) => o.teen_id === id && o.status === 'filled' && o.filled_at)
+      .sort((a, b) => String(b.filled_at).localeCompare(String(a.filled_at)))
+    const fedFor = (category: string) => filled.flatMap((o) => {
+      const amount = o.lines.filter((l) => cat[l.etf_code] === category).reduce((a, l) => a + Number(l.amount), 0)
+      if (!amount) return []
+      const label = o.kind === 'milestone' ? `Milestone${o.milestone_level ? ` · Level ${o.milestone_level}` : ''}` : o.kind === 'steady' ? 'Steady plan' : 'Invest now'
+      return [{ label, amount: Math.round(amount * 100) / 100, date: SYD_DATE.format(new Date(o.filled_at!)) }]
+    })
     const plants: GPlant[] = S.plants.map((p) => {
       const fs = funds.filter((f) => f.category === p.category)
+      const fed = fedFor(p.category)
       const learn = fs.find((f) => f.learn_module)?.learn_module
       const mod = learn ? fam.modules.find((m) => m.id === learn) : null
       return {
@@ -77,6 +88,7 @@ export function useGardenModel(teen: TeenLite | undefined) {
         value: fs.length ? fs.reduce((a, f) => a + f.value, 0) : undefined,
         putIn: fs.length ? fs.reduce((a, f) => a + f.put_in, 0) : undefined,
         lesson: mod ? { id: mod.id, title: mod.title } : undefined,
+        fed: fed.length ? fed : undefined,
       }
     })
     const waiting: GWaiting[] = inv.orders.filter((o) => o.teen_id === id && o.status === 'waiting').map((o) => {

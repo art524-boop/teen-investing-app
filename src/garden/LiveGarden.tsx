@@ -88,15 +88,19 @@ function chime(freq = 660, len = 0.25) {
 
 /* ------------------------------------------------------------------ geometry */
 /** World units above this hold nothing tappable (sky and hills), so the scale keeps them clear of the top controls. */
-const BAND = 225
+const BAND = 250
+/** Where the far hills meet the sky (world units). */
+const HORIZON = 265
 export interface Geo { s: number; ox: number; wv: number; top: number; availW: number; availH: number }
 export function geometry(w: number, h: number, ins: Insets): Geo {
   const availW = Math.max(200, w - ins.left - ins.right), availH = Math.max(200, h - ins.bottom)
-  // Fit the tappable band (BAND..600) below the top controls and the pan arrows (52 px), and the
-  // lawn (from y 80) into the height; then never so zoomed that too little of the garden shows.
-  const fit = Math.min((availH - ins.top - 52) / (M.H - BAND), availH / 520)
-  const cap = availW >= 700 ? availW / 520 : Math.max(availW / 400, 1.15)
-  const s = clamp(Math.min(fit, cap), 0.45, 4)
+  // Framed on the beds: the bottom of the garden sits on the bottom controls and the sky takes
+  // about a quarter of the screen. Everything tappable (BAND..600) stays below the top controls
+  // and the pan arrows (52 px), and a phone always shows at least 260 units of garden width.
+  const fit = (availH - ins.top - 52) / (M.H - BAND)
+  const sky = (availH - h * 0.25) / (M.H - HORIZON)
+  const cap = availW >= 700 ? availW / 420 : availW / 260
+  const s = clamp(Math.min(fit, sky, cap), 0.45, 4)
   const wv = Math.max(M.W, Math.ceil(availW / s) + 2)
   return { s, ox: (wv - M.W) / 2, wv, top: availH - M.H * s, availW, availH }
 }
@@ -443,7 +447,7 @@ export function LiveGarden(props: GardenProps) {
           const after = target.plants.find((q) => q.category === e.w.category)
           if (p) { const q = toPx(p.x, p.top); sparkle(q.x, q.y); spotlight(p, spotLine(e.w.category, !d.plants.some((q2) => q2.category === e.w.category))) }
           if (sounds) chime(784, 0.35)
-          setSay(after ? `${e.w.title} arrived — your ${A.SPECIES[e.w.category].name.toLowerCase()} is ${STAGE_IS[M.visualStage(after.steps)]} now` : `${e.w.title} was planted`)
+          setSay(after ? `${e.w.title} arrived — your ${A.SPECIES[e.w.category].name.toLowerCase()} is ${STAGE_IS[M.visualStage(after)]} now` : `${e.w.title} was planted`)
           await sleep(2000)
         } else if (e.t === 'water') {
           const cats = target.steady.filter((c) => target.plants.some((p) => p.category === c))
@@ -767,7 +771,7 @@ export function LiveGarden(props: GardenProps) {
       {/* ------------------------------------------------------------------ sheets */}
       <GSheet open={!!plantSel} title={plantSel ? `${A.SPECIES[plantSel.category].name} · ${plantSel.title}` : ''} onClose={() => setSheet(null)}>
         {plantSel && (() => {
-          const vs = M.visualStage(plantSel.steps), nx = M.nextStage(plantSel, now), b = A.plantBox(plantSel.category, vs)
+          const vs = M.visualStage(plantSel), nx = M.nextStage(plantSel, now), b = A.plantBox(plantSel.category, vs)
           return <>
             <div className="ps-head">
               <div className="ps-art"><Svg svg={A.plantSVG(plantSel.category, vs)} w={b.w} h={b.h} vb={`${-b.w / 2} ${-b.h + 6} ${b.w} ${b.h}`} /></div>
@@ -785,7 +789,8 @@ export function LiveGarden(props: GardenProps) {
               {plantSel.putIn != null && <li className="row-static"><span className="grow">Money put in</span><b>{money(plantSel.putIn)}</b></li>}
             </ul>
             {plantSel.fed && <><h3 className="h3" style={{ marginTop: 14 }}>How it was fed</h3>
-              <ul className="rows ps-rows">{plantSel.fed.map((f, i) => <li key={i} className="row-static"><span className="grow">{f.label}<span className="muted small one">{fullDate(f.date)}</span></span><b>{money(f.amount)}</b></li>)}</ul></>}
+              <ul className="rows ps-rows ps-fed">{plantSel.fed.slice(0, 12).map((f, i) => <li key={i} className="row-static"><span className="grow">{f.label}<span className="muted small one">{fullDate(f.date)}</span></span><b>{money(f.amount)}</b></li>)}</ul>
+              {plantSel.fed.length > 12 && <p className="small muted" style={{ margin: '6px 0 0' }}>and {plural(plantSel.fed.length - 12, 'earlier deposit')}. Every order is in Money.</p>}</>}
             <div className="ps-actions">
               {plantSel.lesson && <button type="button" className="b wide" onClick={() => { setSheet(null); props.onLesson?.(plantSel.lesson!.id) }}>Learn about this fund</button>}
               {plantSel.etfs[0] && <button type="button" className="b pri wide" onClick={() => { setSheet(null); props.onFund?.(plantSel.etfs[0]) }}>See fund</button>}

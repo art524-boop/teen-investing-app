@@ -46,7 +46,6 @@ const clump = (x: number, y: number, rx: number, ry: number, c: [string, string,
   `<ellipse cx="${f1(x)}" cy="${f1(y + ry * 0.18)}" rx="${f1(rx)}" ry="${f1(ry)}" fill="${c[0]}"/>` +
   `<ellipse cx="${f1(x - rx * 0.08)}" cy="${f1(y - ry * 0.08)}" rx="${f1(rx * 0.86)}" ry="${f1(ry * 0.8)}" fill="${c[1]}"/>` +
   `<ellipse cx="${f1(x - rx * 0.28)}" cy="${f1(y - ry * 0.38)}" rx="${f1(rx * 0.42)}" ry="${f1(ry * 0.32)}" fill="${c[2]}" opacity=".9"/>`
-const stake = (col: string) => `<g transform="translate(13 0)"><path d="M0 0V-15" stroke="#b08a62" stroke-width="1.6"/><rect x="-4" y="-21" width="8" height="8" rx="1.5" fill="#fbf4e2" stroke="#d6c4a0" stroke-width=".8"/><circle cx="0" cy="-17" r="2" fill="${col}"/></g>`
 
 function seedling(c: Cat): string {
   const S = SPECIES[c], L = S.leaf
@@ -54,7 +53,7 @@ function seedling(c: Cat): string {
   if (S.kind === 'strap' || S.kind === 'grass') s += [-18, 0, 16].map((a, i) => leaf(0, -1, 13 + i * 2, 1.6, a, L[i])).join('')
   else if (S.kind === 'fern') s += '<path d="M0 0Q-1-9 2-14Q6-18 6-13Q6-10 3-11" stroke="' + L[1] + '" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
   else s += `<path d="M0 0Q1-7 0-12" stroke="${L[0]}" stroke-width="2" fill="none"/>` + leaf(0, -11, 10, 4.5, -62, L[1]) + leaf(0, -11, 10, 4.5, 62, L[2])
-  return s + stake(S.bloom[0])
+  return s
 }
 
 function sprout(c: Cat): string {
@@ -75,13 +74,15 @@ function sprout(c: Cat): string {
       s += leaf(0, -27, 9, lw, 0, L[2])
     }
   }
-  return s + stake(S.bloom[0])
+  return s
 }
 
 /** Young (k ≈ .55), mature (1) and flourishing (1.1, with flowers or fruit). */
+/** Size of a grown plant against its species height: young, mature, flourishing (each bigger than the last). */
+const growK = (vs: number) => (vs === 2 ? 0.85 : vs === 3 ? 1 : 1.15)
 function grown(c: Cat, vs: 2 | 3 | 4): string {
   const S = SPECIES[c], L = S.leaf, T = S.trunk, B = S.bloom, r = rng(`${c}-${vs}`)
-  const k = vs === 2 ? 0.7 : vs === 3 ? 1 : 1.1, h = S.h * k, bloom = vs === 4
+  const k = growK(vs), h = S.h * k, bloom = vs === 4
   let s = ''
   if (S.kind === 'tree') {
     const tw = (c === 'em' ? 7 : 6) * (0.6 + k * 0.4), top = -h * 0.62, lean = c === 'em' ? 6 : c === 'di' ? -3 : 2
@@ -197,14 +198,14 @@ function grown(c: Cat, vs: 2 | 3 | 4): string {
 /** Plant artwork at a visual stage (0 seedling … 4 flourishing). Height in units: SPECIES[c].h × 1.1 at most. */
 export function plantSVG(c: Cat, vs: number): string {
   if (!SPECIES[c]) return ''
-  // Seedlings and sprouts are drawn 1.8× so they read clearly on a 320 px phone.
-  return vs <= 0 ? `<g transform="scale(1.8)">${seedling(c)}</g>` : vs === 1 ? `<g transform="scale(1.8)">${sprout(c)}</g>` : grown(c, Math.min(4, vs) as 2 | 3 | 4)
+  // Seedlings and sprouts are drawn 2.4× so a new bed looks planted, not empty, on any phone.
+  return vs <= 0 ? `<g transform="scale(2.4)">${seedling(c)}</g>` : vs === 1 ? `<g transform="scale(2.4)">${sprout(c)}</g>` : grown(c, Math.min(4, vs) as 2 | 3 | 4)
 }
 /** Width and height of the box that holds a plant at a stage (local units, base at bottom centre). */
 export function plantBox(c: Cat, vs: number): { w: number; h: number } {
   const S = SPECIES[c]
-  if (vs <= 1) return { w: 86, h: 80 }
-  const k = vs === 2 ? 0.7 : vs === 3 ? 1 : 1.1
+  if (vs <= 1) return { w: 112, h: 104 }
+  const k = growK(vs)
   const wide = S.kind === 'grass' ? 1.7 : S.kind === 'mound' ? 1.6 : S.kind === 'fern' ? 1.25 : S.kind === 'tree' ? 1.05 : 1.2
   return { w: Math.round(S.h * k * wide + 20), h: Math.round(S.h * k * 1.12 + 14) }
 }

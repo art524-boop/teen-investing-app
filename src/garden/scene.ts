@@ -73,7 +73,7 @@ export function buildScene(m: M.GardenModel, night: boolean, s: number): Scene {
   const plants: ScenePlant[] = []
   const wild = [...M.WILD]
   m.plants.forEach((p, i) => {
-    const vs = M.visualStage(p.steps), b = A.plantBox(p.category, vs)
+    const vs = M.visualStage(p), b = A.plantBox(p.category, vs)
     let at = slots[i]
     if (!at) {
       const k = wild.findIndex(([x, y]) => free(x, y, b.w, b.h))
