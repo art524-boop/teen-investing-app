@@ -5,6 +5,8 @@ import { AuthProvider, useAuth } from './lib/auth'
 import { FamilyDataProvider } from './lib/familyData'
 import { InvestProvider } from './lib/investData'
 import { Celebrations } from './components/Celebrations'
+import { UiProvider } from './components/rd'
+import { introSeen } from './lib/intro'
 import { configured } from './lib/supabase'
 import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
@@ -31,9 +33,12 @@ const Demo = screen(() => import('./pages/Demo'))
 const ParentSignUp = screen(() => import('./pages/parent/SignUp'))
 const ParentLogin = screen(() => import('./pages/parent/Login'))
 const ParentTwoStep = screen(() => import('./pages/parent/TwoStep'))
-const ParentHome = screen(() => import('./pages/parent/Home'))
+const ParentHome = screen(() => import('./pages/p/Home'))
+const ParentIntro = screen(() => import('./pages/Intro').then((m) => ({ default: m.ParentIntro })))
+const TeenIntro = screen(() => import('./pages/Intro').then((m) => ({ default: m.TeenIntro })))
+const Docs = screen(() => import('./pages/p/Account').then((m) => ({ default: m.Docs })))
 const AddTeen = screen(() => import('./pages/parent/AddTeen'))
-const AccountMenu = screen(() => import('./pages/parent/AccountMenu'))
+const AccountMenu = screen(() => import('./pages/p/Account'))
 const Security = screen(() => import('./pages/parent/Security'))
 const Details = screen(() => import('./pages/parent/Details'))
 const DeleteFamily = screen(() => import('./pages/parent/DeleteFamily'))
@@ -80,11 +85,18 @@ function RequireTeen({ children }: { children: ReactNode }) {
  * Signed-in areas share one live copy of the family's data. A screen that is still downloading
  * suspends inside the area (its own Suspense), so the providers and live connections stay put.
  */
+/** First sign-in on this phone: the 3-card intro before Home (skippable; Help shows it again). */
+function IntroGate({ role }: { role: 'parent' | 'teen' }) {
+  const { pathname } = useLocation()
+  if (pathname === `/${role}` && !introSeen(role)) return <Navigate to={`/${role}/intro`} replace />
+  return <Outlet />
+}
+
 function ParentArea() {
-  return <RequireParent><FamilyDataProvider><InvestProvider><Suspense fallback={<Spinner />}><Outlet /></Suspense><Celebrations /></InvestProvider></FamilyDataProvider></RequireParent>
+  return <RequireParent><FamilyDataProvider><InvestProvider><Suspense fallback={<Spinner />}><IntroGate role="parent" /></Suspense><Celebrations /></InvestProvider></FamilyDataProvider></RequireParent>
 }
 function TeenArea() {
-  return <RequireTeen><FamilyDataProvider><InvestProvider><Suspense fallback={<Spinner />}><Outlet /></Suspense><Celebrations /></InvestProvider></FamilyDataProvider></RequireTeen>
+  return <RequireTeen><FamilyDataProvider><InvestProvider><Suspense fallback={<Spinner />}><IntroGate role="teen" /></Suspense><Celebrations /></InvestProvider></FamilyDataProvider></RequireTeen>
 }
 
 function NotConfigured() {
@@ -114,6 +126,7 @@ export default function App() {
   return (
     <ErrorBoundary>
     <AuthProvider>
+      <UiProvider>
       <BrowserRouter>
         <UpdateOnScreenChange />
         <Suspense fallback={<Spinner />}>
@@ -130,6 +143,8 @@ export default function App() {
           <Route path="/parent/two-step" element={<ParentTwoStep />} />
           <Route element={<ParentArea />}>
             <Route path="/parent" element={<ParentHome />} />
+            <Route path="/parent/intro" element={<ParentIntro />} />
+            <Route path="/parent/docs" element={<Docs />} />
             <Route path="/parent/approvals" element={<Approvals />} />
             <Route path="/parent/family" element={<FamilySettings />} />
             <Route path="/parent/invest" element={<Invest />} />
@@ -148,6 +163,7 @@ export default function App() {
           <Route path="/teen/login" element={<TeenLogin />} />
           <Route element={<TeenArea />}>
             <Route path="/teen" element={<Garden />} />
+            <Route path="/teen/intro" element={<TeenIntro />} />
             <Route path="/teen/tasks" element={<TeenTasks />} />
             <Route path="/teen/credits" element={<TeenCredits />} />
             <Route path="/teen/journey" element={<Journey />} />
@@ -160,6 +176,7 @@ export default function App() {
         </Routes>
         </Suspense>
       </BrowserRouter>
+      </UiProvider>
     </AuthProvider>
     </ErrorBoundary>
   )

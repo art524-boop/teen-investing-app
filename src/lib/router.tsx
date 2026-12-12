@@ -27,7 +27,10 @@ export function BrowserRouter({ children }: { children: ReactNode }) {
     const url = new URL(to, window.location.href)
     const next = url.pathname + url.search + url.hash
     if (next === window.location.pathname + window.location.search + window.location.hash && !opts?.replace) return
-    window.history[opts?.replace ? 'replaceState' : 'pushState']({}, '', next)
+    // idx: how many app screens are behind this one (Back can go back inside the app when > 0).
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (opts?.replace) window.history.replaceState({ idx }, '', next)
+    else { window.history.pushState({ idx: idx + 1 }, '', next); window.scrollTo(0, 0) }
     setLocation(read())
   }, [])
   const value = useMemo(() => ({ location, navigate }), [location, navigate])

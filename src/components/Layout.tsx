@@ -28,7 +28,7 @@ export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen
 }
 
 /** One banner: practice money always; the demo family's banner also says it resets nightly. */
-function TopBanner() {
+export function TopBanner() {
   const fam = useFamilyMaybe()
   if (fam?.isDemo) return <div className="banner" role="note" id="top-banner"><b>Demo family</b> · practice money · resets nightly</div>
   return <div className="banner" role="note" id="top-banner"><b>Practice app</b> — no real money</div>
@@ -44,13 +44,13 @@ export function useOnline() {
   }, [])
   return online
 }
-function OfflineBanner() {
+export function OfflineBanner() {
   const online = useOnline()
   if (online) return null
   return <div className="offline" role="status">You're offline — changes will sync when you're back.</div>
 }
 
-function UpdateBanner() {
+export function UpdateBanner() {
   const ready = useUpdateReady()
   if (!ready) return null
   return (

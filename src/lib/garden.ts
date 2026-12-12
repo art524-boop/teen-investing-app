@@ -107,7 +107,7 @@ export function sydneyEvening(at = new Date()): boolean {
   const h = Number(new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', hour: '2-digit', hourCycle: 'h23' }).format(at))
   return h >= 18 || h < 6
 }
-export interface SceneOpts { evening?: boolean; live?: boolean }
+export interface SceneOpts { evening?: boolean; live?: boolean; /** Stage 10: bigger plants (the live garden shows less sky). */ big?: boolean }
 
 /**
  * v6 garden(at): sky by weather, hills, fence (6 months planted), features from finished topics,
@@ -121,7 +121,7 @@ export function gardenSVG(g: GardenState, w: Weather, progress: number | null, g
   const has = (k: keyof GardenState['badges']) => !!g.badges[k]
   const done = (t: number) => g.features.includes(t)
   const cats = g.plants
-  const k = cats.length > 7 ? 0.68 : cats.length > 4 ? 0.8 : 1
+  const k = (cats.length > 7 ? 0.68 : cats.length > 4 ? 0.8 : 1) * (opts.big ? 1.2 : 1)
   const p = progress ?? 0.25
   let s = `<defs><linearGradient id="sky-${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="400" height="300" fill="url(#sky-${uid})"/>`
   if (w === 'sun' && has('dip')) s += '<g fill="none" stroke-width="7" opacity=".5">' + ['#ff8a8a', '#ffc83d', '#8fd18a', '#7cc3e0'].map((c, i) => `<path d="M${40 + i * 7} 230A${160 - i * 7} ${160 - i * 7} 0 0 1 ${360 - i * 7} 230" stroke="${c}"/>`).join('') + '</g>'
