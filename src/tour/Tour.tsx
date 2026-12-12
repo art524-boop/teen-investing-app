@@ -117,13 +117,20 @@ export function TourHost({ role }: { role: TourRole }) {
 
   // Open the beat's page when the beat starts.
   const navFor = useRef('')
+  const navAt = useRef(0)
   const here = pathname + search
   const onPage = !!beat && beat.on.test(pathname)
   useEffect(() => {
     if (!beat || navFor.current === beatKey) return
     navFor.current = beatKey
     const to = beat.path ? val(beat.path, ctx) : null
-    if (to && !prog!.stay && !beat.on.test(pathname)) navigate(to)
+    if (to && !prog!.stay && !beat.on.test(pathname)) {
+      // The page may take a moment to load: no "Back to the tour" pill while it does.
+      navAt.current = Date.now()
+      navigate(to)
+      const t = window.setTimeout(() => tick((n) => (n + 1) % 1000), 2100)
+      return () => clearTimeout(t)
+    }
   }, [beatKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The spotlighted control (polled: screens load and sheets open at their own pace).
@@ -183,6 +190,7 @@ export function TourHost({ role }: { role: TourRole }) {
   if (done) return <SetUpCard onClose={() => { setDone(false); navigate('/parent') }} />
   if (!active || !beat || !step) return null
   if (!onPage && prog!.stay) return null
+  if (!onPage && Date.now() - navAt.current < 2000) return null
   if (!onPage) return <BackPill onClick={() => navigate(val(beat.path ?? null, ctx) ?? (role === 'parent' ? '/parent' : '/teen'))} onPause={pause} />
   if (hidden) return null
   const n = steps.length, i = prog!.step

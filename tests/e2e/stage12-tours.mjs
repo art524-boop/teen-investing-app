@@ -15,7 +15,7 @@ const W = Number(process.env.W ?? 390), H = Number(process.env.H ?? 844)
 let fails = 0
 const check = (ok, name, info = '') => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'} | ${name}${info && !ok ? `\n       ${info}` : ''}`) }
 const seen = (loc, timeout = 8000) => loc.first().waitFor({ state: 'visible', timeout }).then(() => true, () => false)
-const pause = (page, ms) => page.waitForTimeout(VIDEO ? ms * 2 : ms)
+const pause = (page, ms) => page.waitForTimeout(VIDEO ? ms * 3 : ms)
 
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })
 const { session: parent, visit } = await demoCopy('parent')
