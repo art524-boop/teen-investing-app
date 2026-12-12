@@ -24,6 +24,8 @@ const preact = {
 export default defineConfig(({ command }) => ({
   resolve: command === 'build' ? { alias: preact } : {},
   define: { __APP_VERSION__: JSON.stringify(version) },
+  // Stage 10 Step 0: the clickable redesign preview is a second page (redesign.html) with fixed sample data.
+  build: { rollupOptions: { input: { main: 'index.html', redesign: 'redesign.html' } } },
   plugins: [
     react(),
     VitePWA({
@@ -54,7 +56,7 @@ export default defineConfig(({ command }) => ({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         globIgnores: ['splash/**'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/\.netlify\//],
+        navigateFallbackDenylist: [/^\/\.netlify\//, /^\/redesign/],
         runtimeCaching: [],
         // A new version takes over as soon as it has downloaded.
         skipWaiting: true,
