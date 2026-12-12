@@ -90,6 +90,9 @@ for (const mode of ['day', 'rain', 'night']) {
     // The credits and cash are put in first (the jar fills); then only the approval is measured.
     await ev.prepareLevel()
     await page.waitForTimeout(4000)
+    // Close the reward cards ("+N credits", "Level reached"); garden moments wait while one is open.
+    for (let i = 0; i < 4 && await page.locator('.reward[role=dialog]').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(700) }
+    await page.waitForTimeout(1500)
     const p = fps(page, 8)
     await page.waitForTimeout(300)
     const what2 = await ev.approveLevel().catch((e) => `error ${e.message}`)

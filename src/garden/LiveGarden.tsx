@@ -18,6 +18,7 @@ import { createPortal } from 'react-dom'
 import * as A from './art'
 import * as M from './model'
 import { buildScene, describeScene, GATE_LABEL_Y, LIGHTS_PAD, STONES_PAD, type Scene } from './scene'
+import { useUi } from '../components/rd'
 import './garden.css'
 
 const ArrangePanel = lazy(() => import('./arrange'))
@@ -235,6 +236,11 @@ export function LiveGarden(props: GardenProps) {
   const last = useRef(model)
   const queue = useRef<{ evs: Ev[]; target: M.GardenModel }[]>([])
   const running = useRef(false)
+  // While a reward card ("+25 credits", "Level reached") is open, garden moments wait, so the
+  // spotlight and caption are never played hidden behind it.
+  const ui = useUi() as ReturnType<typeof useUi> | undefined
+  const rewardOpen = useRef(false)
+  rewardOpen.current = !!ui?.reward
   const dispRef = useRef(disp)
   dispRef.current = disp
   const geoRef = useRef({ ...geo, left: ins.left })
@@ -368,6 +374,7 @@ export function LiveGarden(props: GardenProps) {
     while (queue.current.length) {
       const { evs, target } = queue.current.shift()!
       for (const e of evs) {
+        while (rewardOpen.current) await sleep(250)
         const d = dispRef.current
         if (e.t === 'lesson') {
           const j = jarPx(); sparkle(j.x, j.y - 10)

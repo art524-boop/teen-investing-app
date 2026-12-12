@@ -185,16 +185,23 @@ const layout = (page) => page.evaluate(() => {
   const spot = page.locator('.gl-cap')
   // On a weekend the milestone order waits for Monday's open; the test plays the fill now by
   // growing one plant in the next garden_state answer (what the server sends once it fills).
-  let grow = true
+  let grow = false
   await page.route('**/rest/v1/rpc/garden_state', async (route) => {
     const r = await route.fetch(); const j = await r.json()
     const p = j.plants?.find((x) => x.stage < 4)
     if (grow && p) p.stage += 1
     await route.fulfill({ response: r, json: j })
   })
-  const lvl = await ev.levelUp().catch((e) => `error ${e.message}`)
-  check(await seen(spot, 15000) && /^Your .+ (is planted|grew)!$/.test(((await spot.first().textContent()) ?? '').trim()), `spotlight + "${((await spot.first().textContent().catch(() => '')) ?? '').trim()}" (${lvl})`)
-  await page.screenshot({ path: `${SHOTS}/interaction-spotlight.png` })
+  // Credits and cash first (the teen sees the reward cards and closes them), then only the approval.
+  await ev.prepareLevel()
+  // Garden moments wait while a reward card is open, so close "+N credits" and "Level reached" first.
+  const card = page.locator('.reward[role=dialog]')
+  for (let i = 0; i < 4; i++) { if (await seen(card, i ? 2500 : 8000)) { await card.getByRole('button', { name: /Nice!|Yay!/ }).click(); await page.waitForTimeout(600) } else break }
+  grow = true
+  const lvl = await ev.approveLevel().catch((e) => `error ${e.message}`)
+  const shown = await seen(spot, 15000)
+  if (shown) await page.screenshot({ path: `${SHOTS}/interaction-spotlight.png` })
+  check(shown && /^Your .+ (is planted|grew)!$/.test(((await spot.first().textContent()) ?? '').trim()), `spotlight + "${((await spot.first().textContent().catch(() => '')) ?? '').trim()}" (${lvl})`)
   await ctx.close()
 }
 
