@@ -4,6 +4,7 @@
 // ranges and legend words, the fund page's "1 month" equals the fund list, "Show more" on long
 // lists, and the old routes still land on the new screens. Nothing is bought or changed.
 // Run: npm run build && npm run preview, then DEMO_CODE=<the demo code> node tests/e2e/stage10-demo.mjs
+import { demoCopy } from './lib/session.mjs'
 import { chromium } from '@playwright/test'
 
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
@@ -15,12 +16,14 @@ const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypas
 const b = await chromium.launch({ proxy, executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 
+// Stage 11: one private copy for both phones (never the shared demo family).
+const { visit: VISIT } = await demoCopy('parent', { code: CODE, visit: process.env.VISIT })
 async function phone(as) {
   const ctx = await b.newContext({ viewport: { width: 375, height: 740 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
   await ctx.addInitScript(() => { try { localStorage.setItem('intro-seen:parent', '1'); localStorage.setItem('intro-seen:teen', '1') } catch { /* private mode */ } })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(`${as}: ${e.message}`))
-  await page.goto(`${APP}/demo?code=${CODE}&as=${as}`)
+  await page.goto(`${APP}/demo?code=${CODE}&visit=${VISIT}&as=${as}`)
   await page.waitForURL(new RegExp(`/${as}`), { timeout: 40000 })
   await page.locator('h1').first().waitFor({ timeout: 30000 })
   return page
@@ -89,15 +92,18 @@ try {
   const tid = await p.evaluate(() => new URL(document.querySelector('a[href^="/parent/teen-view/"]')?.getAttribute('href') ?? '/', location.href).pathname)
   if (tid.startsWith('/parent/teen-view/')) {
     const view = await screen(p, tid)
-    check(/What .+ sees/.test(view.h1) || /Hi /.test(view.text), 'parent "What Jamie sees" opens read-only')
+    check(/garden/i.test(view.h1) || /Hi /.test(view.text), 'parent "Visit Jamie\'s garden" opens read-only')
   }
 
   // ---------------- teen
   const t = await phone('teen')
-  await t.locator('#weather-pill').waitFor({ timeout: 15000 }).catch(() => {})
+  // Stage 11: the teen home is the full-screen garden with floating controls (no level tiles).
   const g = await screen(t, '/teen')
-  check(/(Level \d+ reached|Starting out)/.test(await t.locator('.tiles').innerText()), 'Garden level tile uses the level line')
-  check(await t.locator('#weather-pill').isVisible(), 'Garden: weather pill', await t.locator('#weather-pill').count() + ' found')
+  const jar = t.getByRole('button', { name: /to Level \d+\. Your seed jar|waiting for approval/ }).first()
+  await jar.waitFor({ timeout: 15000 }).catch(() => {})
+  check(await jar.isVisible().catch(() => false), 'Garden: seed jar shows the level progress', (await jar.getAttribute('aria-label').catch(() => '')) ?? 'not found')
+  const wx = t.getByRole('button', { name: /^Weather: / }).first()
+  check(await wx.isVisible().catch(() => false), 'Garden: weather control', (await wx.getAttribute('aria-label').catch(() => '')) ?? 'not found')
   check(/Your week/.test(g.text), 'Garden: "Your week"')
   await screen(t, '/teen/tasks')
   const tsegs = (await t.getByRole('tab').allInnerTexts()).map((s) => s.replace(/\(.*\)/s, '').replace(/\d+/g, '').trim())

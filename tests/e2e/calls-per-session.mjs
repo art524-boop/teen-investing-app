@@ -1,6 +1,7 @@
 // Counts Supabase calls in a fixed demo session (parent and teen, ~2.5 minutes each, 7 screens,
 // 20 s on each) and the JS downloaded for the first screen. Used for Stage 8's before/after numbers.
 // Run: npm run build && npm run preview, then DEMO_CODE=<the demo code> node tests/e2e/calls-per-session.mjs
+import { demoCopy } from './lib/session.mjs'
 import { chromium, devices } from '@playwright/test'
 import { readFileSync, existsSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
@@ -9,6 +10,8 @@ const CODE = process.env.DEMO_CODE
 const STAY = Number(process.env.STAY_MS ?? 20000)
 const DIST = process.env.DIST ?? new URL('../../dist', import.meta.url).pathname
 if (!CODE) throw new Error('Set DEMO_CODE')
+// Stage 11: a private copy (never the shared demo family).
+const { visit: VISIT } = await demoCopy('parent', { code: CODE, visit: process.env.VISIT })
 const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined
 const b = await chromium.launch({ proxy, executablePath: process.env.PW_CHROMIUM || undefined })
 
@@ -25,8 +28,8 @@ async function session(as, device, screens) {
     if (counting && u.hostname.endsWith('supabase.co') && /^\/(rest|functions)\//.test(u.pathname)) calls.push(`${r.method()} ${u.pathname.replace('/rest/v1/', '')}`)
   })
 
-  await page.goto(`${APP}/demo?code=${CODE}&as=${as}`)
-  await page.getByRole('heading', { name: as === 'parent' ? /^Hi Alex/ : 'Hi Jamie' }).waitFor({ timeout: 30000 })
+  await page.goto(`${APP}/demo?code=${CODE}&visit=${VISIT}&as=${as}`)
+  await page.getByRole('heading', { name: as === 'parent' ? /^Hi Alex/ : "Jamie's garden" }).waitFor({ timeout: 30000 })
   // calls are counted from the first page load on
   const t0 = Date.now()
   for (const path of screens) {
@@ -45,7 +48,7 @@ async function session(as, device, screens) {
   })
   jsDone = false
   await cp.goto(`${APP}/${as}`)
-  await cp.getByRole('heading', { name: as === 'parent' ? /^Hi Alex/ : 'Hi Jamie' }).waitFor({ timeout: 30000 })
+  await cp.getByRole('heading', { name: as === 'parent' ? /^Hi Alex/ : "Jamie's garden" }).waitFor({ timeout: 30000 })
   jsDone = true
   await cold.close()
   const by = {}

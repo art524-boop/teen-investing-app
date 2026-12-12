@@ -74,8 +74,8 @@ begin
     select count(*) into n from (select date from public.prices group by date having count(*) <> 31) d;
     r := r || pg_temp.res(n = 0, 'every trading day has a price for all 31 ETFs');
     select value into x from public.app_settings where key = 'min_per_etf';
-    select value into y from public.app_settings where key = 'practice_wallet_max';
-    r := r || pg_temp.res(x = 50 and y = 5000, 'settings: min_per_etf 50, practice_wallet_max 5000');
+    r := r || pg_temp.res(x = 50 and not exists (select 1 from public.app_settings where key = 'practice_wallet_max'),
+                          'settings: min_per_etf 50, no practice wallet limit');
     perform pg_temp.as_admin();
     select private.v6_gauss(private.v6_hash('cat|au|2026-11-30')) into x;
     r := r || pg_temp.res(abs(x - 0.2562866801507487) < 1e-12, 'price generator matches v6 JavaScript bit for bit');
@@ -150,12 +150,7 @@ begin
     j2 := public.add_practice_money(ta, 1000, 'add-key-0001');
     select free_cash into x from public.wallets where teen_id = ta;
     r := r || pg_temp.res(x = 1000, 'add practice money: double tap adds once ($' || x || ')');
-    begin
-      perform public.add_practice_money(ta, 4500);
-      r := r || text 'FAIL | wallet cannot go over $5,000';
-    exception when raise_exception then
-      r := r || pg_temp.res(sqlerrm like '%up to $5,000%up to $4,000 more%', 'wallet cannot go over $5,000: "' || sqlerrm || '"');
-    end;
+    -- (No wallet limit since Stage 11: see rls_stage11.sql.)
 
     -- ---------------------------------------------------------- invest now, market open
     perform pg_temp.at('2026-11-24 11:00+11');

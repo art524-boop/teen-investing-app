@@ -10,7 +10,7 @@ export function TShell({ title, children, sub }: { title: string; children: Reac
   const fam = useFamily()
   const me = fam.teens[0]
   return (
-    <Shell side="teen" title={title} sub={sub} badge={fam.newDecisions}
+    <Shell side="teen" title={title} sub={sub} badge={useReady(me?.id ?? '')}
       avatar={<Link to="/teen/me" className="av-btn" id="me-open" aria-label="Me: level, badges and settings"><Avatar avatar={me?.avatar ?? 'fox'} size={40} /></Link>}>
       {(fam.error) && <p className="err" role="alert">{fam.error}</p>}
       {children}
@@ -29,3 +29,8 @@ export function useLevel(teenId: string): LevelState {
 }
 
 export const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
+
+/** Tasks ready to do (the Tasks tab badge and the garden chip show the same number). */
+export function useReady(teenId: string): number {
+  return useFamily().tasks.filter((t) => t.teen_id === teenId && t.status === 'open').length
+}

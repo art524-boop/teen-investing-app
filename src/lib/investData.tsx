@@ -17,7 +17,6 @@ interface InvestData {
   /** Latest price per ETF with its rolling 1-month change and a sparkline (one row per ETF). */
   quotes: Record<string, Quote>
   minPerEtf: number
-  walletMax: number
   market: Market
   wallets: Record<string, Wallet>
   plans: Plan[]
@@ -42,7 +41,7 @@ export function InvestProvider({ children }: { children: ReactNode }) {
   const { session, role, familyId } = useAuth()
   const userId = session?.user.id ?? ''
   const [state, setState] = useState<Omit<InvestData, 'reload' | 'teenId' | 'setTeenId' | 'basket' | 'setBasket'>>({
-    loading: true, error: '', etfs: [], cats: [], quotes: {}, minPerEtf: 50, walletMax: 5000,
+    loading: true, error: '', etfs: [], cats: [], quotes: {}, minPerEtf: 50,
     market: { open: false, nextOpen: Date.now(), closesAt: null, offset: 0 },
     wallets: {}, plans: [], orders: [], milestones: [], holdings: [],
   })
@@ -80,7 +79,6 @@ export function InvestProvider({ children }: { children: ReactNode }) {
       etfs: r.etfs,
       cats: r.cats,
       minPerEtf: r.minPerEtf,
-      walletMax: r.walletMax,
       quotes,
       market: { open: m.open, nextOpen: new Date(m.next_open).getTime(), closesAt: m.closes_at ? new Date(m.closes_at).getTime() : null, offset },
       wallets: Object.fromEntries(d.wallets.map((w) => [w.teen_id, { teen_id: w.teen_id, free_cash: num(w.free_cash), steady_cash: num(w.steady_cash) }])),

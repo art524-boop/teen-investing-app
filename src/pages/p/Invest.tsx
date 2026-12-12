@@ -95,7 +95,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
           <div><span>Saved for the steady plan</span><b>{money(inv.wallets[teen.id]?.steady_cash ?? 0)}</b></div>
           <div><span>In waiting orders</span><b>{money(waiting.reduce((a, o) => a + o.amount, 0))}</b></div>
         </div>
-        <p className="hint">Practice money only. The free wallet holds up to {whole(inv.walletMax)}.</p>
+        <p className="hint">Practice money only.</p>
         <button type="button" className="b pri wide" onClick={() => { setWallet(false); setAdd(true) }}>Add practice money</button>
       </Sheet>
       <AddMoneySheet open={add} onClose={() => { setAdd(false); if (params.get('add')) setParams(new URLSearchParams(), { replace: true }) }} teen={teen} />
@@ -310,7 +310,7 @@ export function OrderFlow() {
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add a fund">
         <FundList exclude={basket.map((b) => b.etf_code)} pick={(code) => { setBasket([...basket, { etf_code: code, amount: String(inv.minPerEtf) }]); setAdding(false) }} />
       </Sheet>
-      <AddMoneySheet open={addMoney} onClose={() => setAddMoney(false)} teen={teen} />
+      <AddMoneySheet open={addMoney} onClose={() => setAddMoney(false)} teen={teen} onInvest={() => undefined} />
     </Flow>
   )
 
@@ -354,10 +354,13 @@ export function Orders() {
   const { say } = useUi()
   const mkt = useMarketNow()
   const [busy, setBusy] = useState('')
+  const [ask, setAsk] = useState<string | null>(null)
   const list0 = inv.orders.filter((o) => o.teen_id === teen?.id).sort((a, b) => b.placed_at.localeCompare(a.placed_at))
   const [list, more] = useMore(list0)
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
+  const asking = list0.find((o) => o.id === ask && o.status === 'waiting')
   const cancel = async (id: string) => {
+    setAsk(null)
     setBusy(id)
     const { error } = await supabase.rpc('cancel_order', { p_order: id })
     setBusy('')
@@ -378,7 +381,7 @@ export function Orders() {
             {o.status === 'waiting' && (
               <div className="row" style={{ marginTop: 8 }}>
                 <span className="muted">Buys {sydDayTime(mkt.nextOpen)} · in {countdown(mkt.untilOpen)}</span>
-                {o.kind !== 'milestone' ? <button type="button" className="b sm" disabled={busy === o.id} onClick={() => void cancel(o.id)}>Cancel</button> : <span className="muted small">Milestone orders can't be cancelled</span>}
+                {o.kind !== 'milestone' ? <button type="button" className="b sm" disabled={busy === o.id} onClick={() => setAsk(o.id)}>Cancel</button> : <span className="muted small">Milestone orders can't be cancelled</span>}
               </div>
             )}
           </article>
@@ -386,6 +389,15 @@ export function Orders() {
       })}
       {more}
       <Disclaimer />
+      <Sheet open={!!asking} onClose={() => setAsk(null)} title="Cancel this order?">
+        {asking && <>
+          <p style={{ marginTop: 0 }}>Nothing will be bought. <b>{money(asking.amount)}</b> of practice money goes back to {teen?.nickname ? `${teen.nickname}'s` : 'the'} wallet.</p>
+          <p className="muted small">{asking.lines.map((l) => byCode[l.etf_code]?.short_name ?? l.etf_code).join(' · ')}</p>
+          <button type="button" className="b pri wide" id="confirm-cancel" onClick={() => void cancel(asking.id)}>Cancel order</button>
+          <button type="button" className="b ghost wide" onClick={() => setAsk(null)}>Keep the order</button>
+          <p className="hint">Practice money only.</p>
+        </>}
+      </Sheet>
     </Flow>
   )
 }
@@ -667,7 +679,7 @@ export function MilestoneFlow() {
       <AckBox tick={tick} onTick={setTick} />
       {err && <p className="err" role="alert">{err}</p>}
       <Disclaimer />
-      <AddMoneySheet open={addMoney} onClose={() => setAddMoney(false)} teen={teen} />
+      <AddMoneySheet open={addMoney} onClose={() => setAddMoney(false)} teen={teen} onInvest={() => undefined} />
     </Flow>
   )
 }

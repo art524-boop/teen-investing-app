@@ -7,6 +7,7 @@ import { useOnline } from './Layout'
 import { applyUpdate, useUpdateReady } from '../lib/pwa'
 import { avatarFor } from '../lib/avatars'
 import { FLORA, gardenSVG, plantArt, type GardenState, type Weather } from '../lib/garden'
+import { demoTail } from '../lib/demo'
 
 /* ------------------------------------------------------------------ icons */
 
@@ -32,6 +33,7 @@ const P: Record<string, string> = {
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z',
   info: 'M12 8h.01M11 11h1v6h1',
   clock: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  list: 'M5 7h14M5 12h14M5 17h9',
 }
 export function Icon({ n, size = 22 }: { n: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]} />{n === 'info' && <circle cx="12" cy="12" r="9" />}</svg>
@@ -106,13 +108,13 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
 /* ------------------------------------------------------------------ shells */
 
-/** The one disclaimer banner: practice money (the demo family also resets nightly). */
+/** The one disclaimer banner: practice money (the demo family also says how long it lasts). */
 export function Banner() {
   const fam = useFamilyMaybe()
   return (
     <>
       {fam?.isDemo
-        ? <div className="rd-banner" role="note" id="top-banner"><b>Demo family</b> · practice money · resets nightly</div>
+        ? <div className="rd-banner" role="note" id="top-banner"><b>Demo family</b> · practice money · {demoTail()}</div>
         : <div className="rd-banner" role="note" id="top-banner"><b>Practice money</b> · not real money</div>}
       <Offline />
     </>
@@ -158,12 +160,13 @@ export function Shell({ side, title, avatar, children, tabs = true, sub, badge }
 
 const PARENT_TABS = [['/parent', 'Home', 'home'], ['/parent/tasks', 'Tasks', 'tasks'], ['/parent/invest', 'Invest', 'invest'], ['/parent/activity', 'Activity', 'activity']]
 const TEEN_TABS = [['/teen', 'Garden', 'garden'], ['/teen/tasks', 'Tasks', 'tasks'], ['/teen/learn', 'Learn', 'learn'], ['/teen/money', 'Money', 'money']]
-export function TabBar({ side, badge }: { side: 'parent' | 'teen'; badge?: number }) {
+/** The tab bar. `glass`: see-through over the garden; `rail`: down the left side (landscape garden). */
+export function TabBar({ side, badge, variant }: { side: 'parent' | 'teen'; badge?: number; variant?: 'glass' | 'rail' }) {
   const { pathname } = useLocation()
   const tabs = side === 'parent' ? PARENT_TABS : TEEN_TABS
   const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || pathname.startsWith('/parent/teen-view') && to === '/parent' : pathname === to || pathname.startsWith(`${to}/`))
   return (
-    <nav className="rd-tabs" aria-label="Main">
+    <nav className={`rd-tabs ${variant ?? ''}`} aria-label="Main">
       {tabs.map(([to, label, icon]) => (
         <Link key={to} to={to} className={active(to) ? 'on' : undefined} aria-current={active(to) ? 'page' : undefined}>
           <span className="ic"><Icon n={icon} />{label === 'Tasks' && !!badge && <span className="dot" aria-hidden="true">{badge}</span>}</span>
@@ -227,14 +230,16 @@ export function Toasts() {
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
+  // Checked every render (a quick close-and-reopen can batch into no change of `open`); a late
+  // native close event is ignored once the sheet is open again.
   useLayoutEffect(() => {
     const d = ref.current
     if (!d) return
     if (open && !d.open) d.showModal()
     if (!open && d.open) d.close()
-  }, [open])
+  })
   return (
-    <dialog ref={ref} className="rd-sheet" aria-labelledby={id} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose() }}>
+    <dialog ref={ref} className="rd-sheet" aria-labelledby={id} onClose={() => { if (!ref.current?.open) onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}>
       <div className="grab" aria-hidden="true" />
       <div className="sheethead"><h2 id={id}>{title}</h2><button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><Icon n="close" /></button></div>
       {open && children}

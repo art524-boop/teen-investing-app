@@ -11,6 +11,11 @@
 //     demo_enabled setting is 1.
 //   * Self-healing: if someone changes the demo password, PIN or authenticator, the next demo
 //     login puts it back.
+//   * Private copies (Stage 11): with { copy: true } each visitor gets their own copy of the demo
+//     story (parent, teen and family), returned with a `visit` token. Sending the code with that
+//     token again (a second phone, or after signing out) opens the same copy. Copies are deleted
+//     24 hours after they are made (hourly job). At most 10 new copies a day from one IP and 200
+//     at once. Without `copy` the shared demo family opens, as before.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2'
 import {
   HttpError, adminClient, audit, clientIp, json, pinPassword, randomHex, serve, signInTeen, teenEmail, weakPin,
@@ -103,7 +108,59 @@ async function setup(admin: SupabaseClient): Promise<Demo> {
   return demo
 }
 
-async function parentSession(admin: SupabaseClient, d: Demo) {
+type Save = (p: Partial<Demo>) => Promise<void>
+const saveShared = (admin: SupabaseClient): Save => async (p) => {
+  const { error } = await admin.rpc('svc_demo_save', { p })
+  if (error) throw error
+}
+
+/** A visitor's private copy: new parent, family and teen, then the demo story. */
+async function setupCopy(admin: SupabaseClient, tokenHash: string, ipKey: string): Promise<Demo & { expires_at?: string }> {
+  const save = async (p: Record<string, unknown>) => {
+    const { error } = await admin.rpc('svc_demo_visit_save', { p: { token_hash: tokenHash, ...p } })
+    if (error) throw error
+  }
+  await save({ ip_key: ipKey }) // recorded first, so the hourly job tidies up a copy that fails half way
+  const parentPassword = randomHex(24)
+  const email = `demo-${randomHex(8)}@demo.invalid`
+  const { data: p, error: pErr } = await admin.auth.admin.createUser({
+    email, email_confirm: true, password: parentPassword,
+    user_metadata: { display_name: 'Alex', family_name: 'Demo family', consent: 'true' },
+  })
+  if (pErr || !p.user) throw pErr ?? new Error('createUser returned no parent')
+  await save({ parent_id: p.user.id, parent_email: email, parent_password: parentPassword })
+  const { data: fresh, error: gErr } = await admin.auth.admin.getUserById(p.user.id)
+  if (gErr) throw gErr
+  const familyId = (fresh.user?.app_metadata ?? {}).family_id as string | undefined
+  if (!familyId) throw new Error('demo parent has no family')
+  await save({ family_id: familyId })
+  const { error: markErr } = await admin.rpc('svc_demo_mark', { p_family: familyId })
+  if (markErr) throw markErr
+
+  const wantedId = crypto.randomUUID()
+  const pin = newPin()
+  const { data: t, error: tErr } = await admin.auth.admin.createUser({
+    id: wantedId, email: teenEmail(wantedId), email_confirm: true, password: randomHex(32),
+    app_metadata: { role: 'teen', family_id: familyId },
+  })
+  if (tErr || !t.user) throw tErr ?? new Error('createUser returned no teen')
+  const teenId = t.user.id
+  const { error: rowErr } = await admin.from('teens').insert({
+    id: teenId, family_id: familyId, nickname: 'Jamie', age_band: 14, avatar: 'fox',
+    username: `demo_${randomHex(5)}`, consent_at: new Date().toISOString(),
+  })
+  if (rowErr) throw rowErr
+  const { error: pwErr } = await admin.auth.admin.updateUserById(teenId, { email: teenEmail(teenId), password: await pinPassword(teenId, pin) })
+  if (pwErr) throw pwErr
+  await save({ teen_id: teenId, teen_pin: pin })
+  const { error: storyErr } = await admin.rpc('svc_demo_visit_story', { p_token_hash: tokenHash })
+  if (storyErr) throw storyErr
+  const { data: v, error: vErr } = await admin.rpc('svc_demo_visit_get', { p_token_hash: tokenHash })
+  if (vErr || !v) throw vErr ?? new Error('copy not found after setup')
+  return v as Demo & { expires_at?: string }
+}
+
+async function parentSession(admin: SupabaseClient, d: Demo, save: Save) {
   const client = userClient()
   let r = await client.auth.signInWithPassword({ email: d.parent_email!, password: d.parent_password! })
   if (r.error) {
@@ -127,8 +184,7 @@ async function parentSession(admin: SupabaseClient, d: Demo) {
     if (enErr || !en) throw enErr ?? new Error('enroll failed')
     factorId = en.id
     secret = en.totp.secret
-    const { error: sErr } = await admin.rpc('svc_demo_save', { p: { factor_id: factorId, totp_secret: secret } })
-    if (sErr) throw sErr
+    await save({ factor_id: factorId, totp_secret: secret })
   }
   const { data: ch, error: chErr } = await client.auth.mfa.challenge({ factorId: factorId! })
   if (chErr || !ch) throw chErr ?? new Error('challenge failed')
@@ -161,8 +217,50 @@ serve(async (req, body) => {
 
   const code = typeof body.code === 'string' ? body.code.toUpperCase().replace(/[\s-]/g, '') : ''
   const as = body.as === 'teen' ? 'teen' : 'parent'
-  const { data: found, error: getErr } = code.length >= 6 && code.length <= 32
-    ? await admin.rpc('svc_demo_get', { p_code_hash: await sha256(code) })
+  const codeHash = code.length >= 6 && code.length <= 32 ? await sha256(code) : ''
+  const wrongCode = async () => {
+    const { data: until, error } = await admin.rpc('svc_join_record_failure', { p_keys: keys })
+    if (error) throw error
+    if (until) throw new HttpError(429, 'join_blocked', 'Too many wrong codes. Please wait 15 minutes, then try again.', { retry_at: until })
+    throw new HttpError(400, 'bad_code', BAD)
+  }
+
+  if (body.copy === true || typeof body.visit === 'string') {
+    // Private copy for this visitor.
+    const { data: state, error: cErr } = codeHash ? await admin.rpc('svc_demo_code', { p_code_hash: codeHash }) : { data: null, error: null }
+    if (cErr) throw cErr
+    if (state === 'disabled') throw new HttpError(403, 'demo_off', 'The demo is switched off right now.')
+    if (state !== 'ok') await wrongCode()
+    let visit = typeof body.visit === 'string' && /^[0-9a-f]{48}$/.test(body.visit) ? body.visit : ''
+    let copy: (Demo & { expires_at?: string }) | null = null
+    if (visit) {
+      const { data, error } = await admin.rpc('svc_demo_visit_get', { p_token_hash: await sha256(visit) })
+      if (error) throw error
+      copy = data as (Demo & { expires_at?: string }) | null
+    }
+    let fresh = false
+    if (!copy) {
+      const ipKey = (await sha256(`demo-ip:${clientIp(req)}`)).slice(0, 32)
+      const { data: full, error: rErr } = await admin.rpc('svc_demo_visit_room', { p_ip_key: ipKey })
+      if (rErr) throw rErr
+      if (full === 'busy') throw new HttpError(503, 'demo_busy', 'Lots of people are trying the demo right now. Please try again in an hour.')
+      if (full === 'limit') throw new HttpError(429, 'demo_limit', "That's 10 demo copies today from this network. Please try again tomorrow.")
+      visit = randomHex(24)
+      copy = await setupCopy(admin, await sha256(visit), ipKey)
+      fresh = true
+    }
+    const tokenHash = await sha256(visit)
+    const save: Save = async (p) => {
+      const { error } = await admin.rpc('svc_demo_visit_save', { p: { token_hash: tokenHash, ...p } })
+      if (error) throw error
+    }
+    const session = as === 'teen' ? await teenSession(admin, copy) : await parentSession(admin, copy, save)
+    return json(200, { session, as, visit, expires_at: copy.expires_at, fresh })
+  }
+
+  // The shared demo family (the app before Stage 11 opens this one).
+  const { data: found, error: getErr } = codeHash
+    ? await admin.rpc('svc_demo_get', { p_code_hash: codeHash })
     : { data: null, error: null }
   if (getErr) throw getErr
   if (found && (found as { disabled?: boolean }).disabled) {
@@ -173,15 +271,10 @@ serve(async (req, body) => {
     console.error('demo-login refused: stored accounts are not in a demo family')
     throw new HttpError(403, 'not_demo', 'This code does not open a demo family.')
   }
-  if (!found) {
-    const { data: until, error } = await admin.rpc('svc_join_record_failure', { p_keys: keys })
-    if (error) throw error
-    if (until) throw new HttpError(429, 'join_blocked', 'Too many wrong codes. Please wait 15 minutes, then try again.', { retry_at: until })
-    throw new HttpError(400, 'bad_code', BAD)
-  }
+  if (!found) await wrongCode()
   let demo = found as Demo
   if (!demo.parent_id || !demo.teen_id) demo = { ...demo, ...(await setup(admin)) }
 
-  const session = as === 'teen' ? await teenSession(admin, demo) : await parentSession(admin, demo)
+  const session = as === 'teen' ? await teenSession(admin, demo) : await parentSession(admin, demo, saveShared(admin))
   return json(200, { session, as })
 })

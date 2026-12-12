@@ -2,6 +2,7 @@
 // The server decides WHAT grows (garden_state: plants per category, growth step, features,
 // badges); this file only draws it. Growth never depends on price, so the garden never shrinks.
 
+const HOUR = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', hour: '2-digit', hourCycle: 'h23' })
 export type Weather = 'sun' | 'part' | 'cloud'
 export interface Plant { category: string; title: string; stage: number; deposits: number; since: string; etfs: string[] }
 export interface GardenState {
@@ -104,7 +105,7 @@ const DUSK: Record<Weather, [string, string]> = { sun: ['#7d8fc9', '#f7c9a0'], p
 
 /** Evening in Sydney: 6 pm to 6 am. */
 export function sydneyEvening(at = new Date()): boolean {
-  const h = Number(new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', hour: '2-digit', hourCycle: 'h23' }).format(at))
+  const h = Number(HOUR.format(at))
   return h >= 18 || h < 6
 }
 export interface SceneOpts { evening?: boolean; live?: boolean; /** Stage 10: bigger plants (the live garden shows less sky). */ big?: boolean }

@@ -1,13 +1,13 @@
 // Stage 10 parent screens: the shell (tabs + account menu), the teen switcher, Add money and
 // the shared portfolio numbers.
 import { useLayoutEffect, useState, type ReactNode } from 'react'
-import { Link, useLocation } from '../../lib/router'
+import { Link, useLocation, useNavigate } from '../../lib/router'
 import { useAuth } from '../../lib/auth'
 import { useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
-import { cents, money, newKey, parseAmount, whole } from '../../lib/invest'
+import { cents, money, newKey, parseAmount } from '../../lib/invest'
 import { levelLine, teenLevel } from '../../lib/stats'
 import { Avatar, Icon, Sheet, Shell, useUi } from '../../components/rd'
 
@@ -132,35 +132,77 @@ export function TeenBar({ teen }: { teen: TeenLite }) {
 
 /* ------------------------------------------------------------------ Add practice money */
 
-export function AddMoneySheet({ open, onClose, teen }: { open: boolean; onClose: () => void; teen: TeenLite }) {
+/** Stage 11: one Add-money sheet from every entry point. A big amount with a keypad (no preset
+ *  amounts, no wallet limit), a live "Wallet after", then a coin-drop confirmation with
+ *  "Invest it now". `onInvest` replaces the default jump to the fund list (used inside order flows). */
+export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean; onClose: () => void; teen: TeenLite; onInvest?: () => void }) {
   const inv = useInvest()
+  const navigate = useNavigate()
   const { say } = useUi()
   const free = inv.wallets[teen.id]?.free_cash ?? 0
-  const [amt, setAmt] = useState('250')
+  const [amt, setAmt] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [done, setDone] = useState<{ added: number; wallet: number } | null>(null)
   const [key, setKey] = useState(newKey)
-  useLayoutEffect(() => { if (open) { setKey(newKey()); setErr(''); setAmt('250') } }, [open])
+  useLayoutEffect(() => { if (open) { setKey(newKey()); setErr(''); setAmt(''); setDone(null) } }, [open])
   const n = parseAmount(amt)
-  const room = cents(inv.walletMax - free)
-  const problem = !amt ? '' : !(n > 0) ? 'Enter an amount in dollars, like 250 or 99.50.' : n > room ? `The wallet holds up to ${whole(inv.walletMax)}. You can add up to ${money(room)} more.` : ''
+  const ok = n > 0 && n < 1e9
+  const problem = !amt || amt === '0' || amt === '0.' ? '' : !(n > 0) ? 'Enter an amount in dollars, like 250 or 99.50.' : n >= 1e9 ? 'That is too much to add in one go.' : ''
+  const clean = (v: string) => {
+    const [a, ...rest] = v.replace(/[^\d.]/g, '').split('.')
+    const w = a.replace(/^0+(?=\d)/, '').slice(0, 9)
+    return rest.length ? `${w || '0'}.${rest.join('').slice(0, 2)}` : w
+  }
+  const press = (k: string) => setAmt((a) => k === 'del' ? a.slice(0, -1) : clean(a + k))
   const add = async () => {
+    if (!ok) return
     setBusy(true); setErr('')
     const { error } = await supabase.rpc('add_practice_money', { p_teen: teen.id, p_amount: n, p_idempotency_key: key })
     setBusy(false)
     if (error) { setErr(errorText(error)); return }
-    await inv.reload()
-    onClose()
-    say(`${money(n)} practice money added`)
+    const wallet = cents(free + n)
+    setDone({ added: n, wallet })
+    say(`${money(n)} practice money added. Wallet now ${money(wallet)}.`)
+    void inv.reload()
   }
+  const shown = amt ? amt.replace(/^(\d+)/, (d) => Number(d).toLocaleString('en-AU')) : '0'
   return (
-    <Sheet open={open} onClose={onClose} title="Add practice money">
-      <p className="muted" style={{ marginTop: 0 }}>Goes into {teen.nickname}'s practice wallet. Wallet now: <b>{money(free)}</b>.</p>
-      <div className="picks" role="group" aria-label="Quick amounts">{[100, 250, 500].map((v) => <button key={v} type="button" aria-pressed={n === v} onClick={() => setAmt(String(v))}>{whole(v)}</button>)}</div>
-      <label className="fld"><span>Amount</span><span className="money-in"><span aria-hidden="true">$</span><input inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^\d.]/g, ''))} aria-describedby="addmoney-hint" /></span></label>
-      <p className={problem ? 'err' : 'hint'} id="addmoney-hint" role={problem ? 'alert' : undefined}>{problem || `Practice money only. The wallet holds up to ${whole(inv.walletMax)}.`}</p>
-      {err && <p className="err" role="alert">{err}</p>}
-      <button type="button" className="b pri wide" disabled={busy || !(n > 0) || !!problem} onClick={add}>{busy ? 'Adding…' : `Add ${n > 0 ? money(n) : ''}`}</button>
+    <Sheet open={open} onClose={onClose} title={done ? 'Practice money added' : 'Add practice money'}>
+      {done ? (
+        <div className="am-done">
+          <div className="coin-drop" aria-hidden="true">
+            {[0, 1, 2].map((i) => <span key={i} className="cd-coin" style={{ animationDelay: `${i * 0.18}s`, marginLeft: `${(i - 1) * 26}px` }} />)}
+            <span className="cd-wallet"><Icon n="wallet" size={48} /></span>
+          </div>
+          <p className="am-big">{money(done.added)}</p>
+          <p className="center muted" style={{ marginTop: 0 }}>is in {teen.nickname}'s practice wallet.<br />Wallet now: <b>{money(done.wallet)}</b></p>
+          <button type="button" className="b pri wide" onClick={() => { onClose(); if (onInvest) onInvest(); else navigate('/parent/invest/funds') }}>Invest it now</button>
+          <button type="button" className="b ghost wide" onClick={onClose}>Done</button>
+          <p className="hint center">Practice money only.</p>
+        </div>
+      ) : (
+        <>
+          <label className="am-amt">
+            <span className="sr-only">Amount in dollars</span>
+            <span aria-hidden="true">$</span>
+            <input value={shown} inputMode="none" autoComplete="off" aria-describedby="addmoney-after addmoney-hint"
+              onChange={(e) => setAmt(clean(e.target.value.replace(/,/g, '')))}
+              onKeyDown={(e) => { if (e.key === 'Enter') void add() }} />
+          </label>
+          <p className="center am-after" id="addmoney-after" aria-live="polite">Wallet now {money(free)}<br /><b>Wallet after: {money(cents(free + (ok ? n : 0)))}</b></p>
+          <div className="keypad" role="group" aria-label="Keypad">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map((k) => (
+              <button key={k} type="button" onClick={() => press(k)} aria-label={k === 'del' ? 'Delete' : k === '.' ? 'Decimal point' : undefined}>
+                {k === 'del' ? <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11v12H9l-6-6 6-6ZM12 10l4 4M16 10l-4 4" stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round" strokeLinecap="round" /></svg> : k}
+              </button>
+            ))}
+          </div>
+          <p className={problem ? 'err' : 'hint'} id="addmoney-hint" role={problem ? 'alert' : undefined}>{problem || `Practice money only. It goes into ${teen.nickname}'s practice wallet.`}</p>
+          {err && <p className="err" role="alert">{err}</p>}
+          <button type="button" className="b pri wide" disabled={busy || !ok} onClick={() => void add()}>{busy ? 'Adding…' : ok ? `Add ${money(n)}` : 'Add'}</button>
+        </>
+      )}
     </Sheet>
   )
 }

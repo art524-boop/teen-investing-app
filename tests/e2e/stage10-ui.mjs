@@ -157,13 +157,15 @@ try {
   await t.getByRole('button', { name: 'Next' }).click()
   await t.getByRole('button', { name: 'Next' }).click()
   await t.getByRole('button', { name: /Let.s go/ }).click()
-  await t.getByRole('heading', { name: 'Hi Mia' }).waitFor()
+  await t.getByRole('heading', { name: "Mia's garden" }).waitFor() // Stage 11: the garden is the full-screen home
   check(await t.evaluate(() => document.documentElement.classList.contains('rm')), 'reduced motion: the app marks <html> with .rm')
 
   const tabs = (await t.getByRole('navigation', { name: 'Main' }).getByRole('link').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim())
-  check(tabs.length === 4 && ['Garden', 'Tasks', 'Learn', 'Money'].every((n, i) => tabs[i]?.startsWith(n)), `teen tabs: ${tabs.join(' | ')}`)
-  check((await t.locator('.tiles .tile').count()) === 3 && await seen(t.locator('.tiles', { hasText: 'Starting out' })), 'garden: three tiles, level tile says "Starting out"')
-  check(await seen(t.locator('#money-tip')) && await seen(t.locator('#your-week', { hasText: 'A quiet week so far' })), 'garden: money tip and an empty "Your week"')
+  check(tabs.length === 4 && ['Garden', 'Tasks', 'Learn', 'Money'].every((n, i) => tabs[i]?.replace(/^\d+\s*/, '').startsWith(n)), `teen tabs: ${tabs.join(' | ')}`)
+  check(await seen(t.locator('.gl-jar', { hasText: /0 of 100\s*to Level 1/ })) && await seen(t.locator('#chip-tasks', { hasText: /tasks? ready/ })), 'garden home: seed jar "0 of 100 to Level 1", tasks-ready chip')
+  await t.locator('#sheet-toggle').click()
+  check(await seen(t.locator('#money-tip')) && await seen(t.locator('#your-week', { hasText: 'A quiet week so far' })), 'garden sheet: money tip and an empty "Your week"')
+  await t.keyboard.press('Escape')
   await shot(t, 't02-garden')
   await axe(t, 'teen Garden')
   await t.getByRole('link', { name: /^Me:/ }).click()
@@ -291,9 +293,13 @@ try {
 
   // ---------------- practice money, two orders (ack once, no back arrow on success)
   await p.goto(`${APP}/parent/invest?add=1`)
-  await p.getByRole('group', { name: 'Quick amounts' }).getByRole('button', { name: '$500' }).click()
+  const pad = p.getByRole('group', { name: 'Keypad' })
+  for (const k of ['5', '0', '0']) await pad.getByRole('button', { name: k, exact: true }).click()
+  check(await seen(p.getByText(/Wallet after: \$/)), 'Add money: live "Wallet after"')
   await p.getByRole('button', { name: 'Add $500.00' }).click()
   check(await toast(p, '$500.00 practice money added'), 'practice money added ($500)')
+  check(await seen(p.getByRole('button', { name: 'Invest it now' })), 'Add money: coin-drop confirmation offers "Invest it now"')
+  await p.getByRole('button', { name: 'Done' }).click()
   check(await seen(p.locator('#top-banner', { hasText: 'Practice money' })), 'Invest says "Practice money"')
   await shot(p, 'p03-invest')
   await axe(p, 'parent Invest')
@@ -322,6 +328,7 @@ try {
   await placeOrder(100, false)
   const twoBanner = t.locator('#waiting-banner')
   await tTab('Garden')
+  await t.locator('#sheet-toggle').click() // Stage 11: Your week is in the swipe-up sheet
   const filledNow = (await text(p.locator('h1.flowh'))) === 'Bought!'
   if (filledNow) check(true, 'market open: orders filled straight away (waiting banner not expected)')
   else {
@@ -340,6 +347,8 @@ try {
   }
   await p.locator('#this-week').waitFor()
   const pw = await text(p.locator('#this-week'))
+  if ((await t.locator('#sheet-toggle').getAttribute('aria-expanded')) !== 'true') await t.locator('#sheet-toggle').click()
+  await t.waitForTimeout(400)
   const tw = await text(t.locator('#your-week'))
   const pCred = Number(/\+(\d+) credits earned/.exec(pw)?.[1])
   const tCred = Number(/(\d+) credits earned/.exec(tw)?.[1])
@@ -365,7 +374,8 @@ try {
   check(/Starting out · 18 of 100 to Level 1/.test(await text(p.locator('.ms-now'))), 'milestone screen: one level line', await text(p.locator('.ms-now')))
   const T2 = `E2E Big garden clean-up ${stamp}`
   check(await addTask(T2, 82, { other: true }), 'task with "Other amount" (82 credits)')
-  await synced(t.locator('.tiles', { hasText: '1 ready' }).or(t.locator('.tiles', { hasText: /\d ready/ })), 'teen Tasks tile updates')
+  await t.keyboard.press('Escape')
+  await synced(t.locator('#chip-tasks', { hasText: /\d tasks? ready/ }), 'teen "tasks ready" chip updates')
   await tTab('Tasks')
   await t.locator('#todo-list .tcard', { hasText: T2 }).click()
   await t.getByRole('button', { name: 'Send to Sam' }).click()
@@ -402,7 +412,7 @@ try {
   check(/Level 1 reached · \d+ of 100 to Level 2/.test(await text(t.locator('.me-head'))), 'Me after the milestone: "Level 1 reached · N of 100 to Level 2"', await text(t.locator('.me-head')))
   await t.locator('.rd-flowtop').getByRole('button', { name: 'Back' }).click()
   await tTab('Garden')
-  check(await seen(t.locator('.tiles', { hasText: 'Level 1 reached' })), 'garden level tile: "Level 1 reached"')
+  check(await seen(t.locator('.gl-jar', { hasText: 'to Level 2' })), 'garden seed jar after Level 1: "… to Level 2"')
 
   // ---------------- teen Money
   await tTab('Money')

@@ -49,7 +49,7 @@ The test app turns Prototype v6 into a real, installable app with logins and sav
 2. "Not yet" never costs anything; the teen sees the reason and can retry.
 3. Milestones: parent sets the amount (at least $100, no upper limit). Each level needs that many credits. On approval, that amount moves from the practice wallet into the milestone plan and the next learning topic unlocks.
 4. Steady plan: amount, frequency (weekly, fortnightly, monthly), ETF split, auto-invest amount (at least $100). Practice money added on the due day at 9 am Sydney time; invested once the auto-invest amount is reached.
-5. Invest now: any listed ETF with free wallet cash. Minimum $50 per ETF (one setting).
+5. Invest now: any listed ETF with free wallet cash. Minimum $50 per ETF (one setting). Practice money is added with one Add-money sheet from every entry point (keypad, no presets, live "Wallet after"); the practice wallet has no limit (Stage 11 removed `practice_wallet_max`).
 6. Market hours: Mon–Fri 10:00–16:00 Sydney. Inside: fill instantly at the current price. Outside: wait for the next open with a countdown. Waiting orders can be cancelled, except milestone orders.
 7. Prices: made-up, one per ETF per trading day, from a server job using v6's priceSource. The app reads prices only from its own database.
 8. Modules: 10 questions, pass at 8/10, 3 credits on the first pass only. Retakes reshuffle.
@@ -79,7 +79,7 @@ All tables use RLS. Parents see and change their own family's data. Teens see th
 | module_progress | teen_id, module_id, best_score, passed_at, credit_status | Read; server updates |
 | milestones | id, teen_id, level, amount, credits_total, perk, reached_at, approved_at | Parent: approve; teen: read |
 | plans | teen_id, kind (milestone, steady), etf_split, amount, frequency, auto_amount, active | Parent; teen reads own |
-| wallets | teen_id, free_cash, steady_cash | Parent; teen reads own; server updates |
+| wallets | teen_id, free_cash, steady_cash (no upper limit) | Parent; teen reads own; server updates |
 | orders | id, teen_id, kind (now, steady, milestone), amount, status (waiting, filled, cancelled), placed_at, filled_at | Parent; teen reads own; server fills |
 | order_lines | order_id, etf_code, amount, units, price | Parent; teen reads own |
 | etfs | code, name, category, fee, risk, description | Everyone reads |
