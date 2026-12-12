@@ -1,6 +1,6 @@
 -- Stage 6 tests: earlier access rules still hold after the policy merge (migration 015), Activity
--- feed (parent only, own family, chips, search, paging), owner screen (owner with authenticator
--- only), app_errors masks personal data, demo hardening, and "Delete our family's data" (no rows
+-- feed (parent only, own family, chips, search, paging), owner screen (owner
+-- role; password only since migration 027), app_errors masks personal data, demo hardening, and "Delete our family's data" (no rows
 -- left anywhere, auth users gone, anonymous deletion_log row, demo family refused).
 --
 -- Run: paste into the Supabase SQL editor. Everything is rolled back at the end, so nothing is
@@ -119,11 +119,15 @@ begin
     perform pg_temp.as_user(jsonb_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role','owner')));
     j := public.owner_stats();
     r := r || pg_temp.res((j ->> 'errors_total')::int >= 1 and j ? 'weeks', 'owner (with authenticator) reads usage numbers');
+    -- Migration 027: the owner screen needs only the password (no authenticator).
     perform pg_temp.as_user(jsonb_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal1', 'app_metadata', jsonb_build_object('role','owner')));
+    j := public.owner_stats();
+    r := r || pg_temp.res(j ? 'weeks', 'owner with password only reads usage numbers (migration 027)');
+    perform pg_temp.as_user(jsonb_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role','parent', 'family_id', gen_random_uuid())));
     begin
       perform public.owner_stats();
-      r := r || text 'FAIL | owner without the authenticator is refused';
-    exception when insufficient_privilege then r := r || text 'PASS | owner without the authenticator is refused'; end;
+      r := r || text 'FAIL | a parent (even with the authenticator) must not read owner numbers';
+    exception when insufficient_privilege then r := r || text 'PASS | a parent (even with the authenticator) cannot read owner numbers'; end;
 
     -- ---------- demo hardening
     perform pg_temp.as_admin();
