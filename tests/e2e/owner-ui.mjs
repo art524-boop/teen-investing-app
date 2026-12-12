@@ -1,33 +1,18 @@
-// Owner screen: an owner (app_metadata.role = 'owner', set by SQL) logs in with password + authenticator
-// and sees Feedback (mark done), Usage numbers and app Errors; the owner can't open parent screens.
+// Owner screen: an owner (app_metadata.role = 'owner', set by SQL) logs in with the password only
+// (migration 027: no authenticator for the owner) and sees Feedback (mark done), Usage numbers and
+// app Errors; the owner can't open parent screens.
 //
-// Needs a confirmed owner login with no authenticator yet (README.md, "Owner account") and:
+// Needs a confirmed owner login (README.md, "Owner account") and:
 //   APP_URL (default http://localhost:4173), E2E_PASSWORD, E2E_OWNER
 // Run: npm run build && npm run preview, then node tests/e2e/owner-ui.mjs
 import { chromium, devices } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { createHmac } from 'node:crypto'
 
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
 const PW = process.env.E2E_PASSWORD
 const EMAIL = process.env.E2E_OWNER
 if (!PW || !EMAIL) throw new Error('Set E2E_PASSWORD and E2E_OWNER')
 
-function base32(s) {
-  const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
-  let bits = ''
-  for (const c of s.replace(/=+$/, '').toUpperCase()) bits += abc.indexOf(c).toString(2).padStart(5, '0')
-  const out = []
-  for (let i = 0; i + 8 <= bits.length; i += 8) out.push(parseInt(bits.slice(i, i + 8), 2))
-  return Buffer.from(out)
-}
-function totp(secret) {
-  const buf = Buffer.alloc(8)
-  buf.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)))
-  const h = createHmac('sha1', base32(secret)).update(buf).digest()
-  const o = h[h.length - 1] & 15
-  return String(((h.readUInt32BE(o) & 0x7fffffff) % 1e6)).padStart(6, '0')
-}
 const results = []
 const check = (ok, name, info = '') => { results.push(ok); console.log(`${ok ? 'PASS' : 'FAIL'} | ${name}${!ok && info ? `  -> ${info}` : ''}`) }
 const seen = (l, timeout = 10000) => l.first().waitFor({ state: 'visible', timeout }).then(() => true, () => false)
@@ -40,13 +25,8 @@ try {
   await p.getByLabel('Email').fill(EMAIL)
   await p.getByLabel('Password').fill(PW)
   await p.getByRole('button', { name: 'Log in' }).click()
-  await p.getByRole('heading', { name: 'Set up two-step verification' }).waitFor()
-  check(true, 'owner must set up the authenticator first')
-  const secret = (await p.locator('.secret').textContent()).trim()
-  await p.getByLabel(/6-digit code/).fill(totp(secret))
-  await p.getByRole('button', { name: 'Continue' }).click()
   await p.getByRole('heading', { name: 'Owner', level: 1 }).waitFor()
-  check(p.url().endsWith('/owner'), 'with the authenticator the owner lands on /owner')
+  check(p.url().endsWith('/owner') && !(await p.getByText(/two-step|authenticator/i).count()), 'password only: the owner lands straight on /owner (no authenticator step)')
   const fb = p.getByRole('button', { name: /Mark as (not )?done/ })
   await fb.or(p.getByText('No feedback yet.')).first().waitFor({ timeout: 15000 })
   const fam = p.getByText(/^From a (parent|teen)/)

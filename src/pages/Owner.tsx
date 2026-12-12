@@ -17,7 +17,7 @@ interface Stats {
 
 /** Owner only (app_metadata.role = 'owner', set by SQL, with the authenticator): feedback, usage, errors. */
 export default function Owner() {
-  const { loading, session, role, aal, signOut } = useAuth()
+  const { loading, session, role, signOut } = useAuth()
   const [tab, setTab] = useState<'feedback' | 'usage' | 'errors'>('feedback')
   const [fb, setFb] = useState<Fb[] | null>(null)
   const [stats, setStats] = useState<Stats | null>(null)
@@ -30,11 +30,10 @@ export default function Owner() {
     if (e) return setError(errorText(e))
     setFb(a.data as Fb[]); setStats(b.data as Stats); setErrs(c.data as Err[])
   }, [])
-  useEffect(() => { if (role === 'owner' && aal === 'aal2') void load() }, [role, aal, load])
+  useEffect(() => { if (role === 'owner') void load() }, [role, load])
 
   if (loading) return <Spinner />
   if (!session || role !== 'owner') return <Navigate to="/" replace />
-  if (aal !== 'aal2') return <Navigate to="/parent/two-step" replace />
 
   const done = async (id: number, d: boolean) => {
     const { error: e } = await supabase.rpc('owner_feedback_done', { p_id: id, p_done: d })
