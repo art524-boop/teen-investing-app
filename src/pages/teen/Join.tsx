@@ -1,11 +1,13 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from '../../lib/router'
-import { Layout } from '../../components/Layout'
+import { Flow, useBack } from '../../components/rd'
 import { Field, PinInput, Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { ApiError, callFn, errorText } from '../../lib/api'
 import { weakPin } from '../../lib/avatars'
+import { track } from '../../lib/track'
+import { StepNames } from '../SignupSteps'
 
 type Step = 'code' | 'username' | 'pin'
 
@@ -20,6 +22,22 @@ export default function TeenJoin() {
   const [pin2, setPin2] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const leave = useBack('/')
+
+  // Funnel counts: the screen once, each later step the first time it is reached.
+  const counted = useRef(new Set<Step>())
+  const showing = !loading && !(session && role === 'teen')
+  useEffect(() => {
+    if (!showing || counted.current.has(step)) return
+    counted.current.add(step)
+    if (step === 'code') track('join_started', 'teen')
+    else track('join_step', 'teen', step)
+  }, [showing, step])
+
+  // A problem moves focus to the box that needs fixing (its message is read out too).
+  useEffect(() => {
+    if (error) document.querySelector<HTMLElement>('#join-form [aria-invalid="true"]')?.focus()
+  }, [error])
 
   if (loading) return <Spinner />
   if (session && role === 'teen') return <Navigate to="/teen" replace />
@@ -53,6 +71,7 @@ export default function TeenJoin() {
       const r = await callFn<{ session: { access_token: string; refresh_token: string } }>('teen-join', { code, username, pin })
       // A parent signed in on this phone is replaced by the teen.
       await supabase.auth.setSession(r.session)
+      track('join_finished', 'teen')
       await refresh()
       navigate('/teen', { replace: true })
     } catch (e) {
@@ -65,22 +84,23 @@ export default function TeenJoin() {
 
   const back = () => {
     setError('')
+    if (step === 'code') return leave()
     setStep(step === 'pin' ? 'username' : 'code')
   }
 
+  const title = step === 'code' ? 'Join your family' : step === 'username' ? 'Choose a username' : 'Choose a PIN'
   return (
-    <Layout side="teen" title="Join your family">
-      <p>{step === 'code' ? <Link to="/">← Back</Link> : <button type="button" className="btn ghost" onClick={back}>← Back</button>}</p>
-      <div className="lbl" aria-live="polite">Step {stepNo} of 3</div>
-      <form onSubmit={next} noValidate>
+    <Flow side="teen" title={title} step={stepNo} of={3} onBack={back}
+      footer={<button className="b pri wide" type="submit" form="join-form" disabled={busy}>{step === 'pin' ? (busy ? 'Joining…' : 'Join') : 'Next'}</button>}>
+      <StepNames names={['Invite code', 'Username', 'PIN']} step={stepNo} />
+      <form id="join-form" onSubmit={next} noValidate>
         {step === 'code' && (
           <>
-            <h1>Join your family</h1>
-            <p className="lead">Ask your parent for your 6-character invite code.</p>
+            <p className="su-lead">Ask your parent for the 6-letter code from their app.</p>
             <Field label="Invite code" error={error}>
               {({ id, describedBy, invalid }) => (
                 <input id={id} className="code-in" type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false}
-                  maxLength={8} value={code} aria-describedby={describedBy} aria-invalid={invalid || undefined} autoFocus
+                  maxLength={8} value={code} aria-describedby={describedBy} aria-invalid={invalid || undefined}
                   onChange={(e) => setCode(e.target.value.toUpperCase())} />
               )}
             </Field>
@@ -88,12 +108,11 @@ export default function TeenJoin() {
         )}
         {step === 'username' && (
           <>
-            <h1>Choose a username</h1>
-            <p className="lead">You'll use it to log in. Don't use your real name.</p>
-            <Field label="Username" hint="3 to 20 letters, numbers or _" error={error}>
+            <p className="su-lead">Pick a name only you and your family will see. No real names needed.</p>
+            <Field label="Username" hint="3 to 20 letters, numbers or _. You'll use it to log in." error={error}>
               {({ id, describedBy, invalid }) => (
                 <input id={id} type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20}
-                  value={username} aria-describedby={describedBy} aria-invalid={invalid || undefined} autoFocus
+                  value={username} aria-describedby={describedBy} aria-invalid={invalid || undefined}
                   onChange={(e) => setUsername(e.target.value.toLowerCase())} />
               )}
             </Field>
@@ -101,10 +120,10 @@ export default function TeenJoin() {
         )}
         {step === 'pin' && (
           <>
-            <h1>Choose a PIN</h1>
-            <p className="lead">6 digits that only you know. Not your birthday, and not 123456.</p>
-            <Field label="PIN">
-              {({ id }) => <PinInput id={id} value={pin} onChange={setPin} autoComplete="new-password" autoFocus />}
+            <p className="su-lead">6 digits you'll remember. Don't use your birthday.</p>
+            <input type="text" autoComplete="username" value={username} readOnly hidden />
+            <Field label="PIN" hint="Not 123456 or the same digit six times.">
+              {({ id, describedBy }) => <PinInput id={id} value={pin} onChange={setPin} autoComplete="new-password" describedBy={describedBy} />}
             </Field>
             <Field label="Enter your PIN again" error={error}>
               {({ id, describedBy, invalid }) => (
@@ -113,11 +132,8 @@ export default function TeenJoin() {
             </Field>
           </>
         )}
-        <button className="btn pri wide" type="submit" disabled={busy}>
-          {step === 'pin' ? (busy ? 'Joining…' : 'Join') : 'Next'}
-        </button>
       </form>
-      <p className="fine">Already joined? <Link to="/teen/login">Log in</Link></p>
-    </Layout>
+      <p className="hint su-alt">Already joined? <Link to="/teen/login">Log in</Link></p>
+    </Flow>
   )
 }
