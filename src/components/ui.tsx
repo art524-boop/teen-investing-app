@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { AVATARS, avatarFor } from '../lib/avatars'
 
 /** A labelled form field. The label is always tied to the input (screen readers). */
@@ -85,7 +85,9 @@ export function AvatarPicker({ value, onChange }: { value: string; onChange: (v:
 export function Sheet(props: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
-  useEffect(() => {
+  // Layout effect: the sheet opens and closes in the same frame as the change (no moment where a
+  // closed sheet still blocks the page).
+  useLayoutEffect(() => {
     const d = ref.current
     if (!d) return
     if (props.open && !d.open) d.showModal()

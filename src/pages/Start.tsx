@@ -1,4 +1,4 @@
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate } from '../lib/router'
 import { Layout } from '../components/Layout'
 import { Spinner } from '../components/ui'
 import { lastSide, useAuth } from '../lib/auth'

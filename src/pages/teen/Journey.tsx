@@ -1,14 +1,12 @@
-import { useEffect, useState } from 'react'
 import { Layout } from '../../components/Layout'
 import { TeenTabs } from '../../components/Tabs'
 import { Spinner } from '../../components/ui'
-import { supabase } from '../../lib/supabase'
-import { errorText } from '../../lib/api'
+import { rpc, useCached } from '../../lib/cache'
 import { fmtDay, useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { money } from '../../lib/invest'
 import { Chart } from '../../components/Chart'
-import { Link } from 'react-router-dom'
+import { Link } from '../../lib/router'
 import { TeenMilestoneCard } from '../../components/MilestoneProgress'
 
 interface JourneyData {
@@ -43,18 +41,8 @@ export default function Journey() {
   const fam = useFamily()
   const { milestones } = useInvest()
   const me = fam.teens[0]
-  const [data, setData] = useState<JourneyData | null>(null)
-  const [error, setError] = useState('')
   const key = `${fam.ledger.length}|${fam.ledger[0]?.id}|${fam.progress.filter((p) => p.passed_at).length}|${milestones.map((m) => `${m.level}${m.approved_at ? 'a' : ''}${m.order_id ?? ''}`).join(',')}`
-  useEffect(() => {
-    if (!me) return
-    let live = true
-    supabase.rpc('journey', { p_teen: me.id }).then(({ data: d, error: e }) => {
-      if (!live) return
-      if (e) setError(errorText(e)); else { setError(''); setData(d as JourneyData) }
-    })
-    return () => { live = false }
-  }, [me, key])
+  const { data, error } = useCached(me ? `journey:${me.id}:${key}` : null, () => rpc<JourneyData>('journey', { p_teen: me!.id }))
 
   const balance = me ? fam.balances[me.id] ?? 0 : 0
   const lifetime = data?.credits.length ? data.credits[data.credits.length - 1].added : 0
@@ -67,7 +55,7 @@ export default function Journey() {
         <>
           <div className="card">
             <div className="lbl">Credits added over time</div>
-            <div className="big">{lifetime} credits</div>
+            <div className="big">{lifetime} credits earned in total</div>
             <p className="fine" style={{ margin: 0 }}>Your credits now: <b>{balance}</b>. Milestones use credits; what you've earned stays on this chart.</p>
             {data.credits.length > 0 ? (
               <>
@@ -87,7 +75,7 @@ export default function Journey() {
               <div className="act" key={m.level}>
                 <div className="row al">
                   <span>Level {m.level}{m.amount != null ? ` — ${money(m.amount)} ${m.invested_at ? 'invested' : 'to invest'}` : ''}{m.perk ? ` · perk: ${m.perk}` : ''}</span>
-                  <b>{m.credits_total} credits</b>
+                  <b>{m.amount != null ? `${m.amount} credits` : ''}</b>
                 </div>
                 <ol className="steps" aria-label={`Level ${m.level} steps`}>
                   <li className="on"><span>Reached</span><span>{fmtDay(m.reached_at)}</span></li>

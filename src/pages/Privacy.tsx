@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from '../lib/router'
 import { Layout } from '../components/Layout'
 import type { ReactNode } from 'react'
 

@@ -1,45 +1,64 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { Suspense, lazy, useEffect, useRef, type ComponentType, type ReactNode } from 'react'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from './lib/router'
 import { onScreenChange } from './lib/pwa'
 import { AuthProvider, useAuth } from './lib/auth'
 import { FamilyDataProvider } from './lib/familyData'
 import { InvestProvider } from './lib/investData'
+import { Celebrations } from './components/Celebrations'
 import { configured } from './lib/supabase'
 import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
-import Start from './pages/Start'
-import Privacy from './pages/Privacy'
-import Demo from './pages/Demo'
-import ParentSignUp from './pages/parent/SignUp'
-import ParentLogin from './pages/parent/Login'
-import ParentTwoStep from './pages/parent/TwoStep'
-import ParentHome from './pages/parent/Home'
-import AddTeen from './pages/parent/AddTeen'
-import AccountMenu from './pages/parent/AccountMenu'
-import Security from './pages/parent/Security'
-import Details from './pages/parent/Details'
-import DeleteFamily from './pages/parent/DeleteFamily'
-import Teens from './pages/parent/Teens'
-import Activity from './pages/parent/Activity'
-import PrivacyTeen from './pages/PrivacyTeen'
-import Notice from './pages/Notice'
-import Help from './pages/Help'
-import Owner from './pages/Owner'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import TeenJoin from './pages/teen/Join'
-import TeenLogin from './pages/teen/Login'
-import Garden from './pages/teen/Garden'
-import TeenTasks from './pages/teen/Tasks'
-import TeenCredits from './pages/teen/Credits'
-import Learn from './pages/teen/Learn'
-import LearnModule from './pages/teen/LearnModule'
-import Journey from './pages/teen/Journey'
-import MyInvestments, { ParentTeenView } from './pages/teen/MyInvestments'
-import FundPage, { ParentTeenFund } from './pages/teen/Fund'
-import Approvals from './pages/parent/Approvals'
-import FamilySettings from './pages/parent/FamilySettings'
-import Invest from './pages/parent/Invest'
-import EtfDetail from './pages/parent/EtfDetail'
+
+// Every screen is its own chunk, so the first screen only downloads what it needs.
+// After a new release the old chunk files are gone: if a screen's chunk can't load, reload once
+// onto the new version (the second failure in a row shows the error screen as usual).
+const CHUNK_RELOAD_KEY = 'chunk-reload-at'
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function screen<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  return lazy(() => load().catch((err: unknown) => {
+    let last = 0
+    try { last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) ?? 0) } catch { /* private mode */ }
+    if (Date.now() - last < 10000) throw err
+    try { sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now())) } catch { /* private mode */ }
+    window.location.reload()
+    return new Promise<{ default: T }>(() => {}) // keep showing the spinner until the reload
+  }))
+}
+const Start = screen(() => import('./pages/Start'))
+const Privacy = screen(() => import('./pages/Privacy'))
+const Demo = screen(() => import('./pages/Demo'))
+const ParentSignUp = screen(() => import('./pages/parent/SignUp'))
+const ParentLogin = screen(() => import('./pages/parent/Login'))
+const ParentTwoStep = screen(() => import('./pages/parent/TwoStep'))
+const ParentHome = screen(() => import('./pages/parent/Home'))
+const AddTeen = screen(() => import('./pages/parent/AddTeen'))
+const AccountMenu = screen(() => import('./pages/parent/AccountMenu'))
+const Security = screen(() => import('./pages/parent/Security'))
+const Details = screen(() => import('./pages/parent/Details'))
+const DeleteFamily = screen(() => import('./pages/parent/DeleteFamily'))
+const Teens = screen(() => import('./pages/parent/Teens'))
+const Activity = screen(() => import('./pages/parent/Activity'))
+const PrivacyTeen = screen(() => import('./pages/PrivacyTeen'))
+const Notice = screen(() => import('./pages/Notice'))
+const Help = screen(() => import('./pages/Help'))
+const Owner = screen(() => import('./pages/Owner'))
+const TeenJoin = screen(() => import('./pages/teen/Join'))
+const TeenLogin = screen(() => import('./pages/teen/Login'))
+const Garden = screen(() => import('./pages/teen/Garden'))
+const TeenTasks = screen(() => import('./pages/teen/Tasks'))
+const TeenCredits = screen(() => import('./pages/teen/Credits'))
+const Learn = screen(() => import('./pages/teen/Learn'))
+const LearnModule = screen(() => import('./pages/teen/LearnModule'))
+const Journey = screen(() => import('./pages/teen/Journey'))
+const MyInvestments = screen(() => import('./pages/teen/MyInvestments'))
+const ParentTeenView = screen(() => import('./pages/teen/MyInvestments').then((m) => ({ default: m.ParentTeenView })))
+const FundPage = screen(() => import('./pages/teen/Fund'))
+const ParentTeenFund = screen(() => import('./pages/teen/Fund').then((m) => ({ default: m.ParentTeenFund })))
+const Approvals = screen(() => import('./pages/parent/Approvals'))
+const FamilySettings = screen(() => import('./pages/parent/FamilySettings'))
+const Invest = screen(() => import('./pages/parent/Invest'))
+const EtfDetail = screen(() => import('./pages/parent/EtfDetail'))
 
 /** Parent pages need a parent login AND the authenticator code for this session. */
 function RequireParent({ children }: { children: ReactNode }) {
@@ -57,12 +76,15 @@ function RequireTeen({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
-/** Signed-in areas share one live copy of the family's data. */
+/**
+ * Signed-in areas share one live copy of the family's data. A screen that is still downloading
+ * suspends inside the area (its own Suspense), so the providers and live connections stay put.
+ */
 function ParentArea() {
-  return <RequireParent><FamilyDataProvider><InvestProvider><Outlet /></InvestProvider></FamilyDataProvider></RequireParent>
+  return <RequireParent><FamilyDataProvider><InvestProvider><Suspense fallback={<Spinner />}><Outlet /></Suspense><Celebrations /></InvestProvider></FamilyDataProvider></RequireParent>
 }
 function TeenArea() {
-  return <RequireTeen><FamilyDataProvider><InvestProvider><Outlet /></InvestProvider></FamilyDataProvider></RequireTeen>
+  return <RequireTeen><FamilyDataProvider><InvestProvider><Suspense fallback={<Spinner />}><Outlet /></Suspense><Celebrations /></InvestProvider></FamilyDataProvider></RequireTeen>
 }
 
 function NotConfigured() {
@@ -94,6 +116,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <UpdateOnScreenChange />
+        <Suspense fallback={<Spinner />}>
         <Routes>
           <Route path="/" element={<Start />} />
           <Route path="/privacy" element={<Privacy />} />
@@ -135,6 +158,7 @@ export default function App() {
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
     </ErrorBoundary>

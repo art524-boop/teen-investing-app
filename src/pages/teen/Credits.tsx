@@ -2,7 +2,7 @@ import { Layout } from '../../components/Layout'
 import { TeenTabs } from '../../components/Tabs'
 import { Spinner } from '../../components/ui'
 import { fmtDay, useFamily } from '../../lib/familyData'
-import { Link } from 'react-router-dom'
+import { Link } from '../../lib/router'
 import { TeenMilestoneCard } from '../../components/MilestoneProgress'
 
 /** Current balance, progress to the next milestone, and recent credit changes. */

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { supabase } from './supabase'
+import { liveChannel, supabase } from './supabase'
 import { errorText } from './api'
 import type { GardenState, MonthWeather } from './garden'
 
@@ -28,12 +28,18 @@ export function useGarden(teenId: string, at: string | null, refreshKey = '') {
   // A fill changes what's planted: listen for this teen's garden tick.
   useEffect(() => {
     if (!teenId) return
-    const ch = supabase.channel(`garden:${teenId}:${Math.random().toString(36).slice(2, 7)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'garden_ticks', filter: `teen_id=eq.${teenId}` }, () => setTick((t) => t + 1))
-      .subscribe()
-    const onVisible = () => { if (document.visibilityState === 'visible') setTick((t) => t + 1) }
+    const stop = liveChannel(`garden:${teenId}:${Math.random().toString(36).slice(2, 7)}`, (ch) => {
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'garden_ticks', filter: `teen_id=eq.${teenId}` }, () => setTick((t) => t + 1))
+        .subscribe()
+    })
+    // Back after 30 s or more: the garden may have grown meanwhile.
+    let hiddenAt = 0
+    const onVisible = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now()
+      else if (hiddenAt && Date.now() - hiddenAt > 30000) setTick((t) => t + 1)
+    }
     document.addEventListener('visibilitychange', onVisible)
-    return () => { supabase.removeChannel(ch); document.removeEventListener('visibilitychange', onVisible) }
+    return () => { stop(); document.removeEventListener('visibilitychange', onVisible) }
   }, [teenId])
 
   // Anything new: forget cached months for this teen (badges and features can change past months too).

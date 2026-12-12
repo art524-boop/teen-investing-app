@@ -1,17 +1,18 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { TeenTabs } from '../../components/Tabs'
 import { Avatar, Spinner } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { currentTopic, useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { milestoneState, money } from '../../lib/invest'
+import { milestoneState, money, progressText } from '../../lib/invest'
 import { FLORA, WXN, growthSteps, type GardenState } from '../../lib/garden'
 import { monthEnd, monthStart, useGarden } from '../../lib/gardenData'
 import { GardenScene, WxIcon } from '../../components/GardenScene'
 import { TeenMilestoneCard } from '../../components/MilestoneProgress'
 import { Disc, Practice } from '../../components/invest'
+import { WeeklyRecap } from '../../components/WeeklyRecap'
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 export const monthLabel = (d: string) => `${MON[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`
@@ -41,6 +42,7 @@ function compareText(then: GardenState, now: GardenState, label: string) {
 /** Teen home: the garden (v6 tGarden). */
 export default function Garden() {
   const { signOut } = useAuth()
+  const navigate = useNavigate()
   const fam = useFamily()
   const inv = useInvest()
   const me = fam.teens[0]
@@ -76,6 +78,8 @@ export default function Garden() {
   const hs = inv.holdings.filter((h) => h.teen_id === teenId)
   const value = hs.reduce((a, h) => a + h.value, 0), put = hs.reduce((a, h) => a + h.invested, 0)
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
+  // The plant's fund card: the biggest holding of that kind.
+  const fundFor = (cat: string) => hs.filter((h) => byCode[h.etf_code]?.category === cat).sort((a, b) => b.value - a.value)[0]?.etf_code
 
   return (
     <Layout side="teen" title="Garden" tabs={<TeenTabs />}>
@@ -86,9 +90,9 @@ export default function Garden() {
       <h1>Hi {me?.nickname}</h1>
       {(fam.error || inv.error) && <p className="err" role="alert">{fam.error || inv.error}</p>}
       <div className="today" aria-label="Today">
-        <Link to="/teen/tasks">{due} task{due === 1 ? '' : 's'} due</Link>
+        <Link to="/teen/tasks">{due} task{due === 1 ? '' : 's'} ready to do</Link>
         <Link to="/teen/learn">{nextMod ? `Next module: ${nextMod.title}` : 'Modules: all caught up'}</Link>
-        <Link to="/teen/journey">{st.credits}/{st.z} to Level {st.level}</Link>
+        <Link to="/teen/journey">{progressText(st)}</Link>
       </div>
 
       {at && (
@@ -99,8 +103,11 @@ export default function Garden() {
       )}
       {shown ? (
         <GardenScene state={shown.state} weather={shown.weather.weather} progress={at ? null : Math.min(1, st.credits / st.z)}
-          who={`${me?.nickname}'s`} when={at ? `in ${monthLabel(months[i])}` : 'now'} teenId={teenId} now={!at} />
+          who={`${me?.nickname}'s`} when={at ? `in ${monthLabel(months[i])}` : 'now'} teenId={teenId} now={!at}
+          live={!at} onPlant={(cat) => { const code = fundFor(cat); if (code) navigate(`/teen/investments/${code}`) }} />
       ) : <div className="garden" aria-busy="true" />}
+
+      {me && <WeeklyRecap teenId={me.id} name={me.nickname} teen />}
 
       {N.plants.length === 0 && (
         <div className="card">
@@ -141,10 +148,12 @@ export default function Garden() {
 
       <div className="card">
         <b>What's growing</b>
+        {N.plants.length > 0 && <p className="fine" style={{ marginTop: 2 }}>Tap a plant in the garden, or a name here, to see its fund.</p>}
         {N.plants.map((p) => (
           <div className="leg" key={p.category}>
             <div className="row al">
-              <span><span className="swc" style={{ background: FLORA[p.category].col }} aria-hidden="true" />{FLORA[p.category].plant}, growth step {p.stage + 1}</span>
+              <span><span className="swc" style={{ background: FLORA[p.category].col }} aria-hidden="true" />
+                {fundFor(p.category) ? <Link to={`/teen/investments/${fundFor(p.category)}`}>{FLORA[p.category].plant}</Link> : FLORA[p.category].plant}, growth step {p.stage + 1}</span>
               <span className="lbl">{p.title}</span>
             </div>
             <div className="lbl" style={{ paddingLeft: 20 }}>{p.etfs.map((c) => byCode[c]?.short_name ?? c).join(', ')}</div>

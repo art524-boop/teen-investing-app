@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '../lib/router'
 import { useInvest, useTick } from '../lib/investData'
 import {
-  CAT_COLOUR, KIND, RISKS, countdown, money, pct, splitParts, splitTotal, sydDayTime, sydWhen, units,
-  type Etf, type Order, type PricePoint, type Split,
+  CAT_COLOUR, KIND, RISKS, countdown, money, pct, splitParts, splitTotal, sydDayTime, sydWhen, unitsFull,
+  type Etf, type Order, type PricePoint, type Quote, type Split,
 } from '../lib/invest'
 
 /** v6 DISC: shown wherever an ETF is named. */
@@ -25,21 +25,16 @@ export function Meter({ risk }: { risk: Etf['risk'] }) {
   )
 }
 
-export function Spark({ pts }: { pts: PricePoint[] }) {
-  const a = pts.slice(-22).map((p) => p.price)
+export function Spark({ prices }: { prices: number[] }) {
+  const a = prices.slice(-23)
   if (a.length < 2) return <span className="spark" />
   const lo = Math.min(...a), hi = Math.max(...a)
   const d = a.map((v, i) => `${i ? 'L' : 'M'}${(i * 60 / (a.length - 1)).toFixed(1)} ${(22 - ((v - lo) / ((hi - lo) || 1)) * 20).toFixed(1)}`).join('')
   return <svg className="spark" viewBox="0 0 60 24" aria-hidden="true"><path d={d} fill="none" stroke="#5b6b64" strokeWidth="1.6" /></svg>
 }
 
-/** Current price and change over ~1 month from the recent prices. */
-export function priceInfo(pts: PricePoint[] | undefined) {
-  if (!pts?.length) return { price: 0, date: '', m1: 0 }
-  const last = pts[pts.length - 1]
-  const first = pts[Math.max(0, pts.length - 22)]
-  return { price: last.price, date: last.date, m1: first.price ? last.price / first.price - 1 : 0 }
-}
+/** Rolling 1-month change as a fraction (null when there is no price a month back). */
+export const m1Of = (q: Quote | undefined) => (q?.m1Pct == null ? null : q.m1Pct / 100)
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -142,7 +137,7 @@ export function OrderSteps({ o }: { o: Order }) {
         </>
       )}
       {o.status === 'filled' && o.filled_at && (
-        <li className="on"><span>Bought<span className="note">{o.lines.map((l) => `${l.etf_code}: ${units(l.units ?? 0)} units at ${money(l.price ?? 0)}`).join(' · ')}</span></span><span>{sydWhen(o.filled_at)}</span></li>
+        <li className="on"><span>Bought<span className="note">{o.lines.map((l) => `${l.etf_code}: ${unitsFull(l.units ?? 0)} units at ${money(l.price ?? 0)}`).join(' · ')}</span></span><span>{sydWhen(o.filled_at)}</span></li>
       )}
       {o.status === 'cancelled' && o.cancelled_at && (
         <li className="x"><span>Cancelled<span className="note">Money returned to the wallet</span></span><span>{sydWhen(o.cancelled_at)}</span></li>
@@ -154,14 +149,14 @@ export function OrderSteps({ o }: { o: Order }) {
 export const orderTitle = (o: Order) =>
   `${KIND[o.kind]}${o.milestone_level ? ` · Level ${o.milestone_level}` : ''} · ${o.lines.map((l) => l.etf_code).join(', ')}`
 
-/** One ETF in a list (v6 etfrow). */
-export function EtfRow({ e, pts, held, to }: { e: Etf; pts: PricePoint[] | undefined; held?: boolean; to: string }) {
-  const p = priceInfo(pts)
+/** One ETF in a list (v6 etfrow). Price, date and change come from etf_quotes, like the detail page. */
+export function EtfRow({ e, q, held, to }: { e: Etf; q: Quote | undefined; held?: boolean; to: string }) {
+  const m1 = m1Of(q)
   return (
     <Link className="etfrow" to={to}>
       <span><b>{e.code}{held ? <> <span className="chip ok" style={{ fontSize: 12 }}>held</span></> : null}</b>{' '}<span className="lbl">{e.short_name} · {e.fee.toFixed(2)}%<span className="sr-only"> fee</span></span></span>
-      <Spark pts={pts ?? []} />{' '}
-      <span className="px">{money(p.price)}{' '}<span className="lbl" style={{ textAlign: 'right' }}>{pct(p.m1)} 1M</span></span>
+      <Spark prices={q?.spark ?? []} />{' '}
+      <span className="px">{q ? money(q.price) : '—'}{' '}<span className="lbl" style={{ textAlign: 'right' }}>{m1 == null ? '' : `${pct(m1)} 1 month`}</span></span>
     </Link>
   )
 }

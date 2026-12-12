@@ -1,7 +1,7 @@
 // Stage 7 browser test: teens see their investments. Two phones — five teen tabs, empty
 // "My investments", a milestone approved while the market is closed shows a waiting card with a
 // live countdown on the teen phone, the fill appears live, the headline matches the parent's Home
-// to the cent, the chart has Since you started / 1M / 6M / 1Y / All (no 1-day view, no ticking),
+// to the cent, the chart has Since you started / 1 month / 6 months / 1 year / All (no 1-day view, no ticking),
 // calm wording for a falling year, mix, fund cards and detail (fee and risk words, orders,
 // "Learn more" → the right module), wallet and steady plan, "How you got here", money-only activity,
 // dollars on Garden and Journey, the garden button, the parent's "What Mia sees" preview,
@@ -109,7 +109,7 @@ try {
 
   // ---------------- five tabs, empty My investments
   const tabNames = (await t.getByRole('navigation').getByRole('link').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim())
-  check(tabNames.length === 5 && ['Garden', 'My investments', 'Tasks', 'Learn', 'Journey'].every((n, i) => tabNames[i]?.startsWith(n)), `teen tabs: ${tabNames.join(' | ')}`)
+  check(tabNames.length === 5 && ['Garden', 'Money', 'Tasks', 'Learn', 'Journey'].every((n, i) => tabNames[i]?.startsWith(n)), `teen tabs: ${tabNames.join(' | ')}`)
   check(await seen(t.locator('#garden-value')), 'garden: value card shown without any switch')
   await t.getByRole('link', { name: "See what's in your garden" }).click()
   await t.getByRole('heading', { name: 'My investments' }).waitFor()
@@ -140,7 +140,10 @@ try {
   await p.getByLabel('Amount to add ($)').fill('500')
   await p.getByRole('button', { name: 'Add $500.00' }).click()
   await p.getByText(/Added \$500\.00/).waitFor()
-  const ways = p.getByRole('group', { name: 'Ways to invest' })
+  await p.getByRole('group', { name: 'Invest sections' }).getByRole('button', { name: /^Plans/ }).click()
+  const ways = p.getByRole('group', { name: 'Plans' })
+  // Stage 8: the general-information tick is asked once per account, then shown as a dated line.
+  const tick = async (scope) => { const c = scope.getByLabel('I understand this is general information, not advice.'); if (await c.count()) await c.first().check() }
   await ways.getByRole('button', { name: /^Milestones/ }).click()
   await p.getByRole('button', { name: 'Set up milestone plan' }).click()
   await p.getByLabel('ETF to add').selectOption('EX02')
@@ -155,18 +158,18 @@ try {
   await p.getByRole('button', { name: 'Change steady plan ETFs' }).click()
   await p.locator('#pc-EX07').fill('50')
   await p.locator('#pc-EX21').fill('50')
-  await p.getByLabel('I understand this is general information, not advice.').first().check()
+  await tick(p)
   await p.getByRole('button', { name: 'Turn on steady plan' }).click()
   await p.getByText('Steady plan saved.').waitFor()
 
-  await goTab('My investments')
+  await goTab('Money')
   await synced(t.locator('#wallet').getByText(/\$50\.00 weekly · next deposit .* at 9 am/), 'teen wallet: steady plan "$50.00 weekly · next deposit … at 9 am"')
   check(await seen(t.locator('#wallet').getByText('$500.00')), 'teen wallet: free cash $500.00')
   check(await seen(t.locator('#wallet').getByText(/\$0\.00 of \$100\.00/)), 'teen wallet: progress to the auto-invest amount')
 
   // ---------------- approve while the market is closed → waiting card with live countdown
   await ways.getByRole('button', { name: /^Milestones/ }).click()
-  await p.locator('#approve-card').getByLabel('I understand this is general information, not advice.').check()
+  await tick(p.locator('#approve-card'))
   await p.getByRole('button', { name: 'Approve $100' }).click()
   await p.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
   await p.getByText('Level 1 approved.').waitFor()
@@ -200,13 +203,13 @@ try {
 
   // chart
   const ranges = (await t.getByRole('group', { name: 'Chart range' }).getByRole('button').allInnerTexts()).map((s) => s.trim())
-  check(JSON.stringify(ranges) === JSON.stringify(['Since you started', '1M', '6M', '1Y', 'All']), `chart ranges: ${ranges.join(' / ')} (no 1-day view)`)
+  check(JSON.stringify(ranges) === JSON.stringify(['Since you started', '1 month', '6 months', '1 year', 'All']), `chart ranges: ${ranges.join(' / ')} (no 1-day view)`)
   check(!(await t.getByRole('button', { name: /^(1D|1d|Today|Live)$/ }).count()), 'no 1-day or live button')
-  await t.getByRole('group', { name: 'Chart range' }).getByRole('button', { name: '1Y', exact: true }).click()
+  await t.getByRole('group', { name: 'Chart range' }).getByRole('button', { name: '1 year', exact: true }).click()
   const line = t.locator('#range-change')
   await line.filter({ hasText: 'this year' }).waitFor({ timeout: 10000 }).catch(() => {})
   const lineText = (await line.textContent()) ?? ''
-  check(/^Down \$[\d.,]+ \([\d.]+%\) this year — markets move around; you've held for 1\d months\.$/.test(lineText), `1Y calm wording: "${lineText}"`)
+  check(/^Down \$[\d.,]+ \([\d.]+%\) over 1 year — markets move around; you've held for 1\d months\.$/.test(lineText), `1Y calm wording: "${lineText}"`)
   const colour = await line.evaluate((e) => getComputedStyle(e).color)
   const [r, g, b] = colour.match(/\d+/g).map(Number)
   check(!(r > 150 && g < 100 && b < 100), `falling year shown in a neutral colour (${colour})`)
@@ -218,7 +221,7 @@ try {
   const svgAfter = await chartCard.locator('svg[role=img]').getAttribute('aria-label')
   check(svgBefore === svgAfter && lineBefore === await line.textContent(), 'chart does not tick live', `${svgBefore} => ${svgAfter}`)
   check(/from \w+, \d+ Dec/.test(svgAfter ?? '') , `1Y chart starts a year ago (${svgAfter})`)
-  for (const rg of ['Since you started', '1M', '6M', 'All']) {
+  for (const rg of ['Since you started', '1 month', '6 months', 'All']) {
     await t.getByRole('group', { name: 'Chart range' }).getByRole('button', { name: rg, exact: true }).click()
     await t.waitForTimeout(300)
   }
@@ -236,7 +239,7 @@ try {
   // ---------------- parent Home matches exactly
   await p.goto(`${APP}/parent`)
   await p.getByRole('heading', { name: "Mia's portfolio" }).waitFor()
-  await p.locator('#value .big').waitFor()
+  await p.locator('#value .big', { hasText: '$' }).waitFor()
   const homeTotal = cents(await p.locator('#value .big').textContent())
   check(homeTotal === teenTotal, `teen headline = parent Home value to the cent ($${(teenTotal / 100).toFixed(2)} vs $${(homeTotal / 100).toFixed(2)})`)
   const homeRow = cents(await p.locator('section .etfrow').first().locator('.px').evaluate((e) => e.firstChild.textContent))
@@ -258,7 +261,8 @@ try {
   check((await learn.textContent()).includes(MODS.m6.t), `"Learn more" names the matching module (${await learn.textContent()})`)
   await learn.click()
   check(new URL(t.url()).pathname === '/teen/learn/m6', '"Learn more" opens /teen/learn/m6')
-  check(await seen(t.getByRole('heading', { name: MODS.m6.t })) && await seen(t.getByText(/opens with your Level 2 milestone/)) && await seen(t.getByText('What it covers')) && !(await t.getByRole('button', { name: 'Start quiz' }).count()), 'locked topic: peek page with what it covers, no quiz')
+  // Stage 8: Investing basics (m5, m6) is now the second topic, open from Level 1.
+  check(await seen(t.getByRole('heading', { name: MODS.m6.t })) && await seen(t.getByRole('button', { name: 'Start quiz' })), 'Investing basics is open after Level 1: the module page offers the quiz')
   await shot(t, 's7-teen-05-learn-peek')
 
   // ---------------- garden and journey show dollars

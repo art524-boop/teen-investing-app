@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
-import { useFamily } from '../../lib/familyData'
+import { fmtDay, useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import {
-  FREQ, PER_MONTH, cents, milestoneState, money, newKey, parseAmount, splitParts, splitTotal, sydDate, sydDayTime, units, whole,
+  FREQ, PER_MONTH, cents, milestoneState, money, progressText, newKey, parseAmount, splitParts, splitTotal, sydDate, sydDayTime, unitsFull, whole,
   type Order, type Split,
 } from '../../lib/invest'
-import { Countdown, Disc, SplitEditor, useMarketNow } from '../../components/invest'
+import { Countdown, Disc, Practice, SplitEditor, useMarketNow } from '../../components/invest'
 import { Bar } from '../teen/Learn'
 import { Sheet } from '../../components/ui'
 
@@ -27,7 +27,7 @@ export function WalletCard({ teenId, openAdd, onAddOpen }: { teenId: string; ope
   const a = parseAmount(amt)
   const room = cents(walletMax - w.free_cash)
   const problem = !amt ? '' : !(a > 0) ? 'Enter an amount in dollars, like 250 or 99.50.' : a > room ? `The practice wallet can hold up to ${whole(walletMax)}. You can add up to ${money(room)} more.` : ''
-  useEffect(() => { if (openAdd) { setKey(newKey()); setMsg(null) } }, [openAdd])
+  useLayoutEffect(() => { if (openAdd) { setKey(newKey()); setMsg(null) } }, [openAdd])
 
   const add = async () => {
     setBusy(true); setMsg(null)
@@ -41,7 +41,7 @@ export function WalletCard({ teenId, openAdd, onAddOpen }: { teenId: string; ope
 
   return (
     <div className="card" id="wallet">
-      <div className="row"><b>Practice wallet</b><span className="lbl">practice money only</span></div>
+      <div className="row"><b>Practice wallet</b><Practice /></div>
       <div className="kv">
         <div><span>Free to invest</span><b>{money(w.free_cash)}</b></div>
         <div><span>Steady plan</span><b>{money(w.steady_cash)}</b></div>
@@ -73,15 +73,35 @@ export function WalletCard({ teenId, openAdd, onAddOpen }: { teenId: string; ope
 }
 
 /** Confirm sheet for an Invest now order, then the result ("Filled at $x" or the countdown). */
-export function OrderSheet({ open, onClose, teenId, onAddMoney }: { open: boolean; onClose: () => void; teenId: string; onAddMoney: () => void }) {
+/**
+ * The general-information tick, asked once per account (Stage 8). Before the first confirm it's a
+ * checkbox; after that it's a short reminder line with the date it was confirmed.
+ */
+export function AckTick({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  const { generalInfoAckAt } = useFamily()
+  if (generalInfoAckAt) return <p className="fine ack-note">General information, not advice (you confirmed this on {fmtDay(generalInfoAckAt)}).</p>
+  return <label className="chk"><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />I understand this is general information, not advice.</label>
+}
+export function useAck() {
+  const { generalInfoAckAt, ackGeneralInfo } = useFamily()
+  return {
+    ackOk: (ticked: boolean) => !!generalInfoAckAt || ticked,
+    recordAck: () => { if (!generalInfoAckAt) void ackGeneralInfo().catch(() => {}) },
+  }
+}
+
+export function OrderSheet({ open, onClose, onEdit, teenId, onAddMoney }: { open: boolean; onClose: () => void; onEdit?: () => void; teenId: string; onAddMoney: () => void }) {
   const { basket, setBasket, etfs, wallets, minPerEtf, reload } = useInvest()
+  const { generalInfoAckAt, ackGeneralInfo } = useFamily()
+  // The general-information tick is asked once per account; after that it's a reminder line.
+  const needAck = !generalInfoAckAt
   const { open: mktOpen, nextOpen } = useMarketNow()
   const [chk, setChk] = useState(false)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<Msg>(null)
   const [key, setKey] = useState(newKey)
   const [result, setResult] = useState<Order | null>(null)
-  useEffect(() => { if (open) { setChk(false); setMsg(null); setResult(null); setKey(newKey()) } }, [open])
+  useLayoutEffect(() => { if (open) { setChk(false); setMsg(null); setResult(null); setKey(newKey()) } }, [open])
   const byCode = Object.fromEntries(etfs.map((e) => [e.code, e]))
   const lines = basket.map((l) => ({ ...l, n: parseAmount(l.amount) }))
   const total = cents(lines.reduce((a, l) => a + (l.n > 0 ? l.n : 0), 0))
@@ -93,6 +113,9 @@ export function OrderSheet({ open, onClose, teenId, onAddMoney }: { open: boolea
 
   const confirm = async () => {
     setBusy(true); setMsg(null)
+    if (needAck) {
+      try { await ackGeneralInfo() } catch (e) { setBusy(false); return setMsg(errOf(e as Parameters<typeof errOf>[0])) }
+    }
     const { data, error } = await supabase.rpc('invest_now', {
       p_teen: teenId, p_lines: lines.map((l) => ({ etf_code: l.etf_code, amount: l.n })), p_idempotency_key: key,
     })
@@ -105,17 +128,17 @@ export function OrderSheet({ open, onClose, teenId, onAddMoney }: { open: boolea
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={result ? (result.status === 'filled' ? 'Order filled' : 'Waiting for the market') : `Invest ${money(total)} now?`}>
+    <Sheet open={open} onClose={onClose} title={result ? (result.status === 'filled' ? 'Order filled' : 'Waiting for the market') : mktOpen ? `Buy ${money(total)} now?` : `Buy ${money(total)} when the market opens?`}>
       {result ? (
         <div role="status">
           {result.status === 'filled' ? (
             <ul className="fine">
-              {result.lines.map((l) => <li key={l.etf_code}><b>{l.etf_code}</b>: filled at {money(Number(l.price))} · {units(Number(l.units))} units for {money(Number(l.amount))}</li>)}
+              {result.lines.map((l) => <li key={l.etf_code}><b>{l.etf_code}</b>: filled at {money(Number(l.price))} · {unitsFull(Number(l.units))} units for {money(Number(l.amount))}</li>)}
             </ul>
           ) : (
             <p className="fine"><b>Waiting for the market — opens in <Countdown /></b><br />It buys when the ASX opens ({sydDayTime(nextOpen)}). You can cancel it until then.</p>
           )}
-          <p className="fine">Practice money. Your order is recorded in the log.</p>
+          <p className="fine">Your order is recorded in the log.</p>
           <Disc />
           <button type="button" className="btn pri wide" onClick={onClose}>Done</button>
         </div>
@@ -132,10 +155,10 @@ export function OrderSheet({ open, onClose, teenId, onAddMoney }: { open: boolea
           {msg && <p className="err" role="alert">{msg.text}</p>}
           {(msg?.addMoney || total > free) && <button type="button" className="btn sm" onClick={() => { onClose(); onAddMoney() }}>Add practice money</button>}
           <Disc />
-          <label className="chk"><input type="checkbox" checked={chk} onChange={(e) => setChk(e.target.checked)} />I understand this is general information, not advice.</label>
+          <AckTick checked={chk} onChange={setChk} />
           <div className="two" style={{ marginTop: 12 }}>
-            <button type="button" className="btn" onClick={onClose}>Back</button>
-            <button type="button" className="btn pri" disabled={busy || !chk || !!problem} onClick={confirm}>
+            <button type="button" className="btn" onClick={onEdit ?? onClose}>{onEdit ? 'Edit order' : 'Back'}</button>
+            <button type="button" className="btn pri" disabled={busy || (needAck && !chk) || !!problem} onClick={confirm}>
               {busy ? 'Placing…' : mktOpen ? `Buy now ${money(total)}` : `Buy at market open ${money(total)}`}
             </button>
           </div>
@@ -156,13 +179,14 @@ export function SteadyPanel({ teenId }: { teenId: string }) {
   const [split, setSplit] = useState<Split>({})
   const [editing, setEditing] = useState(false)
   const [chk, setChk] = useState(false)
+  const { ackOk, recordAck } = useAck()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<Msg>(null)
   const reset = () => {
     if (!plan) return
     setAmt(String(plan.amount)); setFreq(plan.frequency ?? 'fortnightly'); setAuto(String(plan.auto_amount ?? 100)); setSplit(plan.etf_split); setEditing(false); setChk(false)
   }
-  useEffect(reset, [plan?.teen_id, plan?.amount, plan?.frequency, plan?.auto_amount, plan?.active, JSON.stringify(plan?.etf_split)]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(reset, [plan?.teen_id, plan?.amount, plan?.frequency, plan?.auto_amount, plan?.active, JSON.stringify(plan?.etf_split)]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!plan) return null
 
   const a = parseAmount(amt), au = parseAmount(auto)
@@ -185,6 +209,7 @@ export function SteadyPanel({ teenId }: { teenId: string }) {
     setBusy(false)
     if (error) return setMsg(errOf(error))
     setMsg({ ok: true, text: active ? 'Steady plan saved.' : 'Steady plan paused. Nothing more is added until you turn it back on.' })
+    if (active) recordAck()
     setEditing(false); setChk(false)
     await reload()
   }
@@ -224,10 +249,10 @@ export function SteadyPanel({ teenId }: { teenId: string }) {
       {msg && <p className={msg.ok ? 'ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
       {(changed || !plan.active) && (
         <>
-          <label className="chk"><input type="checkbox" checked={chk} onChange={(e) => setChk(e.target.checked)} />I understand this is general information, not advice.</label>
+          <AckTick checked={chk} onChange={setChk} />
           <div className="two" style={{ marginTop: 10 }}>
             <button type="button" className="btn" onClick={reset} disabled={!changed}>Cancel</button>
-            <button type="button" className="btn pri" disabled={busy || !chk || !!problem} onClick={() => save(true)}>{busy ? 'Saving…' : plan.active ? 'Save steady plan' : 'Turn on steady plan'}</button>
+            <button type="button" className="btn pri" disabled={busy || !ackOk(chk) || !!problem} onClick={() => save(true)}>{busy ? 'Saving…' : plan.active ? 'Save steady plan' : 'Turn on steady plan'}</button>
           </div>
         </>
       )}
@@ -254,6 +279,7 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
   const [split, setSplit] = useState<Split>({})
   const [editing, setEditing] = useState(false)
   const [chk, setChk] = useState(false)
+  const { ackOk, recordAck } = useAck()
   const [und, setUnd] = useState(false)
   const [sheet, setSheet] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -263,7 +289,7 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
     if (!plan) return
     setAmt(String(plan.amount)); setPerk(plan.perk ?? ''); setSplit(plan.etf_split); setEditing(false); setChk(false)
   }
-  useEffect(reset, [plan?.teen_id, plan?.amount, plan?.perk, JSON.stringify(plan?.etf_split)]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(reset, [plan?.teen_id, plan?.amount, plan?.perk, JSON.stringify(plan?.etf_split)]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!plan) return null
 
   const a = parseAmount(amt)
@@ -287,6 +313,7 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
     setBusy(false)
     if (error) return setMsg(errOf(error))
     setMsg({ ok: true, text: 'Milestone plan saved.' })
+    recordAck()
     setEditing(false); setChk(false)
     await reload()
   }
@@ -301,6 +328,7 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
       level: r.level, unlocked: r.unlocked_level,
       order: { id: r.order.order_id, teen_id: teenId, kind: 'milestone', amount: Number(r.order.amount), status: r.order.status, placed_at: r.order.placed_at, filled_at: r.order.filled_at, cancelled_at: null, milestone_level: r.level, lines: r.order.lines },
     })
+    recordAck()
     setUnd(false)
     await reload()
   }
@@ -309,11 +337,11 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
     <div>
       <b style={{ display: 'block', marginTop: 6 }}>{name}'s milestones</b>
       <p className="fine" style={{ marginTop: 2 }}>
-        Milestones keep {name} learning. Each level needs as many credits as the milestone amount, and invests that amount from your wallet into the milestone plan. {name}'s next level is at {st.next} credits in total.
+        Milestones keep {name} learning. Each level needs as many credits as the milestone amount, and invests that amount from your wallet into the milestone plan.
       </p>
       <label className="lbl" htmlFor="m-amt" style={{ display: 'block', marginTop: 8 }}>Milestone amount for each level ($, at least 100, no upper limit)</label>
       <input id="m-amt" type="text" inputMode="numeric" value={amt} onChange={(e) => setAmt(e.target.value)} />
-      <div className="row" style={{ marginTop: 8 }}><span>Level {st.level}</span><b className="amt">{st.credits} of {st.z} credits</b></div>
+      <div className="amt progress-line" style={{ marginTop: 8 }}>{progressText(st)}</div>
       <Bar value={st.credits} max={st.z} label={`${name}'s credits toward Level ${st.level}`} />
       <label className="lbl" htmlFor="m-perk" style={{ display: 'block', marginTop: 10 }}>Family perk for the Level {st.level} milestone (lives outside the app)</label>
       <input id="m-perk" type="text" maxLength={60} placeholder="For example, movie night" value={perk} onChange={(e) => setPerk(e.target.value)} />
@@ -331,10 +359,10 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
       {changed && (
         <>
           {problem && <p className="warn" role="alert">{problem}</p>}
-          <label className="chk"><input type="checkbox" checked={chk} onChange={(e) => setChk(e.target.checked)} />I understand this is general information, not advice.</label>
+          <AckTick checked={chk} onChange={setChk} />
           <div className="two" style={{ marginTop: 10 }}>
             <button type="button" className="btn" onClick={reset}>Cancel</button>
-            <button type="button" className="btn pri" disabled={busy || !chk || !!problem} onClick={save}>{busy ? 'Saving…' : 'Save milestone plan'}</button>
+            <button type="button" className="btn pri" disabled={busy || !ackOk(chk) || !!problem} onClick={save}>{busy ? 'Saving…' : 'Save milestone plan'}</button>
           </div>
         </>
       )}
@@ -349,7 +377,7 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
         <div className="quote" style={{ marginTop: 12 }} role="status">
           <b>Level {done.level} approved.</b>
           {done.order.status === 'filled'
-            ? <ul className="fine">{done.order.lines.map((l) => <li key={l.etf_code}>{l.etf_code}: filled at {money(Number(l.price))} · {units(Number(l.units))} units</li>)}</ul>
+            ? <ul className="fine">{done.order.lines.map((l) => <li key={l.etf_code}>{l.etf_code}: filled at {money(Number(l.price))} · {unitsFull(Number(l.units))} units</li>)}</ul>
             : <p className="fine"><b>Waiting for the market — opens in <Countdown /></b>. Milestone orders can't be cancelled.</p>}
           <p className="fine">A new learning topic is open for {name}.</p>
           <button type="button" className="btn sm" onClick={() => setDone(null)}>OK</button>
@@ -369,8 +397,8 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
           </ul>
           {check && <p className="warn">{check}</p>}
           {free < z && <button type="button" className="btn sm" onClick={onAddMoney}>Add practice money</button>}
-          <label className="chk"><input type="checkbox" checked={und} onChange={(e) => setUnd(e.target.checked)} />I understand this is general information, not advice.</label>
-          <button type="button" className="btn pri wide" style={{ marginTop: 10 }} disabled={!!check || !und} onClick={() => setSheet(true)}>Approve {whole(z)}</button>
+          <AckTick checked={und} onChange={setUnd} />
+          <button type="button" className="btn pri wide" style={{ marginTop: 10 }} disabled={!!check || !ackOk(und)} onClick={() => setSheet(true)}>Approve {whole(z)}</button>
         </div>
       )}
 

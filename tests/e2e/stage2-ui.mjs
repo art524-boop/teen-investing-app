@@ -191,7 +191,7 @@ try {
   await t.goto(`${APP}/teen/credits`)
   check(await seen(t.locator('.big', { hasText: /^52$/ })), 'teen balance is 7 + 5 + 40 = 52')
   await p.getByRole('link', { name: /^Home/ }).click()
-  check(await seen(p.getByText(/^52 of \d+ credits$/)), 'parent Home shows Mia\'s 52 credits')
+  check(await seen(p.getByText(/^52 of \d+ credits to Level 1$/)), 'parent Home shows Mia\'s 52 credits')
   check(await seen(p.locator('.choice', { hasText: 'Approvals' }).getByText('1 waiting')), 'parent Home shows the waiting count (the retried car wash)')
   await shot(p, 'parent-03-home')
   await t.getByRole('link', { name: /^Tasks/ }).click()

@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { ParentTabs } from '../../components/Tabs'
 import { Avatar, Spinner } from '../../components/ui'
@@ -41,7 +41,7 @@ export default function FamilySettings() {
   const [autoBusy, setAutoBusy] = useState(false)
   // The switch moves at once; it goes back if saving fails.
   const [autoOn, setAutoOn] = useState(autoModuleCredit)
-  useEffect(() => { setAutoOn(autoModuleCredit) }, [autoModuleCredit])
+  useLayoutEffect(() => { setAutoOn(autoModuleCredit) }, [autoModuleCredit])
   const toggleAuto = async (on: boolean) => {
     setAutoOn(on)
     setAutoBusy(true)
@@ -58,7 +58,7 @@ export default function FamilySettings() {
   const [adding, setAdding] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!teenId && teens.length) setTeenId(teens[0].id)
   }, [teens, teenId])
 

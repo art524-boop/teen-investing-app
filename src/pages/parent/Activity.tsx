@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Layout } from '../../components/Layout'
 import { ParentTabs } from '../../components/Tabs'
 import { Sheet, Spinner } from '../../components/ui'
-import { Disc } from '../../components/invest'
+import { Disc, Practice } from '../../components/invest'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { money, units } from '../../lib/invest'
+import { money, unitsFull } from '../../lib/invest'
 
 interface Row {
   id: string
@@ -173,13 +173,13 @@ function Details({ r }: { r: Row }) {
     <div>
       <p className="fine" style={{ marginTop: 0 }}>{WHEN.format(new Date(r.at))} · by {r.who}{r.teen ? ` · for ${r.teen}` : ''}</p>
       {r.sub && <p>{r.sub}</p>}
-      {r.status && <p><span className={`chip ${r.status === 'Filled' ? 'ok' : r.status === 'Waiting' ? 'wait' : 'grey'}`}>{r.status}</span> {r.amount}</p>}
+      {r.status && <p><span className={`chip ${r.status === 'Filled' ? 'ok' : r.status === 'Waiting' ? 'wait' : 'grey'}`}>{r.status}</span> {r.amount} <Practice /></p>}
       {d.lines && (
         <>
           <ul className="fine">
             {d.lines.map((l) => (
               <li key={l.etf_code}><b>{l.etf_code}</b> {l.name}: {money(Number(l.amount))}
-                {l.units != null && l.price != null ? ` · ${units(Number(l.units))} units at ${money(Number(l.price))}` : ' · not bought yet'}</li>
+                {l.units != null && l.price != null ? ` · ${unitsFull(Number(l.units))} units at ${money(Number(l.price))}` : ' · not bought yet'}</li>
             ))}
           </ul>
           <ol className="steps">
@@ -188,7 +188,6 @@ function Details({ r }: { r: Row }) {
             {d.cancelled_at && <li className="x"><span>Cancelled</span><span>{WHEN.format(new Date(d.cancelled_at))}</span></li>}
             {!d.filled_at && !d.cancelled_at && <li><span>Waiting for the market</span><span /></li>}
           </ol>
-          <p className="fine">Practice money.</p>
           <Disc />
         </>
       )}

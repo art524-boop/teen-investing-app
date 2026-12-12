@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { ParentTabs } from '../../components/Tabs'
 import { Avatar, Sheet } from '../../components/ui'
@@ -42,7 +42,7 @@ export default function AccountMenu() {
       </button>
 
       <Group title="Family">
-        <Item to="/parent/family" label="Family settings" hint="Tasks, module credits, what your teen sees" />
+        <Item to="/parent/family" label="Family settings" hint="Tasks and module credits" />
         <Item to="/parent/invest?way=mile" label="Milestone and steady plan settings" hint="Amount, ETFs, family perk, regular deposits" />
         <Item to="/parent/teens" label="Reset teen PIN / New invite code" />
       </Group>

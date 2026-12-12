@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { useLayoutEffect, useState, type FormEvent } from 'react'
+import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { Field } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
@@ -15,7 +15,7 @@ export default function Details() {
   const [family, setFamily] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  useEffect(() => { setName(fam.parentName); setFamily(fam.familyName) }, [fam.parentName, fam.familyName])
+  useLayoutEffect(() => { setName(fam.parentName); setFamily(fam.familyName) }, [fam.parentName, fam.familyName])
 
   const save = async (e: FormEvent) => {
     e.preventDefault()

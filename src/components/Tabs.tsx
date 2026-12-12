@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink } from '../lib/router'
 import { useFamily } from '../lib/familyData'
 import { useInvest } from '../lib/investData'
 
@@ -48,12 +48,13 @@ export function ParentTabs() {
 }
 
 export function TeenTabs() {
-  const { newDecisions } = useFamily()
+  const { tasks } = useFamily()
+  const ready = tasks.filter((t) => t.status === 'open').length
   return (
     <TabBar label="Teen sections" items={[
       { to: '/teen', label: 'Garden', icon: 'garden', end: true },
-      { to: '/teen/investments', label: 'My investments', icon: 'invest' },
-      { to: '/teen/tasks', label: 'Tasks', icon: 'tasks', badge: newDecisions, badgeLabel: `${newDecisions} new` },
+      { to: '/teen/investments', label: 'Money', icon: 'invest' },
+      { to: '/teen/tasks', label: 'Tasks', icon: 'tasks', badge: ready, badgeLabel: `${ready} task${ready === 1 ? '' : 's'} ready to do` },
       { to: '/teen/learn', label: 'Learn', icon: 'learn' },
       { to: '/teen/journey', label: 'Journey', icon: 'journey' },
     ]} />

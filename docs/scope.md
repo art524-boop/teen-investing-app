@@ -20,9 +20,9 @@ The test app turns Prototype v6 into a real, installable app with logins and sav
 ### Teen
 - Login: invite code once, then username and PIN.
 - Garden: time slider, monthly weather and calm market notes, progress to the next milestone, value in dollars.
-- My investments (Stage 7): total value, money put in, growth; chart (Since you started, 1M, 6M, 1Y, All); mix by plant; fund cards and fund pages (fee and risk in plain words, orders, "Learn more"); wallet and steady plan; waiting orders with a countdown; "How you got here"; money activity. Read-only.
+- My investments (Stage 7): total value, money put in, growth; chart (Since you started, 1 month, 6 months, 1 year, All); mix by plant; fund cards and fund pages (fee and risk in plain words, orders, "Learn more"); wallet and steady plan; waiting orders with a countdown; "How you got here"; money activity. Read-only.
 - Tasks: mark done with a note, try again after "Not yet", suggest a task, send shout-outs.
-- Learn: 12 modules in 6 topics, 10 questions each, pass at 8 out of 10.
+- Learn: 12 modules in 6 topics, 10 questions each, pass at 8 out of 10. Order: Money basics (open), Investing basics (milestone 1), Earning and banking (2), Risk and diversification (3), Markets and behaviour (4), Costs and the long term (5). Locked topics' key points can be read; their quizzes stay locked. Each answer gets instant feedback (right / not quite + a one-line why) and locks once checked.
 - Journey: credits over time, milestones, badges.
 
 ### Both
@@ -59,7 +59,7 @@ The test app turns Prototype v6 into a real, installable app with logins and sav
 ## Screens
 **Parent (11):** Sign up · Log in · Add teen and invite code · Home · Approvals · Invest · ETF details and buy · Family settings · Approval log · Account (password, switch teen, delete family data, privacy policy) · Feedback
 
-**Teen (8):** Join with code · Log in · Garden · My investments · Tasks, ideas and shout-outs · Learn (topics, key points, quiz, result) · Journey · Feedback
+**Teen (8):** Join with code · Log in · Garden · My investments (tab "Money") · Tasks, ideas and shout-outs · Learn (topics, key points, quiz, result) · Journey · Feedback
 
 ## Data model
 All tables use RLS. Parents see and change their own family's data. Teens see their own rows and can only add submissions, ideas, shout-outs and quiz attempts. All money and credit changes happen in server code.

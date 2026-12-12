@@ -23,16 +23,16 @@ export interface MonthWeather {
 
 // v6 FCAT artwork: plant, shape, palette, colour.
 export const FLORA: Record<string, { plant: string; shape: 'tree' | 'bush' | 'shrub'; pal: string[]; col: string }> = {
-  au: { plant: 'Wattle', shape: 'bush', pal: ['#ffc83d', '#eaa400'], col: '#e9a900' },
-  sm: { plant: 'Kangaroo paw', shape: 'bush', pal: ['#e0453a', '#b8322a'], col: '#d9534f' },
-  gl: { plant: 'Gum tree', shape: 'tree', pal: ['#2c784b', '#379759', '#4bb067'], col: '#2f8f5b' },
-  em: { plant: 'Banksia', shape: 'tree', pal: ['#9a5a1e', '#c46a2b', '#e08a3c'], col: '#c46a2b' },
-  se: { plant: 'Tree fern', shape: 'tree', pal: ['#2f6f66', '#3f9a7a', '#62b896'], col: '#3f9a7a' },
-  pr: { plant: 'Bottlebrush', shape: 'bush', pal: ['#c2334d', '#9e2238'], col: '#c2334d' },
-  bo: { plant: 'Saltbush', shape: 'shrub', pal: ['#759d91', '#8bb4a6', '#a5c8bb'], col: '#6c9bb8' },
-  ca: { plant: 'Tussock grass', shape: 'shrub', pal: ['#9fb27a', '#b6c78f', '#cdd9a8'], col: '#9fb27a' },
-  di: { plant: 'Paperbark', shape: 'tree', pal: ['#6b7d55', '#84976a', '#a1b388'], col: '#84976a' },
-  et: { plant: 'Lilly pilly', shape: 'bush', pal: ['#8e4a8a', '#6e2f6a'], col: '#8e4a8a' },
+  au: { plant: 'Wattle', shape: 'bush', pal: ['#ffc83d', '#eaa400'], col: '#c99400' },
+  sm: { plant: 'Kangaroo paw', shape: 'bush', pal: ['#e0453a', '#b8322a'], col: '#7b5cc4' },
+  gl: { plant: 'Gum tree', shape: 'tree', pal: ['#2c784b', '#379759', '#4bb067'], col: '#2f6fb3' },
+  em: { plant: 'Banksia', shape: 'tree', pal: ['#9a5a1e', '#c46a2b', '#e08a3c'], col: '#d0782a' },
+  se: { plant: 'Tree fern', shape: 'tree', pal: ['#2f6f66', '#3f9a7a', '#62b896'], col: '#2a8fa8' },
+  pr: { plant: 'Bottlebrush', shape: 'bush', pal: ['#c2334d', '#9e2238'], col: '#b24a9b' },
+  bo: { plant: 'Saltbush', shape: 'shrub', pal: ['#759d91', '#8bb4a6', '#a5c8bb'], col: '#5f7a96' },
+  ca: { plant: 'Tussock grass', shape: 'shrub', pal: ['#9fb27a', '#b6c78f', '#cdd9a8'], col: '#8a6a3e' },
+  di: { plant: 'Paperbark', shape: 'tree', pal: ['#6b7d55', '#84976a', '#a1b388'], col: '#4b55a3' },
+  et: { plant: 'Lilly pilly', shape: 'bush', pal: ['#8e4a8a', '#6e2f6a'], col: '#6fb0de' },
 }
 // v6 LC[i].feat, one per learning topic (sort_order 1–6).
 export const FEATURE_NAME: Record<number, string> = { 1: 'a bird bath', 2: 'a garden bench', 3: 'bees', 4: 'a pond', 5: 'a birdhouse', 6: 'a flower bed' }
@@ -83,6 +83,11 @@ function plantSVG(c: string, st: number): string {
   return s
 }
 
+/** One plant on its own, for fund cards: the same artwork as the garden, at a growth step. */
+export function plantArt(c: string, st = 6): string {
+  return FLORA[c] ? plantSVG(c, Math.max(0, Math.min(12, st))) : ''
+}
+
 /** v6 FEAT: c1 bird bath, c2 bench, c3 bees, c4 pond, c5 birdhouse, c6 flower bed */
 const FEAT: Record<number, string> = {
   1: '<g transform="translate(30 270)"><ellipse cx="0" cy="2" rx="16" ry="3" fill="#00000022"/><path d="M-4 0H4L3-22H-3Z" fill="#c9c4b8"/><path d="M-18-24H18Q16-16 0-15Q-16-16-18-24Z" fill="#d8d3c7"/><ellipse cx="0" cy="-24" rx="18" ry="4" fill="#7cc3e0"/></g>',
@@ -94,6 +99,15 @@ const FEAT: Record<number, string> = {
 }
 const SLOTS = [[118, 238], [174, 238], [230, 238], [286, 238], [62, 238], [90, 258], [146, 258], [202, 258], [258, 258], [314, 258]]
 const SKY: Record<Weather, [string, string]> = { sun: ['#86cff1', '#e2f5fb'], part: ['#9cd3ec', '#e6f3f7'], cloud: ['#b3c3ce', '#e3e9ed'] }
+// Evening (Sydney time): a soft dusk instead of the day sky.
+const DUSK: Record<Weather, [string, string]> = { sun: ['#7d8fc9', '#f7c9a0'], part: ['#8794c4', '#f1cdb0'], cloud: ['#8e93a8', '#d9cfd2'] }
+
+/** Evening in Sydney: 6 pm to 6 am. */
+export function sydneyEvening(at = new Date()): boolean {
+  const h = Number(new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', hour: '2-digit', hourCycle: 'h23' }).format(at))
+  return h >= 18 || h < 6
+}
+export interface SceneOpts { evening?: boolean; live?: boolean }
 
 /**
  * v6 garden(at): sky by weather, hills, fence (6 months planted), features from finished topics,
@@ -102,15 +116,17 @@ const SKY: Record<Weather, [string, string]> = { sun: ['#86cff1', '#e2f5fb'], pa
  * @param progress 0–1 toward the next milestone (now), or null for a past month (v6 uses .25)
  * @param grew categories whose growth step just went up (they get the v6 "grew" animation)
  */
-export function gardenSVG(g: GardenState, w: Weather, progress: number | null, grew: Set<string> = new Set(), uid = 'g'): string {
+export function gardenSVG(g: GardenState, w: Weather, progress: number | null, grew: Set<string> = new Set(), uid = 'g', opts: SceneOpts = {}): string {
+  const sky = opts.evening ? DUSK[w] : SKY[w]
   const has = (k: keyof GardenState['badges']) => !!g.badges[k]
   const done = (t: number) => g.features.includes(t)
   const cats = g.plants
   const k = cats.length > 7 ? 0.68 : cats.length > 4 ? 0.8 : 1
   const p = progress ?? 0.25
-  let s = `<defs><linearGradient id="sky-${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SKY[w][0]}"/><stop offset="1" stop-color="${SKY[w][1]}"/></linearGradient></defs><rect width="400" height="300" fill="url(#sky-${uid})"/>`
+  let s = `<defs><linearGradient id="sky-${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="400" height="300" fill="url(#sky-${uid})"/>`
   if (w === 'sun' && has('dip')) s += '<g fill="none" stroke-width="7" opacity=".5">' + ['#ff8a8a', '#ffc83d', '#8fd18a', '#7cc3e0'].map((c, i) => `<path d="M${40 + i * 7} 230A${160 - i * 7} ${160 - i * 7} 0 0 1 ${360 - i * 7} 230" stroke="${c}"/>`).join('') + '</g>'
-  if (w === 'sun' || w === 'part') s += '<circle cx="330" cy="62" r="36" fill="#ffe486" opacity=".55"/><circle cx="330" cy="62" r="24" fill="#ffc83d"/>'
+  if (opts.evening) s += '<circle cx="330" cy="62" r="30" fill="#fff6d8" opacity=".35"/><circle cx="330" cy="62" r="18" fill="#fdf3cf"/><circle cx="337" cy="57" r="16" fill="' + sky[0] + '" opacity=".55"/>' + [[60, 40], [150, 28], [250, 46], [380, 30], [205, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="#fff" opacity=".8"/>`).join('')
+  else if (w === 'sun' || w === 'part') s += '<circle cx="330" cy="62" r="36" fill="#ffe486" opacity=".55"/><circle cx="330" cy="62" r="24" fill="#ffc83d"/>'
   if (w === 'sun') s += '<g fill="#fff" opacity=".9"><ellipse cx="86" cy="62" rx="36" ry="11"/><ellipse cx="104" cy="54" rx="22" ry="14"/></g>'
   if (w === 'part') s += '<g fill="#fff"><ellipse cx="300" cy="80" rx="40" ry="14"/><ellipse cx="322" cy="70" rx="26" ry="16"/><ellipse cx="100" cy="60" rx="44" ry="14"/><ellipse cx="124" cy="50" rx="26" ry="16"/><ellipse cx="210" cy="96" rx="30" ry="9"/></g>'
   if (w === 'cloud') s += '<g fill="#a7b4be"><ellipse cx="90" cy="62" rx="48" ry="16"/><ellipse cx="118" cy="50" rx="30" ry="18"/><ellipse cx="220" cy="74" rx="44" ry="15"/><ellipse cx="246" cy="62" rx="26" ry="16"/><ellipse cx="330" cy="58" rx="50" ry="17"/><ellipse cx="350" cy="46" rx="28" ry="16"/></g>'
@@ -121,7 +137,9 @@ export function gardenSVG(g: GardenState, w: Weather, progress: number | null, g
   if (done(2)) s += FEAT[2]
   cats.forEach((pl, i) => {
     const sl = SLOTS[i % SLOTS.length], st = pl.stage
-    s += `<g transform="translate(${sl[0]} ${sl[1]}) scale(${((0.72 + st * 0.045) * k * (sl[1] < 250 ? 0.9 : 1)).toFixed(2)})"><g class="${grew.has(pl.category) ? 'grew' : ''}">${plantSVG(pl.category, st)}</g></g>`
+    const sway = opts.live ? ` class="sway" style="animation-delay:-${(i * 0.9).toFixed(1)}s"` : ''
+    const tap = opts.live ? ` data-cat="${pl.category}" class="plant-tap"` : ''
+    s += `<g transform="translate(${sl[0]} ${sl[1]}) scale(${((0.72 + st * 0.045) * k * (sl[1] < 250 ? 0.9 : 1)).toFixed(2)})"${tap}><g${sway}><g class="${grew.has(pl.category) ? 'grew' : ''}">${plantSVG(pl.category, st)}</g></g>${opts.live ? '<rect x="-36" y="-120" width="72" height="124" fill="transparent"/>' : ''}</g>`
   })
   if (!cats.length) s += '<ellipse cx="200" cy="250" rx="22" ry="5" fill="#7a5a3a" opacity=".55"/>'
   if (done(1)) s += FEAT[1]

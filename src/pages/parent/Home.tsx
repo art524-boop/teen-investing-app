@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { ParentTabs } from '../../components/Tabs'
 import { Avatar, Sheet, Spinner } from '../../components/ui'
@@ -9,6 +9,8 @@ import { money } from '../../lib/invest'
 import { Portfolio } from '../../components/MilestoneProgress'
 import { SnapshotCard, ValueCard } from '../../components/HomePortfolio'
 import { WalletCard } from './InvestPanels'
+import { SetupChecklist } from '../../components/SetupChecklist'
+import { WeeklyRecap } from '../../components/WeeklyRecap'
 
 /**
  * Parent Home: wallet chip (top left) and account menu (top right), then the selected teen's
@@ -48,6 +50,8 @@ export default function ParentHome() {
         </Link>
       )}
 
+      <SetupChecklist />
+
       {!fam.loading && fam.teens.length === 0 && (
         <div className="card">
           <b>Add your teen to get started</b>
@@ -61,6 +65,7 @@ export default function ParentHome() {
           <h2 className="sr-only">{teen.nickname}'s portfolio</h2>
           {fam.teens.length > 1 && <p className="lbl" style={{ margin: '0 0 6px' }}>Showing {teen.nickname} · <Link to="/parent/account">switch</Link></p>}
           {!teen.username && <p className="warn">{teen.nickname} hasn't joined yet. Share their invite code from <Link to="/parent/teens">Your teens</Link>.</p>}
+          <WeeklyRecap teenId={teen.id} name={teen.nickname} teen={false} />
           <ValueCard teenId={teen.id} name={teen.nickname} />
           <Portfolio teenId={teen.id} name={teen.nickname} parts={['holdings']} />
           <SnapshotCard teenId={teen.id} />

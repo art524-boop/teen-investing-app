@@ -64,12 +64,27 @@ const stamp = Date.now().toString(36).slice(-4)
 const investCalls = []
 p.on('response', async (r) => { if (r.url().includes('/rpc/invest_now')) investCalls.push(await r.json().catch(() => ({}))) })
 
+// Stage 8: Invest has Funds / Plans / Orders; Plans holds Steady plan and Milestones.
 const goInvest = async (way) => {
   await p.getByRole('link', { name: /^Invest/ }).first().click()
   await p.getByRole('heading', { name: 'Invest', exact: true }).waitFor()
-  if (way) await p.getByRole('group', { name: 'Ways to invest' }).getByRole('button', { name: new RegExp(`^${way}`) }).click()
+  const section = (name) => p.getByRole('group', { name: 'Invest sections' }).getByRole('button', { name: new RegExp(`^${name}`) }).click()
+  if (way === 'Milestones' || way === 'Steady plan') {
+    await section('Plans')
+    await p.getByRole('group', { name: 'Plans' }).getByRole('button', { name: new RegExp(`^${way}`) }).click()
+  } else if (way) await section(way)
 }
-const freeCash = async () => dollars(await p.locator('#wallet .kv div', { hasText: 'Free to invest' }).locator('b').textContent())
+// The general-information tick is asked once per account; later it's a dated reminder line.
+const tick = async (scope) => {
+  const c = scope.getByLabel('I understand this is general information, not advice.')
+  if (await c.count()) await c.first().check()
+}
+const review = () => p.locator('.orderbar').getByRole('button', { name: 'Review' }).click()
+// The wallet card lives on the Funds section (Stage 8).
+const freeCash = async () => {
+  if (!(await p.locator('#wallet').count())) await goInvest('Funds')
+  return dollars(await p.locator('#wallet .kv div', { hasText: 'Free to invest' }).locator('b').textContent())
+}
 
 try {
   // ---------------- set up: parent + authenticator, Mia joins
@@ -100,11 +115,12 @@ try {
   await t.getByRole('button', { name: 'Join' }).click()
   await t.getByRole('heading', { name: 'Hi Mia' }).waitFor()
   check(true, 'set-up: parent with authenticator, Mia joined')
+  await p.goto(`${APP}/parent`)
+  check(await seen(p.locator('#setup-checklist').getByText('1 of 5 done')), 'new-family checklist on Home: "1 of 5 done" once a teen is added (Stage 8)')
 
   // ---------------- teen: progress in credits, no dollars
-  check(await seen(t.getByText('0 of 100 credits')), 'teen Garden: "0 of 100 credits" to Level 1')
-  check(await seen(t.getByText(/Your milestones: 100, 200, 300 credits and on/)), 'teen sees "Your milestones: 100, 200, 300 credits and on"')
-  check(await seen(t.getByText(/unlocks a new learning topic: Earning and banking/)), 'teen sees which topic the next milestone unlocks')
+  check(await seen(t.getByText('0 of 100 credits to Level 1')), 'teen Garden: "0 of 100 credits to Level 1"')
+  check(await seen(t.getByText(/unlocks a new learning topic: Investing basics/)), 'teen sees which topic the next milestone unlocks')
   const teenText = async () => (await t.locator('main').innerText())
   check(await seen(t.locator('#garden-value').getByText('$0.00')), 'teen Garden shows the practice value in dollars (Stage 7)')
   await shot(t, 's4-teen-01-progress')
@@ -158,15 +174,19 @@ try {
   check(await seen(p.locator('#order').getByText('$135.50')), 'order basket: two ETFs, $135.50')
 
   // too much first
+  check(await seen(p.locator('.orderbar').getByText('Order: 2 ETFs · $135.50')), 'sticky order bar: "Order: 2 ETFs · $135.50" with Review')
   await p.getByLabel('Amount for EX21 ($)').fill('2000')
-  await p.getByRole('button', { name: 'Review order' }).click()
+  await review()
   check(await seen(p.getByText('The wallet has $1,000.00 free. Add $1,060.00 to the wallet first.')), 'more than free cash: "The wallet has $1,000.00 free. Add … first."')
   check(await p.getByRole('dialog').getByRole('button', { name: /^Buy / }).isDisabled(), 'confirm is blocked when it is more than free cash')
-  await p.getByRole('dialog').getByRole('button', { name: 'Back' }).click()
+  await p.getByRole('dialog').getByRole('button', { name: 'Edit order' }).click()
   await p.getByLabel('Amount for EX21 ($)').fill('75.50')
 
   // confirm, double tap
-  await p.getByRole('button', { name: 'Review order' }).click()
+  await review()
+  check(await seen(p.getByRole('dialog').getByRole('heading', { name: mktOpen ? 'Buy $135.50 now?' : 'Buy $135.50 when the market opens?' })),
+    `confirm sheet title: "${mktOpen ? 'Buy $135.50 now?' : 'Buy $135.50 when the market opens?'}"`,
+    JSON.stringify(await p.evaluate(() => [...document.querySelectorAll('dialog')].map((d) => [d.open, d.querySelector('h2')?.textContent]))))
   check(await seen(p.getByRole('dialog').getByText('General information only, not advice.')), 'confirm sheet lists the ETFs with the general-information note')
   await p.getByLabel('I understand this is general information, not advice.').check()
   await shot(p, 's4-parent-03-confirm')
@@ -190,13 +210,15 @@ try {
   check(await freeCash() === 864.5, 'free cash down to $864.50')
 
   if (!mktOpen) {
+    await goInvest('Orders')
     const w = p.locator('.card.calm', { hasText: 'Waiting for the market to open' })
     check(await seen(w.getByText(/Invest now · EX07, EX21/)), 'waiting orders list the order')
     await w.getByRole('button', { name: 'Cancel order' }).click()
     await p.getByText(/Order cancelled\. Money back in the wallet/).waitFor()
     await p.waitForTimeout(800)
-    check(await freeCash() === 1000, 'Cancel: money back ($1,000.00 free)')
     check(await seen(p.locator('.card', { hasText: 'Invest now · EX07, EX21' }).getByText('Cancelled', { exact: true })), 'cancelled order in history')
+    await goInvest('Funds')
+    check(await freeCash() === 1000, 'Cancel: money back ($1,000.00 free)')
   } else {
     // ---------------- holdings add up (Home)
     await p.getByRole('link', { name: /^Home/ }).click()
@@ -229,8 +251,9 @@ try {
   if (await seen(card.getByRole('button', { name: /^Send/ }), 1500)) await card.getByRole('button', { name: /^Send/ }).click()
   await p.getByRole('link', { name: /Approvals/ }).click()
   await t.getByRole('link', { name: /^Garden/ }).click()
-  await t.getByText('0 of 100 credits').waitFor()
+  await t.getByText('0 of 100 credits').first().waitFor()
   await p.locator('.card', { hasText: `Big project ${stamp}` }).getByRole('button', { name: 'Approve' }).click()
+  check(await seen(t.locator('#celebration', { hasText: 'Task approved' }), 15000), 'teen phone: a calm celebration when the task is approved (Stage 8)')
   await synced(t.getByText(/Milestone reached — waiting for Sam/), 'teen phone: "Milestone reached — waiting for your parent"')
   await synced(p.locator('.tabs a', { hasText: 'Invest' }).locator('.dot'), 'parent phone: Invest tab shows the milestone badge')
   await shot(t, 's4-teen-02-reached')
@@ -243,7 +266,9 @@ try {
   await p.getByLabel('ETF to add').selectOption('EX07')
   await p.getByRole('button', { name: 'Add ETF' }).click()
   await p.getByLabel('Family perk for the Level 1 milestone (lives outside the app)').fill('Pizza night')
-  await p.getByLabel('I understand this is general information, not advice.').first().check()
+  check(await seen(p.locator('.ack-note').first()) && !(await p.getByLabel('I understand this is general information, not advice.').count()),
+    'general-information tick asked once per account: later forms show the dated reminder instead')
+  await tick(p)
   await p.getByRole('button', { name: 'Save milestone plan' }).click()
   await p.getByText('Milestone plan saved.').waitFor()
   // drain the wallet so it's short: invest $800 more
@@ -252,8 +277,8 @@ try {
   await p.getByLabel('Amount ($)').fill(String(before - 50))
   await p.getByRole('button', { name: /Add to order/ }).click()
   await p.getByRole('link', { name: /Review order/ }).click()
-  await p.getByRole('button', { name: 'Review order' }).click()
-  await p.getByRole('dialog').getByLabel('I understand this is general information, not advice.').check()
+  await review()
+  await tick(p.getByRole('dialog'))
   await p.getByRole('dialog').getByRole('button', { name: /^Buy / }).click()
   await p.getByRole('dialog').getByRole('button', { name: 'Done' }).click()
   await goInvest('Milestones')
@@ -262,7 +287,9 @@ try {
   await p.getByLabel('Amount to add ($)').fill('100')
   await p.getByRole('button', { name: 'Add $100.00' }).click()
   await p.getByText(/Added \$100\.00/).waitFor()
-  await p.locator('#approve-card').getByLabel('I understand this is general information, not advice.').check()
+  check(await seen(p.locator('#approve-card')), 'adding money from the milestone card keeps the parent on the milestone (wallet opens in a sheet)')
+  await p.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await tick(p.locator('#approve-card'))
   await p.getByRole('button', { name: 'Approve $100' }).click()
   check(await seen(p.getByRole('dialog').getByText(/World Shares \(EX07\): \$100\.00 \(100%\)/)), 'approve sheet shows the split')
   await shot(p, 's4-parent-06-approve')
@@ -271,22 +298,23 @@ try {
   await p.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
   await p.getByText('Level 1 approved.').waitFor()
   check(await seen(p.getByText(mktOpen ? /EX07: filled at \$/ : /Waiting for the market — opens in/)), `milestone order ${mktOpen ? 'filled' : 'waiting for the open'}`)
-  await synced(t.locator('.card', { hasText: 'Earning and banking' }).getByText('Open', { exact: true }), 'teen phone: approval unlocks topic 2 (Earning and banking)')
+  await synced(t.locator('.card', { hasText: 'Investing basics' }).getByText('Open', { exact: true }), 'teen phone: approval unlocks topic 2 (Investing basics)')
   if (!mktOpen) {
+    await goInvest('Orders')
     const w = p.locator('.card.calm', { hasText: 'Waiting for the market to open' })
     check(await seen(w.getByText(/Milestone · Level 1/)) && await seen(w.getByText("Milestone orders can't be cancelled.")), 'waiting milestone order has no Cancel button')
   }
   await t.goto(`${APP}/teen/credits`)
   check(await seen(t.getByText('Level 1 milestone invested')) && await seen(t.locator('.big', { hasText: /^0$/ })), 'teen credits: 100 taken for Level 1 (v6), balance 0')
-  check(await seen(t.getByText('0 of 200 credits')), 'teen: next level at 200 credits in total (mileNext)')
+  check(await seen(t.getByText('0 of 100 credits to Level 2')), 'teen: "0 of 100 credits to Level 2" after Level 1')
 
   // ---------------- $2,500 milestone
+  await goInvest('Milestones')
   await p.getByLabel(/Milestone amount for each level/).fill('2500')
-  await p.getByLabel('I understand this is general information, not advice.').first().check()
+  await tick(p)
   await p.getByRole('button', { name: 'Save milestone plan' }).click()
   await p.getByText('Milestone plan saved.').waitFor()
-  await synced(t.getByText('0 of 2600 credits'), 'milestone set to $2,500 (no upper limit): teen sees "0 of 2600 credits"')
-  check(await seen(t.getByText(/Your milestones: 2600, 5100, 7600 credits and on/)), 'teen: milestones 2600, 5100, 7600 and on')
+  await synced(t.getByText('0 of 2500 credits to Level 2'), 'milestone set to $2,500 (no upper limit): teen sees "0 of 2500 credits to Level 2"')
   check(await seen(t.getByText(/invest \$2,500 of practice money for you/)), 'teen Credits shows the milestone amount in dollars (Stage 7)')
 
   // ---------------- teens always see their investments (Stage 7; the switch is gone)
@@ -313,7 +341,7 @@ try {
   await p.getByRole('button', { name: 'Remove EX25' }).click()
   await p.locator('#pc-EX07').fill('50')
   await p.locator('#pc-EX21').fill('50')
-  await p.getByLabel('I understand this is general information, not advice.').first().check()
+  await tick(p)
   await p.getByRole('button', { name: 'Turn on steady plan' }).click()
   await p.getByText('Steady plan saved.').waitFor()
   check(await seen(p.locator('.kv div', { hasText: 'Next deposit' }).getByText(/^\w{3} \d{1,2} \w{3}$/)), 'steady plan on: next deposit date shown')
@@ -328,6 +356,10 @@ try {
   const unlabeled = await p.evaluate(() => [...document.querySelectorAll('main input, main select')]
     .filter((e) => !(e.labels?.length) && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby')).map((e) => e.id || e.outerHTML.slice(0, 40)))
   check(unlabeled.length === 0, `every input has a label (${unlabeled.join(', ') || 'all ok'})`)
+  await p.goto(`${APP}/parent`)
+  await p.getByRole('heading', { name: /^Hi Sam/ }).waitFor()
+  await p.waitForTimeout(1500)
+  check(!(await p.locator('#setup-checklist').count()), 'new-family checklist goes away once all five steps are done (Stage 8)')
 } catch (e) {
   check(false, 'test run', e.message.split('\n')[0])
   await shot(p, 's4-fail-parent')

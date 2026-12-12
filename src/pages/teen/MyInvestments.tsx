@@ -1,25 +1,26 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { ParentTabs, TeenTabs } from '../../components/Tabs'
 import { Spinner } from '../../components/ui'
 import { Chart } from '../../components/Chart'
 import { Countdown, Disc, OrderSteps, Practice, useMarketNow } from '../../components/invest'
 import { supabase } from '../../lib/supabase'
+import { rpc, useCached } from '../../lib/cache'
 import { errorText } from '../../lib/api'
 import { fmtDay, useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { CAT_COLOUR, FREQ, KIND, milestoneState, money, sydDate, sydDayTime } from '../../lib/invest'
-import { FLORA } from '../../lib/garden'
+import { CAT_COLOUR, FREQ, KIND, milestoneState, money, progressText, sydDate, sydDayTime } from '../../lib/invest'
+import { FLORA, plantArt } from '../../lib/garden'
 import { calmChange, monthsSince, sourceText, useOrdersKey, useTeenInvestments, type Fund } from '../../lib/teenInvest'
 import { Bar } from './Learn'
 
 type Range = 'since' | '1M' | '6M' | '1Y' | 'All'
 const RANGES: { r: Range; label: string; phrase: string; months: number | null }[] = [
   { r: 'since', label: 'Since you started', phrase: 'since you started', months: null },
-  { r: '1M', label: '1M', phrase: 'this month', months: 1 },
-  { r: '6M', label: '6M', phrase: 'over 6 months', months: 6 },
-  { r: '1Y', label: '1Y', phrase: 'this year', months: 12 },
+  { r: '1M', label: '1 month', phrase: 'over 1 month', months: 1 },
+  { r: '6M', label: '6 months', phrase: 'over 6 months', months: 6 },
+  { r: '1Y', label: '1 year', phrase: 'over 1 year', months: 12 },
   { r: 'All', label: 'All', phrase: 'since you joined', months: null },
 ]
 function monthsAgo(n: number) {
@@ -28,37 +29,30 @@ function monthsAgo(n: number) {
   return d.toISOString().slice(0, 10)
 }
 
-/** A small leaf in the plant's colour. */
-export function PlantIcon({ category, size = 28 }: { category: string; size?: number }) {
-  const col = FLORA[category]?.col ?? '#2f8f5b'
+/** The fund's plant from the garden, drawn small on a soft circle in its colour. */
+export function PlantIcon({ category, size = 28, stage = 6 }: { category: string; size?: number; stage?: number }) {
+  const col = FLORA[category]?.col ?? '#2f6fb3'
+  const art = plantArt(category, stage)
   return (
-    <svg className="plant-ic" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="12" fill={`${col}22`} />
-      <path d="M12 20V11M12 11c0-4 3-7 8-7 0 5-3 7-8 7zM12 15c0-3-2-5-7-5 0 4 2 5 7 5z" fill="none" stroke={col} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+    <svg className="plant-ic" width={size} height={size} viewBox="-60 -120 120 120" aria-hidden="true">
+      <circle cx="0" cy="-60" r="60" fill={`${col}26`} />
+      <g transform="translate(0 -12) scale(.92)" dangerouslySetInnerHTML={{ __html: art }} />
     </svg>
   )
 }
 
-/** Value over time: Since you started, 1M, 6M, 1Y, All. No 1-day view and no live prices. */
+/** Value over time: Since you started, 1 month, 6 months, 1 year, All. No 1-day view and no live prices. */
 function ValueChart({ teenId, joined, firstBought }: { teenId: string; joined: string; firstBought: string | null }) {
   const key = useOrdersKey(teenId)
   const [range, setRange] = useState<Range>('since')
-  const [got, setGot] = useState<{ range: Range; pts: { date: string; value: number; put_in: number }[] } | null>(null)
-  const [error, setError] = useState('')
   const R = RANGES.find((x) => x.r === range)!
-  useEffect(() => {
-    let live = true
-    supabase.rpc('portfolio_history', { p_teen: teenId, p_from: R.months ? monthsAgo(R.months) : null }).then(({ data, error: e }) => {
-      if (!live) return
-      if (e) return setError(errorText(e))
-      setError('')
-      let p = ((data ?? []) as { date: string; value: number; put_in: number }[]).map((x) => ({ date: x.date, value: Number(x.value), put_in: Number(x.put_in) }))
+  const { data: got, error } = useCached(`tph:${teenId}:${range}:${monthsAgo(0)}:${joined}:${key}`, () =>
+    rpc<{ date: string; value: number; put_in: number }[]>('portfolio_history', { p_teen: teenId, p_from: R.months ? monthsAgo(R.months) : null }).then((data) => {
+      let p = (data ?? []).map((x) => ({ date: x.date, value: Number(x.value), put_in: Number(x.put_in) }))
       // "All": from the day you joined, $0 until the first investment.
       if (range === 'All' && joined && (!p.length || joined < p[0].date)) p = [{ date: joined, value: 0, put_in: 0 }, ...p]
-      setGot({ range, pts: p })
-    })
-    return () => { live = false }
-  }, [teenId, range, key, R.months, joined])
+      return { range, pts: p }
+    }))
 
   // Only show points fetched for the selected range, so the wording never describes another range.
   const pts = got && got.range === range ? got.pts : null
@@ -197,7 +191,7 @@ function HowYouGotHere({ teenId }: { teenId: string }) {
       </div>
       <div className="act row"><span>Steady plan</span><b className="amt">{money(sum('steady'))}{steadyWaiting ? ` +${money(steadyWaiting)} waiting` : ''}</b></div>
       <div className="act row"><span>Extra your parent invested</span><b className="amt">{money(sum('now'))}{nowWaiting ? ` +${money(nowWaiting)} waiting` : ''}</b></div>
-      <p className="fine">Next: {st.credits} of {st.z} credits toward your Level {st.pending?.level ?? st.level} milestone, which invests {money(st.z)}.</p>
+      <p className="fine">Next: {progressText(st)}, which invests {money(st.z)}.</p>
     </div>
   )
 }
@@ -205,7 +199,7 @@ function HowYouGotHere({ teenId }: { teenId: string }) {
 function FundCard({ f, to }: { f: Fund; to: string }) {
   return (
     <Link className="fund" to={to}>
-      <PlantIcon category={f.category} />
+      <PlantIcon category={f.category} size={44} />
       <span className="fund-main">
         <b>{f.short_name} <span className="lbl" style={{ display: 'inline' }}>{f.code}</span></b>
         <span className="lbl">{f.plant} · {f.what}</span>
