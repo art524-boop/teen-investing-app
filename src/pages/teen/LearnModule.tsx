@@ -10,7 +10,9 @@ import { useFamily } from '../../lib/familyData'
 import { ModChip } from './Learn'
 
 interface QuizQuestion { id: string; prompt: string; options: { i: number; text: string }[] }
-interface Quiz { questions: QuizQuestion[]; at: number; answers: Record<string, number> }
+interface Feedback { right: boolean; why: string }
+/** fb: what the server said after each answer (right / not quite + why). An answer is locked once checked. */
+interface Quiz { questions: QuizQuestion[]; at: number; answers: Record<string, number>; fb?: Record<string, Feedback> }
 interface Result {
   score: number
   out_of: number
@@ -97,41 +99,63 @@ export default function LearnModule() {
 
   const back = <Link className="btn ghost sm" to="/teen/learn">← My learning</Link>
 
-  // ---------------- quiz: one question at a time
+  // ---------------- quiz: one question at a time, focus mode (no tabs), feedback after each answer
   if (quiz) {
     const q = quiz.questions[quiz.at]
     const last = quiz.at === quiz.questions.length - 1
     const chosen = quiz.answers[q.id]
+    const fb = quiz.fb?.[q.id]
     const set = (next: Quiz) => { setQuiz(next); save(key, next) }
+    const pick = async (i: number) => {
+      if (fb || busy) return
+      setError('')
+      setBusy(true)
+      const { data, error } = await supabase.rpc('check_answer', { p_module: id, p_question: q.id, p_option: i })
+      setBusy(false)
+      if (error) return setError(errorText(error))
+      const d = data as { answer: number; right: boolean; why: string }
+      set({ ...quiz, answers: { ...quiz.answers, [q.id]: d.answer }, fb: { ...quiz.fb, [q.id]: { right: d.right, why: d.why } } })
+    }
+    const answered = Object.keys(quiz.fb ?? {}).length
     return (
-      <Layout side="teen" title={`${m.title} quiz`} tabs={<TeenTabs />}>
-        {back}
-        <div className="lbl" style={{ marginTop: 6 }}>{m.title} · question {quiz.at + 1} of {quiz.questions.length}</div>
-        <div className="dots" role="img" aria-label={`Question ${quiz.at + 1} of ${quiz.questions.length}, ${Object.keys(quiz.answers).length} answered`}>
-          {quiz.questions.map((x, k) => <i key={x.id} className={k === quiz.at ? 'now' : quiz.answers[x.id] !== undefined ? 'done' : ''} />)}
+      <Layout side="teen" title={`${m.title} quiz`}>
+        <div className="quiz-top">
+          <button type="button" className="btn ghost sm" onClick={() => { setSaved(quiz); setQuiz(null) }}>Save and finish later</button>
+          <span className="lbl">question {quiz.at + 1} of {quiz.questions.length}</span>
         </div>
-        <div className="card" style={{ marginTop: 12 }} data-busy="true">
+        <div className="dots" role="img" aria-label={`Question ${quiz.at + 1} of ${quiz.questions.length}, ${answered} answered`}>
+          {quiz.questions.map((x, k) => <i key={x.id} className={k === quiz.at ? 'now' : quiz.fb?.[x.id] ? (quiz.fb[x.id].right ? 'done' : 'miss') : ''} />)}
+        </div>
+        <div className="card quiz-card" style={{ marginTop: 12 }}>
           <h2 id="qh" ref={headRef} tabIndex={-1} style={{ marginTop: 0 }}>{q.prompt}</h2>
           <div role="group" aria-labelledby="qh">
             {q.options.map((o) => (
-              <button key={o.i} type="button" className="btn opt" aria-pressed={chosen === o.i}
-                onClick={() => set({ ...quiz, answers: { ...quiz.answers, [q.id]: o.i } })}>
+              <button key={o.i} type="button" aria-pressed={chosen === o.i} disabled={!!fb && chosen !== o.i}
+                className={`btn opt${fb && chosen === o.i ? (fb.right ? ' right' : ' miss') : ''}`}
+                onClick={() => pick(o.i)}>
                 {o.text}
               </button>
             ))}
+          </div>
+          <div aria-live="polite">
+            {fb && (
+              <div className={`qfb ${fb.right ? 'right' : 'miss'}`} id="quiz-feedback">
+                <b>{fb.right ? '✓ Right' : 'Not quite'}</b> {fb.why}
+              </div>
+            )}
           </div>
           {error && <p className="err" role="alert">{error}</p>}
           <div className="two" style={{ marginTop: 14 }}>
             <button type="button" className="btn" disabled={quiz.at === 0} onClick={() => set({ ...quiz, at: quiz.at - 1 })}>Back</button>
             {last ? (
-              <button type="button" className="btn pri" disabled={chosen === undefined || busy || Object.keys(quiz.answers).length < quiz.questions.length} onClick={submit}>
-                {busy ? 'Checking…' : 'Submit quiz'}
+              <button type="button" className="btn pri" disabled={!fb || busy || answered < quiz.questions.length} onClick={submit}>
+                {busy ? 'Checking…' : 'See my score'}
               </button>
             ) : (
-              <button type="button" className="btn pri" disabled={chosen === undefined} onClick={() => set({ ...quiz, at: quiz.at + 1 })}>Next</button>
+              <button type="button" className="btn pri" disabled={!fb} onClick={() => set({ ...quiz, at: quiz.at + 1 })}>Next</button>
             )}
           </div>
-          <button type="button" className="btn ghost sm wide" onClick={() => { setSaved(quiz); setQuiz(null) }}>Save and finish later</button>
+          <p className="fine">Pass mark {PASS} of {quiz.questions.length}. Once you answer, it stays locked.</p>
         </div>
       </Layout>
     )

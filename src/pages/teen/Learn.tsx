@@ -79,7 +79,17 @@ export default function Learn() {
                 })}
               </>
             ) : (
-              <p className="fine">Includes: {mods.map((m) => m.title).join(' and ')}.</p>
+              <>
+                <p className="fine">You can read the key points now. The quizzes open with milestone {t.unlock_level}.</p>
+                {mods.map((m) => (
+                  <div className="mod" key={m.id}>
+                    <div className="row">
+                      <b>{m.title}</b>
+                      <Link className="btn sm" to={`/teen/learn/${m.id}`} aria-label={`Read key points: ${m.title}`}>Read</Link>
+                    </div>
+                  </div>
+                ))}
+              </>
             )}
           </div>
         )

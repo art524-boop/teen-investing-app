@@ -104,7 +104,7 @@ try {
   // ---------------- teen: progress in credits, no dollars
   check(await seen(t.getByText('0 of 100 credits')), 'teen Garden: "0 of 100 credits" to Level 1')
   check(await seen(t.getByText(/Your milestones: 100, 200, 300 credits and on/)), 'teen sees "Your milestones: 100, 200, 300 credits and on"')
-  check(await seen(t.getByText(/unlocks a new learning topic: Earning and banking/)), 'teen sees which topic the next milestone unlocks')
+  check(await seen(t.getByText(/unlocks a new learning topic: Investing basics/)), 'teen sees which topic the next milestone unlocks')
   const teenText = async () => (await t.locator('main').innerText())
   check(await seen(t.locator('#garden-value').getByText('$0.00')), 'teen Garden shows the practice value in dollars (Stage 7)')
   await shot(t, 's4-teen-01-progress')
@@ -271,7 +271,7 @@ try {
   await p.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
   await p.getByText('Level 1 approved.').waitFor()
   check(await seen(p.getByText(mktOpen ? /EX07: filled at \$/ : /Waiting for the market — opens in/)), `milestone order ${mktOpen ? 'filled' : 'waiting for the open'}`)
-  await synced(t.locator('.card', { hasText: 'Earning and banking' }).getByText('Open', { exact: true }), 'teen phone: approval unlocks topic 2 (Earning and banking)')
+  await synced(t.locator('.card', { hasText: 'Investing basics' }).getByText('Open', { exact: true }), 'teen phone: approval unlocks topic 2 (Investing basics)')
   if (!mktOpen) {
     const w = p.locator('.card.calm', { hasText: 'Waiting for the market to open' })
     check(await seen(w.getByText(/Milestone · Level 1/)) && await seen(w.getByText("Milestone orders can't be cancelled.")), 'waiting milestone order has no Cancel button')

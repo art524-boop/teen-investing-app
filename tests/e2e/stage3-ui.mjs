@@ -117,7 +117,7 @@ try {
   await t.getByRole('heading', { name: 'My learning' }).waitFor()
   check(await seen(t.locator('.card', { hasText: 'Money basics' }).getByText('Open', { exact: true })), 'topic 1 (Money basics) is open')
   let lockedOk = true
-  for (const [n, title] of ['Earning and banking', 'Investing basics', 'Risk and diversification', 'Markets and behaviour', 'Costs and the long term'].entries()) {
+  for (const [n, title] of ['Investing basics', 'Earning and banking', 'Risk and diversification', 'Markets and behaviour', 'Costs and the long term'].entries()) {
     lockedOk &&= await seen(t.locator('.card', { hasText: title }).getByText(`Unlocks at milestone ${n + 1}`))
   }
   check(lockedOk && (await t.getByText('Locked', { exact: true }).count()) === 5, 'topics 2–6 show "Unlocks at milestone 1…5" and Locked')

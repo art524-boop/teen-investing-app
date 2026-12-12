@@ -39,7 +39,7 @@ declare
   ta1 uuid := gen_random_uuid(); ta2 uuid := gen_random_uuid();
   fa uuid; fb uuid;
   c_pa jsonb; c_pb jsonb; c_ta1 jsonb; c_ta2 jsonb;
-  ans7 jsonb; ans8 jsonb; ans10_m1 jsonb; ans10_m2 jsonb; ans9_m3 jsonb;
+  ans7 jsonb; ans8 jsonb; ans10_m1 jsonb; ans10_m2 jsonb; ans9_m5 jsonb;
   n bigint; s text; j jsonb; j2 jsonb; lvl int;
 begin
   begin
@@ -63,7 +63,7 @@ begin
     ans8 := pg_temp.answers('m1', 8);
     ans10_m1 := pg_temp.answers('m1', 10);
     ans10_m2 := pg_temp.answers('m2', 10);
-    ans9_m3 := pg_temp.answers('m3', 9);
+    ans9_m5 := pg_temp.answers('m5', 9);
 
     c_pa  := jsonb_build_object('sub', pa, 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fa));
     c_pb  := jsonb_build_object('sub', pb, 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fb));
@@ -112,13 +112,13 @@ begin
       <> (select string_agg(x ->> 'id', ',') from jsonb_array_elements(j2 -> 'questions') x),
       'a retake shows the questions in a new order');
     begin
-      perform public.start_quiz('m3');
+      perform public.start_quiz('m5');
       r := r || text 'FAIL | a locked topic must not start';
     exception when insufficient_privilege then
       r := r || text 'PASS | teen cannot start a quiz in a locked topic (topic 2)';
     end;
     begin
-      perform public.submit_quiz('m3', ans9_m3);
+      perform public.submit_quiz('m5', ans9_m5);
       r := r || text 'FAIL | a locked topic must not be graded';
     exception when insufficient_privilege then
       r := r || text 'PASS | teen cannot submit a quiz in a locked topic';
@@ -243,10 +243,10 @@ begin
     lvl := public.unlock_next_topic(ta1);
     r := r || pg_temp.res(lvl = 1, 'unlock_next_topic raises the level to 1');
     perform pg_temp.as_user(c_ta1);
-    j := public.start_quiz('m3');
-    r := r || pg_temp.res(jsonb_array_length(j -> 'questions') = 10, 'after unlocking, topic 2 (Earning and banking) opens');
+    j := public.start_quiz('m5');
+    r := r || pg_temp.res(jsonb_array_length(j -> 'questions') = 10, 'after unlocking, topic 2 (Investing basics) opens');
     begin
-      perform public.start_quiz('m5');
+      perform public.start_quiz('m3');
       r := r || text 'FAIL | topic 3 must still be locked';
     exception when insufficient_privilege then
       r := r || text 'PASS | topic 3 is still locked';
