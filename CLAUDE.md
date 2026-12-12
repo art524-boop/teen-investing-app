@@ -35,7 +35,7 @@ The design reference is `reference/prototype-v6.html` (a single-file prototype).
 2. "Not yet" never costs anything; the teen sees the reason and can retry.
 3. Milestones: the parent sets the amount (at least $100, **no upper limit**). Each level needs that many credits. On parent approval, that amount moves from the practice wallet into the milestone plan and the next learning topic unlocks.
 4. Steady plan: parent sets amount, frequency (weekly, fortnightly, monthly), ETF split, and an auto-invest amount (at least $100). Practice money is added on the due day at 9 am Sydney time and invested once the auto-invest amount is reached.
-5. Invest now: buy any listed ETF with free wallet cash. Minimum $50 per ETF (one setting).
+5. Invest now: buy any listed ETF with free wallet cash. Minimum $50 per ETF (one setting). The parent adds practice money with one Add-money sheet (keypad, no presets); the practice wallet has **no limit**.
 6. Market hours: Mon–Fri 10:00–16:00 Sydney time. Inside: fill instantly at the current price. Outside: wait for the next open with a countdown. Waiting orders can be cancelled, except milestone orders. Weekends only (no public holidays yet).
 7. Prices: made-up, one per ETF per trading day, created by a scheduled server job using v6's `priceSource` logic. The app only reads prices from its own database.
 8. Modules: 10 questions, pass at 8/10, 3 credits on the first pass only. Retakes reshuffle questions and answers.

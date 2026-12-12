@@ -7,6 +7,7 @@ import { useOnline } from './Layout'
 import { applyUpdate, useUpdateReady } from '../lib/pwa'
 import { avatarFor } from '../lib/avatars'
 import { FLORA, gardenSVG, plantArt, type GardenState, type Weather } from '../lib/garden'
+import { demoTail } from '../lib/demo'
 
 /* ------------------------------------------------------------------ icons */
 
@@ -107,13 +108,13 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
 /* ------------------------------------------------------------------ shells */
 
-/** The one disclaimer banner: practice money (the demo family also resets nightly). */
+/** The one disclaimer banner: practice money (the demo family also says how long it lasts). */
 export function Banner() {
   const fam = useFamilyMaybe()
   return (
     <>
       {fam?.isDemo
-        ? <div className="rd-banner" role="note" id="top-banner"><b>Demo family</b> · practice money · resets nightly</div>
+        ? <div className="rd-banner" role="note" id="top-banner"><b>Demo family</b> · practice money · {demoTail()}</div>
         : <div className="rd-banner" role="note" id="top-banner"><b>Practice money</b> · not real money</div>}
       <Offline />
     </>

@@ -4,6 +4,7 @@
 // ranges and legend words, the fund page's "1 month" equals the fund list, "Show more" on long
 // lists, and the old routes still land on the new screens. Nothing is bought or changed.
 // Run: npm run build && npm run preview, then DEMO_CODE=<the demo code> node tests/e2e/stage10-demo.mjs
+import { demoCopy } from './lib/session.mjs'
 import { chromium } from '@playwright/test'
 
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
@@ -15,12 +16,14 @@ const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypas
 const b = await chromium.launch({ proxy, executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 
+// Stage 11: one private copy for both phones (never the shared demo family).
+const { visit: VISIT } = await demoCopy('parent', { code: CODE, visit: process.env.VISIT })
 async function phone(as) {
   const ctx = await b.newContext({ viewport: { width: 375, height: 740 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
   await ctx.addInitScript(() => { try { localStorage.setItem('intro-seen:parent', '1'); localStorage.setItem('intro-seen:teen', '1') } catch { /* private mode */ } })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(`${as}: ${e.message}`))
-  await page.goto(`${APP}/demo?code=${CODE}&as=${as}`)
+  await page.goto(`${APP}/demo?code=${CODE}&visit=${VISIT}&as=${as}`)
   await page.waitForURL(new RegExp(`/${as}`), { timeout: 40000 })
   await page.locator('h1').first().waitFor({ timeout: 30000 })
   return page

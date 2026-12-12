@@ -6,6 +6,7 @@ import { errorText } from '../lib/api'
 import { Field, Sheet } from './ui'
 import { applyUpdate, useUpdateReady } from '../lib/pwa'
 import { useFamilyMaybe } from '../lib/familyData'
+import { demoTail } from '../lib/demo'
 
 /** Every screen: the practice banner, the content, and the feedback button. */
 export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen' | 'neutral'; title: string; tabs?: ReactNode; children: ReactNode }) {
@@ -30,7 +31,7 @@ export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen
 /** One banner: practice money always; the demo family's banner also says it resets nightly. */
 export function TopBanner() {
   const fam = useFamilyMaybe()
-  if (fam?.isDemo) return <div className="banner" role="note" id="top-banner"><b>Demo family</b> · practice money · resets nightly</div>
+  if (fam?.isDemo) return <div className="banner" role="note" id="top-banner"><b>Demo family</b> · practice money · {demoTail()}</div>
   return <div className="banner" role="note" id="top-banner"><b>Practice app</b> — no real money</div>
 }
 

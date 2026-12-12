@@ -72,7 +72,7 @@ export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promis
   return data as T
 }
 
-export interface Reference { topics: Topic[]; modules: Module[]; etfs: Etf[]; cats: EtfCategory[]; minPerEtf: number; walletMax: number }
+export interface Reference { topics: Topic[]; modules: Module[]; etfs: Etf[]; cats: EtfCategory[]; minPerEtf: number }
 
 let ref: Promise<Reference> | null = null
 /** Topics, modules, the ETF list, categories and settings: once per app start. */
@@ -84,7 +84,6 @@ export function loadReference(): Promise<Reference> {
       etfs: r.etfs.map((e) => ({ ...e, fee: Number(e.fee) })),
       cats: r.cats,
       minPerEtf: Number(r.settings.min_per_etf ?? 50),
-      walletMax: Number(r.settings.practice_wallet_max ?? 5000),
     }))
     .catch((e) => { ref = null; throw e })
   return ref

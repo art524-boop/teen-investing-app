@@ -232,6 +232,23 @@ a.row-link.card, .row-link.card { border: 1px solid var(--line); }
 .bigmoney { display: flex; align-items: center; gap: 4px; font-size: 40px; font-weight: 700; border-bottom: 2px solid var(--line); margin: 6px 0 10px; }
 .bigmoney input { border: 0; font-size: 40px; font-weight: 700; width: 100%; min-height: 60px; background: transparent; }
 .bigmoney:focus-within { border-color: var(--pri); }
+/* Stage 11: Add practice money sheet (keypad, coin drop) */
+.am-amt { display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 52px; font-weight: 700; margin: 4px 0 2px; }
+.am-amt input { border: 0; font: inherit; width: auto; min-width: 2ch; max-width: 100%; field-sizing: content; min-height: 64px; background: transparent; text-align: center; color: var(--ink); }
+.am-amt input:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; border-radius: 10px; }
+.am-after { margin: 0 0 10px; color: var(--muted); }
+.am-after b { color: var(--ink); }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 10px; }
+.keypad button { min-height: 56px; border-radius: 14px; border: 1px solid var(--field); background: #fff; font-size: 24px; font-weight: 600; color: var(--ink); display: grid; place-items: center; }
+.keypad button:active { background: var(--soft, #f2f2ee); }
+.am-done { display: flex; flex-direction: column; gap: 8px; }
+.am-big { font-size: 44px; font-weight: 700; text-align: center; margin: 0; }
+.coin-drop { position: relative; height: 112px; display: flex; justify-content: center; }
+.cd-wallet { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); color: var(--pri); width: 72px; height: 72px; border-radius: 22px; background: color-mix(in srgb, var(--pri) 12%, #fff); display: grid; place-items: center; animation: cd-bump .3s ease-out .75s both; }
+.cd-coin { position: absolute; top: 0; left: 50%; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe08a, #e2a523); border: 2px solid #c98b12; transform: translateX(-50%); opacity: 0; animation: cd-drop .6s cubic-bezier(.4, 0, .9, .6) forwards; }
+@keyframes cd-drop { 0% { transform: translate(-50%, -10px); opacity: 0 } 15% { opacity: 1 } 85% { opacity: 1 } 100% { transform: translate(-50%, 62px) scale(.7); opacity: 0 } }
+@keyframes cd-bump { 0% { transform: translateX(-50%) scale(1) } 50% { transform: translateX(-50%) scale(1.1) } 100% { transform: translateX(-50%) scale(1) } }
+@media (prefers-reduced-motion: reduce) { .cd-coin { display: none } .cd-wallet { animation: none } }
 .done-hero { text-align: center; padding: 12px 0; position: relative; }
 .lead-big { font-size: 20px; font-weight: 700; margin: 12px 0 4px; }
 .live-note { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--green); background: #effaf2; padding: 8px 12px; border-radius: 999px; margin-top: 12px; }
