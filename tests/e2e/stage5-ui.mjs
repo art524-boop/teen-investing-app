@@ -186,6 +186,7 @@ try {
   const homeMs = Date.now() - homeT0
   check(await seen(p.locator('#value .chip.prac', { hasText: 'Practice money' })), 'Home value card says "Practice money"')
   await p.locator('section .etfrow').first().waitFor({ timeout: 10000 }).catch(() => {})
+  await p.locator('#value .big', { hasText: '$' }).waitFor()
   const total = Number((await p.locator('#value .big').textContent()).replace(/[^0-9.]/g, ''))
   const rows = p.locator('section .etfrow')
   check(await rows.count() === 1 && await seen(rows.first().getByText(/EX07/)), 'Home holdings: EX07')

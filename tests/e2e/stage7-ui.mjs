@@ -239,7 +239,7 @@ try {
   // ---------------- parent Home matches exactly
   await p.goto(`${APP}/parent`)
   await p.getByRole('heading', { name: "Mia's portfolio" }).waitFor()
-  await p.locator('#value .big').waitFor()
+  await p.locator('#value .big', { hasText: '$' }).waitFor()
   const homeTotal = cents(await p.locator('#value .big').textContent())
   check(homeTotal === teenTotal, `teen headline = parent Home value to the cent ($${(teenTotal / 100).toFixed(2)} vs $${(homeTotal / 100).toFixed(2)})`)
   const homeRow = cents(await p.locator('section .etfrow').first().locator('.px').evaluate((e) => e.firstChild.textContent))
@@ -261,7 +261,8 @@ try {
   check((await learn.textContent()).includes(MODS.m6.t), `"Learn more" names the matching module (${await learn.textContent()})`)
   await learn.click()
   check(new URL(t.url()).pathname === '/teen/learn/m6', '"Learn more" opens /teen/learn/m6')
-  check(await seen(t.getByRole('heading', { name: MODS.m6.t })) && await seen(t.getByText(/opens with your Level 2 milestone/)) && await seen(t.getByText('What it covers')) && !(await t.getByRole('button', { name: 'Start quiz' }).count()), 'locked topic: peek page with what it covers, no quiz')
+  // Stage 8: Investing basics (m5, m6) is now the second topic, open from Level 1.
+  check(await seen(t.getByRole('heading', { name: MODS.m6.t })) && await seen(t.getByRole('button', { name: 'Start quiz' })), 'Investing basics is open after Level 1: the module page offers the quiz')
   await shot(t, 's7-teen-05-learn-peek')
 
   // ---------------- garden and journey show dollars

@@ -21,7 +21,7 @@ function monthsAgo(n: number) {
 
 /** Practice value with a chart (1 month, 6 months, 1 year, All) from portfolio_history, total put in and change. */
 export function ValueCard({ teenId, name }: { teenId: string; name: string }) {
-  const { orders, holdings } = useInvest()
+  const { orders, holdings, loading } = useInvest()
   const [range, setRange] = useState<Range>('All')
   const filledKey = orders.filter((o) => o.teen_id === teenId && o.status === 'filled').map((o) => o.id).join(',')
   const n = FROM[range]
@@ -36,8 +36,12 @@ export function ValueCard({ teenId, name }: { teenId: string; name: string }) {
   return (
     <div className="card" id="value">
       <div className="row"><div className="lbl">{name}'s total value</div><Practice /></div>
-      <div className="big">{money(value)}</div>
-      <div className={`chg ${g >= 0 ? 'up' : 'down'}`}>{signed(g)} ({put ? `${g >= 0 ? '+' : '−'}${Math.abs((g / put) * 100).toFixed(1)}%` : '0.0%'}) on {money(put)} put in</div>
+      {loading ? <div className="big" aria-busy="true"><span className="sr-only">Loading</span><span aria-hidden="true">…</span></div> : (
+        <>
+          <div className="big">{money(value)}</div>
+          <div className={`chg ${g >= 0 ? 'up' : 'down'}`}>{signed(g)} ({put ? `${g >= 0 ? '+' : '−'}${Math.abs((g / put) * 100).toFixed(1)}%` : '0.0%'}) on {money(put)} put in</div>
+        </>
+      )}
       <div className="seg four-up" role="group" aria-label="Chart range" style={{ marginTop: 10 }}>
         {(['1M', '6M', '1Y', 'All'] as Range[]).map((r) => <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)}>{LABEL[r]}</button>)}
       </div>
