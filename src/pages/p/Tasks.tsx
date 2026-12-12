@@ -194,7 +194,7 @@ function TaskList() {
             </Link></li>
           ))}
         </ul>
-      ) : <Empty icon="📝" title="No tasks yet" text="Add a task, or start from a template." />}
+      ) : <Empty icon="📝" title="No tasks yet" text={`Tasks are jobs ${teen.nickname} does to earn credits toward a milestone. Add the first one, or start from a template.`} action={<Link className="b pri wide" to="/parent/tasks/new">Add a first task</Link>} />}
       {more}
       {archived.length > 0 && <button type="button" className="more-btn" aria-expanded={showArchived} onClick={() => setShowArchived(!showArchived)}>{showArchived ? 'Hide archived' : `Archived (${archived.length})`}</button>}
       {showArchived && (

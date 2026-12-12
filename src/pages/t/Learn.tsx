@@ -9,6 +9,7 @@ import { useFamily, type Module } from '../../lib/familyData'
 import { FEATURE_NAME } from '../../lib/garden'
 import { plural } from '../../lib/stats'
 import { Confetti, Flow, Icon, MovingRing, Sheet, useBack, useUi } from '../../components/rd'
+import { FirstTip } from '../../components/FirstTip'
 import { TShell, useLevel, useMe } from './common'
 import { markCelebrated } from '../../components/Celebrations'
 
@@ -56,6 +57,7 @@ export default function LearnPath() {
           })}
         </ol>
       </div>
+      {topics.length > 0 && <FirstTip id="learn" target=".path .node.cur, .path .node.open" text="Start here: tap your next topic. Pass its lessons to earn credits." />}
       <Sheet open={!!lt} onClose={() => setLocked(null)} title={lt?.title ?? ''}>
         {lt && <>
           <p>Unlocks at <b>Level {lt.unlock_level}</b>, when {fam.parentName} approves that milestone.</p>

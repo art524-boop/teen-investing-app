@@ -18,7 +18,7 @@ import { createPortal } from 'react-dom'
 import * as A from './art'
 import * as M from './model'
 import { buildScene, describeScene, GATE_LABEL_Y, LIGHTS_PAD, STONES_PAD, type Scene } from './scene'
-import { useUi } from '../components/rd'
+import { useUi, WordsToKnow } from '../components/rd'
 import './garden.css'
 
 const ArrangePanel = lazy(() => import('./arrange'))
@@ -895,6 +895,7 @@ export function DiversityCard({ m }: { m: M.GardenModel }) {
       <GSheet open={open} title="Why variety?" onClose={() => setOpen(false)}>
         <p>Each kind of plant is a different kind of fund. Spreading money across different kinds means one quiet season for one kind matters less — that's called diversification.</p>
         <p className="small muted">More kinds of plant also bring more creatures to your garden. This is general information to learn from — it never suggests a particular fund.</p>
+        <WordsToKnow terms={['diversification', 'etf', 'weather']} />
       </GSheet>
     </section>
   )

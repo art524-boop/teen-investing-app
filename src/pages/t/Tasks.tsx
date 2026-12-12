@@ -68,7 +68,7 @@ export default function TeenTasks() {
             })}
           </ul>
           {moreTodo}
-        </> : <Empty icon="🌿" title="Nothing to do right now" text="Suggest a task below. New tasks show up here." />)}
+        </> : <Empty icon="🌿" title="Nothing to do right now" text={`Tasks earn you credits toward your next milestone. None are open yet — ask ${parentName} for one, or suggest your own.`} action={<button type="button" className="b pri wide" onClick={() => setSheet('idea')}>Suggest your own task</button>} />)}
 
         {seg === 'wait' && (waitN ? (
           <ul className="tcards" id="wait-list">

@@ -8,6 +8,8 @@ import { applyUpdate, useUpdateReady } from '../lib/pwa'
 import { avatarFor } from '../lib/avatars'
 import { FLORA, gardenSVG, plantArt, type GardenState, type Weather } from '../lib/garden'
 import { demoTail } from '../lib/demo'
+import { GENERAL_INFO, GLOSSARY, termsFor, type TermId } from '../lib/glossary'
+import './firsttip.css'
 
 /* ------------------------------------------------------------------ icons */
 
@@ -247,14 +249,67 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   )
 }
 
-/** ⓘ: a longer explanation lives in a sheet, not on the screen. */
-export function Info({ title, children, label }: { title: string; children: ReactNode; label?: string }) {
+/** ⓘ: a longer explanation lives in a sheet, not on the screen. Under it, "Words to know" shows the
+ *  glossary entries for `terms` and a "See all words" button (the full glossary). */
+export function Info({ title, children, label, terms = [] }: { title: string; children: ReactNode; label?: string; terms?: TermId[] }) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <button type="button" className="info-btn" onClick={() => setOpen(true)} aria-label={label ?? `About: ${title}`}><span aria-hidden="true">i</span></button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={title}>{children}</Sheet>
+      <Sheet open={open} onClose={() => setOpen(false)} title={title}>{children}<WordsToKnow terms={terms} /></Sheet>
     </>
+  )
+}
+
+/* ------------------------------------------------------------------ glossary (Stage 12) */
+
+/** The general-information note that follows every glossary entry naming an ETF. */
+function GlossNote() {
+  return <p className="gloss-note">{GENERAL_INFO}</p>
+}
+
+/** "Words to know" for one ⓘ sheet, then "See all words" (opens the full glossary on top). */
+export function WordsToKnow({ terms = [] }: { terms?: TermId[] }) {
+  const [all, setAll] = useState(false)
+  const id = useId()
+  const list = termsFor(terms)
+  return (
+    <section className="wtk" aria-labelledby={id}>
+      <h3 id={id}>Words to know</h3>
+      {list.length > 0 && (
+        <dl>
+          {list.map((t) => <div key={t.id} className="wtk-term"><dt>{t.word}</dt><dd>{t.text}{t.note && <GlossNote />}</dd></div>)}
+        </dl>
+      )}
+      <button type="button" className="b sm wide" onClick={() => setAll(true)} aria-haspopup="dialog">See all words</button>
+      <GlossarySheet open={all} onClose={() => setAll(false)} />
+    </section>
+  )
+}
+
+/** Every glossary entry as a heading and its meaning (Help can show it inline). */
+export function GlossaryList({ level = 3 }: { level?: 2 | 3 | 4 }) {
+  const H = `h${level}` as 'h2' | 'h3' | 'h4'
+  return (
+    <div className="gloss">
+      {GLOSSARY.map((t) => (
+        <section key={t.id} className="gloss-term" id={`word-${t.id}`}>
+          <H>{t.word}</H>
+          <p>{t.text}</p>
+          {t.note && <GlossNote />}
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/** The full glossary in a sheet: opened by "See all words" in every ⓘ sheet, and from Help. */
+export function GlossarySheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Glossary">
+      <p className="muted" style={{ marginTop: 4 }}>Short meanings of the words the app uses. Practice money only.</p>
+      <GlossaryList />
+    </Sheet>
   )
 }
 
@@ -279,7 +334,7 @@ export function useMore<T>(list: T[], n = 5, step = n) {
 
 /** "General information, not advice": once, at the bottom of money screens and on order review. */
 export function Disclaimer() {
-  return <p className="rd-disc">General information, not advice. Prices are made up for practice.</p>
+  return <p className="rd-disc">{GENERAL_INFO}</p>
 }
 
 export function Avatar({ avatar, size = 40, onClick, label }: { avatar: string; size?: number; onClick?: () => void; label?: string }) {
@@ -339,9 +394,9 @@ export function MixBar({ parts }: { parts: { cat: string; title: string; value: 
   )
 }
 
-export function Empty({ icon, title, text, action }: { icon: string; title: string; text?: string; action?: ReactNode }) {
+export function Empty({ icon, title, text, action, id }: { icon: string; title: string; text?: ReactNode; action?: ReactNode; id?: string }) {
   return (
-    <div className="empty card">
+    <div className="empty card" id={id}>
       <span className="ei" aria-hidden="true">{icon}</span>
       <b>{title}</b>
       {text && <p className="muted">{text}</p>}
