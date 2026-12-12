@@ -12,6 +12,7 @@ import { monthEnd, monthStart, useGarden } from '../../lib/gardenData'
 import { GardenScene, WxIcon } from '../../components/GardenScene'
 import { TeenMilestoneCard } from '../../components/MilestoneProgress'
 import { Disc, Practice } from '../../components/invest'
+import { WeeklyRecap } from '../../components/WeeklyRecap'
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 export const monthLabel = (d: string) => `${MON[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`
@@ -105,6 +106,8 @@ export default function Garden() {
           who={`${me?.nickname}'s`} when={at ? `in ${monthLabel(months[i])}` : 'now'} teenId={teenId} now={!at}
           live={!at} onPlant={(cat) => { const code = fundFor(cat); if (code) navigate(`/teen/investments/${code}`) }} />
       ) : <div className="garden" aria-busy="true" />}
+
+      {me && <WeeklyRecap teenId={me.id} name={me.nickname} teen />}
 
       {N.plants.length === 0 && (
         <div className="card">

@@ -411,3 +411,15 @@ input[type=search] { -webkit-appearance: none; appearance: none; }
   .garden.live .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 7s ease-in-out infinite; }
 }
 @keyframes sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+
+/* Stage 8 D3/D4: weekly recap and getting-started checklist */
+.recap-list { list-style: none; padding: 0; margin: 10px 0 6px; display: grid; gap: 6px; }
+.recap-list li { display: flex; gap: 10px; align-items: baseline; }
+.recap-list b { min-width: 64px; font-size: 18px; }
+.checklist { list-style: none; padding: 0; margin: 10px 0 4px; }
+.checklist li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--calm-line, #e3e0d2); }
+.checklist li:first-child { border-top: 0; }
+.checklist .tick { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2px solid #8a9a93; display: grid; place-items: center; font-size: 14px; font-weight: 700; }
+.checklist li.done .tick { background: #eef9f0; border-color: #3f9a7a; color: #1f6b4f; }
+.checklist li.done > span:last-child { color: #5b6b64; }
+.checklist a { flex: 1; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
