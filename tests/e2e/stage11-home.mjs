@@ -7,6 +7,7 @@
 // Uses a private demo copy (24 hours), never the shared demo family.
 import fs from 'node:fs'
 import { chromium } from 'playwright'
+import AxeBuilder from '@axe-core/playwright'
 import { demoCopy, signedIn, rpcAs, sceneTime } from './lib/session.mjs'
 import { driver } from './lib/events.mjs'
 
@@ -93,6 +94,8 @@ const layout = (page) => page.evaluate(() => {
   check(L.labelsUnder.length === 0, 'signs and tags never under controls', L.labelsUnder.join(' | '))
   check(L.small.length === 0, 'signs and tags are 12 px or bigger', L.small.join(' | '))
   check(L.jarOver === 0, 'the seed jar covers no plant or bed')
+  const ax = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).analyze()
+  check(ax.violations.length === 0, 'axe (WCAG 2.1 AA + best practice): no problems on the garden home', ax.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`).join(' | '))
   // swipe-up sheet: button, drag and Escape
   await page.locator('#sheet-toggle').click()
   const week = page.locator('#th-week')

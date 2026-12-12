@@ -175,16 +175,16 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
 
       {/* top right: ✎ and the avatar (teen) or Close (parent); chips under them or beside them */}
       {!arrange && (
-        <div className="th-tr">
+        <nav className="th-tr" aria-label="Garden shortcuts">
           {land && chips && <div className="th-chips in-row">{chips}</div>}
           {!readOnly && land && !panelFixed && <button type="button" className="th-btn" onClick={() => setSheetOpen(true)} aria-label="Your week, garden variety and money tip" aria-haspopup="dialog"><Icon n="list" size={22} /></button>}
           {!readOnly && <button type="button" className="th-btn" id="garden-edit" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-label="Edit garden: arrange, postcard, rename"><span aria-hidden="true" className="pen">✎</span></button>}
           {readOnly
             ? <button type="button" className="th-btn" onClick={() => nav(-1)} aria-label="Close the garden"><Icon n="close" size={22} /></button>
             : <Link to="/teen/me" className="th-av" id="me-open" aria-label="Me: level, badges and settings"><Avatar avatar={teen.avatar ?? 'fox'} size={40} /></Link>}
-        </div>
+        </nav>
       )}
-      {!land && chips && !arrange && <div className="th-chips row2">{chips}</div>}
+      {!land && chips && !arrange && <nav className="th-chips row2" aria-label="Next steps">{chips}</nav>}
 
       {/* bottom: tabs + sheet (portrait), rail + panel (landscape), note bar (parent) */}
       {readOnly ? (

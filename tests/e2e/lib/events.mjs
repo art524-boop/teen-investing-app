@@ -1,6 +1,11 @@
 // Stage 11 test helper: real garden events in a private demo copy, made through the same
 // database functions the app uses (never the shared demo family, never a real family).
+import fs from 'node:fs'
 import { env, rpcAs } from './session.mjs'
+
+// v6 content: each question is [prompt, correct, wrong, wrong]
+const html = fs.readFileSync(new URL('../../../reference/prototype-v6.html', import.meta.url), 'utf8')
+const { MODS } = new Function(`${html.slice(html.indexOf('const LC=['), html.indexOf('Object.values(MODS).forEach(m=>{m.v=3'))}; return { LC, MODS }`)()
 
 /** REST call as a signed-in user (PostgREST). */
 export async function restAs(session, method, path, body) {
@@ -72,9 +77,16 @@ export function driver(parent, teen) {
         let q
         try { q = await rpcAs(teen, 'start_quiz', { p_module: m.id }) } catch { continue }
         const answers = {}
-        for (const qq of q.questions) answers[qq.id] = (await rpcAs(teen, 'check_answer', { p_module: m.id, p_question: qq.id, p_option: qq.options[0].i })).answer
-        await rpcAs(teen, 'submit_quiz', { p_module: m.id, p_answers: answers })
-        return `passed ${m.id}`
+        // The right answers come from the v6 reference (the server never sends them, and the
+        // first answer checked for a question is final).
+        const key = new Map((MODS[m.id]?.qs ?? []).map(([prompt, right]) => [prompt, right]))
+        for (const qq of q.questions) {
+          const right = key.get(qq.prompt ?? qq.text ?? qq.q)
+          const o = qq.options.find((x) => x.text === right) ?? qq.options[0]
+          answers[qq.id] = (await rpcAs(teen, 'check_answer', { p_module: m.id, p_question: qq.id, p_option: o.i })).answer
+        }
+        const r = await rpcAs(teen, 'submit_quiz', { p_module: m.id, p_answers: answers })
+        return `${r.passed ? 'passed' : 'not passed'} ${m.id} (${r.score}/${r.out_of})`
       }
       return 'no lesson left'
     },
