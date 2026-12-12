@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useRef, type ComponentType, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from './lib/router'
 import { onScreenChange } from './lib/pwa'
 import { AuthProvider, useAuth } from './lib/auth'
@@ -11,40 +11,54 @@ import { Spinner } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
 
 // Every screen is its own chunk, so the first screen only downloads what it needs.
-const Start = lazy(() => import('./pages/Start'))
-const Privacy = lazy(() => import('./pages/Privacy'))
-const Demo = lazy(() => import('./pages/Demo'))
-const ParentSignUp = lazy(() => import('./pages/parent/SignUp'))
-const ParentLogin = lazy(() => import('./pages/parent/Login'))
-const ParentTwoStep = lazy(() => import('./pages/parent/TwoStep'))
-const ParentHome = lazy(() => import('./pages/parent/Home'))
-const AddTeen = lazy(() => import('./pages/parent/AddTeen'))
-const AccountMenu = lazy(() => import('./pages/parent/AccountMenu'))
-const Security = lazy(() => import('./pages/parent/Security'))
-const Details = lazy(() => import('./pages/parent/Details'))
-const DeleteFamily = lazy(() => import('./pages/parent/DeleteFamily'))
-const Teens = lazy(() => import('./pages/parent/Teens'))
-const Activity = lazy(() => import('./pages/parent/Activity'))
-const PrivacyTeen = lazy(() => import('./pages/PrivacyTeen'))
-const Notice = lazy(() => import('./pages/Notice'))
-const Help = lazy(() => import('./pages/Help'))
-const Owner = lazy(() => import('./pages/Owner'))
-const TeenJoin = lazy(() => import('./pages/teen/Join'))
-const TeenLogin = lazy(() => import('./pages/teen/Login'))
-const Garden = lazy(() => import('./pages/teen/Garden'))
-const TeenTasks = lazy(() => import('./pages/teen/Tasks'))
-const TeenCredits = lazy(() => import('./pages/teen/Credits'))
-const Learn = lazy(() => import('./pages/teen/Learn'))
-const LearnModule = lazy(() => import('./pages/teen/LearnModule'))
-const Journey = lazy(() => import('./pages/teen/Journey'))
-const MyInvestments = lazy(() => import('./pages/teen/MyInvestments'))
-const ParentTeenView = lazy(() => import('./pages/teen/MyInvestments').then((m) => ({ default: m.ParentTeenView })))
-const FundPage = lazy(() => import('./pages/teen/Fund'))
-const ParentTeenFund = lazy(() => import('./pages/teen/Fund').then((m) => ({ default: m.ParentTeenFund })))
-const Approvals = lazy(() => import('./pages/parent/Approvals'))
-const FamilySettings = lazy(() => import('./pages/parent/FamilySettings'))
-const Invest = lazy(() => import('./pages/parent/Invest'))
-const EtfDetail = lazy(() => import('./pages/parent/EtfDetail'))
+// After a new release the old chunk files are gone: if a screen's chunk can't load, reload once
+// onto the new version (the second failure in a row shows the error screen as usual).
+const CHUNK_RELOAD_KEY = 'chunk-reload-at'
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function screen<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  return lazy(() => load().catch((err: unknown) => {
+    let last = 0
+    try { last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) ?? 0) } catch { /* private mode */ }
+    if (Date.now() - last < 10000) throw err
+    try { sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now())) } catch { /* private mode */ }
+    window.location.reload()
+    return new Promise<{ default: T }>(() => {}) // keep showing the spinner until the reload
+  }))
+}
+const Start = screen(() => import('./pages/Start'))
+const Privacy = screen(() => import('./pages/Privacy'))
+const Demo = screen(() => import('./pages/Demo'))
+const ParentSignUp = screen(() => import('./pages/parent/SignUp'))
+const ParentLogin = screen(() => import('./pages/parent/Login'))
+const ParentTwoStep = screen(() => import('./pages/parent/TwoStep'))
+const ParentHome = screen(() => import('./pages/parent/Home'))
+const AddTeen = screen(() => import('./pages/parent/AddTeen'))
+const AccountMenu = screen(() => import('./pages/parent/AccountMenu'))
+const Security = screen(() => import('./pages/parent/Security'))
+const Details = screen(() => import('./pages/parent/Details'))
+const DeleteFamily = screen(() => import('./pages/parent/DeleteFamily'))
+const Teens = screen(() => import('./pages/parent/Teens'))
+const Activity = screen(() => import('./pages/parent/Activity'))
+const PrivacyTeen = screen(() => import('./pages/PrivacyTeen'))
+const Notice = screen(() => import('./pages/Notice'))
+const Help = screen(() => import('./pages/Help'))
+const Owner = screen(() => import('./pages/Owner'))
+const TeenJoin = screen(() => import('./pages/teen/Join'))
+const TeenLogin = screen(() => import('./pages/teen/Login'))
+const Garden = screen(() => import('./pages/teen/Garden'))
+const TeenTasks = screen(() => import('./pages/teen/Tasks'))
+const TeenCredits = screen(() => import('./pages/teen/Credits'))
+const Learn = screen(() => import('./pages/teen/Learn'))
+const LearnModule = screen(() => import('./pages/teen/LearnModule'))
+const Journey = screen(() => import('./pages/teen/Journey'))
+const MyInvestments = screen(() => import('./pages/teen/MyInvestments'))
+const ParentTeenView = screen(() => import('./pages/teen/MyInvestments').then((m) => ({ default: m.ParentTeenView })))
+const FundPage = screen(() => import('./pages/teen/Fund'))
+const ParentTeenFund = screen(() => import('./pages/teen/Fund').then((m) => ({ default: m.ParentTeenFund })))
+const Approvals = screen(() => import('./pages/parent/Approvals'))
+const FamilySettings = screen(() => import('./pages/parent/FamilySettings'))
+const Invest = screen(() => import('./pages/parent/Invest'))
+const EtfDetail = screen(() => import('./pages/parent/EtfDetail'))
 
 /** Parent pages need a parent login AND the authenticator code for this session. */
 function RequireParent({ children }: { children: ReactNode }) {

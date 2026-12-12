@@ -11,8 +11,11 @@ const build = () => execSync('npx vite build', { stdio: 'ignore' })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 build()
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' })
-await sleep(2500)
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'ignore' })
+for (let i = 0; i < 100; i++) { // wait (up to 20 s) until the preview server answers
+  if (await fetch(URL).then((r) => r.ok, () => false)) break
+  await sleep(200)
+}
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 try {
   const page = await browser.newPage()
@@ -65,6 +68,10 @@ try {
   await page.evaluate(() => { history.pushState({}, '', '/privacy'); dispatchEvent(new PopStateEvent('popstate')) })
   const v4 = await waitVersionChange(v3)
   ok(v4 !== v3, `next screen change → new version (${v4})`)
+  // Stage 8: screens are separate chunks. Old chunk files are gone after a release; the app must
+  // reload onto the new one instead of showing "Something went wrong".
+  await page.getByRole('heading', { level: 1 }).first().waitFor()
+  ok(!(await page.getByText('Something went wrong').count()) && page.url().endsWith('/privacy'), 'a screen from the old release opens fine after the update (no error screen)')
 
   // 4. Cache headers (Netlify) are in netlify.toml.
   const toml = (await import('node:fs')).readFileSync('netlify.toml', 'utf8')

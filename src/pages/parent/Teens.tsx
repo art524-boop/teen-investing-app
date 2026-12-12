@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent } from 'react'
 import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { ParentTabs } from '../../components/Tabs'
@@ -179,7 +179,7 @@ function ResetPinSheet({ row, onClose, onDone }: { row: Row | null; onClose: () 
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setPin(''); setPin2(''); setError(''); setDone(false)
   }, [row])
 

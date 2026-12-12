@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { firstScreenDone, liveChannel, supabase } from './supabase'
 import { useAuth } from './auth'
 import { useFamily } from './familyData'
@@ -145,7 +145,7 @@ export function InvestProvider({ children }: { children: ReactNode }) {
   const teenId = chosenTeen && teens.some((t) => t.id === chosenTeen) ? chosenTeen : teens[0]?.id ?? ''
   const basketKey = `basket:${userId}:${teenId}`
   const [basket, setBasketState] = useState<BasketLine[]>([])
-  useEffect(() => {
+  useLayoutEffect(() => {
     try { setBasketState(JSON.parse(sessionStorage.getItem(basketKey) ?? '[]')) } catch { setBasketState([]) }
   }, [basketKey])
   const setBasket = useCallback((b: BasketLine[] | ((b: BasketLine[]) => BasketLine[])) => {

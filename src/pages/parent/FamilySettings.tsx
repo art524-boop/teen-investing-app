@@ -58,7 +58,7 @@ export default function FamilySettings() {
   const [adding, setAdding] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!teenId && teens.length) setTeenId(teens[0].id)
   }, [teens, teenId])
 
