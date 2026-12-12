@@ -150,10 +150,5 @@ export function milestoneState(credits: number, plan: Plan | undefined, ms: Mile
   }
 }
 
-/** The one milestone progress form, used everywhere: "64 of 100 credits to Level 2". */
-export function progressText(st: ReturnType<typeof milestoneState>) {
-  return st.pending ? `Level ${st.pending.level} reached` : `${st.credits} of ${st.z} credits to Level ${st.level}`
-}
-
 /** A fresh key for one order attempt; the server turns a repeat of the same key into the same order. */
 export const newKey = () => crypto.randomUUID()

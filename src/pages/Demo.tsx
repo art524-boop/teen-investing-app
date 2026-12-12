@@ -31,7 +31,7 @@ export default function Demo() {
     setError('')
     setBusy(as)
     // Fetch the first screen's code while the demo family is being set up.
-    void (as === 'teen' ? import('./teen/Garden') : import('./parent/Home')).catch(() => {})
+    void (as === 'teen' ? import('./t/Garden') : import('./p/Home')).catch(() => {})
     try {
       const r = await callFn<{ session: { access_token: string; refresh_token: string } }>('demo-login', { code: code.trim(), as })
       try { localStorage.setItem(KEY, code.trim()) } catch { /* private mode */ }

@@ -1,0 +1,164 @@
+import { useState } from 'react'
+import { Link } from '../../lib/router'
+import { useAuth } from '../../lib/auth'
+import { useFamily, type TeenLite } from '../../lib/familyData'
+import { useInvest } from '../../lib/investData'
+import { money, signed, sydDayTime, whole } from '../../lib/invest'
+import { useGarden } from '../../lib/gardenData'
+import { plural, teenLevel, weekStats } from '../../lib/stats'
+import { GardenPic, Icon, Spark } from '../../components/rd'
+import { Spinner } from '../../components/ui'
+import { AddMoneySheet, PShell, TeenBar, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
+
+/* ------------------------------------------------------------------ getting started (until done) */
+
+const doneKey = (fam: string) => `checklist-done:${fam}`
+function useChecklist() {
+  const fam = useFamily()
+  const inv = useInvest()
+  const { familyId } = useAuth()
+  const remembered = (() => { try { return localStorage.getItem(doneKey(familyId ?? '')) === '1' } catch { return false } })()
+  // New teens come with starter tasks made at the same moment; tasks added later are the parent's own.
+  const own = fam.tasks.filter((t) => {
+    const teen = fam.teens.find((x) => x.id === t.teen_id)
+    return !!teen && new Date(t.created_at).getTime() - new Date(teen.created_at).getTime() > 2000
+  }).length
+  const approved = fam.submissions.filter((s) => s.decision === 'approved').length
+  const steps = [
+    { k: 'teen', t: 'Add your teen', d: 'Nickname, avatar and a PIN — no email needed', to: '/parent/add-teen', done: fam.teens.length > 0 },
+    { k: 'tasks', t: 'Add 3 tasks', d: own ? `${own} of 3 added — templates make it quick` : 'Templates make it quick', to: '/parent/tasks/new', done: own >= 3 || approved >= 3 },
+    { k: 'milestone', t: 'Set the milestone', d: 'How much each level invests (from $100)', to: '/parent/invest/milestones', done: inv.plans.some((p) => p.kind === 'milestone' && Object.keys(p.etf_split ?? {}).length > 0) },
+    { k: 'money', t: 'Add practice money', d: 'Fill the practice wallet', to: '/parent/invest?add=1', done: Object.values(inv.wallets).some((w) => w.free_cash + w.steady_cash > 0) || inv.orders.length > 0 },
+    { k: 'invest', t: 'Make a first investment', d: 'Pick a fund and plant the first seed', to: '/parent/invest/funds', done: inv.orders.some((o) => o.status !== 'cancelled') },
+  ]
+  const n = steps.filter((s) => s.done).length
+  const show = !fam.isDemo && !remembered && n < steps.length
+  if (!fam.loading && !inv.loading && n === steps.length && !remembered) { try { localStorage.setItem(doneKey(familyId ?? ''), '1') } catch { /* private mode */ } }
+  return { steps, n, show, hide: () => { try { localStorage.setItem(doneKey(familyId ?? ''), '1') } catch { /* private mode */ } } }
+}
+
+function ChecklistHome({ c, onHide }: { c: ReturnType<typeof useChecklist>; onHide: () => void }) {
+  const fam = useFamily()
+  const next = c.steps.find((s) => !s.done)
+  return (
+    <PShell title={`Welcome, ${fam.parentName || 'there'}`} sub="Five steps to get your family started">
+      <section className="card" id="setup-checklist" aria-labelledby="setup-h">
+        <div className="row"><h2 id="setup-h" className="h3" style={{ margin: 0 }}>{c.n} of 5 done</h2><span className="muted">About 5 minutes</span></div>
+        <div className="bar" role="progressbar" aria-label="Getting started" aria-valuemin={0} aria-valuemax={5} aria-valuenow={c.n}><span style={{ width: `${(c.n / 5) * 100}%` }} /></div>
+      </section>
+      <ol className="checklist">
+        {c.steps.map((s, i) => (
+          <li key={s.k} className={s.done ? 'done' : next?.k === s.k ? 'next' : ''}>
+            <span className="num" aria-hidden="true">{s.done ? <Icon n="check" size={16} /> : i + 1}</span>
+            <span className="grow"><b>{s.t}</b>{s.done && <span className="sr-only"> (done)</span>}<span className="muted one">{s.done ? 'Done' : s.d}</span></span>
+            {!s.done && (next?.k === s.k
+              ? <Link className="b pri sm" to={s.to} aria-label={`Start: ${s.t}`}>Start</Link>
+              : <Link className="b sm" to={s.to} aria-label={`Open: ${s.t}`}>Open</Link>)}
+          </li>
+        ))}
+      </ol>
+      <p className="hint">Home shows your teen's investments once these are done. You can see the intro again any time in Help.</p>
+      {fam.teens.length > 0 && <button type="button" className="more-btn" onClick={onHide}>Skip the list and show Home</button>}
+    </PShell>
+  )
+}
+
+/* ------------------------------------------------------------------ Home */
+
+export default function ParentHome() {
+  const fam = useFamily()
+  const inv = useInvest()
+  const teen = useTeen()
+  const c = useChecklist()
+  const [hidden, setHidden] = useState(false)
+  if (fam.loading || inv.loading) return <PShell title={`Hi ${fam.parentName || 'there'}`}><Spinner /></PShell>
+  if ((c.show && !hidden) || !teen) return <ChecklistHome c={c} onHide={() => { c.hide(); setHidden(true) }} />
+  return <HomeBody teen={teen} />
+}
+
+function HomeBody({ teen }: { teen: TeenLite }) {
+  const fam = useFamily()
+  const inv = useInvest()
+  const [addMoney, setAddMoney] = useState(false)
+  const pf = usePortfolio(teen.id)
+  const { data: hist } = usePortfolioHistory(teen.id, 'All')
+  const st = teenLevel(teen.id, fam.balances[teen.id] ?? 0, inv.plans, inv.milestones)
+  const wk = weekStats(teen.id, { ledger: fam.ledger, submissions: fam.submissions, orders: inv.orders, progress: fam.progress })
+  const name = (id: string) => fam.teens.find((t) => t.id === id)?.nickname ?? 'Your teen'
+
+  const subs = fam.submissions.filter((s) => s.decision === 'pending')
+  const mods = fam.progress.filter((p) => p.credit_status === 'pending')
+  const ideas = fam.ideas.filter((x) => x.status === 'pending').length + fam.shoutouts.filter((x) => x.status === 'pending').length
+  const waiting = inv.orders.filter((o) => o.teen_id === teen.id && o.status === 'waiting')
+  const taskTitle = (id: string) => fam.tasks.find((t) => t.id === id)?.title ?? 'Task'
+  const needs: { to: string; icon: string; title: string; sub: string; tone?: string }[] = []
+  for (const t of fam.teens) {
+    const s = teenLevel(t.id, fam.balances[t.id] ?? 0, inv.plans, inv.milestones)
+    if (s.pending || s.reached) needs.push({ to: `/parent/invest/milestone?teen=${t.id}`, icon: 'star', title: `${t.nickname} reached Level ${s.pending?.level ?? s.level}`, sub: `Review and invest ${whole(s.pending?.amount ?? s.z)}`, tone: 'gold' })
+  }
+  if (subs.length + mods.length) needs.push({ to: '/parent/tasks?s=approve', icon: 'approve', title: `${plural(subs.length + mods.length, 'thing')} to approve`, sub: [...subs.map((s) => `${fam.teens.length > 1 ? `${name(s.teen_id)}: ` : ''}${taskTitle(s.task_id)}`), ...mods.map((m) => `Lesson: ${fam.modules.find((x) => x.id === m.module_id)?.title ?? 'Lesson'}`)].join(' · ') })
+  if (ideas) needs.push({ to: '/parent/tasks?s=ideas', icon: 'bell', title: `${plural(ideas, 'idea or shout-out', 'ideas and shout-outs')}`, sub: fam.teens.length > 1 ? 'From your teens' : `From ${teen.nickname}` })
+  if (waiting.length) needs.push({ to: '/parent/invest/orders', icon: 'clock', title: `${plural(waiting.length, 'order')} waiting`, sub: `${money(waiting.reduce((a, o) => a + o.amount, 0))} · buys ${sydDayTime(inv.market.nextOpen)}` })
+  for (const t of fam.teens) if (!t.username) needs.push({ to: '/parent/teens', icon: 'bell', title: `${t.nickname} hasn't joined yet`, sub: 'Share their invite code' })
+
+  const spark = (hist ?? []).map((h) => h.value - h.put_in)
+  return (
+    <PShell title={`Hi ${fam.parentName || 'there'}`}>
+      <TeenBar teen={teen} />
+      <Link className="hero" to="/parent/invest">
+        <div className="lbl">{teen.nickname}'s investments</div>
+        <div className="hero-row">
+          <div>
+            <div className="big">{money(pf.value)}</div>
+            <div className={pf.growth >= 0 ? 'up' : 'down'}>{signed(pf.growth)} ({pctText(pf.pct)}) <span className="hero-k">Growth since start</span></div>
+          </div>
+          {spark.length > 1 && <Spark values={spark} />}
+        </div>
+        <Icon n="chev" size={18} />
+      </Link>
+
+      {needs.length > 0 && (
+        <section aria-labelledby="needs">
+          <h2 id="needs" className="sec">Needs you</h2>
+          <ul className="rows card">
+            {needs.slice(0, 5).map((n) => (
+              <li key={n.title}><Link to={n.to} className={`row-link ${n.tone ?? ''}`}><span className="ri"><Icon n={n.icon} size={20} /></span><span className="grow"><b>{n.title}</b><span className="muted one">{n.sub}</span></span><Icon n="chev" size={18} /></Link></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <h2 className="sec">Quick actions</h2>
+      <div className="quick">
+        <Link to="/parent/tasks/new"><span className="qi"><Icon n="plus" /></span>Add task</Link>
+        <Link to="/parent/tasks?s=approve"><span className="qi"><Icon n="approve" />{fam.pendingCount > 0 && <span className="dot" aria-hidden="true">{fam.pendingCount}</span>}</span>Approve{fam.pendingCount > 0 && <span className="sr-only">, {fam.pendingCount} waiting</span>}</Link>
+        <Link to="/parent/invest/funds"><span className="qi"><Icon n="invest" /></span>Invest</Link>
+        <button type="button" onClick={() => setAddMoney(true)}><span className="qi"><Icon n="wallet" /></span>Add money</button>
+      </div>
+      <AddMoneySheet open={addMoney} onClose={() => setAddMoney(false)} teen={teen} />
+
+      <section className="card" aria-labelledby="wk" id="this-week">
+        <div className="row"><h2 id="wk" className="h3">This week</h2><span className="muted">{wk.label}</span></div>
+        <div className="stats3">
+          <div><b>+{wk.credits}</b><span>credits earned</span></div>
+          <div><b>{wk.tasks}</b><span>{wk.tasks === 1 ? 'task' : 'tasks'} approved</span></div>
+          <div><b>{money(wk.invested)}</b><span>invested</span></div>
+        </div>
+        {wk.waitingCount > 0 && <p className="hint" style={{ marginBottom: 0 }}>Plus {money(wk.waiting)} waiting for the market ({plural(wk.waitingCount, 'order')}).</p>}
+      </section>
+
+      <GardenCard teen={teen} progress={Math.min(1, st.credits / st.z)} />
+    </PShell>
+  )
+}
+
+function GardenCard({ teen, progress }: { teen: TeenLite; progress: number }) {
+  const g = useGarden(teen.id, null)
+  const plants = g.snap?.state.plants.length ?? 0
+  return (
+    <Link className="card garden-card" to={`/parent/teen-view/${teen.id}`}>
+      {g.snap ? <GardenPic g={g.snap.state} weather={g.snap.weather.weather} progress={progress} small label={`${teen.nickname}'s garden: ${plants ? plural(plants, 'plant') : 'nothing planted yet'}`} /> : <div className="garden small" style={{ aspectRatio: '400 / 190', background: '#e2f5fb' }} />}
+      <div className="row"><span><b>What {teen.nickname} sees</b><span className="muted one">Garden, tasks, lessons and money</span></span><Icon n="chev" size={18} /></div>
+    </Link>
+  )
+}

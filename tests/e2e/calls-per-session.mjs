@@ -14,6 +14,7 @@ const b = await chromium.launch({ proxy, executablePath: process.env.PW_CHROMIUM
 
 async function session(as, device, screens) {
   const ctx = await b.newContext({ ...devices[device] })
+  await ctx.addInitScript(() => { try { localStorage.setItem('intro-seen:parent', '1'); localStorage.setItem('intro-seen:teen', '1') } catch { /* private mode */ } })
   const page = await ctx.newPage()
   const calls = []
   const firstJs = new Set()
@@ -60,8 +61,8 @@ async function session(as, device, screens) {
   return { as, calls: calls.length, minutes: ((Date.now() - t0) / 60000).toFixed(1), firstJs: `${firstJs.size} files, ${(raw / 1024).toFixed(1)} KB raw, ${(gz / 1024).toFixed(1)} KB gzip`, top: Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 12) }
 }
 
-const parent = await session('parent', 'iPhone 13', ['/parent', '/parent/invest', '/parent/invest/etf/EX07', '/parent/activity', '/parent/approvals', '/parent/family', '/parent'])
-const teen = await session('teen', 'Pixel 7', ['/teen', '/teen/investments', '/teen/tasks', '/teen/learn', '/teen/journey', '/teen/investments/EX07', '/teen'])
+const parent = await session('parent', 'iPhone 13', ['/parent', '/parent/invest', '/parent/invest/etf/EX07', '/parent/activity', '/parent/tasks?s=approve', '/parent/family', '/parent'])
+const teen = await session('teen', 'Pixel 7', ['/teen', '/teen/money', '/teen/tasks', '/teen/learn', '/teen/me', '/teen/money/fund/EX07', '/teen'])
 for (const r of [parent, teen]) {
   console.log(`${r.as}: ${r.calls} Supabase calls in ${r.minutes} min (7 screens, in-app navigation); first-screen JS: ${r.firstJs}`)
   for (const [k, n] of r.top) console.log(`   ${n} × ${k}`)

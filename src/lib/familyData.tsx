@@ -210,8 +210,10 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
     ideas: [], shoutouts: [], ledger: [], balances: {}, topics: [], modules: [], progress: [], autoModuleCredit: true, generalInfoAckAt: null,
   })
   const seenKey = `seenDecisions:${userId}`
+  // First time on this phone: only the past week counts as "new", not every decision ever made.
+  const weekAgo = () => new Date(Date.now() - 7 * 864e5).toISOString()
   const [seenAt, setSeenAt] = useState<string>(() => {
-    try { return localStorage.getItem(seenKey) ?? new Date(0).toISOString() } catch { return new Date(0).toISOString() }
+    try { return localStorage.getItem(seenKey) ?? weekAgo() } catch { return weekAgo() }
   })
 
   const load = useCallback(async () => {
@@ -349,8 +351,3 @@ export function currentTopic(teen: TeenLite, topics: Topic[], modules: Module[],
   return open.find((t) => modules.filter((m) => m.topic_id === t.id).some((m) => !passed(m))) ?? open[open.length - 1]
 }
 
-export const fmtDay = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short', day: 'numeric', month: 'short' })
-
-export const fmtDue = (d: string) =>
-  new Date(`${d}T12:00:00`).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })

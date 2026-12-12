@@ -1,10 +1,12 @@
 import { Suspense, lazy, useEffect, useRef, type ComponentType, type ReactNode } from 'react'
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from './lib/router'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from './lib/router'
 import { onScreenChange } from './lib/pwa'
 import { AuthProvider, useAuth } from './lib/auth'
 import { FamilyDataProvider } from './lib/familyData'
 import { InvestProvider } from './lib/investData'
 import { Celebrations } from './components/Celebrations'
+import { UiProvider } from './components/rd'
+import { introSeen } from './lib/intro'
 import { configured } from './lib/supabase'
 import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
@@ -31,34 +33,53 @@ const Demo = screen(() => import('./pages/Demo'))
 const ParentSignUp = screen(() => import('./pages/parent/SignUp'))
 const ParentLogin = screen(() => import('./pages/parent/Login'))
 const ParentTwoStep = screen(() => import('./pages/parent/TwoStep'))
-const ParentHome = screen(() => import('./pages/parent/Home'))
+const ParentHome = screen(() => import('./pages/p/Home'))
+const ParentIntro = screen(() => import('./pages/Intro').then((m) => ({ default: m.ParentIntro })))
+const TeenIntro = screen(() => import('./pages/Intro').then((m) => ({ default: m.TeenIntro })))
+const Docs = screen(() => import('./pages/p/Account').then((m) => ({ default: m.Docs })))
 const AddTeen = screen(() => import('./pages/parent/AddTeen'))
-const AccountMenu = screen(() => import('./pages/parent/AccountMenu'))
+const AccountMenu = screen(() => import('./pages/p/Account'))
 const Security = screen(() => import('./pages/parent/Security'))
 const Details = screen(() => import('./pages/parent/Details'))
 const DeleteFamily = screen(() => import('./pages/parent/DeleteFamily'))
 const Teens = screen(() => import('./pages/parent/Teens'))
-const Activity = screen(() => import('./pages/parent/Activity'))
+const Activity = screen(() => import('./pages/p/Activity'))
 const PrivacyTeen = screen(() => import('./pages/PrivacyTeen'))
 const Notice = screen(() => import('./pages/Notice'))
 const Help = screen(() => import('./pages/Help'))
 const Owner = screen(() => import('./pages/Owner'))
 const TeenJoin = screen(() => import('./pages/teen/Join'))
 const TeenLogin = screen(() => import('./pages/teen/Login'))
-const Garden = screen(() => import('./pages/teen/Garden'))
-const TeenTasks = screen(() => import('./pages/teen/Tasks'))
-const TeenCredits = screen(() => import('./pages/teen/Credits'))
-const Learn = screen(() => import('./pages/teen/Learn'))
-const LearnModule = screen(() => import('./pages/teen/LearnModule'))
-const Journey = screen(() => import('./pages/teen/Journey'))
-const MyInvestments = screen(() => import('./pages/teen/MyInvestments'))
-const ParentTeenView = screen(() => import('./pages/teen/MyInvestments').then((m) => ({ default: m.ParentTeenView })))
-const FundPage = screen(() => import('./pages/teen/Fund'))
-const ParentTeenFund = screen(() => import('./pages/teen/Fund').then((m) => ({ default: m.ParentTeenFund })))
-const Approvals = screen(() => import('./pages/parent/Approvals'))
-const FamilySettings = screen(() => import('./pages/parent/FamilySettings'))
-const Invest = screen(() => import('./pages/parent/Invest'))
-const EtfDetail = screen(() => import('./pages/parent/EtfDetail'))
+const Garden = screen(() => import('./pages/t/Garden'))
+const WhatTeenSees = screen(() => import('./pages/t/Garden').then((m) => ({ default: m.WhatTeenSees })))
+const TeenTasks = screen(() => import('./pages/t/Tasks'))
+const Learn = screen(() => import('./pages/t/Learn'))
+const Topic = screen(() => import('./pages/t/Learn').then((m) => ({ default: m.TopicScreen })))
+const ModuleCards = screen(() => import('./pages/t/Learn').then((m) => ({ default: m.ModuleCards })))
+const Quiz = screen(() => import('./pages/t/Learn').then((m) => ({ default: m.QuizScreen })))
+const Money = screen(() => import('./pages/t/Money'))
+const TeenFund = screen(() => import('./pages/t/Money').then((m) => ({ default: m.TeenFund })))
+const TeenActivity = screen(() => import('./pages/t/Money').then((m) => ({ default: m.TeenActivity })))
+const Me = screen(() => import('./pages/t/Me'))
+const ParentTasks = screen(() => import('./pages/p/Tasks'))
+const AddTask = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.AddTaskFlow })))
+const TaskScreen = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.TaskScreen })))
+const FamilySettings = screen(() => import('./pages/p/Family'))
+const Invest = screen(() => import('./pages/p/Invest'))
+const Holdings = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Holdings })))
+const Funds = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Funds })))
+const EtfDetail = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.FundPage })))
+const OrderFlow = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.OrderFlow })))
+const Orders = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Orders })))
+const Steady = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Steady })))
+const Milestones = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Milestones })))
+const MilestoneFlow = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.MilestoneFlow })))
+
+/** Old addresses with a parameter (bookmarks, links in earlier versions) go to their new home. */
+function ParamRedirect({ to }: { to: string }) {
+  const params = useParams()
+  return <Navigate to={to.replace(/:(\w+)/g, (_, k: string) => encodeURIComponent(params[k] ?? ''))} replace />
+}
 
 /** Parent pages need a parent login AND the authenticator code for this session. */
 function RequireParent({ children }: { children: ReactNode }) {
@@ -80,11 +101,18 @@ function RequireTeen({ children }: { children: ReactNode }) {
  * Signed-in areas share one live copy of the family's data. A screen that is still downloading
  * suspends inside the area (its own Suspense), so the providers and live connections stay put.
  */
+/** First sign-in on this phone: the 3-card intro before Home (skippable; Help shows it again). */
+function IntroGate({ role }: { role: 'parent' | 'teen' }) {
+  const { pathname } = useLocation()
+  if (pathname === `/${role}` && !introSeen(role)) return <Navigate to={`/${role}/intro`} replace />
+  return <Outlet />
+}
+
 function ParentArea() {
-  return <RequireParent><FamilyDataProvider><InvestProvider><Suspense fallback={<Spinner />}><Outlet /></Suspense><Celebrations /></InvestProvider></FamilyDataProvider></RequireParent>
+  return <RequireParent><FamilyDataProvider><InvestProvider><Suspense fallback={<Spinner />}><IntroGate role="parent" /></Suspense><Celebrations /></InvestProvider></FamilyDataProvider></RequireParent>
 }
 function TeenArea() {
-  return <RequireTeen><FamilyDataProvider><InvestProvider><Suspense fallback={<Spinner />}><Outlet /></Suspense><Celebrations /></InvestProvider></FamilyDataProvider></RequireTeen>
+  return <RequireTeen><FamilyDataProvider><InvestProvider><Suspense fallback={<Spinner />}><IntroGate role="teen" /></Suspense><Celebrations /></InvestProvider></FamilyDataProvider></RequireTeen>
 }
 
 function NotConfigured() {
@@ -114,6 +142,7 @@ export default function App() {
   return (
     <ErrorBoundary>
     <AuthProvider>
+      <UiProvider>
       <BrowserRouter>
         <UpdateOnScreenChange />
         <Suspense fallback={<Spinner />}>
@@ -130,10 +159,22 @@ export default function App() {
           <Route path="/parent/two-step" element={<ParentTwoStep />} />
           <Route element={<ParentArea />}>
             <Route path="/parent" element={<ParentHome />} />
-            <Route path="/parent/approvals" element={<Approvals />} />
+            <Route path="/parent/intro" element={<ParentIntro />} />
+            <Route path="/parent/docs" element={<Docs />} />
+            <Route path="/parent/approvals" element={<Navigate to="/parent/tasks?s=approve" replace />} />
+            <Route path="/parent/tasks" element={<ParentTasks />} />
+            <Route path="/parent/tasks/new" element={<AddTask />} />
+            <Route path="/parent/tasks/:id" element={<TaskScreen />} />
             <Route path="/parent/family" element={<FamilySettings />} />
             <Route path="/parent/invest" element={<Invest />} />
+            <Route path="/parent/invest/funds" element={<Funds />} />
+            <Route path="/parent/invest/holdings" element={<Holdings />} />
             <Route path="/parent/invest/etf/:code" element={<EtfDetail />} />
+            <Route path="/parent/invest/order" element={<OrderFlow />} />
+            <Route path="/parent/invest/orders" element={<Orders />} />
+            <Route path="/parent/invest/steady" element={<Steady />} />
+            <Route path="/parent/invest/milestones" element={<Milestones />} />
+            <Route path="/parent/invest/milestone" element={<MilestoneFlow />} />
             <Route path="/parent/add-teen" element={<AddTeen />} />
             <Route path="/parent/account" element={<AccountMenu />} />
             <Route path="/parent/account/security" element={<Security />} />
@@ -141,25 +182,34 @@ export default function App() {
             <Route path="/parent/account/delete" element={<DeleteFamily />} />
             <Route path="/parent/teens" element={<Teens />} />
             <Route path="/parent/activity" element={<Activity />} />
-            <Route path="/parent/teen-view/:teenId" element={<ParentTeenView />} />
-            <Route path="/parent/teen-view/:teenId/:code" element={<ParentTeenFund />} />
+            <Route path="/parent/teen-view/:teenId" element={<WhatTeenSees />} />
+            <Route path="/parent/teen-view/:teenId/:code" element={<ParamRedirect to="/parent/invest/etf/:code" />} />
           </Route>
           <Route path="/teen/join" element={<TeenJoin />} />
           <Route path="/teen/login" element={<TeenLogin />} />
           <Route element={<TeenArea />}>
             <Route path="/teen" element={<Garden />} />
+            <Route path="/teen/intro" element={<TeenIntro />} />
             <Route path="/teen/tasks" element={<TeenTasks />} />
-            <Route path="/teen/credits" element={<TeenCredits />} />
-            <Route path="/teen/journey" element={<Journey />} />
-            <Route path="/teen/investments" element={<MyInvestments />} />
-            <Route path="/teen/investments/:code" element={<FundPage />} />
             <Route path="/teen/learn" element={<Learn />} />
-            <Route path="/teen/learn/:id" element={<LearnModule />} />
+            <Route path="/teen/learn/topic/:id" element={<Topic />} />
+            <Route path="/teen/learn/m/:id" element={<ModuleCards />} />
+            <Route path="/teen/learn/quiz/:id" element={<Quiz />} />
+            <Route path="/teen/learn/:id" element={<ParamRedirect to="/teen/learn/m/:id" />} />
+            <Route path="/teen/money" element={<Money />} />
+            <Route path="/teen/money/activity" element={<TeenActivity />} />
+            <Route path="/teen/money/fund/:code" element={<TeenFund />} />
+            <Route path="/teen/me" element={<Me />} />
+            <Route path="/teen/investments" element={<Navigate to="/teen/money" replace />} />
+            <Route path="/teen/investments/:code" element={<ParamRedirect to="/teen/money/fund/:code" />} />
+            <Route path="/teen/journey" element={<Navigate to="/teen/me" replace />} />
+            <Route path="/teen/credits" element={<Navigate to="/teen/me" replace />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>
       </BrowserRouter>
+      </UiProvider>
     </AuthProvider>
     </ErrorBoundary>
   )
