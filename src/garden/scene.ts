@@ -109,7 +109,8 @@ export function buildScene(m: M.GardenModel, night: boolean, s: number): Scene {
 }
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
-const money = (n: number) => `$${n.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const MONEY = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const money = (n: number) => `$${MONEY.format(n)}`
 
 /** What the screen shows, in words (built from the same scene the garden draws, so it always matches). */
 export function describeScene(m: M.GardenModel, sc: Scene, time: A.TimeOfDay, marketOpen: boolean, arrives: (t: number) => string): string {

@@ -57,16 +57,20 @@ export interface GardenProps {
   idPrefix?: string
 }
 
-const money = (n: number) => `$${n.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+// Formatters are made once: building one per call is slow on a phone (seen while planting).
+const MONEY = new Intl.NumberFormat('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const DAY_TIME = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const FULL_DATE = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })
+const money = (n: number) => `$${MONEY.format(n)}`
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
-const dayTime = (t: number) => new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(t).replace(/\s?([ap])m/i, ' $1m').replace(',', '')
+const dayTime = (t: number) => DAY_TIME.format(t).replace(/\s?([ap])m/i, ' $1m').replace(',', '')
 function countdown(ms: number) {
   if (ms <= 0) return 'now'
   const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60
   return d ? `${d}d ${h}h` : h ? `${h}h ${mm}m` : `${mm}m`
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const fullDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })
+const fullDate = (d: string) => FULL_DATE.format(new Date(`${d}T12:00:00Z`))
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
 /* ------------------------------------------------------------------ sounds (off unless turned on in Me → Settings) */

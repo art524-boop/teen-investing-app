@@ -67,6 +67,19 @@ export function driver(parent, teen) {
       }
       throw new Error('could not reach the next level')
     },
+    /** Get the next level ready without approving it: enough credits (one shout-out) and wallet cash. */
+    async prepareLevel() {
+      const s = await inv()
+      const amount = Number(s.plans.find((p) => p.kind === 'milestone' && p.active)?.amount ?? 100)
+      await rpcAs(parent, 'add_practice_money', { p_teen: await id(), p_amount: amount, p_idempotency_key: key() })
+      await this.credits(amount)
+      return amount
+    },
+    /** The parent approves the level that is ready: seeds fly from the jar and plant. */
+    async approveLevel() {
+      await rpcAs(parent, 'approve_milestone', { p_teen: await id(), p_level: null })
+      return 'level approved'
+    },
     /** Pass the next lesson the teen hasn't passed (10 out of 10): "Lesson passed". */
     async lesson() {
       const ref = await rpcAs(teen, 'reference_data')

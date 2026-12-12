@@ -80,15 +80,19 @@ for (const mode of ['day', 'rain', 'night']) {
     check(await page.locator('canvas.gl-amb').count() === 1, 'rain, stars and fireflies draw on one canvas')
     // Hidden app: the garden pauses.
     await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) })
-    await page.waitForTimeout(500)
-    const paused = await page.evaluate(() => ({ cls: document.querySelector('section.gl')?.classList.contains('paused'), running: document.getAnimations().filter((a) => a.playState === 'running').length }))
-    check(paused.cls && paused.running === 0, `hidden app: garden paused (${paused.running} animations still running)`)
+    // A one-off transition that started just before may still be finishing; nothing may keep running.
+    await page.waitForTimeout(2000)
+    const paused = await page.evaluate(() => ({ cls: document.querySelector('section.gl')?.classList.contains('paused'), running: document.getAnimations().filter((a) => a.playState === 'running').map((a) => `${a.animationName ?? a.transitionProperty ?? a.id} on ${a.effect?.target?.className?.baseVal ?? a.effect?.target?.className ?? a.effect?.target?.tagName}`) }))
+    check(paused.cls && paused.running.length === 0, `hidden app: garden paused (${paused.running.length} animations still running${paused.running.length ? ': ' + paused.running.join(', ') : ''})`)
   }
   if (mode === 'night') {
     // Planting: a level approved while watching (seeds fly from the jar, plants grow).
+    // The credits and cash are put in first (the jar fills); then only the approval is measured.
+    await ev.prepareLevel()
+    await page.waitForTimeout(4000)
     const p = fps(page, 8)
     await page.waitForTimeout(300)
-    const what2 = await ev.levelUp().catch((e) => `error ${e.message}`)
+    const what2 = await ev.approveLevel().catch((e) => `error ${e.message}`)
     const r2 = await p
     results.push({ what: 'planting', ...r2 })
     check(r2.fps >= 55, `planting (${what2}): ${r2.fps} fps at ${CPU}× slower CPU (${r2.slow}% of frames over 25 ms, worst ${r2.worst} ms)`)

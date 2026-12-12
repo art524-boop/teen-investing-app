@@ -45,7 +45,8 @@ export function useGardenHome(teenId: string) {
   return { home: data ?? null, error, reload: bump }
 }
 
-const fmtWhen = (iso: string) => new Date(iso).toLocaleDateString('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short' })
+const WHEN = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short' })
+const fmtWhen = (iso: string) => WHEN.format(new Date(iso))
 
 /** The GardenModel for a teen (null while loading). */
 export function useGardenModel(teen: TeenLite | undefined) {

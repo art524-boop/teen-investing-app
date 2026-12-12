@@ -3,6 +3,7 @@
 // lessons). Plant size comes only from deposits and time held, never from price, so the garden
 // never shrinks. Unlocks come from learning, badges and levels — never from spending.
 import type { Cat, Fence, GWeather, TimeOfDay } from './art'
+const HM = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
 export interface GPlant {
   category: Cat
@@ -207,7 +208,7 @@ export const TIME_WORDS: Record<TimeOfDay, string> = { morning: 'morning', day: 
 
 /** Sydney time of day: morning 6–9, day 9–4:30, golden hour 4:30–6:30, evening 6:30–8:30, night. */
 export function sydneyTime(at = new Date()): TimeOfDay {
-  const p = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(at)
+  const p = HM.formatToParts(at)
   const h = Number(p.find((x) => x.type === 'hour')?.value) + Number(p.find((x) => x.type === 'minute')?.value) / 60
   return h >= 6 && h < 9 ? 'morning' : h >= 9 && h < 16.5 ? 'day' : h >= 16.5 && h < 18.5 ? 'golden' : h >= 18.5 && h < 20.5 ? 'evening' : 'night'
 }
