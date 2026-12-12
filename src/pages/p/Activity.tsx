@@ -1,6 +1,7 @@
 // Stage 10 parent Activity: everything the family did, 20 at a time, with filters and a details sheet.
 // Read-only: entries come from the audit log and orders and can't be changed or deleted.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { useFamily } from '../../lib/familyData'
@@ -125,7 +126,8 @@ export default function Activity() {
       {error && <p className="err" role="alert">{error}</p>}
       {!rows && !error && <p className="loading" role="status">Loading activity…</p>}
       {rows && rows.length === 0 && (
-        <Empty icon="activity" title={filtered ? 'Nothing matches' : 'Nothing here yet'} text={filtered ? 'Try another word or filter.' : 'Approvals, orders and learning show up here as they happen.'} />
+        <Empty icon={filtered ? '🔎' : '🕒'} title={filtered ? 'Nothing matches' : 'No activity yet'} text={filtered ? 'Try another word or filter.' : 'Every approval, order and lesson is kept here as it happens. Nothing has happened yet — a first task is a good start.'}
+          action={filtered ? undefined : <Link className="b pri wide" to="/parent/tasks/new">Add a first task</Link>} />
       )}
       {rows && rows.length > 0 && (
         <ul className="rows card act" aria-busy={busy} id="activity-list">

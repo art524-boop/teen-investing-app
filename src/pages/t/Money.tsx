@@ -14,6 +14,7 @@ import { usePortfolio, usePortfolioHistory, pctText } from '../../lib/portfolio'
 import { feeWords, RISK_WORDS, sourceText, useTeenInvestments } from '../../lib/teenInvest'
 import { auDate, heldFor, plural, sydDay } from '../../lib/stats'
 import { Disclaimer, Empty, Flow, Icon, Info, MixBar, PlantArt, RangeChips, TimeChart, useBack, useMore, type Range } from '../../components/rd'
+import { FirstTip } from '../../components/FirstTip'
 import { TShell, useMe } from './common'
 
 const rangeWords: Record<Range, string> = { '1M': 'the last month', '6M': 'the last 6 months', '1Y': 'the last year', All: 'all time' }
@@ -52,10 +53,11 @@ export default function Money() {
         <RangeChips value={range} onChange={setRange} />
         {cats.length > 0 && <div style={{ marginTop: 12 }}><MixBar parts={cats} /></div>}
       </section>
+      {ti.data && <FirstTip id="money" target="#money-total" text={funds.length ? 'This is your practice money, invested for you. Tap a fund to see more.' : 'Your practice money total. It starts growing with your first milestone.'} />}
 
       {waiting.length > 0 && <p className="hint" id="money-waiting">{plural(waiting.length, 'order')} on {waiting.length === 1 ? 'its' : 'their'} way · {money(waiting.reduce((a, o) => a + Number(o.amount), 0))} waiting for the market</p>}
 
-      <h2 className="sec">Your funds</h2>
+      <h2 className="sec">Your funds <Info title="Where your money comes from" terms={['credits', 'milestone', 'steady', 'etf']}><p>{fam.parentName} invests practice money for you. Each milestone you reach adds money to your funds, and a steady plan can add more on a schedule.</p><p>You can always see every dollar here. Only {fam.parentName} can buy or change things.</p></Info></h2>
       {funds.length ? <>
         <div className="plantcards">
           {list.map((f) => (
@@ -69,7 +71,7 @@ export default function Money() {
           ))}
         </div>
         {more}
-      </> : <Empty icon="🌱" title="No funds yet" text={`Your first fund arrives with your first milestone. ${fam.parentName} invests it for you.`} />}
+      </> : <Empty icon="🌱" title="No funds yet" text={`Funds are where your practice money grows. Your first one arrives with your first milestone, when ${fam.parentName} invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
 
       <div className="split2">
         <div className="card mini"><div className="lbl">Wallet</div><b>{money(w?.free_cash ?? 0)}</b><span className="muted small">ready for {fam.parentName} to invest</span></div>
@@ -128,7 +130,7 @@ export function TeenFund() {
         <div className="facts card" style={{ marginTop: 12 }}>
           <div className="wide"><span>What it is</span><b className="norm">{f.what || f.description}</b></div>
           <div><span>Type</span><b>{f.category_title}</b></div>
-          <div><span>Ups and downs</span><b className="row gap">{f.risk}{cat && <Info title={`How ${cat.title.toLowerCase()} move`}><p>{RISK_WORDS[f.risk]}</p><p>{cat.purpose}</p><p>{cat.moves}</p></Info>}</b></div>
+          <div><span>Ups and downs</span><b className="row gap">{f.risk}{cat && <Info title={`How ${cat.title.toLowerCase()} move`} terms={['etf', 'diversification']}><p>{RISK_WORDS[f.risk]}</p><p>{cat.purpose}</p><p>{cat.moves}</p></Info>}</b></div>
           <div><span>Held for</span><b>{heldFor(f.first_bought)}</b></div>
           <div><span>Units</span><b>{fmtUnits(f.units)}</b></div>
           <div className="wide"><span>Where it came from</span><b className="norm">{sourceText(f.sources).replace('Your parent', fam.parentName) || '—'}</b></div>
@@ -170,7 +172,7 @@ export function TeenActivity() {
     <Flow side="teen" title="Activity" onBack={back}>
       {error && <p className="err" role="alert">{error}</p>}
       {!rows && !error && <p className="loading" role="status">Loading…</p>}
-      {rows?.length === 0 && <Empty icon="🌱" title="Nothing yet" text="Deposits, orders and milestones show up here." />}
+      {rows?.length === 0 && <Empty icon="🧾" title="No activity yet" text={`Every deposit, order and milestone shows up here. Nothing has happened yet — your first plant arrives with your first milestone.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
       {rows && rows.length > 0 && (
         <ul className="rows card act" id="teen-activity">
           {rows.map((r) => (
