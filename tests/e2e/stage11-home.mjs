@@ -206,7 +206,7 @@ const layout = (page) => page.evaluate(() => {
     shown = await seen(spot, 700)
   }
   if (cards.length) console.log(`       (closed first: ${cards.join(' · ')})`)
-  if (shown) await page.screenshot({ path: `${SHOTS}/interaction-spotlight.png` })
+  if (shown) { await page.waitForTimeout(500); await page.screenshot({ path: `${SHOTS}/interaction-spotlight.png` }) } // once the caption has faded in
   check(shown && /^Your .+ (is planted|grew)!$/.test(((await spot.first().textContent()) ?? '').trim()), `spotlight + "${((await spot.first().textContent().catch(() => '')) ?? '').trim()}" (${lvl})`)
   await ctx.close()
 }
