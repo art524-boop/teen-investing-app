@@ -629,6 +629,12 @@ export function LiveGarden(props: GardenProps) {
 
   // Pointer: drag a decoration in Arrange; otherwise a mouse drag pans the garden (touch pans natively).
   const drag = useRef<{ id: string; x0: number; y0: number; el: HTMLElement; moved: boolean } | null>(null)
+  // Stage 12 tour: bring a spot of the garden into view (e.g. the sign when it has scrolled away).
+  useEffect(() => {
+    const on = (e: Event) => { const d = (e as CustomEvent).detail as { name?: string; x?: number }; if (d?.name === 'garden-pan' && Number.isFinite(d.x)) void panTo(Number(d.x)) }
+    window.addEventListener('tour', on)
+    return () => window.removeEventListener('tour', on)
+  }, [panTo])
   const pan = useRef<{ x0: number; sl: number; moved: boolean; id: number } | null>(null)
   const swallow = useRef(false)
   const onDown = (e: React.PointerEvent) => {

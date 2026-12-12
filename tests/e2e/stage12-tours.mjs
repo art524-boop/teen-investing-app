@@ -1,0 +1,278 @@
+// Stage 12: both guided tours end to end, on a private demo copy (never the shared demo family).
+//   DEMO_CODE=<the demo code> [APP=http://localhost:4173] [VIDEO=<folder>] [W=390 H=844] node tests/e2e/stage12-tours.mjs
+// Parent: Help → "Take the tour again" → add a teen → invite code → first task → milestone →
+// practice money → an investment → the teen's garden → "You're set up".
+// Teen: name the garden → seed jar → a plant → rosella → first task sent → first lesson → finish.
+// Also: skip a step, pause with Escape and resume from Help, focus and screen-reader text,
+// no credits given by the tour, 320×568 and landscape, axe on a spotlight.
+import { chromium } from 'playwright'
+import AxeBuilder from '@axe-core/playwright'
+import { demoCopy, signedIn, rpcAs } from './lib/session.mjs'
+
+const APP = process.env.APP ?? 'http://localhost:4173'
+const VIDEO = process.env.VIDEO
+const W = Number(process.env.W ?? 390), H = Number(process.env.H ?? 844)
+let fails = 0
+const check = (ok, name, info = '') => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'} | ${name}${info && !ok ? `\n       ${info}` : ''}`) }
+const seen = (loc, timeout = 8000) => loc.first().waitFor({ state: 'visible', timeout }).then(() => true, () => false)
+const pause = (page, ms) => page.waitForTimeout(VIDEO ? ms * 2 : ms)
+
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })
+const { session: parent, visit } = await demoCopy('parent')
+const { session: teen } = await demoCopy('teen', { visit })
+const errors = []
+
+async function open(session, label, opts = {}) {
+  const ctx = await signedIn(b, session, { viewport: { width: opts.w ?? W, height: opts.h ?? H }, hasTouch: true, isMobile: (opts.w ?? W) < 900, reducedMotion: opts.reduced ? 'reduce' : 'no-preference', ...(VIDEO && !opts.noVideo ? { recordVideo: { dir: VIDEO, size: { width: opts.w ?? W, height: opts.h ?? H } } } : {}) })
+  const page = await ctx.newPage()
+  page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`))
+  return { ctx, page }
+}
+const bubble = (page) => page.locator('.tour-bubble')
+const text = async (page) => ((await bubble(page).locator('.tour-text').textContent().catch(() => '')) ?? '').trim()
+async function waitText(page, re, timeout = 15000) {
+  const end = Date.now() + timeout
+  while (Date.now() < end) { const t = await text(page); if (re.test(t)) return t; await page.waitForTimeout(200) }
+  return await text(page)
+}
+const words = (t) => t.replace(/[—–-]/g, ' ').split(/\s+/).filter(Boolean).length
+const next = (page) => bubble(page).getByRole('button', { name: /^(Next|Done|Later)$/ }).click()
+const closeRewards = async (page) => { for (let i = 0; i < 3; i++) { const r = page.locator('.reward[role=dialog] button'); if (await r.count()) { await r.first().click().catch(() => {}); await page.waitForTimeout(300) } else break } }
+const allTexts = []
+
+// ------------------------------------------------------------------ parent tour
+{
+  const { ctx, page } = await open(parent, 'parent')
+  await page.goto(`${APP}/help`)
+  await page.locator('#tour-again').click()
+  // 1. Add your teen
+  let t = await waitText(page, /nickname/)
+  allTexts.push(t)
+  check(/nickname/.test(t) && /add-teen/.test(page.url()), `step 1 opens Add a teen with a spotlight: "${t}"`)
+  check(await seen(page.locator('.tour-hole')) && await page.locator('.tour-hole').count() === 1, 'the rest of the screen is dimmed around the spotlight')
+  check(/Step 1 of 6/.test((await bubble(page).locator('.tour-count').textContent()) ?? ''), 'bubble shows "Step 1 of 6"')
+  check(/Tour\. Step 1 of 6/.test((await page.locator('.tour [role=status]').textContent()) ?? ''), 'screen readers hear the step')
+  const ax = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('#top-banner').analyze()
+  check(ax.violations.length === 0, 'axe: no problems with a spotlight showing', ax.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 2).join(', ')}`).join(' | '))
+  await pause(page, 600)
+  await page.getByRole('textbox', { name: 'Nickname' }).fill('E2E Sam')
+  await page.getByRole('button', { name: '15', exact: true }).click()
+  await page.locator('[aria-labelledby="avatar-label"] button').first().click()
+  await page.locator('form[data-tour="teen-form"] input[type=checkbox]').check()
+  await pause(page, 400)
+  await page.getByRole('button', { name: /Add teen and get invite code/ }).click()
+  t = await waitText(page, /Send this code/)
+  allTexts.push(t)
+  check(/Send this code/.test(t) && await seen(page.locator('[data-tour="invite"]')), `after adding: the invite code with "Send this to your teen": "${t}"`)
+  check(await page.locator('[data-tour="invite"]').getByRole('button', { name: /Copy code/ }).count() === 1, 'invite card: Copy code (and Share where the phone has it)')
+  await pause(page, 900)
+  await next(page)
+  // 2. First task
+  t = await waitText(page, /template/)
+  allTexts.push(t)
+  check(/tasks\/new/.test(page.url()) && /template/.test(t), `step 2 spotlights the task templates: "${t}"`)
+  await pause(page, 600)
+  await page.locator('[data-tour="templates"] button').first().click()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: 'Add task', exact: true }).click()
+  t = await waitText(page, /instantly/)
+  allTexts.push(t)
+  check(/will see this instantly/.test(t), `after saving: "${t}"`)
+  await pause(page, 800)
+  await next(page)
+  // 3. Milestone
+  t = await waitText(page, /credits, you invest/)
+  allTexts.push(t)
+  check(/milestones/.test(page.url()) && /^Every \d+ credits, you invest \$\d+ of practice money\.$/.test(t), `step 3 on Milestones: "${t}"`)
+  await pause(page, 800)
+  await next(page)
+  // 4. Practice money
+  t = await waitText(page, /amount/)
+  allTexts.push(t)
+  check(await seen(page.locator('dialog[open] [data-tour="keypad"]')) && await seen(page.locator('dialog[open] .tour-ring')), `step 4 opens the keypad with the spotlight inside the sheet: "${t}"`)
+  for (const k of ['2', '5', '0']) { await page.locator('[data-tour="keypad"] button', { hasText: new RegExp(`^${k}$`) }).first().click(); await pause(page, 150) }
+  await page.locator('dialog[open]').getByRole('button', { name: /^Add \$250/ }).click()
+  t = await waitText(page, /Coins in the wallet/)
+  allTexts.push(t)
+  check(/Coins in the wallet/.test(t) && await seen(page.locator('.tour-reward.coin')), `after adding: coin into the wallet: "${t}"`)
+  await pause(page, 900)
+  await next(page)
+  // 5. An investment
+  t = await waitText(page, /fund/)
+  allTexts.push(t)
+  check(/invest\/funds/.test(page.url()), `step 5 opens the fund list: "${t}"`)
+  await pause(page, 600)
+  await page.locator('[data-tour="fund"]').first().click()
+  t = await waitText(page, /Tap Buy/)
+  allTexts.push(t)
+  check(/Tap Buy/.test(t), `fund page: "${t}"`)
+  await pause(page, 600)
+  await page.locator('[data-tour="buy"]').click()
+  t = await waitText(page, /confirm/)
+  allTexts.push(t)
+  check(/order/.test(page.url()), `order: "${t}"`)
+  await page.locator('[data-tour="order-next"]').click()
+  const ack = page.locator('label.ack input[type=checkbox]')
+  if (await ack.count()) await ack.check()
+  await pause(page, 500)
+  await page.locator('[data-tour="order-next"]').click()
+  t = await waitText(page, /seedling|Bought/, 20000)
+  allTexts.push(t)
+  check(/(It buys .+ — .+ sees a seedling now\.|Bought! .+ garden has a new plant\.)/.test(t) && await seen(page.locator('.tour-reward.seed')), `after the order: "${t}"`)
+  await closeRewards(page)
+  await pause(page, 900)
+  await next(page)
+  // 6. The teen's garden
+  t = await waitText(page, /seed jar/)
+  allTexts.push(t)
+  check(/teen-view/.test(page.url()) && /seed jar/.test(t), `step 6 opens the teen's garden at the jar: "${t}"`)
+  await pause(page, 900)
+  await next(page)
+  t = await waitText(page, /plant/)
+  allTexts.push(t)
+  check(/never shrinks/.test(t), `then the plants: "${t}"`)
+  await pause(page, 900)
+  await next(page)
+  const done = page.getByRole('dialog', { name: "You're set up" })
+  check(await seen(done), 'finish: "You\'re set up" celebration')
+  await pause(page, 1500)
+  await done.getByRole('button', { name: 'Go to Home' }).click()
+  await page.waitForTimeout(800)
+  check(await page.locator('#setup-checklist').count() === 0, 'after the tour the checklist is gone')
+  check(await page.locator('.tour-bubble').count() === 0, 'no bubble after the tour')
+  // Skip and pause/resume (tour again, quickly)
+  await page.goto(`${APP}/help`)
+  await page.locator('#tour-again').click()
+  await waitText(page, /nickname/)
+  await bubble(page).getByRole('button', { name: 'Skip step' }).click()
+  t = await waitText(page, /template/)
+  check(/template/.test(t), 'Skip step moves on to the next step')
+  await page.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {})
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(500)
+  check(await page.locator('.tour-bubble').count() === 0, 'Escape pauses the tour')
+  await page.goto(`${APP}/help`)
+  check(await seen(page.locator('#resume-tour')), 'Help offers "Resume tour"')
+  await page.locator('#resume-tour').click()
+  t = await waitText(page, /template/)
+  check(/template/.test(t), `Resume picks up where it paused: "${t}"`)
+  await bubble(page).getByRole('button', { name: /Pause the tour/ }).click()
+  await page.waitForTimeout(400)
+  check(await page.locator('.tour-bubble').count() === 0, 'the × pauses the tour too')
+  await ctx.close()
+}
+
+// ------------------------------------------------------------------ teen tour
+{
+  const credits0 = await rpcAs(teen, 'garden_state', { p_teen: null, p_at: null }).then((g) => g?.state?.credits ?? g?.credits ?? null).catch(() => null)
+  const { ctx, page } = await open(teen, 'teen')
+  await page.goto(`${APP}/help`)
+  await page.locator('#tour-again').click()
+  // 1. Name the garden
+  let t = await waitText(page, /sign/)
+  allTexts.push(t)
+  check(/name/.test(t), `teen step 1 spotlights the sign: "${t}"`)
+  const focused = await page.waitForFunction(() => document.activeElement?.classList.contains('gate'), null, { timeout: 4000 }).then(() => true, () => false)
+  check(focused, 'focus moves to the sign (the control the tour waits for)')
+  await pause(page, 700)
+  await page.locator('.gl-lbl.gate').click()
+  const name = page.locator('dialog[open] input').first()
+  await name.fill('E2E Tour Garden')
+  await pause(page, 400)
+  await page.locator('dialog[open]').getByRole('button', { name: /Save/ }).click()
+  // 2. Seed jar
+  t = await waitText(page, /Every credit is a seed/)
+  allTexts.push(t)
+  check(/^Every credit is a seed\. Fill the jar to reach Level \d+\.$/.test(t), `teen step 2 (seed jar): "${t}"`)
+  check(await seen(page.locator('.gl-lbl.gate', { hasText: 'E2E Tour Garden' })), 'the gate shows the new name')
+  await pause(page, 900)
+  await next(page)
+  // 3. A plant (or the empty bed)
+  t = await waitText(page, /plant/)
+  allTexts.push(t)
+  check(/plant/.test(t), `teen step 3: "${t}"`)
+  await pause(page, 600)
+  if (/Tap a plant/.test(t)) {
+    await page.locator('button.gi[data-k^="pl-"]').first().click()
+    await page.waitForTimeout(900)
+    await pause(page, 600)
+    await page.keyboard.press('Escape')
+  } else await next(page)
+  // 4. Rosella (if it's there)
+  t = await waitText(page, /rosella|Open Tasks/)
+  allTexts.push(t)
+  if (/rosella/.test(t)) {
+    check(true, `teen step 4: "${t}"`)
+    await pause(page, 600)
+    await page.locator('button.gi[data-k="cr-rosella"]').click()
+    await page.waitForTimeout(900)
+    await pause(page, 600)
+    await page.keyboard.press('Escape')
+    t = await waitText(page, /Open Tasks/)
+  } else check(true, 'teen step 4: no rosella in this garden, so the step is left out')
+  // 5. First task
+  allTexts.push(t)
+  check(/Open Tasks/.test(t), `teen step 5 points at the Tasks tab: "${t}"`)
+  await pause(page, 600)
+  await page.locator('nav a[href="/teen/tasks"]').first().click()
+  t = await waitText(page, /Mark done|No tasks yet/)
+  allTexts.push(t)
+  if (/Mark done/.test(t)) {
+    await pause(page, 600)
+    await page.locator('[data-tour="todo"]').click()
+    const d = page.locator('dialog[open]')
+    const note = d.locator('textarea')
+    if (await note.count()) await note.fill('Done in the tour test')
+    await d.getByRole('button', { name: /^Send to/ }).click()
+    t = await waitText(page, /Sent!/)
+    allTexts.push(t)
+    check(/^Sent! .+ will check it — you'll see the seeds land\.$/.test(t), `after Mark done: "${t}"`)
+    await pause(page, 900)
+    await next(page)
+  } else { check(true, `no tasks to do: "${t}"`); await next(page) }
+  // 6. First lesson
+  t = await waitText(page, /key point/)
+  allTexts.push(t)
+  check(/learn/.test(page.url()) && await seen(page.locator('[data-tour="lesson-card"]')), `teen step 6 opens the first lesson's key points: "${t}"`)
+  await pause(page, 900)
+  await next(page)
+  t = await waitText(page, /\+3 seeds/)
+  allTexts.push(t)
+  check(/^Pass this lesson's quiz for \+3 seeds\.$/.test(t) && await seen(bubble(page).getByRole('button', { name: 'Start' })), `then: "${t}" with Start`)
+  await pause(page, 900)
+  await bubble(page).getByRole('button', { name: 'Later' }).click()
+  // 7. Finish
+  t = await waitText(page, /garden is ready/)
+  allTexts.push(t)
+  check(/^Your garden is ready\. Come back when .+ approves your task\.$/.test(t) && /\/teen$/.test(page.url()), `finish in the garden: "${t}"`)
+  check(await page.locator('.tour .confetti').count() === 1, 'gentle confetti at the end')
+  await pause(page, 1500)
+  await next(page)
+  await page.waitForTimeout(500)
+  check(await page.locator('.tour-bubble').count() === 0, 'tour finished')
+  const credits1 = await rpcAs(teen, 'garden_state', { p_teen: null, p_at: null }).then((g) => g?.state?.credits ?? g?.credits ?? null).catch(() => null)
+  check(credits0 === credits1, `the tour gave no credits (${credits0} → ${credits1})`)
+  await ctx.close()
+}
+
+// ------------------------------------------------------------------ every sentence is short
+check(allTexts.every((t) => words(t) <= 15), `every tour sentence is 15 words or fewer (${allTexts.length} checked)`, allTexts.filter((t) => words(t) > 15).join(' | '))
+
+// ------------------------------------------------------------------ small phone, landscape, reduced motion
+for (const [w, h, reduced] of [[320, 568, false], [844, 390, false], [390, 844, true]]) {
+  const { ctx, page } = await open(teen, `teen ${w}×${h}`, { w, h, reduced, noVideo: true })
+  await page.goto(`${APP}/help`)
+  await page.locator('#tour-again').click()
+  await waitText(page, /sign/)
+  const r = await page.evaluate(() => { const b = document.querySelector('.tour-bubble')?.getBoundingClientRect(); return b ? { l: b.left, r: b.right, t: b.top, bt: b.bottom } : null })
+  check(!!r && r.l >= 0 && r.r <= w && r.t >= 0 && r.bt <= h, `${w}×${h}${reduced ? ' reduced motion' : ''}: the bubble fits on screen`)
+  if (reduced) check(await page.locator('.tour-hole').evaluate((el) => getComputedStyle(el).animationName === 'none'), 'reduced motion: the spotlight does not pulse')
+  await bubble(page).getByRole('button', { name: /Pause the tour/ }).click()
+  await ctx.close()
+}
+
+check(errors.length === 0, 'no page errors', errors.slice(0, 3).join(' | '))
+await b.close()
+console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED')
+process.exit(fails ? 1 : 0)

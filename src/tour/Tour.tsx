@@ -10,7 +10,7 @@ import { useInvest } from '../lib/investData'
 import { nextModule, teenLevel } from '../lib/stats'
 import { Coin, Confetti, Icon, SeedPlanting, reducedMotion, useUi } from '../components/rd'
 import { track } from '../lib/track'
-import { loadServerTour, readTour, startTour, useTour, writeTour, type TourProg, type TourRole } from './store'
+import { loadServerTour, readTour, startTour, tourEvent, useTour, writeTour, type TourProg, type TourRole } from './store'
 import { TOURS, val, type Beat, type TourCtx } from './tours'
 import './tour.css'
 
@@ -131,8 +131,12 @@ export function TourHost({ role }: { role: TourRole }) {
   const [hidden, setHidden] = useState(false)
   useEffect(() => {
     if (!beat || !onPage) { setEl(null); return }
+    let panned = false
     const look = () => {
-      const t = pick(beat.target ? val(beat.target, ctx) : null)
+      const sel = beat.target ? val(beat.target, ctx) : null
+      const t = pick(sel)
+      // A garden label that has scrolled out of view: ask the garden to bring it back (once).
+      if (!t && sel && !panned) { const h = document.querySelector<HTMLElement>(sel); if (h?.dataset.x) { panned = true; tourEvent('garden-pan', { x: Number(h.dataset.x) }) } }
       setEl((o) => (o === t ? o : t))
       // Wait while a reward card is up, or while a sheet that isn't part of this beat is open.
       const dlg = [...document.querySelectorAll('dialog[open]')]
@@ -197,7 +201,10 @@ function Spotlight({ el, text, wait, count, title, reward, cta, last, onNext, on
 }) {
   const bub = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
-  const [pos, setPos] = useState<{ left: number; top: number; arrow: 'up' | 'down' | 'none'; ax: number } | null>(null)
+  type Pos = { left: number; top: number; arrow: 'up' | 'down' | 'none'; ax: number }
+  const [pos, setPosRaw] = useState<Pos | null>(null)
+  // Placement runs after every render; only store a real change, or React would render forever.
+  const setPos = (p: Pos) => setPosRaw((o) => (o && Math.abs(o.left - p.left) < 0.5 && Math.abs(o.top - p.top) < 0.5 && o.arrow === p.arrow && Math.abs(o.ax - p.ax) < 0.5 ? o : p))
   // Into the open sheet when the control is in one (sheets sit in the top layer); else into #root
   // (styles.css hides anything else placed straight in <body>).
   const root = document.getElementById('root') ?? document.body

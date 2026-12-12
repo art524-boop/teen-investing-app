@@ -55,7 +55,7 @@ try {
   // ---------------- parent phone
   await p.goto(APP)
   check(await seen(p.locator('#top-banner', { hasText: 'Practice money' })), 'start screen shows the practice banner')
-  check(await seen(p.getByRole('list', { name: /earn, invest, grow/ })) && await seen(p.getByRole('link', { name: /I'm a teen/ })), 'start screen: one sentence, Earn → Invest → Grow, parent and teen buttons')
+  check(await seen(p.getByRole('group', { name: /Card 1 of 4/ })) && await seen(p.getByRole('link', { name: /I'm a teen/ })), 'start screen: the 4 story cards (Stage 12), parent and teen buttons')
   await shot(p, '01-start')
   await p.getByRole('link', { name: /I'm a parent/ }).click()
   await p.getByLabel('Email').fill(EMAIL)
