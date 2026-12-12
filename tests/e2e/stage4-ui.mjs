@@ -80,7 +80,11 @@ const tick = async (scope) => {
   if (await c.count()) await c.first().check()
 }
 const review = () => p.locator('.orderbar').getByRole('button', { name: 'Review' }).click()
-const freeCash = async () => dollars(await p.locator('#wallet .kv div', { hasText: 'Free to invest' }).locator('b').textContent())
+// The wallet card lives on the Funds section (Stage 8).
+const freeCash = async () => {
+  if (!(await p.locator('#wallet').count())) await goInvest('Funds')
+  return dollars(await p.locator('#wallet .kv div', { hasText: 'Free to invest' }).locator('b').textContent())
+}
 
 try {
   // ---------------- set up: parent + authenticator, Mia joins
@@ -181,7 +185,8 @@ try {
   // confirm, double tap
   await review()
   check(await seen(p.getByRole('dialog').getByRole('heading', { name: mktOpen ? 'Buy $135.50 now?' : 'Buy $135.50 when the market opens?' })),
-    `confirm sheet title: "${mktOpen ? 'Buy $135.50 now?' : 'Buy $135.50 when the market opens?'}"`)
+    `confirm sheet title: "${mktOpen ? 'Buy $135.50 now?' : 'Buy $135.50 when the market opens?'}"`,
+    JSON.stringify(await p.evaluate(() => [...document.querySelectorAll('dialog')].map((d) => [d.open, d.querySelector('h2')?.textContent]))))
   check(await seen(p.getByRole('dialog').getByText('General information only, not advice.')), 'confirm sheet lists the ETFs with the general-information note')
   await p.getByLabel('I understand this is general information, not advice.').check()
   await shot(p, 's4-parent-03-confirm')
@@ -246,7 +251,7 @@ try {
   if (await seen(card.getByRole('button', { name: /^Send/ }), 1500)) await card.getByRole('button', { name: /^Send/ }).click()
   await p.getByRole('link', { name: /Approvals/ }).click()
   await t.getByRole('link', { name: /^Garden/ }).click()
-  await t.getByText('0 of 100 credits').waitFor()
+  await t.getByText('0 of 100 credits').first().waitFor()
   await p.locator('.card', { hasText: `Big project ${stamp}` }).getByRole('button', { name: 'Approve' }).click()
   check(await seen(t.locator('#celebration', { hasText: 'Task approved' }), 15000), 'teen phone: a calm celebration when the task is approved (Stage 8)')
   await synced(t.getByText(/Milestone reached — waiting for Sam/), 'teen phone: "Milestone reached — waiting for your parent"')
@@ -282,6 +287,8 @@ try {
   await p.getByLabel('Amount to add ($)').fill('100')
   await p.getByRole('button', { name: 'Add $100.00' }).click()
   await p.getByText(/Added \$100\.00/).waitFor()
+  check(await seen(p.locator('#approve-card')), 'adding money from the milestone card keeps the parent on the milestone (wallet opens in a sheet)')
+  await p.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   await tick(p.locator('#approve-card'))
   await p.getByRole('button', { name: 'Approve $100' }).click()
   check(await seen(p.getByRole('dialog').getByText(/World Shares \(EX07\): \$100\.00 \(100%\)/)), 'approve sheet shows the split')
@@ -293,6 +300,7 @@ try {
   check(await seen(p.getByText(mktOpen ? /EX07: filled at \$/ : /Waiting for the market — opens in/)), `milestone order ${mktOpen ? 'filled' : 'waiting for the open'}`)
   await synced(t.locator('.card', { hasText: 'Investing basics' }).getByText('Open', { exact: true }), 'teen phone: approval unlocks topic 2 (Investing basics)')
   if (!mktOpen) {
+    await goInvest('Orders')
     const w = p.locator('.card.calm', { hasText: 'Waiting for the market to open' })
     check(await seen(w.getByText(/Milestone · Level 1/)) && await seen(w.getByText("Milestone orders can't be cancelled.")), 'waiting milestone order has no Cancel button')
   }
@@ -301,6 +309,7 @@ try {
   check(await seen(t.getByText('0 of 100 credits to Level 2')), 'teen: "0 of 100 credits to Level 2" after Level 1')
 
   // ---------------- $2,500 milestone
+  await goInvest('Milestones')
   await p.getByLabel(/Milestone amount for each level/).fill('2500')
   await tick(p)
   await p.getByRole('button', { name: 'Save milestone plan' }).click()

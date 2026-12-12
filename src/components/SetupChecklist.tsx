@@ -8,9 +8,14 @@ export function SetupChecklist() {
   const inv = useInvest()
   // With no teen yet, Home's "Add your teen to get started" card is the first step.
   if (fam.loading || inv.loading || fam.isDemo || fam.teens.length === 0) return null
+  // New teens come with starter tasks made at the same moment; a task added later is the parent's own.
+  const ownTask = fam.tasks.some((t) => {
+    const teen = fam.teens.find((x) => x.id === t.teen_id)
+    return !!teen && new Date(t.created_at).getTime() - new Date(teen.created_at).getTime() > 2000
+  })
   const steps = [
     { done: fam.teens.length > 0, text: 'Add a teen', to: '/parent/add-teen' },
-    { done: fam.tasks.length > 0, text: 'Add a task', to: '/parent/family' },
+    { done: ownTask, text: 'Add a task', to: '/parent/family' },
     { done: inv.plans.some((p) => p.kind === 'milestone' && Object.keys(p.etf_split ?? {}).length > 0), text: 'Set the milestone', to: '/parent/invest?tab=plans&plan=mile' },
     { done: Object.values(inv.wallets).some((w) => w.free_cash + w.steady_cash > 0) || inv.orders.length > 0, text: 'Add practice money', to: '/parent/invest' },
     { done: inv.orders.some((o) => o.kind === 'now'), text: 'Try Invest now', to: '/parent/invest' },

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { ParentTabs } from '../../components/Tabs'
-import { Spinner } from '../../components/ui'
+import { Sheet, Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { fmtDay, useFamily } from '../../lib/familyData'
@@ -63,9 +63,12 @@ export default function Invest() {
   }, [etfs, cats, q, cat, sort])
 
   const basketTotal = cents(basket.reduce((a, l) => a + (parseAmount(l.amount) > 0 ? parseAmount(l.amount) : 0), 0))
+  // Add practice money: on Funds, the wallet card opens in place; elsewhere (a milestone short of
+  // money, the header chip) it opens in a sheet so the parent keeps their place.
+  const [walletSheet, setWalletSheet] = useState(false)
   const openAdd = () => {
-    if (tab !== 'funds') go('funds')
     setAddOpen(true)
+    if (tab !== 'funds') return setWalletSheet(true)
     window.setTimeout(() => document.getElementById('wallet')?.scrollIntoView({ block: 'start' }), 50)
   }
   const editOrder = () => { setSheet(false); if (tab !== 'funds') go('funds'); window.setTimeout(() => document.getElementById('order')?.scrollIntoView({ block: 'start' }), 50) }
@@ -85,7 +88,7 @@ export default function Invest() {
     <Layout side="parent" title="Invest" tabs={<ParentTabs />}>
       <div className="row al">
         <h1>Invest</h1>
-        {teen && <button type="button" className="walletchip" onClick={openAdd} aria-label={`Practice wallet: ${money(free)} free. Add practice money`}>Wallet {money(free)}</button>}
+        {teen && <button type="button" className="walletchip" onClick={openAdd} aria-label={`Practice wallet: ${money(free)} free. Add money`}>Wallet {money(free)}</button>}
       </div>
       {inv.error && <p className="err" role="alert">{inv.error}</p>}
       {teens.length === 0 && (
@@ -217,6 +220,10 @@ export default function Invest() {
               </div>
             </>
           )}
+          <Sheet open={walletSheet} onClose={() => { setWalletSheet(false); setAddOpen(false) }} title="Practice wallet">
+            {walletSheet && tab !== 'funds' && <WalletCard teenId={teenId} openAdd={addOpen} onAddOpen={setAddOpen} />}
+            <button type="button" className="btn wide" style={{ marginTop: 8 }} onClick={() => { setWalletSheet(false); setAddOpen(false) }}>Close</button>
+          </Sheet>
           <OrderSheet open={sheet} onClose={() => setSheet(false)} onEdit={editOrder} teenId={teenId} onAddMoney={openAdd} />
         </>
       )}

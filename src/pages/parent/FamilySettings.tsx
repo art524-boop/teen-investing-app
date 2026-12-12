@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { ParentTabs } from '../../components/Tabs'
@@ -41,7 +41,7 @@ export default function FamilySettings() {
   const [autoBusy, setAutoBusy] = useState(false)
   // The switch moves at once; it goes back if saving fails.
   const [autoOn, setAutoOn] = useState(autoModuleCredit)
-  useEffect(() => { setAutoOn(autoModuleCredit) }, [autoModuleCredit])
+  useLayoutEffect(() => { setAutoOn(autoModuleCredit) }, [autoModuleCredit])
   const toggleAuto = async (on: boolean) => {
     setAutoOn(on)
     setAutoBusy(true)

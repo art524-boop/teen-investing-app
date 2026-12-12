@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { fmtDay, useFamily } from '../../lib/familyData'
@@ -27,7 +27,7 @@ export function WalletCard({ teenId, openAdd, onAddOpen }: { teenId: string; ope
   const a = parseAmount(amt)
   const room = cents(walletMax - w.free_cash)
   const problem = !amt ? '' : !(a > 0) ? 'Enter an amount in dollars, like 250 or 99.50.' : a > room ? `The practice wallet can hold up to ${whole(walletMax)}. You can add up to ${money(room)} more.` : ''
-  useEffect(() => { if (openAdd) { setKey(newKey()); setMsg(null) } }, [openAdd])
+  useLayoutEffect(() => { if (openAdd) { setKey(newKey()); setMsg(null) } }, [openAdd])
 
   const add = async () => {
     setBusy(true); setMsg(null)
@@ -101,7 +101,7 @@ export function OrderSheet({ open, onClose, onEdit, teenId, onAddMoney }: { open
   const [msg, setMsg] = useState<Msg>(null)
   const [key, setKey] = useState(newKey)
   const [result, setResult] = useState<Order | null>(null)
-  useEffect(() => { if (open) { setChk(false); setMsg(null); setResult(null); setKey(newKey()) } }, [open])
+  useLayoutEffect(() => { if (open) { setChk(false); setMsg(null); setResult(null); setKey(newKey()) } }, [open])
   const byCode = Object.fromEntries(etfs.map((e) => [e.code, e]))
   const lines = basket.map((l) => ({ ...l, n: parseAmount(l.amount) }))
   const total = cents(lines.reduce((a, l) => a + (l.n > 0 ? l.n : 0), 0))
@@ -186,7 +186,7 @@ export function SteadyPanel({ teenId }: { teenId: string }) {
     if (!plan) return
     setAmt(String(plan.amount)); setFreq(plan.frequency ?? 'fortnightly'); setAuto(String(plan.auto_amount ?? 100)); setSplit(plan.etf_split); setEditing(false); setChk(false)
   }
-  useEffect(reset, [plan?.teen_id, plan?.amount, plan?.frequency, plan?.auto_amount, plan?.active, JSON.stringify(plan?.etf_split)]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(reset, [plan?.teen_id, plan?.amount, plan?.frequency, plan?.auto_amount, plan?.active, JSON.stringify(plan?.etf_split)]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!plan) return null
 
   const a = parseAmount(amt), au = parseAmount(auto)
@@ -289,7 +289,7 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
     if (!plan) return
     setAmt(String(plan.amount)); setPerk(plan.perk ?? ''); setSplit(plan.etf_split); setEditing(false); setChk(false)
   }
-  useEffect(reset, [plan?.teen_id, plan?.amount, plan?.perk, JSON.stringify(plan?.etf_split)]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(reset, [plan?.teen_id, plan?.amount, plan?.perk, JSON.stringify(plan?.etf_split)]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!plan) return null
 
   const a = parseAmount(amt)
