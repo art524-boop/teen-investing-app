@@ -353,8 +353,9 @@ export interface Series { key: string; label: string; colour: string; fill?: str
  * DOM so a screen reader reads "Oct, Nov, Dec". The same legend words everywhere ("Value", "Put in").
  */
 export function TimeChart({ data, series, summary, height = 170, unit = '$', legend = true }: {
-  data: ({ date: string } & Record<string, number | string>)[]; series: Series[]; summary: string; height?: number; unit?: string; legend?: boolean
+  data: { date: string }[]; series: Series[]; summary: string; height?: number; unit?: string; legend?: boolean
 }) {
+  const val = (d: { date: string }, k: string) => Number((d as unknown as Record<string, unknown>)[k]) || 0
   const ref = useRef<HTMLDivElement>(null)
   const [w, setW] = useState(340)
   useLayoutEffect(() => {
@@ -369,7 +370,7 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
   if (data.length === 0) return <div ref={ref} />
   const H = height, L = 44, Rr = 10, T = 10, B = 22
   const t0 = dms(data[0].date), t1 = Math.max(dms(data[data.length - 1].date), t0 + 86400000)
-  const vals = data.flatMap((d) => series.map((s) => Number(d[s.key]) || 0))
+  const vals = data.flatMap((d) => series.map((s) => val(d, s.key)))
   const lo0 = Math.min(...vals), hi0 = Math.max(...vals)
   const zeroBase = series.some((s) => s.step)
   // Round axis numbers: lo, lo + step, lo + 2 steps, with step 1, 2, 2.5 or 5 × 10^k, covering every point.
@@ -413,14 +414,14 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
           </g>
           {series.map((s) => {
             let p: string
-            if (s.step) { p = `M${x(data[0].date)} ${y(Number(data[0][s.key]))}`; data.forEach((d, i) => { if (i) p += `H${x(d.date).toFixed(1)}V${y(Number(d[s.key])).toFixed(1)}` }); p += `H${(w - Rr).toFixed(1)}` }
-            else p = data.map((d, i) => `${i ? 'L' : 'M'}${x(d.date).toFixed(1)} ${y(Number(d[s.key])).toFixed(1)}`).join('')
+            if (s.step) { p = `M${x(data[0].date)} ${y(val(data[0], s.key))}`; data.forEach((d, i) => { if (i) p += `H${x(d.date).toFixed(1)}V${y(val(d, s.key)).toFixed(1)}` }); p += `H${(w - Rr).toFixed(1)}` }
+            else p = data.map((d, i) => `${i ? 'L' : 'M'}${x(d.date).toFixed(1)} ${y(val(d, s.key)).toFixed(1)}`).join('')
             const last = data[data.length - 1]
             return (
               <g key={s.key}>
                 {s.fill && <path d={`${p}L${s.step ? w - Rr : x(last.date)} ${y(lo)}L${x(data[0].date)} ${y(lo)}Z`} fill={s.fill} />}
                 <path d={p} fill="none" stroke={s.colour} strokeWidth={s.dash ? 1.6 : 2.4} strokeDasharray={s.dash ? '4 3' : undefined} strokeLinejoin="round" />
-                {!s.dash && !s.step && <circle cx={x(last.date)} cy={y(Number(last[s.key]))} r="3.5" fill={s.colour} />}
+                {!s.dash && !s.step && <circle cx={x(last.date)} cy={y(val(last, s.key))} r="3.5" fill={s.colour} />}
               </g>
             )
           })}

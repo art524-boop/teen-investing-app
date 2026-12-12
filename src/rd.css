@@ -128,7 +128,7 @@ a.row-link.card, .row-link.card { border: 1px solid var(--line); }
 .search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--field); border-radius: 14px; padding-left: 12px; color: var(--muted); }
 .search input { border: 0; }
 .chipsx { display: flex; gap: 8px; overflow-x: auto; padding: 10px 0; margin: 0 -16px; padding-inline: 16px; scrollbar-width: none; }
-.chipsx button { flex: none; min-height: 40px; border-radius: 999px; border: 1px solid var(--field); background: #fff; padding: 0 14px; font-size: 14px; }
+.chipsx button { flex: none; min-height: 44px; border-radius: 999px; border: 1px solid var(--field); background: #fff; padding: 0 14px; font-size: 14px; }
 .chipsx button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .sortrow { margin: 2px 0 8px; }
 .sortsel { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
@@ -474,3 +474,16 @@ ul.legend i.dash { border-top-style: dashed; border-top-width: 2px; }
 details.card summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 details.card p { color: var(--muted); }
 .ob-h:focus { outline: none; }
+.from { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 6px; }
+fieldset.options { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+fieldset.options legend { padding: 0; margin-bottom: 6px; }
+.chipsx.wrapchips { flex-wrap: wrap; overflow: visible; margin: 0; padding-inline: 0; }
+.splited { margin: 12px 0; }
+.splitrow { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); padding: 6px 0; }
+.splitrow .icon-btn { font-size: 20px; font-weight: 600; }
+.pcin { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; }
+.pcin input { width: 48px; min-height: 44px; text-align: right; border: 1px solid var(--field); border-radius: 10px; padding: 0 6px; font-size: 16px; }
+.ms-now .bar { margin: 10px 0 8px; }
+.ms-now b { display: block; }
+.segwrap { margin-bottom: 12px; }
+.rd-seg button[aria-checked=true] { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px #0002; }

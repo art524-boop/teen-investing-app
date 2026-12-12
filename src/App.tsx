@@ -43,7 +43,7 @@ const Security = screen(() => import('./pages/parent/Security'))
 const Details = screen(() => import('./pages/parent/Details'))
 const DeleteFamily = screen(() => import('./pages/parent/DeleteFamily'))
 const Teens = screen(() => import('./pages/parent/Teens'))
-const Activity = screen(() => import('./pages/parent/Activity'))
+const Activity = screen(() => import('./pages/p/Activity'))
 const PrivacyTeen = screen(() => import('./pages/PrivacyTeen'))
 const Notice = screen(() => import('./pages/Notice'))
 const Help = screen(() => import('./pages/Help'))
@@ -60,10 +60,19 @@ const MyInvestments = screen(() => import('./pages/teen/MyInvestments'))
 const ParentTeenView = screen(() => import('./pages/teen/MyInvestments').then((m) => ({ default: m.ParentTeenView })))
 const FundPage = screen(() => import('./pages/teen/Fund'))
 const ParentTeenFund = screen(() => import('./pages/teen/Fund').then((m) => ({ default: m.ParentTeenFund })))
-const Approvals = screen(() => import('./pages/parent/Approvals'))
-const FamilySettings = screen(() => import('./pages/parent/FamilySettings'))
-const Invest = screen(() => import('./pages/parent/Invest'))
-const EtfDetail = screen(() => import('./pages/parent/EtfDetail'))
+const ParentTasks = screen(() => import('./pages/p/Tasks'))
+const AddTask = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.AddTaskFlow })))
+const TaskScreen = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.TaskScreen })))
+const FamilySettings = screen(() => import('./pages/p/Family'))
+const Invest = screen(() => import('./pages/p/Invest'))
+const Holdings = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Holdings })))
+const Funds = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Funds })))
+const EtfDetail = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.FundPage })))
+const OrderFlow = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.OrderFlow })))
+const Orders = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Orders })))
+const Steady = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Steady })))
+const Milestones = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Milestones })))
+const MilestoneFlow = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.MilestoneFlow })))
 
 /** Parent pages need a parent login AND the authenticator code for this session. */
 function RequireParent({ children }: { children: ReactNode }) {
@@ -145,10 +154,20 @@ export default function App() {
             <Route path="/parent" element={<ParentHome />} />
             <Route path="/parent/intro" element={<ParentIntro />} />
             <Route path="/parent/docs" element={<Docs />} />
-            <Route path="/parent/approvals" element={<Approvals />} />
+            <Route path="/parent/approvals" element={<Navigate to="/parent/tasks?s=approve" replace />} />
+            <Route path="/parent/tasks" element={<ParentTasks />} />
+            <Route path="/parent/tasks/new" element={<AddTask />} />
+            <Route path="/parent/tasks/:id" element={<TaskScreen />} />
             <Route path="/parent/family" element={<FamilySettings />} />
             <Route path="/parent/invest" element={<Invest />} />
+            <Route path="/parent/invest/funds" element={<Funds />} />
+            <Route path="/parent/invest/holdings" element={<Holdings />} />
             <Route path="/parent/invest/etf/:code" element={<EtfDetail />} />
+            <Route path="/parent/invest/order" element={<OrderFlow />} />
+            <Route path="/parent/invest/orders" element={<Orders />} />
+            <Route path="/parent/invest/steady" element={<Steady />} />
+            <Route path="/parent/invest/milestones" element={<Milestones />} />
+            <Route path="/parent/invest/milestone" element={<MilestoneFlow />} />
             <Route path="/parent/add-teen" element={<AddTeen />} />
             <Route path="/parent/account" element={<AccountMenu />} />
             <Route path="/parent/account/security" element={<Security />} />

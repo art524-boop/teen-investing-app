@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent } from 'react'
 import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
-import { ParentTabs } from '../../components/Tabs'
 import { currentTopic, useFamily } from '../../lib/familyData'
 import { Avatar, Field, PinInput, Sheet, Spinner } from '../../components/ui'
 import { InviteCard, type Invite } from './InviteCard'
@@ -81,7 +80,8 @@ export default function Teens() {
   }
 
   return (
-    <Layout side="parent" title="Your teens" tabs={<ParentTabs />}>
+    <Layout side="parent" title="Your teens">
+      <p><Link to="/parent/family">← Family settings</Link></p>
       <p><Link to="/parent/account">← Account</Link></p>
       <h1>Your teens</h1>
       <p className="lead" style={{ marginTop: 0 }}>{familyName}: sign-in status, PIN resets and invite codes.</p>
@@ -116,7 +116,7 @@ export default function Teens() {
                   <div className="row" style={{ marginTop: 10 }}>
                     <span><span className="big" style={{ fontSize: 26 }}>{fam.balances[row.id] ?? 0}</span> <span className="lbl">credits</span></span>
                     {pendingFor(row.id) > 0
-                      ? <Link className="chip wait" to="/parent/approvals">{pendingFor(row.id)} waiting for you</Link>
+                      ? <Link className="chip wait" to="/parent/tasks?s=approve">{pendingFor(row.id)} waiting for you</Link>
                       : <span className="lbl">Nothing waiting</span>}
                   </div>
                 )}
