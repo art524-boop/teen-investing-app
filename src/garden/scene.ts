@@ -59,7 +59,12 @@ export function buildScene(m: M.GardenModel, night: boolean, s: number): Scene {
   if (lights) take(LIGHTS_PAD[0], LIGHTS_PAD[1], 40, 24)
   const decor = M.decorPlaces(m)
   for (const { d, spot } of decor) { const a = A.DECOR_SVG[d.id]; take(spot.x, spot.y, a.w, a.h) }
-  if (m.waiting.length) take(M.TRAY[0], M.TRAY[1], 70, 64)
+  if (m.waiting.length) {
+    take(M.TRAY[0], M.TRAY[1], 70, 64)
+    // The tray's tag (about 180 × 66 px on screen, 60% of it left of the tray) stays clear too.
+    const tw = 184 / s, th = 70 / s
+    used.push({ l: M.TRAY[0] - tw * 0.6, r: M.TRAY[0] + tw * 0.4, t: M.TRAY[1] - 68 - th, b: M.TRAY[1] - 68 })
+  }
   if (m.notes.length) take(M.NOTE_AT[0], M.NOTE_AT[1], 44, 54)
 
   // Plants: bed slots first (fixed), then the first free spot along the fence (real money is never hidden).

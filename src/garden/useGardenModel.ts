@@ -2,7 +2,7 @@
 // investing providers (kept live), garden_state + month_weather (useGarden) and garden_home
 // (layout, notes, scene, steady-plan waterings). Plant size comes only from deposits and time
 // held, never from price.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { rpc, useCached } from '../lib/cache'
 import { currentTopic, useFamily, type TeenLite } from '../lib/familyData'
 import { useInvest } from '../lib/investData'
@@ -102,6 +102,7 @@ export function useGardenModel(teen: TeenLite | undefined) {
       z: lvZ,
       pending: lvPending,
       waiting,
+      cancelled: inv.orders.filter((o) => o.teen_id === id && o.status === 'cancelled').map((o) => o.id),
       weather: scene,
       weatherLine: (Wx as unknown as { scene_line?: string }).scene_line ?? home.scene_line ?? Wx.line,
       monthLabel: month,
@@ -116,5 +117,16 @@ export function useGardenModel(teen: TeenLite | undefined) {
     } as GardenModel
   }, [teen, g.snap, home, inv.etfs, inv.cats, inv.orders, inv.plans, ti.data, fam.modules, fam.topics, fam.progress, fam.parentName, lvDone, lvZ, lvPending, lvCredits, id, nextOpen])
 
-  return { model, error: g.error || homeErr, sounds: !!home?.layout?.sounds, home, reload }
+  // A level approved or an order filled shows up in the money data a moment before the garden's
+  // plants are fetched again. Hold that change until the new plants arrive, so the planting
+  // animation sees the plants that grew (and spotlights them) instead of nothing.
+  const held = useRef<{ m: GardenModel; snap: unknown } | null>(null)
+  let out = model
+  const h = held.current
+  const ahead = !!model && !!h && h.m.teen === model.teen && g.snap === h.snap && (
+    model.level > h.m.level || h.m.waiting.some((w) => !model.waiting.some((x) => x.id === w.id) && !model.cancelled?.includes(w.id)))
+  if (ahead) out = h!.m
+  else if (model) held.current = { m: model, snap: g.snap }
+
+  return { model: out, error: g.error || homeErr, sounds: !!home?.layout?.sounds, home, reload }
 }

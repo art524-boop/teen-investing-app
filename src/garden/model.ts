@@ -37,6 +37,8 @@ export interface GardenModel {
   /** The jar is full and the parent has not approved yet. */
   pending: boolean
   waiting: GWaiting[]
+  /** Orders that were cancelled (their pots leave the tray quietly — nothing was planted). */
+  cancelled?: string[]
   weather: GWeather
   /** Calm one-liner for the weather sheet. */
   weatherLine: string

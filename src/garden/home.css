@@ -61,6 +61,8 @@
 .th-peek-btn .chev { transition: transform .3s; }
 .th-sheet.open .th-peek-btn .chev { transform: rotate(180deg); }
 .th-week { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 4px 14px 16px; touch-action: pan-y; }
+/* Closed: the body sits behind the see-through tab bar, so hide it once the sheet has slid down. */
+.th-sheet:not(.open):not(.dragging) .th-week { visibility: hidden; transition: visibility 0s .32s; }
 .th-panel .th-weekin > :first-child, .th-week .th-weekin > :first-child { margin-top: 4px; }
 
 /* parent visit: notes button and the jar along the bottom */

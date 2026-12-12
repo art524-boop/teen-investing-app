@@ -37,3 +37,24 @@ export async function rpcAs(session, fn, args = {}) {
   if (!r.ok) throw new Error(`${fn} ${r.status}: ${t}`)
   return t ? JSON.parse(t) : null
 }
+
+/** The most recent past moment (at least an hour ago) when it was `hour`:00 in Sydney. Tests set
+ *  the browser clock to it for day or night scenes; a past time keeps the sign-in token valid
+ *  (a future clock would make it look expired and refresh it, signing other test windows out). */
+export function sydneyPast(hour) {
+  let t = Math.floor((Date.now() - 3600_000) / 3600_000) * 3600_000
+  const h = (x) => Number(new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', hour: 'numeric', hourCycle: 'h23' }).format(x))
+  while (h(t) !== hour) t -= 3600_000
+  return new Date(t)
+}
+
+/** Show the garden at `hour`:00 Sydney time. The app takes "now" from the server's clock (the
+ *  market answer in invest_snapshot), so the test moves that answer, not the browser clock. */
+export async function sceneTime(page, hour) {
+  const base = sydneyPast(hour).getTime(), t0 = Date.now()
+  await page.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+    const r = await route.fetch(); const j = await r.json()
+    if (j?.market) j.market.now = new Date(base + Date.now() - t0).toISOString()
+    await route.fulfill({ response: r, json: j })
+  })
+}

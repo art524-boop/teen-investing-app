@@ -100,14 +100,20 @@ export function geometry(w: number, h: number, ins: Insets): Geo {
 export function GSheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
+  // Checked on every render, not only when `open` changes: a quick second tap on the same kind of
+  // thing (two plants) can batch "closed" and "open again" into one update, so `open` never
+  // changes even though Escape shut the dialog. And the native close event arrives a moment
+  // late: if the sheet is open again by then, or another sheet took over, it is ignored.
+  const isOpen = useRef(open)
+  isOpen.current = open
   useLayoutEffect(() => {
     const d = ref.current
     if (!d) return
     if (open && !d.open) d.showModal()
     if (!open && d.open) d.close()
-  }, [open])
+  })
   return (
-    <dialog ref={ref} className="rd-sheet gl-sheet" aria-labelledby={id} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose() }}>
+    <dialog ref={ref} className="rd-sheet gl-sheet" aria-labelledby={id} onClose={() => { if (isOpen.current && !ref.current?.open) onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}>
       <div className="grab" aria-hidden="true" />
       <div className="sheethead"><h2 id={id}>{title}</h2><button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button></div>
       {open && children}
@@ -130,7 +136,7 @@ function diff(a: M.GardenModel, b: M.GardenModel): Ev[] {
     ev.push({ t: 'approve', cats, bed: M.openBeds(b).length > M.openBeds(a).length })
   } else if (b.credits > a.credits) ev.push({ t: 'credits', n: b.credits - a.credits })
   if (b.pending && !a.pending) ev.push({ t: 'full' })
-  if (b.level === a.level) for (const w of a.waiting) if (!b.waiting.some((x) => x.id === w.id)) ev.push({ t: 'fill', w, grew: !!b.plants.find((p) => p.category === w.category) })
+  if (b.level === a.level) for (const w of a.waiting) if (!b.waiting.some((x) => x.id === w.id) && !b.cancelled?.includes(w.id)) ev.push({ t: 'fill', w, grew: !!b.plants.find((p) => p.category === w.category) })
   if (b.steadyTick > a.steadyTick) ev.push({ t: 'water' })
   for (const t of b.features) if (!a.features.includes(t)) ev.push({ t: 'topic', topic: t })
   if (b.notes.length > a.notes.length) ev.push({ t: 'note' })

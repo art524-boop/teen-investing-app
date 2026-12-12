@@ -230,14 +230,16 @@ export function Toasts() {
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
+  // Checked every render (a quick close-and-reopen can batch into no change of `open`); a late
+  // native close event is ignored once the sheet is open again.
   useLayoutEffect(() => {
     const d = ref.current
     if (!d) return
     if (open && !d.open) d.showModal()
     if (!open && d.open) d.close()
-  }, [open])
+  })
   return (
-    <dialog ref={ref} className="rd-sheet" aria-labelledby={id} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose() }}>
+    <dialog ref={ref} className="rd-sheet" aria-labelledby={id} onClose={() => { if (!ref.current?.open) onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}>
       <div className="grab" aria-hidden="true" />
       <div className="sheethead"><h2 id={id}>{title}</h2><button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><Icon n="close" /></button></div>
       {open && children}

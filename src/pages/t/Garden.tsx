@@ -232,19 +232,28 @@ function SwipeSheet({ open, setOpen, peek, hidden, children }: { open: boolean; 
   const drag = useRef<{ y0: number; t0: number; base: number; id: number; moved: boolean } | null>(null)
   const travel = () => (ref.current ? ref.current.offsetHeight - PEEK : 0)
   const setY = (y: number | null) => { const el = ref.current; if (el) { el.style.transform = y == null ? '' : `translate3d(0,${y}px,0)`; el.classList.toggle('dragging', y != null) } }
+  // The drag follows the pointer anywhere on the page once it starts on the peek (a quick mouse
+  // drag leaves the 76 px strip before it counts as a drag; touches are captured anyway).
   const down = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest('.gl-jar')) return
     drag.current = { y0: e.clientY, t0: performance.now(), base: open ? 0 : travel(), id: e.pointerId, moved: false }
+    const mv = (ev: PointerEvent) => { if (ev.pointerId === drag.current?.id) move(ev) }
+    const end = (ev: PointerEvent) => {
+      if (ev.pointerId !== drag.current?.id) return
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end)
+      up(ev)
+    }
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end)
   }
-  const move = (e: React.PointerEvent) => {
+  const move = (e: PointerEvent) => {
     const d = drag.current
     if (!d) return
     const dy = e.clientY - d.y0
     if (!d.moved && Math.abs(dy) < 6) return
-    if (!d.moved) { d.moved = true; (e.currentTarget as HTMLElement).setPointerCapture?.(d.id) }
+    if (!d.moved) d.moved = true
     setY(Math.max(0, Math.min(travel(), d.base + dy)))
   }
-  const up = (e: React.PointerEvent) => {
+  const up = (e: PointerEvent) => {
     const d = drag.current
     drag.current = null
     if (!d || !d.moved) return
@@ -263,7 +272,7 @@ function SwipeSheet({ open, setOpen, peek, hidden, children }: { open: boolean; 
   }, [open, setOpen])
   return (
     <section ref={ref} className={`th-sheet ${open ? 'open' : ''} ${hidden ? 'hide' : ''}`} aria-label="Your week, garden variety and money tip">
-      <div className="th-peek" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={(e) => { if (swallow.current) { e.stopPropagation(); e.preventDefault() } }}>
+      <div className="th-peek" onPointerDown={down} onClickCapture={(e) => { if (swallow.current) { e.stopPropagation(); e.preventDefault() } }}>
         <span className="th-grab" aria-hidden="true" />
         {peek}
         <button type="button" className="th-peek-btn" aria-expanded={open} aria-controls="th-week" onClick={() => setOpen(!open)} id="sheet-toggle">
