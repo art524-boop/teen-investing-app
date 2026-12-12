@@ -109,7 +109,7 @@ try {
 
   // ---------------- five tabs, empty My investments
   const tabNames = (await t.getByRole('navigation').getByRole('link').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim())
-  check(tabNames.length === 5 && ['Garden', 'My investments', 'Tasks', 'Learn', 'Journey'].every((n, i) => tabNames[i]?.startsWith(n)), `teen tabs: ${tabNames.join(' | ')}`)
+  check(tabNames.length === 5 && ['Garden', 'Money', 'Tasks', 'Learn', 'Journey'].every((n, i) => tabNames[i]?.startsWith(n)), `teen tabs: ${tabNames.join(' | ')}`)
   check(await seen(t.locator('#garden-value')), 'garden: value card shown without any switch')
   await t.getByRole('link', { name: "See what's in your garden" }).click()
   await t.getByRole('heading', { name: 'My investments' }).waitFor()
@@ -140,7 +140,10 @@ try {
   await p.getByLabel('Amount to add ($)').fill('500')
   await p.getByRole('button', { name: 'Add $500.00' }).click()
   await p.getByText(/Added \$500\.00/).waitFor()
-  const ways = p.getByRole('group', { name: 'Ways to invest' })
+  await p.getByRole('group', { name: 'Invest sections' }).getByRole('button', { name: /^Plans/ }).click()
+  const ways = p.getByRole('group', { name: 'Plans' })
+  // Stage 8: the general-information tick is asked once per account, then shown as a dated line.
+  const tick = async (scope) => { const c = scope.getByLabel('I understand this is general information, not advice.'); if (await c.count()) await c.first().check() }
   await ways.getByRole('button', { name: /^Milestones/ }).click()
   await p.getByRole('button', { name: 'Set up milestone plan' }).click()
   await p.getByLabel('ETF to add').selectOption('EX02')
@@ -155,18 +158,18 @@ try {
   await p.getByRole('button', { name: 'Change steady plan ETFs' }).click()
   await p.locator('#pc-EX07').fill('50')
   await p.locator('#pc-EX21').fill('50')
-  await p.getByLabel('I understand this is general information, not advice.').first().check()
+  await tick(p)
   await p.getByRole('button', { name: 'Turn on steady plan' }).click()
   await p.getByText('Steady plan saved.').waitFor()
 
-  await goTab('My investments')
+  await goTab('Money')
   await synced(t.locator('#wallet').getByText(/\$50\.00 weekly · next deposit .* at 9 am/), 'teen wallet: steady plan "$50.00 weekly · next deposit … at 9 am"')
   check(await seen(t.locator('#wallet').getByText('$500.00')), 'teen wallet: free cash $500.00')
   check(await seen(t.locator('#wallet').getByText(/\$0\.00 of \$100\.00/)), 'teen wallet: progress to the auto-invest amount')
 
   // ---------------- approve while the market is closed → waiting card with live countdown
   await ways.getByRole('button', { name: /^Milestones/ }).click()
-  await p.locator('#approve-card').getByLabel('I understand this is general information, not advice.').check()
+  await tick(p.locator('#approve-card'))
   await p.getByRole('button', { name: 'Approve $100' }).click()
   await p.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
   await p.getByText('Level 1 approved.').waitFor()

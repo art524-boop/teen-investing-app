@@ -6,7 +6,8 @@ import { useInvest } from '../lib/investData'
 export function SetupChecklist() {
   const fam = useFamily()
   const inv = useInvest()
-  if (fam.loading || inv.loading || fam.isDemo) return null
+  // With no teen yet, Home's "Add your teen to get started" card is the first step.
+  if (fam.loading || inv.loading || fam.isDemo || fam.teens.length === 0) return null
   const steps = [
     { done: fam.teens.length > 0, text: 'Add a teen', to: '/parent/add-teen' },
     { done: fam.tasks.length > 0, text: 'Add a task', to: '/parent/family' },

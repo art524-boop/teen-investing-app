@@ -65,6 +65,7 @@ const stamp = Date.now().toString(36).slice(-4)
 const startBodies = []
 t.on('response', async (r) => { if (r.url().includes('/rpc/start_quiz')) startBodies.push(await r.text().catch(() => '')) })
 
+const feedbackSeen = []
 /** Answers the open quiz: `right` questions correctly, the rest wrongly. Returns the prompt order. */
 async function takeQuiz(mod, right) {
   const key = answerKey(mod)
@@ -75,7 +76,9 @@ async function takeQuiz(mod, right) {
     const pick = k < right ? key.get(prompt)?.right : key.get(prompt)?.wrong
     if (!pick) throw new Error(`Unknown question: ${prompt}`)
     await t.getByRole('button', { name: pick, exact: true }).click()
-    await t.getByRole('button', { name: k === 9 ? 'Submit quiz' : 'Next' }).click()
+    const fb = (await t.locator('#quiz-feedback').innerText({ timeout: 10000 })).trim()
+    if (!feedbackSeen.length) feedbackSeen.push({ right: k < right, fb, tabs: await t.locator('nav.tabs').count() })
+    await t.getByRole('button', { name: k === 9 ? 'See my score' : 'Next' }).click()
     if (k < 9) await t.locator('#qh', { hasNotText: prompt }).waitFor()
   }
   await t.getByText(/ \/ 10$/).first().waitFor()
@@ -134,6 +137,11 @@ try {
   check(optBox && optBox.height >= 44, `answer buttons are at least 44px tall (${Math.round(optBox?.height ?? 0)}px)`)
   await shot(t, 'learn-03-question')
   const order1 = await takeQuiz('m1', 7)
+  {
+    const f = feedbackSeen[0]
+    check(f && f.right && /^✓ Right\s+\S/.test(f.fb), `instant feedback after an answer: "${f?.fb.slice(0, 60)}"`)
+    check(f && f.tabs === 0, 'quiz focus mode: no bottom tabs during the quiz')
+  }
   check(await seen(t.getByText('7 / 10')) && await seen(t.getByText(/Not yet — try again/)), '7/10 shows "Not yet — try again"')
   check((await t.getByText(/Correct answer:/).count()) === 0, 'a failed attempt does not reveal the correct answers')
   check((await t.locator('.rev .mark.up').count()) === 7, 'result shows which 7 answers were right')

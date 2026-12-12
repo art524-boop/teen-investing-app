@@ -67,7 +67,7 @@ async function takeQuiz(mod) {
   for (let k = 0; k < 10; k++) {
     const prompt = (await t.locator('#qh').textContent()).trim()
     await t.getByRole('button', { name: key.get(prompt).right, exact: true }).click()
-    await t.getByRole('button', { name: k === 9 ? 'Submit quiz' : 'Next' }).click()
+    await t.getByRole('button', { name: k === 9 ? 'See my score' : 'Next' }).click()
     if (k < 9) await t.locator('#qh', { hasNotText: prompt }).waitFor()
   }
   await t.getByText('10 / 10').waitFor()
@@ -129,7 +129,9 @@ try {
   await p.getByLabel('Amount to add ($)').fill('500')
   await p.getByRole('button', { name: 'Add $500.00' }).click()
   await p.getByText(/Added \$500\.00/).waitFor()
-  await p.getByRole('group', { name: 'Ways to invest' }).getByRole('button', { name: /^Milestones/ }).click()
+  await p.getByRole('group', { name: 'Invest sections' }).getByRole('button', { name: /^Plans/ }).click()
+  await p.getByRole('group', { name: 'Plans' }).getByRole('button', { name: /^Milestones/ }).click()
+  const tick = async (scope) => { const c = scope.getByLabel('I understand this is general information, not advice.'); if (await c.count()) await c.first().check() }
   await p.getByRole('button', { name: 'Set up milestone plan' }).click()
   await p.getByLabel('ETF to add').selectOption('EX07')
   await p.getByRole('button', { name: 'Add ETF' }).click()
@@ -138,7 +140,7 @@ try {
   await p.getByText('Milestone plan saved.').waitFor()
   await t.getByRole('link', { name: /^Journey/ }).click()
   await t.getByRole('heading', { name: 'My journey' }).waitFor()
-  await p.locator('#approve-card').getByLabel('I understand this is general information, not advice.').check()
+  await tick(p.locator('#approve-card'))
   await p.getByRole('button', { name: 'Approve $100' }).click()
   await p.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
   await p.getByText('Level 1 approved.').waitFor()

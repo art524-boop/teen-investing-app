@@ -73,6 +73,23 @@ export function WalletCard({ teenId, openAdd, onAddOpen }: { teenId: string; ope
 }
 
 /** Confirm sheet for an Invest now order, then the result ("Filled at $x" or the countdown). */
+/**
+ * The general-information tick, asked once per account (Stage 8). Before the first confirm it's a
+ * checkbox; after that it's a short reminder line with the date it was confirmed.
+ */
+export function AckTick({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  const { generalInfoAckAt } = useFamily()
+  if (generalInfoAckAt) return <p className="fine ack-note">General information, not advice (you confirmed this on {fmtDay(generalInfoAckAt)}).</p>
+  return <label className="chk"><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />I understand this is general information, not advice.</label>
+}
+export function useAck() {
+  const { generalInfoAckAt, ackGeneralInfo } = useFamily()
+  return {
+    ackOk: (ticked: boolean) => !!generalInfoAckAt || ticked,
+    recordAck: () => { if (!generalInfoAckAt) void ackGeneralInfo().catch(() => {}) },
+  }
+}
+
 export function OrderSheet({ open, onClose, onEdit, teenId, onAddMoney }: { open: boolean; onClose: () => void; onEdit?: () => void; teenId: string; onAddMoney: () => void }) {
   const { basket, setBasket, etfs, wallets, minPerEtf, reload } = useInvest()
   const { generalInfoAckAt, ackGeneralInfo } = useFamily()
@@ -138,9 +155,7 @@ export function OrderSheet({ open, onClose, onEdit, teenId, onAddMoney }: { open
           {msg && <p className="err" role="alert">{msg.text}</p>}
           {(msg?.addMoney || total > free) && <button type="button" className="btn sm" onClick={() => { onClose(); onAddMoney() }}>Add practice money</button>}
           <Disc />
-          {needAck
-            ? <label className="chk"><input type="checkbox" checked={chk} onChange={(e) => setChk(e.target.checked)} />I understand this is general information, not advice.</label>
-            : <p className="fine" id="ack-note">General information, not advice (you confirmed this on {fmtDay(generalInfoAckAt!)}).</p>}
+          <AckTick checked={chk} onChange={setChk} />
           <div className="two" style={{ marginTop: 12 }}>
             <button type="button" className="btn" onClick={onEdit ?? onClose}>{onEdit ? 'Edit order' : 'Back'}</button>
             <button type="button" className="btn pri" disabled={busy || (needAck && !chk) || !!problem} onClick={confirm}>
@@ -164,6 +179,7 @@ export function SteadyPanel({ teenId }: { teenId: string }) {
   const [split, setSplit] = useState<Split>({})
   const [editing, setEditing] = useState(false)
   const [chk, setChk] = useState(false)
+  const { ackOk, recordAck } = useAck()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<Msg>(null)
   const reset = () => {
@@ -193,6 +209,7 @@ export function SteadyPanel({ teenId }: { teenId: string }) {
     setBusy(false)
     if (error) return setMsg(errOf(error))
     setMsg({ ok: true, text: active ? 'Steady plan saved.' : 'Steady plan paused. Nothing more is added until you turn it back on.' })
+    if (active) recordAck()
     setEditing(false); setChk(false)
     await reload()
   }
@@ -232,10 +249,10 @@ export function SteadyPanel({ teenId }: { teenId: string }) {
       {msg && <p className={msg.ok ? 'ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
       {(changed || !plan.active) && (
         <>
-          <label className="chk"><input type="checkbox" checked={chk} onChange={(e) => setChk(e.target.checked)} />I understand this is general information, not advice.</label>
+          <AckTick checked={chk} onChange={setChk} />
           <div className="two" style={{ marginTop: 10 }}>
             <button type="button" className="btn" onClick={reset} disabled={!changed}>Cancel</button>
-            <button type="button" className="btn pri" disabled={busy || !chk || !!problem} onClick={() => save(true)}>{busy ? 'Saving…' : plan.active ? 'Save steady plan' : 'Turn on steady plan'}</button>
+            <button type="button" className="btn pri" disabled={busy || !ackOk(chk) || !!problem} onClick={() => save(true)}>{busy ? 'Saving…' : plan.active ? 'Save steady plan' : 'Turn on steady plan'}</button>
           </div>
         </>
       )}
@@ -262,6 +279,7 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
   const [split, setSplit] = useState<Split>({})
   const [editing, setEditing] = useState(false)
   const [chk, setChk] = useState(false)
+  const { ackOk, recordAck } = useAck()
   const [und, setUnd] = useState(false)
   const [sheet, setSheet] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -295,6 +313,7 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
     setBusy(false)
     if (error) return setMsg(errOf(error))
     setMsg({ ok: true, text: 'Milestone plan saved.' })
+    recordAck()
     setEditing(false); setChk(false)
     await reload()
   }
@@ -309,6 +328,7 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
       level: r.level, unlocked: r.unlocked_level,
       order: { id: r.order.order_id, teen_id: teenId, kind: 'milestone', amount: Number(r.order.amount), status: r.order.status, placed_at: r.order.placed_at, filled_at: r.order.filled_at, cancelled_at: null, milestone_level: r.level, lines: r.order.lines },
     })
+    recordAck()
     setUnd(false)
     await reload()
   }
@@ -339,10 +359,10 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
       {changed && (
         <>
           {problem && <p className="warn" role="alert">{problem}</p>}
-          <label className="chk"><input type="checkbox" checked={chk} onChange={(e) => setChk(e.target.checked)} />I understand this is general information, not advice.</label>
+          <AckTick checked={chk} onChange={setChk} />
           <div className="two" style={{ marginTop: 10 }}>
             <button type="button" className="btn" onClick={reset}>Cancel</button>
-            <button type="button" className="btn pri" disabled={busy || !chk || !!problem} onClick={save}>{busy ? 'Saving…' : 'Save milestone plan'}</button>
+            <button type="button" className="btn pri" disabled={busy || !ackOk(chk) || !!problem} onClick={save}>{busy ? 'Saving…' : 'Save milestone plan'}</button>
           </div>
         </>
       )}
@@ -377,8 +397,8 @@ export function MilestonePanel({ teenId, onAddMoney }: { teenId: string; onAddMo
           </ul>
           {check && <p className="warn">{check}</p>}
           {free < z && <button type="button" className="btn sm" onClick={onAddMoney}>Add practice money</button>}
-          <label className="chk"><input type="checkbox" checked={und} onChange={(e) => setUnd(e.target.checked)} />I understand this is general information, not advice.</label>
-          <button type="button" className="btn pri wide" style={{ marginTop: 10 }} disabled={!!check || !und} onClick={() => setSheet(true)}>Approve {whole(z)}</button>
+          <AckTick checked={und} onChange={setUnd} />
+          <button type="button" className="btn pri wide" style={{ marginTop: 10 }} disabled={!!check || !ackOk(und)} onClick={() => setSheet(true)}>Approve {whole(z)}</button>
         </div>
       )}
 

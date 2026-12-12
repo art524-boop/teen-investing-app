@@ -164,6 +164,100 @@ for (const [page, paths] of [[p, ['/parent/approvals', '/parent/family', '/paren
   for (const path of paths) { await go(page, path); await noOverflow(page, path) }
 }
 
+// ---------- B4/C5: one merged demo banner ----------
+check(await seen(p.locator('#top-banner', { hasText: 'Demo family · practice money · resets nightly' })) && (await p.locator('.banner').count()) === 1,
+  'demo: one merged banner "Demo family · practice money · resets nightly"')
+
+// ---------- C1/C2/C3/C13: Invest sections, wallet chip, order bar, confirm sheet, sort label ----------
+await go(p, '/parent/invest')
+const secs = p.getByRole('group', { name: 'Invest sections' })
+await secs.waitFor()
+check((await secs.getByRole('button').allInnerTexts()).map((x) => x.replace(/\W*\d*$/, '').trim()).join('|') === 'Funds|Plans|Orders', 'Invest segments: Funds, Plans, Orders')
+check(await seen(p.locator('.walletchip', { hasText: /Wallet \$/ })), 'wallet chip in the Invest header')
+check(await seen(p.getByLabel('Sort by')), 'sort select has a proper "Sort by" label')
+await go(p, '/parent/invest/etf/EX07')
+await p.getByLabel('Amount ($)').fill('50')
+await p.getByRole('button', { name: /Add to order/ }).click()
+await p.getByRole('link', { name: /Review order/ }).click()
+const bar = p.locator('.orderbar')
+check(await seen(bar.getByText('Order: 1 ETF · $50.00')) && await seen(bar.getByRole('button', { name: 'Review' })), 'sticky bar: "Order: 1 ETF · $50.00 · Review"')
+await bar.getByRole('button', { name: 'Review' }).click()
+const mOpen = await seen(p.getByText('ASX market is open'), 1500)
+check(await seen(p.getByRole('dialog').getByRole('heading', { name: mOpen ? 'Buy $50.00 now?' : 'Buy $50.00 when the market opens?' })),
+  `confirm sheet: "${mOpen ? 'Buy $50.00 now?' : 'Buy $50.00 when the market opens?'}"`)
+check(await seen(p.getByRole('dialog').getByLabel('I understand this is general information, not advice.')), 'demo parent (reset nightly) is asked the general-information tick once')
+await p.getByRole('dialog').getByRole('button', { name: 'Edit order' }).click()
+await p.getByRole('button', { name: 'Clear the order' }).click()
+check(!(await p.locator('.orderbar').count()), 'clearing the order removes the bar (nothing bought)')
+await go(p, '/parent/invest?tab=orders')
+check(await seen(p.getByText('Order history')), 'Orders segment lists the order history')
+
+// ---------- C9/C10/C6: teen "Money" tab, plant art, 3-decimal units ----------
+const tabs = (await t.getByRole('navigation').getByRole('link').allInnerTexts()).map((x) => x.split('\n')[0].trim())
+check(tabs[1] === 'Money', `teen tab "Money" (${tabs.join(' | ')})`)
+await t.getByRole('navigation').getByRole('link', { name: /^Money/ }).click()
+await t.getByRole('heading', { name: 'My investments' }).waitFor()
+const art = await t.locator('a.fund svg.plant-ic').first().evaluate((svg) => svg.querySelectorAll('ellipse, circle, path').length)
+check(art > 6, `fund cards show the garden's plant art (${art} shapes)`)
+const unitTxt = await t.locator('main').innerText()
+check(/\d\.\d{3} units/.test(unitTxt) && !/\d\.\d{4,} units/.test(unitTxt), 'units in lists have 3 decimals')
+
+// ---------- C12/C11: Investing basics second, locked key points, quiz focus mode + instant feedback ----------
+await t.getByRole('navigation').getByRole('link', { name: /^Learn/ }).click()
+await t.getByRole('heading', { name: 'My learning' }).waitFor()
+const topicTitles = await t.locator('.card > .row b').allInnerTexts()
+check(topicTitles[1] === 'Investing basics', `"Investing basics" is the second topic (${topicTitles.slice(0, 3).join(', ')})`)
+await t.getByRole('link', { name: 'Read key points: Earning money' }).or(t.getByRole('link', { name: /^Read key points:/ })).first().click()
+check(await seen(t.getByText('What it covers')) && !(await t.getByRole('button', { name: 'Start quiz' }).count()), 'locked topic: key points readable, quiz stays locked')
+await t.goBack()
+await t.getByRole('heading', { name: 'My learning' }).waitFor()
+const invCard = t.locator('.card', { hasText: 'Investing basics' })
+await invCard.getByRole('link', { name: /^(Start|Retake|Review)$/ }).last().click()
+await t.getByRole('button', { name: /Start quiz|Retake|Start again/ }).first().click()
+await t.locator('#qh').waitFor()
+check(!(await t.locator('nav.tabs').count()), 'quiz focus mode: the bottom tabs are hidden')
+await t.locator('button.opt').first().click()
+const fbText = (await t.locator('#quiz-feedback').innerText({ timeout: 10000 })).trim()
+check(/^(✓ Right|Not quite)\s+\S/.test(fbText), `instant feedback with a one-line why ("${fbText.slice(0, 50)}")`)
+check(await t.locator('button.opt:disabled').count() > 0, 'the answer locks once checked')
+await t.getByRole('button', { name: 'Save and finish later' }).click()
+
+// ---------- D2: living garden ----------
+await t.getByRole('navigation').getByRole('link', { name: /^Garden/ }).click()
+await t.getByRole('heading', { name: 'Hi Jamie' }).waitFor()
+const g = t.locator('.garden.live')
+check(await seen(g), 'teen Garden: the larger living garden')
+const gw = await g.evaluate((el) => el.getBoundingClientRect().width)
+check(gw >= 374, `garden spans the phone width (${Math.round(gw)} px)`)
+const sway = await t.locator('.garden.live .sway').first().evaluate((el) => getComputedStyle(el).animationName)
+check(sway === 'sway', `plants sway gently (animation: ${sway})`)
+const sky = await t.evaluate(() => { const h = Number(new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', hour: '2-digit', hourCycle: 'h23' }).format(new Date())); return h >= 18 || h < 6 })
+check((await t.locator('.garden.live.evening').count()) === (sky ? 1 : 0), `sky follows Sydney time (${sky ? 'evening' : 'day'})`)
+await t.locator('.garden.live [data-cat]').first().click()
+await t.waitForURL(/\/teen\/investments\/EX\d+/)
+check(true, `tapping a plant opens its fund card (${new URL(t.url()).pathname})`)
+
+// reduced motion: no sway, no celebration animation
+const rm = await (await b.newContext({ ...devices['Pixel 7'], reducedMotion: 'reduce' })).newPage()
+await rm.goto(`${APP}/demo?code=${CODE}&as=teen`)
+await rm.getByRole('heading', { name: 'Hi Jamie' }).waitFor({ timeout: 30000 })
+await rm.locator('.garden.live .sway').first().waitFor()
+const rmSway = await rm.locator('.garden.live .sway').first().evaluate((el) => getComputedStyle(el).animationName)
+check(rmSway === 'none', `reduced motion: plants stay still (animation: ${rmSway})`)
+
+// ---------- D3: weekly recap (shown on Mondays; ?recap=1 shows it on other days for this check) ----------
+await rm.goto(`${APP}/teen?recap=1`)
+check(await seen(rm.locator('#weekly-recap').getByRole('heading', { name: 'Your week' })), 'teen Garden: weekly recap card ("Your week")')
+const recap = await rm.locator('#weekly-recap').innerText()
+check(/credits earned/.test(recap) && /invested/.test(recap) && /garden growth/.test(recap) && !/streak/i.test(recap), 'recap: credits, modules, invested, garden growth; no streaks')
+await p.goto(`${APP}/parent?recap=1`)
+check(await seen(p.locator('#weekly-recap').getByRole('heading', { name: "Jamie's week" })), "parent Home: weekly recap card (\"Jamie's week\")")
+await rm.context().close()
+
+// ---------- D1: celebrations respect reduced motion (CSS) ----------
+const css = await p.evaluate(() => [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules].map((r) => r.cssText) } catch { return [] } }).join('\n'))
+check(/prefers-reduced-motion: no-preference[^}]*\.celebrate/.test(css.replace(/\n/g, ' ')), 'celebration animation only runs without reduced motion')
+
 const passed = results.filter(Boolean).length
 console.log(`\n${passed}/${results.length} passed`)
 await b.close()
