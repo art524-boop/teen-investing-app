@@ -424,3 +424,7 @@ input[type=search] { -webkit-appearance: none; appearance: none; }
 .app .checklist li.done .tick { background: #eef9f0; border-color: #3f9a7a; color: #1f6b4f; }
 .app .checklist li.done > span:last-child { color: #5b6b64; }
 .app .checklist a { flex: 1; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+/* Stage 12: owner onboarding funnel bars */
+.app .tbl.funnel th[scope=row] { font-weight: 500; }
+.app .fbar { display: block; width: 100%; min-width: 60px; height: 10px; border-radius: 99px; background: #eef3f0; overflow: hidden; }
+.app .fbar > span { display: block; height: 100%; background: var(--green, #1f6b4f); }

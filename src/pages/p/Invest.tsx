@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { tourEvent } from '../../tour/store'
 import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
@@ -159,7 +160,7 @@ function FundList({ pick, exclude = [] }: { pick?: (code: string) => void; exclu
         {shown.map((e) => (
           <li key={e.code}>{pick
             ? <button type="button" className="row-link" onClick={() => pick(e.code)}><FundRow e={e} /></button>
-            : <Link className="row-link" to={`/parent/invest/etf/${e.code}`}><FundRow e={e} /></Link>}</li>
+            : <Link className="row-link" to={`/parent/invest/etf/${e.code}`} data-tour="fund"><FundRow e={e} /></Link>}</li>
         ))}
       </ul>
       {more}
@@ -207,7 +208,7 @@ export function FundPage() {
   const held = teen ? inv.holdings.find((h) => h.teen_id === teen.id && h.etf_code === code) : undefined
   const buy = () => { inv.setBasket([{ etf_code: code, amount: String(Math.max(inv.minPerEtf, 100)) }]); navigate('/parent/invest/order') }
   return (
-    <Flow side="parent" title={e.short_name} onBack={back} footer={<button type="button" className="b pri wide" onClick={buy}>Buy</button>}>
+    <Flow side="parent" title={e.short_name} onBack={back} footer={<button type="button" className="b pri wide" onClick={buy} data-tour="buy">Buy</button>}>
       <div className="muted fundsub">{e.code} · {e.name}</div>
       <div className="big">{money(q.price)}</div>
       <div className={ch >= 0 ? 'up' : 'down'}>{pctText(ch)} over {rangeWords[range]}</div>
@@ -293,7 +294,7 @@ export function OrderFlow() {
 
   if (step === 1) return (
     <Flow side="parent" title="How much?" step={1} of={3} onBack={back} onClose={close}
-      footer={<><div className="foot-sum"><span>Total</span><b>{money(total)}</b></div><button type="button" className="b pri wide" disabled={bad || over || !total} onClick={() => setStep(2)}>Review</button></>}>
+      footer={<><div className="foot-sum"><span>Total</span><b>{money(total)}</b></div><button type="button" className="b pri wide" disabled={bad || over || !total} onClick={() => setStep(2)} data-tour="order-next">Review</button></>}>
       {basket.map((b, i) => {
         const e = byCode[b.etf_code]
         const n = parseAmount(b.amount)
@@ -326,11 +327,12 @@ export function OrderFlow() {
     setDone({ id: r.order_id, teen_id: teen.id, kind: 'now', amount: Number(r.amount), status: r.status, placed_at: r.placed_at, filled_at: r.filled_at, cancelled_at: null, milestone_level: null, lines: r.lines })
     setBasket([])
     say(r.status === 'filled' ? `Bought for ${teen.nickname}` : `Order placed for ${teen.nickname}`)
+    tourEvent('order-placed', { status: r.status, opens: sydDayTime(mkt.nextOpen) })
     void inv.reload()
   }
   return (
     <Flow side="parent" title="Check and confirm" step={2} of={3} onBack={() => setStep(1)} onClose={close}
-      footer={<button type="button" className="b pri wide" disabled={busy || (needAck && !tick) || bad || over} onClick={confirm}>{busy ? 'Placing…' : `Confirm ${money(total)}`}</button>}>
+      footer={<button type="button" className="b pri wide" disabled={busy || (needAck && !tick) || bad || over} onClick={confirm} data-tour="order-next">{busy ? 'Placing…' : `Confirm ${money(total)}`}</button>}>
       <ul className="rows card">
         {lines.map((l) => <li key={l.etf_code} className="row-static"><span className="dotc" style={{ background: col(byCode[l.etf_code]?.category) }} /><span className="grow"><b>{byCode[l.etf_code]?.short_name}</b><span className="muted one">{l.etf_code}</span></span><b>{money(l.n)}</b></li>)}
       </ul>
@@ -560,6 +562,7 @@ export function Milestones() {
     await inv.reload()
     setEdit(false)
     say('Milestone plan saved')
+    tourEvent('milestone-saved')
   }
   const due = !!(st.pending || st.reached)
   const noPlan = Object.keys(plan.etf_split ?? {}).length === 0
@@ -574,7 +577,7 @@ export function Milestones() {
       </div>
       {noPlan && <p className="err">No milestone plan yet. Choose the funds each milestone buys.</p>}
       <h2 className="sec">The plan <Info title="Milestones" terms={['milestone', 'credits', 'waiting']}><p>Your teen earns credits from tasks, shout-outs and lessons. When they have enough for the next level, you review it: approving invests that level's amount of practice money in the plan's funds and unlocks the next learning topic.</p></Info></h2>
-      <div className="facts card">
+      <div className="facts card" data-tour="milestone">
         <div><span>Amount per level</span><b>{whole(plan.amount)}</b></div>
         <div><span>Perk</span><b>{plan.perk || 'None set'}</b></div>
         <div className="wide"><span>Each level buys</span><b className="norm">{noPlan ? 'Not set' : Object.entries(plan.etf_split).map(([c, p]) => `${p}% ${byCode[c]?.short_name ?? c}`).join(' · ')}</b></div>

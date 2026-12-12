@@ -5,6 +5,7 @@ import { AvatarPicker, Field } from '../../components/ui'
 import { InviteCard, type Invite } from './InviteCard'
 import { callFn, errorText } from '../../lib/api'
 import { useFamily } from '../../lib/familyData'
+import { tourEvent } from '../../tour/store'
 
 const AGES = [13, 14, 15, 16, 17]
 
@@ -31,6 +32,7 @@ export default function AddTeen() {
         nickname: nickname.trim(), age_band: age, avatar, consent: true,
       })
       setResult({ nickname: r.teen.nickname, invite: r.invite })
+      tourEvent('teen-added')
       void reload()
     } catch (err) {
       setError(errorText(err))
@@ -54,7 +56,7 @@ export default function AddTeen() {
       <p><Link to="/parent">← Home</Link></p>
       <h1>Add a teen</h1>
       <p className="lead">We only keep a nickname, age and avatar. No email, phone, birthday or photos.</p>
-      <form onSubmit={submit} noValidate>
+      <form onSubmit={submit} noValidate data-tour="teen-form">
         <Field label="Nickname" hint="What your teen likes to be called.">
           {({ id, describedBy }) => (
             <input id={id} type="text" value={nickname} maxLength={30} autoComplete="off" aria-describedby={describedBy} onChange={(e) => setNickname(e.target.value)} />

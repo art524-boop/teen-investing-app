@@ -1,6 +1,7 @@
 // Stage 10 teen Tasks tab: To do / Waiting / Done, coin badges, a Mark done sheet, and
 // Suggest a task / Shout-out sheets. Approval arrives live as a +credits reward (see Rewards).
 import { useEffect, useLayoutEffect, useState } from 'react'
+import { tourEvent } from '../../tour/store'
 import { useSearchParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
@@ -55,11 +56,11 @@ export default function TeenTasks() {
       <div role="tabpanel" aria-label={seg === 'todo' ? 'To do' : seg === 'wait' ? 'Waiting' : 'Done'}>
         {seg === 'todo' && (todo.length ? <>
           <ul className="tcards" id="todo-list">
-            {todoList.map((t) => {
+            {todoList.map((t, ti) => {
               const last = latestSubmission(submissions, t.id)
               const ny = last?.decision === 'not_yet' ? last : undefined
               return (
-                <li key={t.id}><button type="button" className="tcard" onClick={() => setMark(t)}>
+                <li key={t.id}><button type="button" className="tcard" onClick={() => setMark(t)} data-tour={ti === 0 ? 'todo' : undefined}>
                   <Coin n={t.credits} />
                   <span className="grow"><b>{t.title}</b><span className="muted clamp2">{t.repeats === 'weekly' ? 'Every week' : 'One-off'}{t.due_date ? ` · by ${dueWords(t.due_date)}` : ''}</span>{ny && <span className="notyet">Not yet: {ny.reason ?? 'have another go'}</span>}</span>
                   <span className="b sm">{ny ? 'Try again' : 'Mark done'}</span>
@@ -117,6 +118,7 @@ function MarkDone({ task: t, onClose }: { task: Task | null; onClose: () => void
     if (error) { setErr(errorText(error)); return }
     onClose()
     say(`Sent to ${parentName}. It's in Waiting.`)
+    tourEvent('task-submitted')
     await reload()
   }
   return (

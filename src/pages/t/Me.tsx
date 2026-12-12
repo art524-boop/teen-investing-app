@@ -99,7 +99,6 @@ export default function Me() {
       </ul>
       <ul className="rows card">
         <li><Link className="row-link" to="/privacy/teen"><span className="grow">Privacy</span><Icon n="chev" size={18} /></Link></li>
-        <li><Link className="row-link" to="/teen/intro"><span className="grow">See the intro again</span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/help"><span className="grow">Help</span><Icon n="chev" size={18} /></Link></li>
         <li><button type="button" className="row-link" onClick={() => setFb(true)}><span className="grow">Feedback</span><Icon n="chev" size={18} /></button></li>
       </ul>

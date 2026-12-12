@@ -6,7 +6,6 @@ import { FamilyDataProvider } from './lib/familyData'
 import { InvestProvider } from './lib/investData'
 import { Celebrations } from './components/Celebrations'
 import { UiProvider } from './components/rd'
-import { introSeen } from './lib/intro'
 import { configured } from './lib/supabase'
 import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
@@ -28,6 +27,7 @@ function screen<T extends ComponentType<any>>(load: () => Promise<{ default: T }
   }))
 }
 const Start = screen(() => import('./pages/Start'))
+const TourHost = lazy(() => import('./tour/Tour').then((m) => ({ default: m.TourHost })))
 const Privacy = screen(() => import('./pages/Privacy'))
 const Demo = screen(() => import('./pages/Demo'))
 const ParentSignUp = screen(() => import('./pages/parent/SignUp'))
@@ -101,10 +101,9 @@ function RequireTeen({ children }: { children: ReactNode }) {
  * Signed-in areas share one live copy of the family's data. A screen that is still downloading
  * suspends inside the area (its own Suspense), so the providers and live connections stay put.
  */
-/** First sign-in on this phone: the 3-card intro before Home (skippable; Help shows it again). */
-function IntroGate({ role }: { role: 'parent' | 'teen' }) {
-  const { pathname } = useLocation()
-  if (pathname === `/${role}` && !introSeen(role)) return <Navigate to={`/${role}/intro`} replace />
+/** Stage 12: first sign-in starts the guided tour on the real screens (TourHost); the old 3-card
+ *  intro is no longer shown first (the start cards tell the story). /parent/intro still works. */
+function IntroGate() {
   return <Outlet />
 }
 
@@ -113,15 +112,15 @@ function IntroGate({ role }: { role: 'parent' | 'teen' }) {
  * is still downloading (tap Me, then Back at once) could leave a shared boundary stuck showing
  * nothing; a fresh one per screen can't.
  */
-function ScreenBoundary({ role }: { role: 'parent' | 'teen' }) {
+function ScreenBoundary() {
   const { pathname } = useLocation()
-  return <Suspense key={pathname} fallback={<Spinner />}><IntroGate role={role} /></Suspense>
+  return <Suspense key={pathname} fallback={<Spinner />}><IntroGate /></Suspense>
 }
 function ParentArea() {
-  return <RequireParent><FamilyDataProvider><InvestProvider><ScreenBoundary role="parent" /><Celebrations /></InvestProvider></FamilyDataProvider></RequireParent>
+  return <RequireParent><FamilyDataProvider><InvestProvider><ScreenBoundary /><Celebrations /><Suspense fallback={null}><TourHost role="parent" /></Suspense></InvestProvider></FamilyDataProvider></RequireParent>
 }
 function TeenArea() {
-  return <RequireTeen><FamilyDataProvider><InvestProvider><ScreenBoundary role="teen" /><Celebrations /></InvestProvider></FamilyDataProvider></RequireTeen>
+  return <RequireTeen><FamilyDataProvider><InvestProvider><ScreenBoundary /><Celebrations /><Suspense fallback={null}><TourHost role="teen" /></Suspense></InvestProvider></FamilyDataProvider></RequireTeen>
 }
 
 function NotConfigured() {

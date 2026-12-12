@@ -1,6 +1,9 @@
-import { Link } from '../lib/router'
+import { useState } from 'react'
+import { useNavigate } from '../lib/router'
 import { useAuth } from '../lib/auth'
-import { Flow, useBack } from '../components/rd'
+import { Flow, GlossarySheet, useBack, useUi } from '../components/rd'
+import { resetTips } from '../components/FirstTip'
+import { resetFirstRun, startTour, useTour } from '../tour/store'
 
 const QA: [string, string][] = [
   ['Is any of this real money?', 'No. Everything is practice money and the funds and prices are made up.'],
@@ -12,21 +15,44 @@ const QA: [string, string][] = [
   ['How do I delete everything?', 'Account → Family settings → Delete our family\'s data. You\'ll need your password and an authenticator code.'],
 ]
 
-/** Help: a short FAQ, and the intro again. */
+/** Help: the tour again (or resume it), the glossary, and a short FAQ. */
 export default function Help() {
-  const { role } = useAuth()
+  const { role, session } = useAuth()
   const side = role === 'teen' ? 'teen' : 'parent'
   const back = useBack(role === 'teen' ? '/teen/me' : role === 'parent' ? '/parent' : '/')
+  const navigate = useNavigate()
+  const ui = useUi()
+  const uid = session?.user.id
+  const tour = useTour(uid)
+  const [words, setWords] = useState(false)
+  const me = role === 'parent' || role === 'teen' ? role : null
+  const home = me === 'teen' ? '/teen' : '/parent'
+  const go = (step: number, all: boolean) => { if (uid && me) { startTour(uid, me, step, { all }); navigate(home) } }
+  const canResume = !!tour && tour.tour === me && tour.status !== 'finished'
   return (
     <Flow side={side} title="Help" onBack={back}>
       <p className="muted" style={{ marginTop: -6 }}>Short answers to common questions. Still stuck? Send feedback from the account menu.</p>
-      {(role === 'parent' || role === 'teen') && <Link className="b wide" to={`/${role}/intro`} style={{ marginBottom: 12 }}>See the intro again</Link>}
+      {me && (
+        <div className="help-tour">
+          {canResume && <button type="button" className="b pri wide" onClick={() => go(tour!.step, !!tour!.all)} id="resume-tour">Resume tour</button>}
+          <button type="button" className={`b wide ${canResume ? '' : 'pri'}`} onClick={() => go(0, true)} id="tour-again" style={{ marginTop: canResume ? 8 : 0 }}>Take the tour again</button>
+        </div>
+      )}
+      <button type="button" className="b wide" onClick={() => setWords(true)} style={{ margin: '8px 0 12px' }} id="open-glossary">Words to know (glossary)</button>
       {QA.map(([q, a]) => (
         <details className="card" key={q}>
           <summary><b>{q}</b></summary>
           <p style={{ marginBottom: 0 }}>{a}</p>
         </details>
       ))}
+      {__PREVIEW__ && me && (
+        <section className="card soft" aria-labelledby="reset-h" style={{ marginTop: 16 }}>
+          <h2 id="reset-h" className="h3">Preview only</h2>
+          <p className="muted">Replay every first-run flow: the tour, tips and checklist. Your family's data stays as it is.</p>
+          <button type="button" className="b wide" id="reset-first-run" onClick={() => { resetFirstRun(uid); resetTips(); ui.say('First-run reset. The tour starts again.'); if (uid && me) startTour(uid, me, 0, { all: true }); navigate(home) }}>Reset my first-run</button>
+        </section>
+      )}
+      <GlossarySheet open={words} onClose={() => setWords(false)} />
     </Flow>
   )
 }

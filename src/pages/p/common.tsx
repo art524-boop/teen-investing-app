@@ -1,6 +1,7 @@
 // Stage 10 parent screens: the shell (tabs + account menu), the teen switcher, Add money and
 // the shared portfolio numbers.
 import { useLayoutEffect, useState, type ReactNode } from 'react'
+import { tourEvent } from '../../tour/store'
 import { Link, useLocation, useNavigate } from '../../lib/router'
 import { useAuth } from '../../lib/auth'
 import { useFamily, type TeenLite } from '../../lib/familyData'
@@ -163,6 +164,7 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
     if (error) { setErr(errorText(error)); return }
     const wallet = cents(free + n)
     setDone({ added: n, wallet })
+    tourEvent('money-added', { amount: n })
     say(`${money(n)} practice money added. Wallet now ${money(wallet)}.`)
     void inv.reload()
   }
@@ -170,7 +172,7 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
   return (
     <Sheet open={open} onClose={onClose} title={done ? 'Practice money added' : 'Add practice money'}>
       {done ? (
-        <div className="am-done">
+        <div className="am-done" data-tour="money-done">
           <div className="coin-drop" aria-hidden="true">
             {[0, 1, 2].map((i) => <span key={i} className="cd-coin" style={{ animationDelay: `${i * 0.18}s`, marginLeft: `${(i - 1) * 26}px` }} />)}
             <span className="cd-wallet"><Icon n="wallet" size={48} /></span>
@@ -191,7 +193,7 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
               onKeyDown={(e) => { if (e.key === 'Enter') void add() }} />
           </label>
           <p className="center am-after" id="addmoney-after" aria-live="polite">Wallet now {money(free)}<br /><b>Wallet after: {money(cents(free + (ok ? n : 0)))}</b></p>
-          <div className="keypad" role="group" aria-label="Keypad">
+          <div className="keypad" role="group" aria-label="Keypad" data-tour="keypad">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map((k) => (
               <button key={k} type="button" onClick={() => press(k)} aria-label={k === 'del' ? 'Delete' : k === '.' ? 'Decimal point' : undefined}>
                 {k === 'del' ? <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11v12H9l-6-6 6-6ZM12 10l4 4M16 10l-4 4" stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round" strokeLinecap="round" /></svg> : k}

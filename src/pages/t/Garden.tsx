@@ -5,6 +5,7 @@
 // tabs and jar move to a rail on the left and the sheet becomes a side panel.
 // The parent's "Visit Jamie's garden" is the same garden, read-only, with garden notes.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { tourEvent } from '../../tour/store'
 import { Link, useNavigate, useParams } from '../../lib/router'
 import { currentTopic, useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
@@ -123,6 +124,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
     setPatch((x) => ({ ...x, ...p }))
     try {
       await rpc('save_garden', { p_name: p.name ?? null, p_fence: p.fence ?? null, p_layout: p.layout ?? null, p_sounds: null })
+      if (p.name) tourEvent('garden-named')
       reload()
     } catch (e) { setPatch({}); ui.say(e instanceof Error ? e.message : 'Could not save that. Try again.') }
   }, [reload, ui])

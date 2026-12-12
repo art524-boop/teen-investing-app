@@ -8,6 +8,8 @@ import { useGarden } from '../../lib/gardenData'
 import { plural, teenLevel, weekStats } from '../../lib/stats'
 import { GardenPic, Icon, Spark } from '../../components/rd'
 import { Spinner } from '../../components/ui'
+import { useTour } from '../../tour/store'
+import { useStartTour } from '../../tour/Tour'
 import { AddMoneySheet, PShell, TeenBar, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
 
 /* ------------------------------------------------------------------ getting started (until done) */
@@ -24,15 +26,20 @@ function useChecklist() {
     return !!teen && new Date(t.created_at).getTime() - new Date(teen.created_at).getTime() > 2000
   }).length
   const approved = fam.submissions.filter((s) => s.decision === 'approved').length
+  const { session } = useAuth()
+  const tour = useTour(session?.user.id)
+  const teenName = fam.teens[0]?.nickname ?? 'your teen'
+  // Stage 12: six steps, the same as the guided tour; each has "Show me".
   const steps = [
-    { k: 'teen', t: 'Add your teen', d: 'Nickname, avatar and a PIN — no email needed', to: '/parent/add-teen', done: fam.teens.length > 0 },
-    { k: 'tasks', t: 'Add 3 tasks', d: own ? `${own} of 3 added — templates make it quick` : 'Templates make it quick', to: '/parent/tasks/new', done: own >= 3 || approved >= 3 },
+    { k: 'teen', t: 'Add your teen', d: 'Nickname, avatar and an invite code — no email needed', to: '/parent/add-teen', done: fam.teens.length > 0 },
+    { k: 'task', t: 'Add a first task', d: 'Templates make it quick', to: '/parent/tasks/new', done: own >= 1 || approved >= 1 },
     { k: 'milestone', t: 'Set the milestone', d: 'How much each level invests (from $100)', to: '/parent/invest/milestones', done: inv.plans.some((p) => p.kind === 'milestone' && Object.keys(p.etf_split ?? {}).length > 0) },
     { k: 'money', t: 'Add practice money', d: 'Fill the practice wallet', to: '/parent/invest?add=1', done: Object.values(inv.wallets).some((w) => w.free_cash + w.steady_cash > 0) || inv.orders.length > 0 },
-    { k: 'invest', t: 'Make a first investment', d: 'Pick a fund and plant the first seed', to: '/parent/invest/funds', done: inv.orders.some((o) => o.status !== 'cancelled') },
+    { k: 'invest', t: 'Try an investment', d: 'Pick a fund and plant the first seed', to: '/parent/invest/funds', done: inv.orders.some((o) => o.status !== 'cancelled') },
+    { k: 'visit', t: 'See what your teen sees', d: `Visit ${teenName}'s garden`, to: fam.teens[0] ? `/parent/teen-view/${fam.teens[0].id}` : '/parent/add-teen', done: !!tour?.seen.includes('visit') || tour?.status === 'finished' },
   ]
   const n = steps.filter((s) => s.done).length
-  const show = !fam.isDemo && !remembered && n < steps.length
+  const show = !fam.isDemo && !remembered && n < steps.length && tour?.status !== 'finished'
   if (!fam.loading && !inv.loading && n === steps.length && !remembered) { try { localStorage.setItem(doneKey(familyId ?? ''), '1') } catch { /* private mode */ } }
   return { steps, n, show, hide: () => { try { localStorage.setItem(doneKey(familyId ?? ''), '1') } catch { /* private mode */ } } }
 }
@@ -40,24 +47,24 @@ function useChecklist() {
 function ChecklistHome({ c, onHide }: { c: ReturnType<typeof useChecklist>; onHide: () => void }) {
   const fam = useFamily()
   const next = c.steps.find((s) => !s.done)
+  const showMe = useStartTour('parent')
+  const N = c.steps.length
   return (
-    <PShell title={`Welcome, ${fam.parentName || 'there'}`} sub="Five steps to get your family started">
+    <PShell title={`Welcome, ${fam.parentName || 'there'}`} sub="Six steps to get your family started">
       <section className="card" id="setup-checklist" aria-labelledby="setup-h">
-        <div className="row"><h2 id="setup-h" className="h3" style={{ margin: 0 }}>{c.n} of 5 done</h2><span className="muted">About 5 minutes</span></div>
-        <div className="bar" role="progressbar" aria-label="Getting started" aria-valuemin={0} aria-valuemax={5} aria-valuenow={c.n}><span style={{ width: `${(c.n / 5) * 100}%` }} /></div>
+        <div className="row"><h2 id="setup-h" className="h3" style={{ margin: 0 }}>{c.n} of {N} done</h2><span className="muted">About 5 minutes</span></div>
+        <div className="bar" role="progressbar" aria-label="Getting started" aria-valuemin={0} aria-valuemax={N} aria-valuenow={c.n}><span style={{ width: `${(c.n / N) * 100}%` }} /></div>
       </section>
       <ol className="checklist">
         {c.steps.map((s, i) => (
           <li key={s.k} className={s.done ? 'done' : next?.k === s.k ? 'next' : ''}>
             <span className="num" aria-hidden="true">{s.done ? <Icon n="check" size={16} /> : i + 1}</span>
             <span className="grow"><b>{s.t}</b>{s.done && <span className="sr-only"> (done)</span>}<span className="muted one">{s.done ? 'Done' : s.d}</span></span>
-            {!s.done && (next?.k === s.k
-              ? <Link className="b pri sm" to={s.to} aria-label={`Start: ${s.t}`}>Start</Link>
-              : <Link className="b sm" to={s.to} aria-label={`Open: ${s.t}`}>Open</Link>)}
+            {!s.done && <button type="button" className={`b sm ${next?.k === s.k ? 'pri' : ''}`} onClick={() => showMe(i, false)} aria-label={`Show me: ${s.t}`} data-tour={`show-${s.k}`}>Show me</button>}
           </li>
         ))}
       </ol>
-      <p className="hint">Home shows your teen's investments once these are done. You can see the intro again any time in Help.</p>
+      <p className="hint">“Show me” walks you through each step on the real screens. Home shows your teen's investments once these are done; you can take the tour again any time from Help.</p>
       {fam.teens.length > 0 && <button type="button" className="more-btn" onClick={onHide}>Skip the list and show Home</button>}
     </PShell>
   )
