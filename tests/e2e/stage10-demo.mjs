@@ -97,10 +97,13 @@ try {
 
   // ---------------- teen
   const t = await phone('teen')
-  await t.locator('#weather-pill').waitFor({ timeout: 15000 }).catch(() => {})
+  // Stage 11: the teen home is the full-screen garden with floating controls (no level tiles).
   const g = await screen(t, '/teen')
-  check(/(Level \d+ reached|Starting out)/.test(await t.locator('.tiles').innerText()), 'Garden level tile uses the level line')
-  check(await t.locator('#weather-pill').isVisible(), 'Garden: weather pill', await t.locator('#weather-pill').count() + ' found')
+  const jar = t.getByRole('button', { name: /to Level \d+\. Your seed jar|waiting for approval/ }).first()
+  await jar.waitFor({ timeout: 15000 }).catch(() => {})
+  check(await jar.isVisible().catch(() => false), 'Garden: seed jar shows the level progress', (await jar.getAttribute('aria-label').catch(() => '')) ?? 'not found')
+  const wx = t.getByRole('button', { name: /^Weather: / }).first()
+  check(await wx.isVisible().catch(() => false), 'Garden: weather control', (await wx.getAttribute('aria-label').catch(() => '')) ?? 'not found')
   check(/Your week/.test(g.text), 'Garden: "Your week"')
   await screen(t, '/teen/tasks')
   const tsegs = (await t.getByRole('tab').allInnerTexts()).map((s) => s.replace(/\(.*\)/s, '').replace(/\d+/g, '').trim())

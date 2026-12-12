@@ -83,6 +83,26 @@ while (Date.now() < end) await phones[0].page.waitForTimeout(1000)
 console.log(`       events (${Math.round((Date.now() - t0) / 1000)} s): ${done.join(' · ')}`)
 check(done.filter((d) => /error/.test(d)).length === 0, 'every event ran', done.filter((d) => /error/.test(d)).join(' | '))
 
+// Close whatever the events left open: reward cards ("Nice!"/"Yay!") first, then sheets.
+// Garden moments wait while a card is open, so keep going until nothing opens for 1.5 s.
+async function settle(page, ms = 20000) {
+  const closed = []
+  let quiet = 0
+  for (const end = Date.now() + ms; Date.now() < end && quiet < 3;) {
+    const card = page.locator('.reward[role=dialog]')
+    const sheet = page.locator('dialog[open]')
+    if (await card.count()) {
+      closed.push(`card "${((await card.first().getAttribute('aria-label').catch(() => '')) ?? '').trim()}"`)
+      await card.first().getByRole('button', { name: /Nice!|Yay!/ }).click({ timeout: 2000 }).catch(() => {}); quiet = 0
+    } else if (await sheet.count()) {
+      closed.push(`sheet "${((await sheet.first().getAttribute('aria-labelledby').catch(() => '')) ?? '')}"`)
+      await page.keyboard.press('Escape').catch(() => {}); quiet = 0
+    } else quiet++
+    await page.waitForTimeout(500)
+  }
+  return closed
+}
+
 // ---------------- then: every tappable thing answers at its centre
 async function targets(page) {
   return page.evaluate(() => {
@@ -114,7 +134,8 @@ async function targets(page) {
 for (const p of phones) {
   const { page } = p
   const label = `${p.w}×${p.h}`
-  await page.keyboard.press('Escape').catch(() => {})
+  const left = await settle(page)
+  if (left.length) console.log(`       ${label}: closed before checking: ${left.join(', ')}`)
   // Check both ends of the garden (it pans sideways when it is wider than the screen).
   const blocked = [], dead = []
   let checked = 0
@@ -143,6 +164,8 @@ for (const p of phones) {
       if (!opened) dead.push(t.name)
       await page.keyboard.press('Escape')
       await page.locator('dialog[open]').first().waitFor({ state: 'detached', timeout: 1500 }).catch(() => {})
+      const extra = await settle(page, 6000)
+      if (extra.length) console.log(`       ${label}: after "${t.name}": also closed ${extra.join(', ')}`)
     }
   }
   check(blocked.length === 0, `${label}: elementFromPoint finds every item and control at its centre (${checked} checks)`, blocked.join(' | '))

@@ -131,8 +131,11 @@ begin
 
     -- ---------- demo hardening
     perform pg_temp.as_admin();
-    select count(*) into n from public.families where is_demo;
-    r := r || pg_temp.res(n <= 1, 'at most one family is marked as the demo (' || n || ')');
+    -- Stage 11: each visitor gets a private copy (also is_demo), listed in private.demo_visits.
+    select count(*) into n from public.families f where f.is_demo
+       and not exists (select 1 from private.demo_family d join public.parents p on p.id = d.parent_id where p.family_id = f.id)
+       and not exists (select 1 from private.demo_visits v where v.family_id = f.id);
+    r := r || pg_temp.res(n = 0, 'only the shared demo and visitors'' private copies are marked as demo (' || n || ' others)');
     select code_hash into h from private.demo_family;
     if h is not null then
       j := public.svc_demo_get(h);
