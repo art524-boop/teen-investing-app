@@ -65,7 +65,7 @@ function chime(freq = 660, len = 0.25) {
 
 /* ------------------------------------------------------------------ description for screen readers */
 export function describe(m: M.GardenModel, time: A.TimeOfDay, marketOpen: boolean): string {
-  const plants = M.placePlants(m).map(({ p }) => `${A.SPECIES[p.category].name.toLowerCase()} (${p.title.toLowerCase()}), ${A.STAGE_NAMES[M.visualStage(p.steps)].toLowerCase()}`)
+  const plants = M.placePlants(m).map(({ p }) => `${A.SPECIES[p.category].name.toLowerCase()} (${p.title}), ${A.STAGE_NAMES[M.visualStage(p.steps)].toLowerCase()}`)
   const creatures = M.CREATURES.filter((c) => m.features.includes(c.topic) && (!c.night || time === 'evening' || time === 'night')).map((c) => c.name.toLowerCase())
   const bf = M.butterflies(m)
   if (bf) creatures.push(plural(bf, 'butterfly').replace('butterflys', 'butterflies'))
@@ -129,6 +129,7 @@ function diff(a: M.GardenModel, b: M.GardenModel): Ev[] {
 
 interface Fx { id: number; x: number; y: number; w: number; h: number; svg?: string; vb?: string; cls?: string; text?: string; kf: Keyframe[]; opt: KeyframeAnimationOptions; done: () => void }
 let fxSeq = 0
+const STAGE_IS = ['a seedling', 'a sprout', 'young', 'mature', 'flourishing']
 // Stars scattered with the golden ratio (even, never in rows).
 const STARS = Array.from({ length: 40 }, (_, i) => [((i * 61.8034) % 100), ((i * 0.7548776) % 1) * 0.9 + 0.02] as [number, number])
 
@@ -323,7 +324,7 @@ export function LiveGarden(props: GardenProps) {
           const after = target.plants.find((q) => q.category === e.w.category)
           if (p) { const q = toPx(p.x, p.top); sparkle(q.x, q.y) }
           if (sounds) chime(784, 0.35)
-          flash(after ? `${e.w.title} arrived — your ${A.SPECIES[e.w.category].name.toLowerCase()} is ${A.STAGE_NAMES[M.visualStage(after.steps)].toLowerCase()} now` : `${e.w.title} was planted`)
+          flash(after ? `${e.w.title} arrived — your ${A.SPECIES[e.w.category].name.toLowerCase()} is ${STAGE_IS[M.visualStage(after.steps)]} now` : `${e.w.title} was planted`)
           await sleep(900)
         } else if (e.t === 'water') {
           const cats = target.steady.filter((c) => target.plants.some((p) => p.category === c))
@@ -332,12 +333,12 @@ export function LiveGarden(props: GardenProps) {
             const p = plantAt(target, c)
             if (!p) continue
             await panTo(p.x)
-            const q = toPx(p.x + 26, p.top - 10), k = sRef.current * 1.4
+            const q = toPx(p.x + 34, p.top - 4), k = sRef.current * 2.4
             const can = spawn({ x: q.x, y: q.y, w: 48 * k, h: 36 * k, svg: A.CAN_SVG, vb: '-18 -36 52 38',
               kf: [{ transform: 'translate(30px,-30px) rotate(0)', opacity: 0 }, { transform: 'translate(0,0) rotate(0)', opacity: 1, offset: 0.25 }, { transform: 'translate(0,0) rotate(-35deg)', offset: 0.45 }, { transform: 'translate(0,0) rotate(-35deg)', offset: 0.8 }, { transform: 'translate(20px,-20px) rotate(0)', opacity: 0 }],
               opt: { duration: 1800, easing: 'ease-in-out' } })
-            for (let i = 0; i < 8; i++) void spawn({ x: q.x - 22 * k + (i % 4) * 5, y: q.y - 2, w: 5, h: 8, svg: '<path d="M2.5 0Q5 4 5 5.5A2.5 2.5 0 0 1 0 5.5Q0 4 2.5 0Z" fill="#6cc3e6"/>', vb: '0 0 5 8',
-              kf: [{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translateY(${50 * k}px)`, opacity: 0 }], opt: { duration: 600, delay: 720 + i * 90, easing: 'ease-in' } })
+            for (let i = 0; i < 14; i++) void spawn({ x: q.x - 24 * k + (i % 5) * 6, y: q.y - 4, w: 7, h: 11, svg: '<path d="M2.5 0Q5 4 5 5.5A2.5 2.5 0 0 1 0 5.5Q0 4 2.5 0Z" fill="#6cc3e6"/>', vb: '0 0 5 8',
+              kf: [{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translateY(${40 * k}px)`, opacity: 0 }], opt: { duration: 650, delay: 700 + i * 60, easing: 'ease-in' } })
             await can
             mark(setGrow, [c], 900)
           }
