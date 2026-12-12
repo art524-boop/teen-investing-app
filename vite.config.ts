@@ -24,6 +24,8 @@ const preact = {
 export default defineConfig(({ command }) => ({
   resolve: command === 'build' ? { alias: preact } : {},
   define: { __APP_VERSION__: JSON.stringify(version) },
+  // Stage 11 Step 0: the living-garden preview page (sample data only; removed before merge).
+  build: { rollupOptions: { input: { main: 'index.html', garden: 'garden.html' } } },
   plugins: [
     react(),
     VitePWA({
@@ -54,7 +56,7 @@ export default defineConfig(({ command }) => ({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         globIgnores: ['splash/**'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/\.netlify\//],
+        navigateFallbackDenylist: [/^\/\.netlify\//, /^\/garden\.html/],
         runtimeCaching: [],
         // A new version takes over as soon as it has downloaded.
         skipWaiting: true,
