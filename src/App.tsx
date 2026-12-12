@@ -76,12 +76,15 @@ function RequireTeen({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
-/** Signed-in areas share one live copy of the family's data. */
+/**
+ * Signed-in areas share one live copy of the family's data. A screen that is still downloading
+ * suspends inside the area (its own Suspense), so the providers and live connections stay put.
+ */
 function ParentArea() {
-  return <RequireParent><FamilyDataProvider><InvestProvider><Outlet /><Celebrations /></InvestProvider></FamilyDataProvider></RequireParent>
+  return <RequireParent><FamilyDataProvider><InvestProvider><Suspense fallback={<Spinner />}><Outlet /></Suspense><Celebrations /></InvestProvider></FamilyDataProvider></RequireParent>
 }
 function TeenArea() {
-  return <RequireTeen><FamilyDataProvider><InvestProvider><Outlet /><Celebrations /></InvestProvider></FamilyDataProvider></RequireTeen>
+  return <RequireTeen><FamilyDataProvider><InvestProvider><Suspense fallback={<Spinner />}><Outlet /></Suspense><Celebrations /></InvestProvider></FamilyDataProvider></RequireTeen>
 }
 
 function NotConfigured() {
