@@ -63,9 +63,8 @@ export function WeeklyRecap({ teenId, name, teen }: { teenId: string; name: stri
   return (
     <section className="card recap" id="weekly-recap" aria-labelledby="recap-h">
       <div className="row al"><h2 id="recap-h" style={{ margin: 0 }}>{teen ? 'Your week' : `${name}'s week`}</h2><span className="lbl">{range}</span></div>
-      {quiet ? (
-        <p className="fine">A quiet week. That's fine: the garden keeps everything it has grown.</p>
-      ) : (
+      {quiet && <p className="fine">A quiet week. That's fine: the garden keeps everything it has grown.</p>}
+      {(
         <ul className="recap-list">
           <li><b>{credits ? `+${credits}` : '0'}</b><span>credits earned</span></li>
           <li><b>{mods.length}</b><span>{mods.length === 1 ? 'module passed' : 'modules passed'}{mods.length ? `: ${mods.join(', ')}` : ''}</span></li>

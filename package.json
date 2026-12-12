@@ -16,9 +16,9 @@
     "@supabase/auth-js": "^2.119.2",
     "@supabase/postgrest-js": "^2.119.2",
     "@supabase/realtime-js": "^2.119.2",
+    "preact": "^10.27.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

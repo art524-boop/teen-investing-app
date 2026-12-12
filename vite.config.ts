@@ -10,7 +10,19 @@ import { VitePWA } from 'vite-plugin-pwa'
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 const version = `${pkg.version} · ${process.env.COMMIT_REF?.slice(0, 7) ?? 'local'} · ${new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}`
 
-export default defineConfig({
+// Stage 8: production builds run on Preact's React-compatible layer (about 55 KB less to download
+// on the first screen). `npm run dev` keeps React for fast refresh; the browser tests run the build.
+const preact = {
+  'react-dom/test-utils': 'preact/test-utils',
+  'react-dom/client': 'preact/compat/client',
+  'react-dom': 'preact/compat',
+  'react/jsx-runtime': 'preact/jsx-runtime',
+  'react/jsx-dev-runtime': 'preact/jsx-dev-runtime',
+  react: 'preact/compat',
+}
+
+export default defineConfig(({ command }) => ({
+  resolve: command === 'build' ? { alias: preact } : {},
   define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
@@ -51,4 +63,4 @@ export default defineConfig({
       },
     }),
   ],
-})
+}))

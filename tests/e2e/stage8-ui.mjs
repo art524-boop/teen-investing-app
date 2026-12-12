@@ -199,8 +199,10 @@ await t.getByRole('navigation').getByRole('link', { name: /^Money/ }).click()
 await t.getByRole('heading', { name: 'My investments' }).waitFor()
 const art = await t.locator('a.fund svg.plant-ic').first().evaluate((svg) => svg.querySelectorAll('ellipse, circle, path').length)
 check(art > 6, `fund cards show the garden's plant art (${art} shapes)`)
-const unitTxt = await t.locator('main').innerText()
-check(/\d\.\d{3} units/.test(unitTxt) && !/\d\.\d{4,} units/.test(unitTxt), 'units in lists have 3 decimals')
+await go(p, '/parent')
+await p.locator('.etfrow').first().waitFor({ timeout: 15000 })
+const unitTxt = await p.locator('main').innerText()
+check(/\d\.\d{3} units/.test(unitTxt) && !/\d\.\d{4,} units/.test(unitTxt), 'parent Home holdings: units with 3 decimals')
 
 // ---------- C12/C11: Investing basics second, locked key points, quiz focus mode + instant feedback ----------
 await t.getByRole('navigation').getByRole('link', { name: /^Learn/ }).click()
@@ -233,7 +235,8 @@ const sway = await t.locator('.garden.live .sway').first().evaluate((el) => getC
 check(sway === 'sway', `plants sway gently (animation: ${sway})`)
 const sky = await t.evaluate(() => { const h = Number(new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', hour: '2-digit', hourCycle: 'h23' }).format(new Date())); return h >= 18 || h < 6 })
 check((await t.locator('.garden.live.evening').count()) === (sky ? 1 : 0), `sky follows Sydney time (${sky ? 'evening' : 'day'})`)
-await t.locator('.garden.live [data-cat]').first().click()
+// The plants sway, so click without waiting for them to stand still.
+await t.locator('.garden.live [data-cat]').first().click({ force: true })
 await t.waitForURL(/\/teen\/investments\/EX\d+/)
 check(true, `tapping a plant opens its fund card (${new URL(t.url()).pathname})`)
 
