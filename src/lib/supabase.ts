@@ -68,6 +68,7 @@ auth.onAuthStateChange((event, session) => {
   if (token && token !== rtToken) { rtToken = token; void rt.then((c) => c.setAuth(token)) }
 })
 
+let channelSeq = 0
 /**
  * Subscribe to a channel once the live connection is ready. Returns a function that removes it.
  * `setup` adds the listeners and calls subscribe().
@@ -75,9 +76,12 @@ auth.onAuthStateChange((event, session) => {
 export function liveChannel(name: string, setup: (ch: RealtimeChannel) => void): () => void {
   let gone = false
   let ch: RealtimeChannel | null = null
+  // A unique name per subscription: the client hands back an existing channel with the same name,
+  // and one still closing (a screen left and opened again quickly) can't take new listeners.
+  const topic = `${name}:${++channelSeq}`
   void realtime().then((c) => {
     if (gone) return
-    ch = c.channel(name)
+    ch = c.channel(topic)
     setup(ch)
   })
   return () => {
