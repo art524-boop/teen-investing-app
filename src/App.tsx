@@ -108,11 +108,20 @@ function IntroGate({ role }: { role: 'parent' | 'teen' }) {
   return <Outlet />
 }
 
+/**
+ * Each screen gets its own loading boundary (keyed by the path). Leaving a screen while its code
+ * is still downloading (tap Me, then Back at once) could leave a shared boundary stuck showing
+ * nothing; a fresh one per screen can't.
+ */
+function ScreenBoundary({ role }: { role: 'parent' | 'teen' }) {
+  const { pathname } = useLocation()
+  return <Suspense key={pathname} fallback={<Spinner />}><IntroGate role={role} /></Suspense>
+}
 function ParentArea() {
-  return <RequireParent><FamilyDataProvider><InvestProvider><Suspense fallback={<Spinner />}><IntroGate role="parent" /></Suspense><Celebrations /></InvestProvider></FamilyDataProvider></RequireParent>
+  return <RequireParent><FamilyDataProvider><InvestProvider><ScreenBoundary role="parent" /><Celebrations /></InvestProvider></FamilyDataProvider></RequireParent>
 }
 function TeenArea() {
-  return <RequireTeen><FamilyDataProvider><InvestProvider><Suspense fallback={<Spinner />}><IntroGate role="teen" /></Suspense><Celebrations /></InvestProvider></FamilyDataProvider></RequireTeen>
+  return <RequireTeen><FamilyDataProvider><InvestProvider><ScreenBoundary role="teen" /><Celebrations /></InvestProvider></FamilyDataProvider></RequireTeen>
 }
 
 function NotConfigured() {
