@@ -4,6 +4,7 @@ import { onScreenChange } from './lib/pwa'
 import { AuthProvider, useAuth } from './lib/auth'
 import { FamilyDataProvider } from './lib/familyData'
 import { InvestProvider } from './lib/investData'
+import { Celebrations } from './components/Celebrations'
 import { configured } from './lib/supabase'
 import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
@@ -63,10 +64,10 @@ function RequireTeen({ children }: { children: ReactNode }) {
 
 /** Signed-in areas share one live copy of the family's data. */
 function ParentArea() {
-  return <RequireParent><FamilyDataProvider><InvestProvider><Outlet /></InvestProvider></FamilyDataProvider></RequireParent>
+  return <RequireParent><FamilyDataProvider><InvestProvider><Outlet /><Celebrations /></InvestProvider></FamilyDataProvider></RequireParent>
 }
 function TeenArea() {
-  return <RequireTeen><FamilyDataProvider><InvestProvider><Outlet /></InvestProvider></FamilyDataProvider></RequireTeen>
+  return <RequireTeen><FamilyDataProvider><InvestProvider><Outlet /><Celebrations /></InvestProvider></FamilyDataProvider></RequireTeen>
 }
 
 function NotConfigured() {

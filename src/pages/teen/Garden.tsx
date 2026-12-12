@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from '../../lib/router'
+import { Link, useNavigate } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { TeenTabs } from '../../components/Tabs'
 import { Avatar, Spinner } from '../../components/ui'
@@ -41,6 +41,7 @@ function compareText(then: GardenState, now: GardenState, label: string) {
 /** Teen home: the garden (v6 tGarden). */
 export default function Garden() {
   const { signOut } = useAuth()
+  const navigate = useNavigate()
   const fam = useFamily()
   const inv = useInvest()
   const me = fam.teens[0]
@@ -76,6 +77,8 @@ export default function Garden() {
   const hs = inv.holdings.filter((h) => h.teen_id === teenId)
   const value = hs.reduce((a, h) => a + h.value, 0), put = hs.reduce((a, h) => a + h.invested, 0)
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
+  // The plant's fund card: the biggest holding of that kind.
+  const fundFor = (cat: string) => hs.filter((h) => byCode[h.etf_code]?.category === cat).sort((a, b) => b.value - a.value)[0]?.etf_code
 
   return (
     <Layout side="teen" title="Garden" tabs={<TeenTabs />}>
@@ -99,7 +102,8 @@ export default function Garden() {
       )}
       {shown ? (
         <GardenScene state={shown.state} weather={shown.weather.weather} progress={at ? null : Math.min(1, st.credits / st.z)}
-          who={`${me?.nickname}'s`} when={at ? `in ${monthLabel(months[i])}` : 'now'} teenId={teenId} now={!at} />
+          who={`${me?.nickname}'s`} when={at ? `in ${monthLabel(months[i])}` : 'now'} teenId={teenId} now={!at}
+          live={!at} onPlant={(cat) => { const code = fundFor(cat); if (code) navigate(`/teen/investments/${code}`) }} />
       ) : <div className="garden" aria-busy="true" />}
 
       {N.plants.length === 0 && (
@@ -141,10 +145,12 @@ export default function Garden() {
 
       <div className="card">
         <b>What's growing</b>
+        {N.plants.length > 0 && <p className="fine" style={{ marginTop: 2 }}>Tap a plant in the garden, or a name here, to see its fund.</p>}
         {N.plants.map((p) => (
           <div className="leg" key={p.category}>
             <div className="row al">
-              <span><span className="swc" style={{ background: FLORA[p.category].col }} aria-hidden="true" />{FLORA[p.category].plant}, growth step {p.stage + 1}</span>
+              <span><span className="swc" style={{ background: FLORA[p.category].col }} aria-hidden="true" />
+                {fundFor(p.category) ? <Link to={`/teen/investments/${fundFor(p.category)}`}>{FLORA[p.category].plant}</Link> : FLORA[p.category].plant}, growth step {p.stage + 1}</span>
               <span className="lbl">{p.title}</span>
             </div>
             <div className="lbl" style={{ paddingLeft: 20 }}>{p.etfs.map((c) => byCode[c]?.short_name ?? c).join(', ')}</div>
