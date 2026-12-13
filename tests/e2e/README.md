@@ -28,6 +28,7 @@ All tests run against the real Supabase project:
 | `tests/e2e/stage12-signup.mjs` | Stage 12 Part B: the 3-step parent sign-up (progress bar, a why-we-ask line on every field, errors read out, Back keeps answers), the teen join progress, 320 px and landscape, axe. Server calls are answered by the test (no accounts made) | `APP=http://localhost:4173 node tests/e2e/stage12-signup.mjs` |
 | `tests/e2e/stage12-tours.mjs` | Stage 12 Parts C–D, on a private demo copy: the parent tour end to end from Help → "Take the tour again" (add a teen → invite code → first task → milestone → keypad in the Add-money sheet → fund → Buy → confirm → seedling → the teen's garden → "You're set up", checklist gone), Skip step, Escape and × pause, Resume from Help; the teen tour end to end (name the garden → seed jar → a plant → rosella → Mark done → first lesson with "+3 seeds" and Start → "Your garden is ready" with confetti) and no credits given by the tour; spotlight dims the rest, "Step n of N", screen-reader status, focus on the control; every sentence 15 words or fewer; the bubble fits at 320×568 and 844×390; no pulse under reduced motion; axe | `DEMO_CODE=<code> node tests/e2e/stage12-tours.mjs` (`VIDEO=<folder>` records each phone) |
 | `tests/e2e/stage12-help.mjs` | Stage 12 Part E: first-visit tips on parent Invest and Orders and teen Learn and Money (show once per person, "Got it" and Escape hide them for good, saved as `tip:<userId>:<id>`, hidden while a guided tour runs, a polite status that never takes focus, 44 px button, no bounce with reduced motion, inside a 320×568 screen); every ⓘ sheet's "Words to know" and "See all words" (full glossary with the 5 core words; the ETF entry followed by the general-information note); axe with a tip and with the glossary open; empty states for Activity, teen money activity and Orders link to the action | `npm run build && npm run preview`, then `DEMO_CODE=<the demo code> [VISIT=<private copy token>] node tests/e2e/stage12-help.mjs` |
+| `tests/e2e/stage12b.mjs` | Stage 12b: parent log in ("Use the email you signed up with", "Forgot password?" link 44 px); Forgot password (bad email, the same "If that email has an account, we've sent a link." and about the same wait for unknown and known emails, server answers `{"ok":true}` either way, no password change without the link); reset page with no link and with an expired link; Help "I forgot my password." and "My teen forgot their username."; teen log-in line; on a private demo copy: the username with Copy on Your teens, the parent Home wallet chip (beside the teen's name, opens the wallet, goes up after Add money and down after investing), the teen Me menu (fits 390×844, tiles, four groups, every row opens its page with a back arrow, Edit avatar and nickname, garden name, Decorations opens arrange mode, sounds switch, tour, feedback, log out, 320/430/landscape), axe. Optional full reset: see "Password reset test" | `DEMO_CODE=<the demo code> APP=http://localhost:4173 [OUT=<folder>] node tests/e2e/stage12b.mjs` |
 
 All demo tests use a **private copy** of the demo family (Stage 11; 24 hours, made by `demo-login` with `copy: true`), never the shared demo family. Pass `VISIT=` to reuse one copy across runs (there's a limit of 10 new copies per visitor per day). `tests/e2e/lib/session.mjs` opens a copy and signs a browser in; `tests/e2e/lib/events.mjs` makes real garden events in it.
 
@@ -66,6 +67,33 @@ Environment for the scripts:
 
 The API test ends with the join rate-limit check, which blocks your IP from joining for 15
 minutes. Clear it afterwards with `select private.clear_join_blocks();` (SQL editor).
+
+## Password reset test (stage12b, optional part)
+
+Reset emails are never sent to test addresses (`@example.com` and the other reserved domains),
+so the full reset is tested with a one-time link planted in the database for one fictional,
+unused test parent (no authenticator yet):
+
+```bash
+RESET_EMAIL=e2e-parent-<x>@example.com E2E_PASSWORD=<test password> RESET_DIR=<scratch folder> \
+  DEMO_CODE=<the demo code> node tests/e2e/stage12b.mjs
+```
+
+The test sets up an authenticator for that parent, writes `RESET_DIR/plant.sql` and waits.
+Run that file in the SQL editor, then create the empty file `RESET_DIR/planted`. The test opens
+the link, sets a new password, enters the code, and checks that the password is only saved after
+the code, that the old password stops working, that another phone signed in earlier is logged
+out and that the audit log has the reset. At the end it puts the parent back (test password, no
+authenticator), so it can be used again. Nothing that could sign in is printed.
+
+## Test families (left out of owner counts)
+
+The owner's numbers and funnel leave out test families and demo copies
+(`private.is_test_family`): demo families and private demo copies; families whose name starts
+with "E2E"; families with a parent whose email starts with `e2e-` or ends in a reserved test
+domain (`@example.com`, `.org`, `.net`, `.test`, `.invalid`, `.example`, `.localhost`).
+Browsers run by a test tool (`navigator.webdriver`) don't send funnel counts unless the test
+sets `localStorage['track-in-tests'] = '1'`. Database checks: `supabase/tests/rls_stage12b.sql`.
 
 ## Cleaning up test data
 
