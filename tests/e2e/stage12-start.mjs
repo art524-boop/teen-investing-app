@@ -133,16 +133,16 @@ const live = (page) => page.locator('.st-deck [aria-live="polite"]').textContent
   check(names.filter((n) => n === 'start_cards_done').length === 1, 'track: start_cards_done once (after Grow)')
   check(events.every((e) => e.p_role === 'visitor' && Object.keys(e).sort().join() === 'p_event,p_role,p_step'), 'track: counts only (event, role, step)', JSON.stringify(events))
 
-  // The three buttons, the trust strip and the small links.
+  // The three buttons and the small links (no trust strip).
   const parent = page.getByRole('link', { name: "I'm a parent" })
   const teen = page.getByRole('link', { name: "I'm a teen" })
   const demo = page.getByRole('link', { name: /Try the demo/ })
   check(await parent.getAttribute('href') === '/parent/login', '"I\'m a parent" → /parent/login')
   check(await teen.getAttribute('href') === '/teen/join', '"I\'m a teen" → /teen/join on a new phone')
   check(await demo.getAttribute('href') === '/demo' && /private copy/i.test(await demo.textContent() ?? ''), '"Try the demo family" → /demo, "your own private copy"')
-  const trust = page.locator('a.st-trust')
-  check(await trust.getAttribute('href') === '/privacy' && /Practice money only.*No ads.*Your data stays in Australia/.test(await trust.textContent() ?? ''), 'trust strip "Practice money only · No ads · Your data stays in Australia" → /privacy')
-  check(await page.locator('a[href="/privacy/teen"]').count() === 1 && await page.locator('a[href="/notice"]').count() === 1, 'small links to /privacy/teen and /notice')
+  const main = (await page.locator('main').textContent()) ?? ''
+  check(!/No ads|data stays in Australia/i.test(main) && await page.locator('.st-trust').count() === 0, 'no "No ads · Your data stays in Australia" strip on the start screen')
+  check(await page.locator('.st-links a[href="/privacy"]').count() === 1 && await page.locator('a[href="/privacy/teen"]').count() === 1 && await page.locator('a[href="/notice"]').count() === 1, 'small links: Privacy policy, Teen privacy guide, Practice money notice')
   const small = await page.evaluate(() => [...document.querySelectorAll('main button, main a:not(.st-links a), main input')]
     .filter((e) => !e.closest('[inert]')).map((e) => { const r = e.getBoundingClientRect(); return { t: (e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 24), h: r.height, w: r.width } })
     .filter((r) => r.w > 0 && (r.h < 44 || r.w < 44)).map((r) => `${r.t} ${Math.round(r.w)}×${Math.round(r.h)}`))

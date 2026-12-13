@@ -123,10 +123,6 @@
 .st-btns { margin-top: 14px; }
 .st-demo { flex-direction: column; gap: 0; line-height: 1.2; padding-top: 4px; padding-bottom: 4px; }
 .st-demo small { font-size: 12px; font-weight: 400; color: var(--muted); }
-.st-trust { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; min-height: 44px; align-items: center; margin: 12px 0 0; padding: 8px 12px; border-radius: 14px; background: #f1f8f2; border: 1px solid #d5eadb; color: var(--stage); font-size: 13px; font-weight: 600; text-decoration: none; }
-.st-trust:hover { background: #e7f4ea; }
-.st-trust span { display: inline-flex; align-items: center; gap: 4px; }
-.st-tk { color: var(--leaf); flex: none; }
 .s12 .st-links { margin-top: 10px; font-size: 12.5px; }
 
 /* ---------- phones held upright: the three buttons stay on screen (a bar along the bottom that

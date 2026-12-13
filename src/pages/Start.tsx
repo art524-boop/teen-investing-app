@@ -44,11 +44,8 @@ function StartScreen() {
           <Link className="b wide teenbtn" to={last === 'teen' ? '/teen/login' : '/teen/join'}>I'm a teen</Link>
           <Link className="b ghost wide st-demo" to="/demo"><span>Try the demo family</span><small>your own private copy</small></Link>
         </div>
-        <Link className="st-trust" to="/privacy">
-          <span><Tick />Practice money only<span className="sr-only">,</span></span> <span><Tick />No ads<span className="sr-only">,</span></span> <span><Tick />Your data stays in Australia</span><span className="sr-only"> (privacy policy)</span>
-        </Link>
         <p className="start-links st-links">
-          <Link to="/privacy/teen">Teen privacy guide</Link> · <Link to="/notice">Practice money notice</Link><br />
+          <Link to="/privacy">Privacy policy</Link> · <Link to="/privacy/teen">Teen privacy guide</Link> · <Link to="/notice">Practice money notice</Link><br />
           General information only, not financial advice.
         </p>
       </main>
@@ -56,7 +53,6 @@ function StartScreen() {
   )
 }
 
-const Tick = () => <svg className="st-tk" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
 
 /* ------------------------------------------------------------------ the carousel */
 
