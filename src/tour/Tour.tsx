@@ -12,6 +12,7 @@ import { Coin, Confetti, Icon, SeedPlanting, reducedMotion, useUi } from '../com
 import { track } from '../lib/track'
 import { loadServerTour, readTour, startTour, tourEvent, useTour, writeTour, type TourProg, type TourRole } from './store'
 import { TOURS, val, type Beat, type TourCtx } from './tours'
+import { hasUnsavedInput, screenBusy } from './busy'
 import './tour.css'
 
 const visible = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' }
@@ -48,16 +49,34 @@ export function TourHost({ role }: { role: TourRole }) {
   const [, tick] = useState(0)
 
   // First sign-in: start the tour (new families and new teens only; the demo starts it from Help).
+  // Whether this person gets it is decided once, when their data first loads. The tour then starts
+  // only on Home, once the page has loaded and nothing is half-done there. If the answer comes late
+  // and they have moved to another screen, it waits until they are back on Home.
   const loaded = !fam.loading && !inv.loading
+  const atHome = pathname === (role === 'parent' ? '/parent' : '/teen')
+  const decided = useRef<string | null>(null)
+  const uidNow = useRef(uid)
+  uidNow.current = uid
+  const [want, setWant] = useState<string | null>(null)
   useEffect(() => {
-    if (!uid || !loaded || fam.isDemo) return
-    let off = false
-    void loadServerTour(uid).then((p) => {
-      if (off || p || readTour(uid)) return
-      if (role === 'parent' ? fam.teens.length === 0 : true) startTour(uid, role)
-    })
-    return () => { off = true }
+    if (!uid || !loaded || fam.isDemo || decided.current === uid) return
+    decided.current = uid
+    if (role === 'parent' && fam.teens.length > 0) return
+    void loadServerTour(uid).then((p) => { if (!p && !readTour(uid) && uidNow.current === uid) setWant(uid) })
   }, [uid, loaded, fam.isDemo, fam.teens.length, role])
+  useEffect(() => {
+    if (!want || want !== uid || !atHome || !loaded) return
+    const go = () => {
+      if (readTour(want)) { setWant(null); return true }
+      if (screenBusy()) return false
+      setWant(null)
+      startTour(want, role)
+      return true
+    }
+    if (go()) return
+    const iv = window.setInterval(() => { if (go()) clearInterval(iv) }, 400)
+    return () => clearInterval(iv)
+  }, [want, uid, atHome, loaded, role])
 
   const teen = fam.teens[0]
   const ctx: TourCtx = useMemo(() => {
@@ -115,23 +134,28 @@ export function TourHost({ role }: { role: TourRole }) {
     if (beat?.skip?.(ctx)) advance()
   })
 
-  // Open the beat's page when the beat starts.
+  // Open the beat's page when the beat starts, but never take the person off a screen they are using:
+  // with unsaved input there, they get the "Back to the tour" pill instead; while a sheet is open,
+  // the tour waits for it to close (and gives up if they go somewhere else meanwhile).
   const navFor = useRef('')
   const navAt = useRef(0)
+  const navFrom = useRef({ key: '', path: '' })
+  const [navTry, setNavTry] = useState(0)
   const here = pathname + search
   const onPage = !!beat && beat.on.test(pathname)
   useEffect(() => {
     if (!beat || navFor.current === beatKey) return
-    navFor.current = beatKey
+    if (navFrom.current.key !== beatKey) navFrom.current = { key: beatKey, path: pathname }
     const to = beat.path ? val(beat.path, ctx) : null
-    if (to && !prog!.stay && !beat.on.test(pathname)) {
-      // The page may take a moment to load: no "Back to the tour" pill while it does.
-      navAt.current = Date.now()
-      navigate(to)
-      const t = window.setTimeout(() => tick((n) => (n + 1) % 1000), 2100)
-      return () => clearTimeout(t)
-    }
-  }, [beatKey]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!to || prog!.stay || beat.on.test(pathname) || hasUnsavedInput() || navFrom.current.path !== pathname) { navFor.current = beatKey; tick((n) => (n + 1) % 1000); return }
+    if (screenBusy()) { const w = window.setTimeout(() => setNavTry((n) => n + 1), 400); return () => clearTimeout(w) }
+    navFor.current = beatKey
+    // The page may take a moment to load: no "Back to the tour" pill while it does.
+    navAt.current = Date.now()
+    navigate(to)
+    const t = window.setTimeout(() => tick((n) => (n + 1) % 1000), 2100)
+    return () => clearTimeout(t)
+  }, [beatKey, navTry]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The spotlighted control (polled: screens load and sheets open at their own pace).
   const [el, setEl] = useState<Element | null>(null)
@@ -190,7 +214,7 @@ export function TourHost({ role }: { role: TourRole }) {
   if (done) return <SetUpCard onClose={() => { setDone(false); navigate('/parent') }} />
   if (!active || !beat || !step) return null
   if (!onPage && prog!.stay) return null
-  if (!onPage && Date.now() - navAt.current < 2000) return null
+  if (!onPage && (navFor.current !== beatKey || Date.now() - navAt.current < 2000)) return null
   if (!onPage) return <BackPill onClick={() => navigate(val(beat.path ?? null, ctx) ?? (role === 'parent' ? '/parent' : '/teen'))} onPause={pause} />
   if (hidden) return null
   const n = steps.length, i = prog!.step
