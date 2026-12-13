@@ -141,6 +141,8 @@ export function TourHost({ role }: { role: TourRole }) {
   const navAt = useRef(0)
   const navFrom = useRef({ key: '', path: '' })
   const [navTry, setNavTry] = useState(0)
+  /** The sheet the last spotlighted control was in (the tour's own; it doesn't count as busy). */
+  const tourSheet = useRef<Element | null>(null)
   const here = pathname + search
   const onPage = !!beat && beat.on.test(pathname)
   useEffect(() => {
@@ -148,7 +150,7 @@ export function TourHost({ role }: { role: TourRole }) {
     if (navFrom.current.key !== beatKey) navFrom.current = { key: beatKey, path: pathname }
     const to = beat.path ? val(beat.path, ctx) : null
     if (!to || prog!.stay || beat.on.test(pathname) || hasUnsavedInput() || navFrom.current.path !== pathname) { navFor.current = beatKey; tick((n) => (n + 1) % 1000); return }
-    if (screenBusy()) { const w = window.setTimeout(() => setNavTry((n) => n + 1), 400); return () => clearTimeout(w) }
+    if (screenBusy(tourSheet.current)) { const w = window.setTimeout(() => setNavTry((n) => n + 1), 400); return () => clearTimeout(w) }
     navFor.current = beatKey
     // The page may take a moment to load: no "Back to the tour" pill while it does.
     navAt.current = Date.now()
@@ -169,6 +171,7 @@ export function TourHost({ role }: { role: TourRole }) {
       // A garden label that has scrolled out of view: ask the garden to bring it back (once).
       if (!t && sel && !panned) { const h = document.querySelector<HTMLElement>(sel); if (h?.dataset.x) { panned = true; tourEvent('garden-pan', { x: Number(h.dataset.x) }) } }
       setEl((o) => (o === t ? o : t))
+      tourSheet.current = t?.closest('dialog[open]') ?? null
       // Wait while a reward card is up, or while a sheet that isn't part of this beat is open.
       const dlg = [...document.querySelectorAll('dialog[open]')]
       const reward = !!document.querySelector('.reward[role=dialog]')

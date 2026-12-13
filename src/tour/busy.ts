@@ -28,7 +28,8 @@ export function hasUnsavedInput() {
   return typedOn !== null
 }
 
-/** Unsaved input, or a sheet or reward card open (not the tour's own). */
-export function screenBusy() {
-  return hasUnsavedInput() || !!document.querySelector('dialog[open], .reward[role=dialog]')
+/** Unsaved input, or a sheet or reward card open (not the sheet the tour itself is using). */
+export function screenBusy(tourSheet: Element | null = null) {
+  return hasUnsavedInput() || !!document.querySelector('.reward[role=dialog]')
+    || [...document.querySelectorAll('dialog[open]')].some((d) => d !== tourSheet)
 }
