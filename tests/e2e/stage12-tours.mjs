@@ -68,6 +68,16 @@ const allTexts = []
   await page.getByRole('textbox', { name: 'Nickname' }).fill('E2E Sam')
   await page.getByRole('button', { name: '15', exact: true }).click()
   check(await seen(page.locator('.tour-pill', { hasText: 'Step 1 of 6 · Show tip' }), 3000) && await page.locator('.tour-bubble').count() === 0, 'once the parent starts, the tip shrinks to a small "Show tip" pill')
+  // The pill takes taps itself (not the page under it) and stays on one line.
+  const pill = await page.evaluate(() => {
+    const p = document.querySelector('.tour-pill'), show = p?.querySelector('.b'), x = p?.querySelector('.tour-x')
+    const top = (el) => { const r = el.getBoundingClientRect(); return !!el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }
+    const lh = show ? parseFloat(getComputedStyle(show).lineHeight) || 20 : 0
+    return { show: !!show && top(show), x: !!x && top(x), oneLine: !!show && show.getBoundingClientRect().height < lh * 1.9 + 16 }
+  })
+  check(pill.show && pill.x && pill.oneLine, 'the pill\'s "Show tip" and × are on top and tappable; one line', JSON.stringify(pill))
+  await page.locator('.tour-pill .b').click()
+  check(await seen(page.locator('.tour-bubble'), 3000), '"Show tip" brings the tip back')
   await page.locator('[aria-labelledby="avatar-label"] button').first().click()
   await page.locator('form[data-tour="teen-form"] input[type=checkbox]').check()
   await pause(page, 400)

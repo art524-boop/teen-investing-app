@@ -32,6 +32,9 @@
 
 .tour-pill { position: fixed; z-index: 9000; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 8px; border-radius: 999px; background: #fffdf5; border: 2px solid #ffd23f; box-shadow: 0 6px 20px #0004; }
 .tour-pill .tour-x { margin: 0; }
+/* The pill sits inside .tour (which lets taps through to the page), so it takes taps itself. */
+.tour-pill { pointer-events: auto; max-width: calc(100vw - 24px); }
+.tour-pill .b { white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
   .tour-hole, .tour-ring, .tour-reward * { animation: none !important; transition: none !important; }
