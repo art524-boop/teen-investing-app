@@ -233,8 +233,8 @@ const layout = (page) => page.evaluate(() => {
 // ------------------------------------------------------------------ 2. Me → Settings: sounds
 {
   const { ctx, page } = await open(teen, 390, 844, '/teen/me')
-  const sw = page.getByRole('switch', { name: /Gentle garden sounds/ })
-  check(await seen(sw, 15000), 'Me → Settings: "Gentle garden sounds" switch')
+  const sw = page.getByRole('switch', { name: /Garden sounds/ })
+  check(await seen(sw, 15000), 'Me → My garden: "Garden sounds" switch')
   const was = await sw.isChecked()
   await sw.click(); await page.waitForTimeout(1200)
   await page.reload(); await sw.waitFor(); await page.waitForLoadState('networkidle'); await page.waitForTimeout(800)

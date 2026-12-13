@@ -148,7 +148,7 @@ try {
 
   // Feedback from the teen (Me, via the avatar)
   await t.getByRole('link', { name: /^Me:/ }).click()
-  await t.getByRole('button', { name: 'Feedback' }).click()
+  await t.getByRole('button', { name: 'Send feedback' }).click()
   await t.getByLabel('Your feedback').fill('E2E: the garden sprout is cute')
   await t.getByRole('button', { name: 'Send', exact: true }).click()
   check(await seen(t.getByText('Your feedback was sent')), 'feedback saves from the teen phone')

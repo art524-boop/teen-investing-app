@@ -13,7 +13,7 @@ import { callFn, errorText } from '../../lib/api'
 /** An error the email link came back with (expired or already used). */
 function linkError(): string | null {
   const p = new URLSearchParams(window.location.hash.slice(1) || window.location.search.slice(1))
-  const code = p.get('error_code') ?? p.get('error')
+  const code = p.get('error_code') ?? p.get('error') ?? (window as unknown as { __linkError?: string }).__linkError
   if (!code) return null
   return code === 'otp_expired' ? 'This link has expired or was already used.' : 'This link didn’t work.'
 }

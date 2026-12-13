@@ -542,9 +542,6 @@ fieldset.options legend { padding: 0; margin-bottom: 6px; }
   .me-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .me-rows .row-link, .me-rows .row-static { font-size: 14px; padding: 6px 10px; }
 }
-@media (min-width: 700px) {
-  .me-groups { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 .av-pick { border: 0; padding: 0; margin: 12px 0; }
 .av-pick legend { font-size: 14px; color: var(--muted); margin-bottom: 8px; padding: 0; }
 .av-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }

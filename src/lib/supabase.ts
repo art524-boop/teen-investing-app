@@ -22,6 +22,13 @@ const KEY = SUPABASE_KEY || 'missing'
 if (typeof window !== 'undefined' && /(^|[#&])type=recovery(&|$)/.test(window.location.hash) && window.location.pathname !== '/parent/reset') {
   window.history.replaceState(window.history.state, '', `/parent/reset${window.location.hash}`)
 }
+// An expired or used link comes back with an error in the address; sign-in clears it, so keep it
+// for the reset page to explain.
+if (typeof window !== 'undefined' && /(^|[#&?])error_code=/.test(window.location.hash + window.location.search)) {
+  const p = new URLSearchParams(window.location.hash.slice(1) || window.location.search.slice(1))
+  ;(window as unknown as { __linkError?: string }).__linkError = p.get('error_code') ?? p.get('error') ?? 'error'
+  if (window.location.pathname === '/' || window.location.pathname === '') window.history.replaceState(window.history.state, '', `/parent/reset${window.location.hash}`)
+}
 
 const auth = new AuthClient({
   url: `${URL_}/auth/v1`,

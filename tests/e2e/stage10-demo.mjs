@@ -121,7 +121,7 @@ try {
   check(/General information only|not advice/i.test(tf.text), 'teen fund page: general-information note')
   await screen(t, '/teen/money/activity', { money: true })
   const me = await screen(t, '/teen/me')
-  check(/(Level \d+ reached|Starting out) · \d+ of \d+ to Level \d+|waiting for approval/.test(me.text), 'Me: the level line')
+  check(/\d+ of \d+ credits to Level \d+|waiting for approval/.test(me.text), 'Me: the level line')
   for (const [old, now] of [['/teen/investments', '/teen/money'], ['/teen/journey', '/teen/me'], ['/teen/credits', '/teen/me'], ['/teen/investments/EX07', '/teen/money/fund/EX07']]) {
     await go(t, old)
     check(new URL(t.url()).pathname === now, `old ${old} → ${now}`)

@@ -10,11 +10,11 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from '../../lib/router'
 import { useAuth } from '../../lib/auth'
-import { rpc, useCached } from '../../lib/cache'
+import { bumpLive, rpc, useCached } from '../../lib/cache'
 import { useFamily } from '../../lib/familyData'
 import { money } from '../../lib/invest'
 import { useGarden } from '../../lib/gardenData'
-import { BADGES, auDate, levelLine, sydDay } from '../../lib/stats'
+import { BADGES, auDate, sydDay } from '../../lib/stats'
 import { AVATARS } from '../../lib/avatars'
 import { Avatar, Flow, Icon, Sheet, TimeChart, useBack, useMore, useUi } from '../../components/rd'
 import { FeedbackSheet } from '../p/common'
@@ -71,14 +71,14 @@ export default function Me() {
   const n = st.done.length
   const have = Math.min(st.credits, st.z)
   const levelNow = st.pending ? `Level ${st.pending.level}` : n ? `Level ${n}` : 'Starting out'
-  const levelSub = st.pending ? 'waiting for approval' : `${have} of ${st.z} to Level ${n + 1}`
+  const levelSub = st.pending ? 'waiting' : `${have} of ${st.z}`
   return (
     <Flow side="teen" title="Me" onBack={back}>
       <div className="me-head">
         <Avatar avatar={me.avatar} size={56} />
         <div className="grow">
           <b className="name">{me.nickname}</b>
-          <span className="muted clamp2">{levelLine(st)}</span>
+          <span className="muted one">{st.pending ? `Level ${st.pending.level} reached · waiting for approval` : `${have} of ${st.z} credits to Level ${n + 1}`}</span>
           {!st.pending && <span className="me-bar" role="progressbar" aria-label={`Progress to Level ${n + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={have} aria-valuetext={`${have} of ${st.z} credits`}><span style={{ width: `${st.z ? (have / st.z) * 100 : 0}%` }} /></span>}
         </div>
         <Link className="b sm" to="/teen/me/edit" id="me-edit">Edit<span className="sr-only"> avatar and nickname</span></Link>
@@ -86,7 +86,7 @@ export default function Me() {
 
       <nav className="me-tiles" aria-label="My numbers">
         <Link className="me-tile" to="/teen/me/levels" id="tile-level"><span className="lbl">Level</span><b>{levelNow}</b><span className="muted small">{levelSub}</span></Link>
-        <Link className="me-tile" to="/teen/me/badges" id="tile-badges"><span className="lbl">Badges</span><b>{earnedN} of {BADGES.length}</b><span className="muted small">earned</span></Link>
+        <Link className="me-tile" to="/teen/me/badges" id="tile-badges"><span className="lbl">Badges</span><b>{g.snap ? `${earnedN} of ${BADGES.length}` : '…'}</b><span className="muted small">earned</span></Link>
         <Link className="me-tile" to="/teen/me/credits" id="tile-credits"><span className="lbl">Credits all time</span><b>{loaded ? lifetime : '…'}</b><span className="muted small">{fam.balances[teenId] ?? 0} now</span></Link>
       </nav>
 
@@ -278,7 +278,7 @@ export function MeGardenName() {
     e.preventDefault()
     if (!ok) return
     setBusy(true)
-    try { await rpc('save_garden', { p_name: name.trim(), p_fence: null, p_layout: null, p_sounds: null }); reload(); ui.say('Garden name saved'); navigate('/teen/me', { replace: true }) } catch (err) { ui.say(err instanceof Error ? err.message : 'Could not save that.') } finally { setBusy(false) }
+    try { await rpc('save_garden', { p_name: name.trim(), p_fence: null, p_layout: null, p_sounds: null }); bumpLive(); reload(); ui.say('Garden name saved'); navigate('/teen/me', { replace: true }) } catch (err) { ui.say(err instanceof Error ? err.message : 'Could not save that.') } finally { setBusy(false) }
   }
   return (
     <Flow side="teen" title="Garden name" onBack={back}>

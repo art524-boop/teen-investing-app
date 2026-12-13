@@ -145,7 +145,7 @@ export default function Teens() {
                     <span className="lbl">Username</span>
                     <b className="uname-v">{row.username}</b>
                     <button type="button" className="btn sm" onClick={() => { void navigator.clipboard?.writeText(row.username!).then(() => setNotice(''), () => {}); setCopied(row.id) }}
-                      aria-label={`Copy ${row.nickname}'s username`}>{copied === row.id ? 'Copied' : 'Copy'}</button>
+                      >{copied === row.id ? 'Copied' : 'Copy'}<span className="sr-only"> {row.nickname}'s username</span></button>
                     <span className="fine uname-tip">{row.nickname} logs in with this and their PIN.</span>
                   </div>
                 )}
