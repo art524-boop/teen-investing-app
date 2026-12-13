@@ -19,6 +19,8 @@ async function open(w, h, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: w < 900, isMobile: w < 900, reducedMotion: opts.reduced ? 'reduce' : 'no-preference' })
   const page = await ctx.newPage()
   const events = []
+  // Test browsers don't count in the funnel; this test turns counting on to check the calls (answered here).
+  await ctx.addInitScript(() => { try { localStorage.setItem('track-in-tests', '1') } catch { /* */ } })
   await page.route('**/rest/v1/rpc/track_onboarding', async (r) => { try { events.push(r.request().postDataJSON()) } catch { /* */ } await r.fulfill({ status: 204, body: '' }) })
   page.on('pageerror', (e) => errors.push(`${w}×${h}: ${e.message}`))
   await page.goto(`${APP}/`)

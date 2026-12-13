@@ -108,7 +108,7 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
 
 /* ------------------------------------------------------------------ teen bar (Home) */
 
-export function TeenBar({ teen }: { teen: TeenLite }) {
+export function TeenBar({ teen, wallet }: { teen: TeenLite; wallet?: boolean }) {
   const fam = useFamily()
   const inv = useInvest()
   const [open, setOpen] = useState(false)
@@ -117,6 +117,7 @@ export function TeenBar({ teen }: { teen: TeenLite }) {
     <div className="teenbar">
       <Avatar avatar={teen.avatar} size={36} />
       <div className="grow"><b>{teen.nickname}</b><span className="muted one">{levelLine(st)}</span></div>
+      {wallet && <WalletChip teen={teen} />}
       {fam.teens.length > 1 && <button type="button" className="b sm ghost" onClick={() => setOpen(true)} aria-label={`Switch teen (showing ${teen.nickname})`}>Switch</button>}
       <Sheet open={open} onClose={() => setOpen(false)} title="Show which teen?">
         <div className="switcher">
@@ -128,6 +129,37 @@ export function TeenBar({ teen }: { teen: TeenLite }) {
         </div>
       </Sheet>
     </div>
+  )
+}
+
+/* ------------------------------------------------------------------ wallet chip */
+
+/** Stage 12b: the small "Wallet $950" chip on parent Home. It opens the practice wallet with
+ *  Add money, and its number follows the wallet as soon as money is added or invested. */
+export function WalletChip({ teen }: { teen: TeenLite }) {
+  const inv = useInvest()
+  const [open, setOpen] = useState(false)
+  const [add, setAdd] = useState(false)
+  const w = inv.wallets[teen.id]
+  const free = w?.free_cash ?? 0
+  const waiting = inv.orders.filter((o) => o.teen_id === teen.id && o.status === 'waiting').reduce((a, o) => a + o.amount, 0)
+  return (
+    <>
+      <button type="button" className="walletchip sm" id="wallet-chip" onClick={() => setOpen(true)} aria-label={`Practice wallet: ${money(free)} free. Open the wallet to add money`}>
+        <Icon n="wallet" size={16} /><span aria-hidden="true">Wallet <b>{inv.loading && !w ? '…' : money(free)}</b></span>
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Practice wallet">
+        <div className="facts" id="wallet-facts">
+          <div><span>Free to invest</span><b>{money(free)}</b></div>
+          <div><span>Saved for the steady plan</span><b>{money(w?.steady_cash ?? 0)}</b></div>
+          <div><span>In waiting orders</span><b>{money(waiting)}</b></div>
+        </div>
+        <p className="hint">Practice money only. {teen.nickname}'s wallet has no limit.</p>
+        <button type="button" className="b pri wide" id="wallet-add" onClick={() => { setOpen(false); setAdd(true) }}>Add practice money</button>
+        <Link className="b wide" to="/parent/invest" style={{ marginTop: 8 }}>Open Invest</Link>
+      </Sheet>
+      <AddMoneySheet open={add} onClose={() => setAdd(false)} teen={teen} />
+    </>
   )
 }
 

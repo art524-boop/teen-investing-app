@@ -36,7 +36,7 @@ export default function Family() {
         {teens.map((t) => (
           <li key={t.id}><Link className="row-link" to={`/parent/teen-view/${t.id}`}><Avatar avatar={t.avatar} size={36} /><span className="grow"><b>{t.nickname}</b><span className="muted one">{t.username ? `@${t.username} · see what ${t.nickname} sees` : 'Not joined yet'}</span></span><Icon n="chev" size={18} /></Link></li>
         ))}
-        {row('/parent/teens', 'lock', 'Invite codes and PINs', 'Make a new invite code or reset a PIN')}
+        {row('/parent/teens', 'lock', 'Usernames, PINs and invite codes', 'See a username, reset a PIN or make a new invite code')}
         {row('/parent/add-teen', 'plus', 'Add a teen', 'Ages 13 to 17')}
       </ul>
 

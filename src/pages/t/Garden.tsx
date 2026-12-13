@@ -6,7 +6,7 @@
 // The parent's "Visit Jamie's garden" is the same garden, read-only, with garden notes.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { tourEvent } from '../../tour/store'
-import { Link, useNavigate, useParams } from '../../lib/router'
+import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { currentTopic, useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { rpc } from '../../lib/cache'
@@ -102,6 +102,14 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
   const marketOpen = inv.market.open ? !inv.market.closesAt || now < inv.market.closesAt : now >= inv.market.nextOpen
   const time = sydneyTime(new Date(now))
   const [arrange, setArrange] = useState(false)
+  // Me → Decorations opens the garden in arrange mode (the same as ✎ → Arrange).
+  const [qs, setQs] = useSearchParams()
+  const wantArrange = !readOnly && qs.get('arrange') === '1'
+  useEffect(() => {
+    if (!wantArrange || !model) return
+    setArrange(true)
+    setQs((p) => { const n = new URLSearchParams(p); n.delete('arrange'); return n }, { replace: true })
+  }, [wantArrange, model, setQs])
   const [menu, setMenu] = useState(false)
   const [rename, setRename] = useState(false)
   const [card, setCard] = useState<string | null>(null)

@@ -428,3 +428,13 @@ input[type=search] { -webkit-appearance: none; appearance: none; }
 .app .tbl.funnel th[scope=row] { font-weight: 500; }
 .app .fbar { display: block; width: 100%; min-width: 60px; height: 10px; border-radius: 99px; background: #eef3f0; overflow: hidden; }
 .app .fbar > span { display: block; height: 100%; background: var(--green, #1f6b4f); }
+
+/* Stage 12b: "Forgot password?" link (44 px tap target) and the numbered reset steps. */
+.tap-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; }
+.steps-list { padding-left: 22px; margin: 8px 0 12px; }
+.steps-list li + li { margin-top: 4px; }
+.center { text-align: center; }
+/* Stage 12b: the teen's username, next to Reset PIN and New invite code. */
+.uname { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; margin: 12px 0 8px; padding: 8px 10px; border-radius: 12px; background: #f3f7f4; }
+.uname-v { font-size: 18px; letter-spacing: .02em; overflow-wrap: anywhere; }
+.uname-tip { grid-column: 1 / -1; margin: 0; }

@@ -32,6 +32,7 @@ export default function Teens() {
   const [inviteFor, setInviteFor] = useState<{ nickname: string; invite: Invite } | null>(null)
   const [busyId, setBusyId] = useState('')
   const [notice, setNotice] = useState('')
+  const [copied, setCopied] = useState('')
 
   const load = useCallback(async () => {
     setError('')
@@ -106,7 +107,7 @@ export default function Teens() {
                   <Avatar avatar={row.avatar} size={48} />
                   <div style={{ flex: 1 }}>
                     <h3>{row.nickname}</h3>
-                    <div className="lbl">Age {row.age_band}{row.username ? ` · @${row.username}` : ''}</div>
+                    <div className="lbl">Age {row.age_band}</div>
                   </div>
                   {row.username
                     ? <span className={`chip ${locked ? 'no' : 'ok'}`}>{locked ? 'Locked' : 'Joined'}</span>
@@ -138,6 +139,15 @@ export default function Teens() {
                 )}
                 {!row.username && !row.invite && (
                   <p className="fine">Their invite code has expired. Make a new one.</p>
+                )}
+                {row.username && (
+                  <div className="uname" id={`uname-${row.id}`}>
+                    <span className="lbl">Username</span>
+                    <b className="uname-v">{row.username}</b>
+                    <button type="button" className="btn sm" onClick={() => { void navigator.clipboard?.writeText(row.username!).then(() => setNotice(''), () => {}); setCopied(row.id) }}
+                      aria-label={`Copy ${row.nickname}'s username`}>{copied === row.id ? 'Copied' : 'Copy'}</button>
+                    <span className="fine uname-tip">{row.nickname} logs in with this and their PIN.</span>
+                  </div>
                 )}
                 <div className="two">
                   <button type="button" className="btn sm" disabled={!row.username} onClick={() => setResetFor(row)}

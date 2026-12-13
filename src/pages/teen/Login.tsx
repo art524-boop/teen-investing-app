@@ -61,7 +61,7 @@ export default function TeenLogin() {
           {busy ? 'Logging in…' : 'Log in'}
         </button>
       </form>
-      <p className="fine">Forgot your PIN? Ask your parent to reset it.</p>
+      <p className="fine" id="teen-forgot">Forgot your username or PIN? Ask your parent.</p>
       <p className="fine">First time? <Link to="/teen/join">Join with your invite code</Link></p>
     </Layout>
   )

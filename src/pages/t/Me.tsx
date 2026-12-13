@@ -1,56 +1,146 @@
-// Stage 10 teen Me (via the avatar): level and milestones timeline, badges, lifetime credits, perk,
-// settings and log out. No leaderboards, no streaks.
-import { useState } from 'react'
-import { Link } from '../../lib/router'
+// Teen Me (via the avatar), Stage 12b: a short menu that fits on one phone screen, and a page for
+// each part. Nothing was removed, only regrouped:
+//   top: avatar, nickname, level progress, Edit (avatar and nickname)
+//   tiles: Level, Badges (x of y), Credits all time — each opens its page
+//   My progress: Levels and perks · Badges · Credits history (chart + full list)
+//   My garden: Garden name · Decorations (the garden's ✎ Arrange) · Garden sounds
+//   Account: username, "Forgot PIN? Ask your parent" · Privacy · Log out
+//   Help: Take the tour again · Help · Send feedback
+// No leaderboards, no streaks.
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useNavigate } from '../../lib/router'
 import { useAuth } from '../../lib/auth'
 import { rpc, useCached } from '../../lib/cache'
 import { useFamily } from '../../lib/familyData'
-import { useInvest } from '../../lib/investData'
 import { money } from '../../lib/invest'
 import { useGarden } from '../../lib/gardenData'
 import { BADGES, auDate, levelLine, sydDay } from '../../lib/stats'
-import { Avatar, Flow, Icon, Sheet, TimeChart, useBack, useMore } from '../../components/rd'
+import { AVATARS } from '../../lib/avatars'
+import { Avatar, Flow, Icon, Sheet, TimeChart, useBack, useMore, useUi } from '../../components/rd'
 import { FeedbackSheet } from '../p/common'
 import { useLevel, useMe } from './common'
 import { useGardenHome } from '../../garden/useGardenModel'
-import { useUi } from '../../components/rd'
+import { useStartTour } from '../../tour/Tour'
 
 interface JourneyData { credits: { date: string; added: number; balance: number }[] }
+
+/** Credits earned over time (the chart) and in total. */
+function useLifetime(teenId: string) {
+  const fam = useFamily()
+  const key = `${fam.ledger.length}|${fam.ledger[0]?.id}`
+  const { data: jr } = useCached(teenId ? `journey:${teenId}:${key}` : null, () => rpc<JourneyData>('journey', { p_teen: teenId }))
+  const credits = (jr?.credits ?? []).map((c) => ({ date: c.date, added: Number(c.added) }))
+  return { credits, lifetime: credits.length ? credits[credits.length - 1].added : 0, loaded: !!jr }
+}
+
+/** Garden sounds: on or off, saved with the garden. */
+function useSounds(teenId: string, nickname: string) {
+  const { home, reload } = useGardenHome(teenId)
+  const ui = useUi()
+  const [now, setNow] = useState<boolean | null>(null)
+  const on = now ?? !!home?.layout?.sounds
+  const set = async (v: boolean) => {
+    setNow(v)
+    try { await rpc('save_garden', { p_name: null, p_fence: null, p_layout: null, p_sounds: v }); reload(); ui.say(v ? 'Garden sounds on' : 'Garden sounds off') } catch (e) { setNow(null); ui.say(e instanceof Error ? e.message : 'Could not save that.') }
+  }
+  return { on, set, name: home?.layout?.name || (nickname ? `${nickname}'s garden` : '') }
+}
+
+const Row = ({ to, onClick, children, id }: { to?: string; onClick?: () => void; children: ReactNode; id?: string }) => (
+  <li>{to
+    ? <Link className="row-link" to={to} id={id}><span className="grow">{children}</span><Icon n="chev" size={16} /></Link>
+    : <button type="button" className="row-link" onClick={onClick} id={id}><span className="grow">{children}</span><Icon n="chev" size={16} /></button>}
+  </li>
+)
 
 export default function Me() {
   const me = useMe()
   const fam = useFamily()
-  const inv = useInvest()
   const { signOut } = useAuth()
+  const navigate = useNavigate()
   const back = useBack('/teen')
   const teenId = me?.id ?? ''
   const st = useLevel(teenId)
   const g = useGarden(teenId, null)
-  const [badge, setBadge] = useState<string | null>(null)
+  const { lifetime, loaded } = useLifetime(teenId)
+  const sounds = useSounds(teenId, me?.nickname ?? '')
+  const tour = useStartTour('teen')
   const [fb, setFb] = useState(false)
-  const key = `${fam.ledger.length}|${fam.ledger[0]?.id}`
-  const { data: jr } = useCached(teenId ? `journey:${teenId}:${key}` : null, () => rpc<JourneyData>('journey', { p_teen: teenId }))
-  const credits = (jr?.credits ?? []).map((c) => ({ date: c.date, added: Number(c.added) }))
-  const lifetime = credits.length ? credits[credits.length - 1].added : 0
-  const ledger = fam.ledger.filter((l) => l.teen_id === teenId)
-  const [recent, more] = useMore(ledger)
-  const earned = g.snap?.state.badges ?? {}
-  const b = BADGES.find((x) => x.key === badge)
-  const perk = st.perk
-  const nextTopic = fam.topics.find((t) => t.unlock_level === st.done.length + 1)
-  const { home, reload } = useGardenHome(teenId)
-  const ui = useUi()
-  const [soundsNow, setSoundsNow] = useState<boolean | null>(null)
-  const sounds = soundsNow ?? !!home?.layout?.sounds
-  const setSounds = async (on: boolean) => {
-    setSoundsNow(on)
-    try { await rpc('save_garden', { p_name: null, p_fence: null, p_layout: null, p_sounds: on }); reload(); ui.say(on ? 'Garden sounds on' : 'Garden sounds off') } catch (e) { setSoundsNow(null); ui.say(e instanceof Error ? e.message : 'Could not save that.') }
-  }
   if (!me) return null
+  const earnedN = BADGES.filter((b) => g.snap?.state.badges?.[b.key]).length
+  const n = st.done.length
+  const have = Math.min(st.credits, st.z)
+  const levelNow = st.pending ? `Level ${st.pending.level}` : n ? `Level ${n}` : 'Starting out'
+  const levelSub = st.pending ? 'waiting for approval' : `${have} of ${st.z} to Level ${n + 1}`
   return (
     <Flow side="teen" title="Me" onBack={back}>
-      <div className="me-head"><Avatar avatar={me.avatar} size={64} /><div><b className="name">{me.nickname}</b><span className="muted clamp2">{levelLine(st)}</span><span className="muted one">@{me.username} · {fam.balances[teenId] ?? 0} credits now</span></div></div>
+      <div className="me-head">
+        <Avatar avatar={me.avatar} size={56} />
+        <div className="grow">
+          <b className="name">{me.nickname}</b>
+          <span className="muted clamp2">{levelLine(st)}</span>
+          {!st.pending && <span className="me-bar" role="progressbar" aria-label={`Progress to Level ${n + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={have} aria-valuetext={`${have} of ${st.z} credits`}><span style={{ width: `${st.z ? (have / st.z) * 100 : 0}%` }} /></span>}
+        </div>
+        <Link className="b sm" to="/teen/me/edit" id="me-edit">Edit<span className="sr-only"> avatar and nickname</span></Link>
+      </div>
 
+      <nav className="me-tiles" aria-label="My numbers">
+        <Link className="me-tile" to="/teen/me/levels" id="tile-level"><span className="lbl">Level</span><b>{levelNow}</b><span className="muted small">{levelSub}</span></Link>
+        <Link className="me-tile" to="/teen/me/badges" id="tile-badges"><span className="lbl">Badges</span><b>{earnedN} of {BADGES.length}</b><span className="muted small">earned</span></Link>
+        <Link className="me-tile" to="/teen/me/credits" id="tile-credits"><span className="lbl">Credits all time</span><b>{loaded ? lifetime : '…'}</b><span className="muted small">{fam.balances[teenId] ?? 0} now</span></Link>
+      </nav>
+
+      <div className="me-groups">
+        <section aria-labelledby="g-prog">
+          <h2 className="me-gh" id="g-prog">My progress</h2>
+          <ul className="rows card me-rows">
+            <Row to="/teen/me/levels" id="row-levels">Levels and perks</Row>
+            <Row to="/teen/me/badges">Badges</Row>
+            <Row to="/teen/me/credits" id="row-credits">Credits history</Row>
+          </ul>
+        </section>
+        <section aria-labelledby="g-garden">
+          <h2 className="me-gh" id="g-garden">My garden</h2>
+          <ul className="rows card me-rows">
+            <Row to="/teen/me/garden-name" id="row-garden-name">Garden name{sounds.name && <span className="muted one">{sounds.name}</span>}</Row>
+            <Row onClick={() => navigate('/teen?arrange=1')} id="row-decorations">Decorations</Row>
+            <li><label className="row-link sw-row" htmlFor="sounds-sw"><span className="grow">Garden sounds</span><input id="sounds-sw" type="checkbox" role="switch" className="sw" checked={sounds.on} onChange={(e) => void sounds.set(e.target.checked)} /></label></li>
+          </ul>
+        </section>
+        <section aria-labelledby="g-acct">
+          <h2 className="me-gh" id="g-acct">Account</h2>
+          <ul className="rows card me-rows">
+            <li className="row-static" id="me-username"><span className="grow"><span className="muted small">Username</span><b className="one">{me.username}</b><span className="muted small">Forgot PIN? Ask your parent</span></span></li>
+            <Row to="/privacy/teen">Privacy</Row>
+            <li><button type="button" className="row-link" id="me-logout" onClick={() => void signOut('/teen/login')}><span className="grow">Log out</span></button></li>
+          </ul>
+        </section>
+        <section aria-labelledby="g-help">
+          <h2 className="me-gh" id="g-help">Help</h2>
+          <ul className="rows card me-rows">
+            <Row onClick={() => tour(0, true)} id="me-tour">Take the tour again</Row>
+            <Row to="/help">Help</Row>
+            <Row onClick={() => setFb(true)} id="me-feedback">Send feedback</Row>
+          </ul>
+        </section>
+      </div>
+      <p className="hint center me-ver">App version {__APP_VERSION__}</p>
+      <FeedbackSheet open={fb} onClose={() => setFb(false)} />
+    </Flow>
+  )
+}
+
+/* ------------------------------------------------------------------ Levels and perks */
+export function MeLevels() {
+  const me = useMe()
+  const fam = useFamily()
+  const back = useBack('/teen/me')
+  const st = useLevel(me?.id ?? '')
+  if (!me) return null
+  const nextTopic = fam.topics.find((t) => t.unlock_level === st.done.length + 1)
+  return (
+    <Flow side="teen" title="Levels and perks" onBack={back}>
+      <section className="card perk"><span aria-hidden="true">🎁</span><div><div className="lbl">Your next perk</div><b>{st.perk || `Ask ${fam.parentName} to set one`}</b></div></section>
       <section className="card" aria-labelledby="lv-h" id="levels">
         <h2 className="h3" id="lv-h">Levels</h2>
         <ol className="timeline">
@@ -62,53 +152,142 @@ export default function Me() {
           <li className="lock"><span className="tl-dot" aria-hidden="true" /><span><b>Level {st.done.length + 2}</b><span className="muted">After that · {st.z} more credits</span></span></li>
         </ol>
       </section>
+      <p className="hint">Practice money: each level invests {money(st.z)} of {fam.parentName}'s practice pledge for you.</p>
+    </Flow>
+  )
+}
 
-      <section className="card" aria-labelledby="bd-h">
-        <h2 className="h3" id="bd-h">Badges</h2>
-        <div className="badges">
-          {BADGES.map((x) => { const on = earned[x.key]; return (
-            <button key={x.key} type="button" className={`bd ${on ? 'on' : ''}`} onClick={() => setBadge(x.key)}>
-              <span className="bdi" aria-hidden="true">{x.emoji}</span><span className="bdn">{x.name}</span><span className="sr-only">{on ? `, earned ${auDate(on.slice(0, 10))}` : ', not earned yet:'}</span>{!on && <span className="bdh">{x.how}</span>}
-            </button>
-          ) })}
-        </div>
-      </section>
+/* ------------------------------------------------------------------ Badges */
+export function MeBadges() {
+  const me = useMe()
+  const back = useBack('/teen/me')
+  const g = useGarden(me?.id ?? '', null)
+  const [badge, setBadge] = useState<string | null>(null)
+  const earned = g.snap?.state.badges ?? {}
+  const b = BADGES.find((x) => x.key === badge)
+  if (!me) return null
+  return (
+    <Flow side="teen" title="Badges" onBack={back}>
+      <p className="muted" style={{ marginTop: -6 }}>{BADGES.filter((x) => earned[x.key]).length} of {BADGES.length} earned. Tap one to see how to earn it.</p>
+      <div className="badges">
+        {BADGES.map((x) => { const on = earned[x.key]; return (
+          <button key={x.key} type="button" className={`bd ${on ? 'on' : ''}`} onClick={() => setBadge(x.key)}>
+            <span className="bdi" aria-hidden="true">{x.emoji}</span><span className="bdn">{x.name}</span><span className="sr-only">{on ? `, earned ${auDate(on.slice(0, 10))}` : ', not earned yet:'}</span>{!on && <span className="bdh">{x.how}</span>}
+          </button>
+        ) })}
+      </div>
+      <Sheet open={!!b} onClose={() => setBadge(null)} title={b?.name ?? ''}>
+        {b && <div className="center"><span className="badge-big" aria-hidden="true">{b.emoji}</span><p>{earned[b.key] ? `Earned ${auDate(earned[b.key]!.slice(0, 10))}.` : `How to earn it: ${b.how}.`}</p></div>}
+      </Sheet>
+    </Flow>
+  )
+}
 
+/* ------------------------------------------------------------------ Credits history */
+export function MeCredits() {
+  const me = useMe()
+  const fam = useFamily()
+  const back = useBack('/teen/me')
+  const teenId = me?.id ?? ''
+  const { credits, lifetime } = useLifetime(teenId)
+  const ledger = fam.ledger.filter((l) => l.teen_id === teenId)
+  const [shown, more] = useMore(ledger, 20)
+  if (!me) return null
+  return (
+    <Flow side="teen" title="Credits history" onBack={back}>
       <section className="card" aria-labelledby="cr-h" id="lifetime">
         <h2 className="h3" id="cr-h">Credits earned, all time</h2>
         <div className="big">{lifetime}</div>
         {credits.length > 1
           ? <TimeChart data={credits} series={[{ key: 'added', label: 'Credits added', colour: '#c99400', fill: '#ffc83d33', step: true }]} unit="" legend={false} summary={`Credits earned over time: ${lifetime} in total since ${auDate(credits[0].date)}.`} />
           : <p className="hint">Finish a task to earn your first credits.</p>}
-        <p className="hint">Milestones use credits; what you've earned stays on this chart.</p>
+        <p className="hint">Milestones use credits; what you've earned stays on this chart. You have {fam.balances[teenId] ?? 0} now.</p>
       </section>
-
-      {ledger.length > 0 && <>
-        <h2 className="sec">Recent credits</h2>
-        <ul className="rows card">
-          {recent.map((l) => <li key={l.id} className="row-static"><span className="grow"><b className="clamp2">{l.reason}</b><span className="muted one">{auDate(sydDay(l.created_at))}</span></span><b className={l.change > 0 ? 'up' : ''}>{l.change > 0 ? '+' : ''}{l.change}</b></li>)}
+      <h2 className="sec" id="all-credits">Every credit</h2>
+      {ledger.length > 0 ? <>
+        <ul className="rows card" aria-labelledby="all-credits">
+          {shown.map((l) => <li key={l.id} className="row-static"><span className="grow"><b className="clamp2">{l.reason}</b><span className="muted one">{auDate(sydDay(l.created_at))}</span></span><b className={l.change > 0 ? 'up' : ''}>{l.change > 0 ? '+' : ''}{l.change}</b></li>)}
         </ul>
         {more}
-      </>}
+      </> : <p className="hint">Nothing yet. Tasks, shout-outs and passed lessons show up here.</p>}
+    </Flow>
+  )
+}
 
-      <section className="card perk"><span aria-hidden="true">🎁</span><div><div className="lbl">Your next perk</div><b>{perk || `Ask ${fam.parentName} to set one`}</b></div></section>
+/* ------------------------------------------------------------------ Edit avatar and nickname */
+export function MeEdit() {
+  const me = useMe()
+  const fam = useFamily()
+  const ui = useUi()
+  const navigate = useNavigate()
+  const back = useBack('/teen/me')
+  const [nick, setNick] = useState<string | null>(null)
+  const [pick, setPick] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  if (!me) return null
+  const nickname = nick ?? me.nickname
+  const avatar = pick ?? me.avatar
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    setError('')
+    if (!nickname.trim()) return setError('Enter a nickname.')
+    setBusy(true)
+    try {
+      await rpc('teen_update_profile', { p_nickname: nickname.trim(), p_avatar: avatar })
+      await fam.reload()
+      ui.say('Saved')
+      navigate('/teen/me', { replace: true })
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not save that. Try again.') } finally { setBusy(false) }
+  }
+  return (
+    <Flow side="teen" title="Edit avatar and nickname" onBack={back}>
+      <form onSubmit={save} noValidate id="me-edit-form">
+        <label className="fld" htmlFor="nick"><span>Nickname</span>
+          <input id="nick" value={nickname} maxLength={30} onChange={(e) => setNick(e.target.value)} aria-describedby="nick-hint" autoComplete="off" /></label>
+        <p className="hint" id="nick-hint">What your family sees. Up to 30 characters.</p>
+        <fieldset className="av-pick">
+          <legend>Avatar</legend>
+          <div className="av-grid">
+            {AVATARS.map((a) => (
+              <button key={a.key} type="button" className="av-opt" aria-pressed={avatar === a.key} onClick={() => setPick(a.key)} style={{ background: a.bg }}>
+                <span aria-hidden="true">{a.emoji}</span><span className="sr-only">{a.label}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        {error && <p className="err" role="alert">{error}</p>}
+        <button type="submit" className="b pri wide" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+      </form>
+    </Flow>
+  )
+}
 
-      <h2 className="sec" id="settings-h">Settings</h2>
-      <ul className="rows card" aria-labelledby="settings-h">
-        <li><label className="row-link sw-row" htmlFor="sounds-sw"><span className="grow"><b>Gentle garden sounds</b><span className="muted one">Soft chimes when seeds drop and plants arrive</span></span><input id="sounds-sw" type="checkbox" role="switch" className="sw" checked={sounds} onChange={(e) => void setSounds(e.target.checked)} /></label></li>
-      </ul>
-      <ul className="rows card">
-        <li><Link className="row-link" to="/privacy/teen"><span className="grow">Privacy</span><Icon n="chev" size={18} /></Link></li>
-        <li><Link className="row-link" to="/help"><span className="grow">Help</span><Icon n="chev" size={18} /></Link></li>
-        <li><button type="button" className="row-link" onClick={() => setFb(true)}><span className="grow">Feedback</span><Icon n="chev" size={18} /></button></li>
-      </ul>
-      <button type="button" className="b wide" onClick={() => void signOut('/teen/login')}>Log out</button>
-      {inv.loading ? null : <p className="hint center">App version {__APP_VERSION__}</p>}
-
-      <Sheet open={!!b} onClose={() => setBadge(null)} title={b?.name ?? ''}>
-        {b && <div className="center"><span className="badge-big" aria-hidden="true">{b.emoji}</span><p>{earned[b.key] ? `Earned ${auDate(earned[b.key]!.slice(0, 10))}.` : `How to earn it: ${b.how}.`}</p></div>}
-      </Sheet>
-      <FeedbackSheet open={fb} onClose={() => setFb(false)} />
+/* ------------------------------------------------------------------ Garden name */
+export function MeGardenName() {
+  const me = useMe()
+  const ui = useUi()
+  const navigate = useNavigate()
+  const back = useBack('/teen/me')
+  const { home, reload } = useGardenHome(me?.id ?? '')
+  const [v, setV] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const name = v ?? (home ? home.layout?.name || `${me?.nickname ?? ''}'s garden` : '')
+  const ok = name.trim().length >= 2 && name.trim().length <= 24
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!ok) return
+    setBusy(true)
+    try { await rpc('save_garden', { p_name: name.trim(), p_fence: null, p_layout: null, p_sounds: null }); reload(); ui.say('Garden name saved'); navigate('/teen/me', { replace: true }) } catch (err) { ui.say(err instanceof Error ? err.message : 'Could not save that.') } finally { setBusy(false) }
+  }
+  return (
+    <Flow side="teen" title="Garden name" onBack={back}>
+      <form onSubmit={save} noValidate>
+        <label className="fld" htmlFor="gname"><span>Garden name (shown on the gate)</span>
+          <input id="gname" value={name} maxLength={24} onChange={(e) => setV(e.target.value)} aria-describedby="gname-hint" autoComplete="off" /></label>
+        <p className="hint" id="gname-hint">2 to 24 characters. Only your family sees it.</p>
+        <button type="submit" className="b pri wide" disabled={!ok || busy}>{busy ? 'Saving…' : 'Save name'}</button>
+      </form>
     </Flow>
   )
 }

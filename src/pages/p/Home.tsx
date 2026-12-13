@@ -111,7 +111,7 @@ function HomeBody({ teen }: { teen: TeenLite }) {
   const spark = (hist ?? []).map((h) => h.value - h.put_in)
   return (
     <PShell title={`Hi ${fam.parentName || 'there'}`}>
-      <TeenBar teen={teen} />
+      <TeenBar teen={teen} wallet />
       <Link className="hero" to="/parent/invest">
         <div className="lbl">{teen.nickname}'s investments</div>
         <div className="hero-row">

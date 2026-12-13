@@ -47,8 +47,8 @@ export default function ParentLogin() {
       <p><Link to="/">← Back</Link></p>
       <h1>Parent log in</h1>
       <form onSubmit={submit} noValidate>
-        <Field label="Email">
-          {({ id }) => <input id={id} type="email" autoComplete="username" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} required />}
+        <Field label="Email" hint="Use the email you signed up with.">
+          {({ id, describedBy }) => <input id={id} type="email" autoComplete="username" inputMode="email" value={email} aria-describedby={describedBy} onChange={(e) => setEmail(e.target.value)} required />}
         </Field>
         <Field label="Password">
           {({ id }) => <input id={id} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />}
@@ -56,6 +56,7 @@ export default function ParentLogin() {
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn pri wide" type="submit" disabled={busy || !email || !password}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
+      <p className="center" style={{ margin: '4px 0 0' }}><Link className="tap-link" to="/parent/forgot" id="forgot-link">Forgot password?</Link></p>
       <p className="fine">Next you'll enter the 6-digit code from your authenticator app.</p>
       <div className="card" style={{ marginTop: 20 }}>
         <b>New here?</b>

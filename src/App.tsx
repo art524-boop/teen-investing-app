@@ -33,6 +33,8 @@ const Demo = screen(() => import('./pages/Demo'))
 const ParentSignUp = screen(() => import('./pages/parent/SignUp'))
 const ParentLogin = screen(() => import('./pages/parent/Login'))
 const ParentTwoStep = screen(() => import('./pages/parent/TwoStep'))
+const ParentForgot = screen(() => import('./pages/parent/Forgot'))
+const ParentReset = screen(() => import('./pages/parent/Reset'))
 const ParentHome = screen(() => import('./pages/p/Home'))
 const ParentIntro = screen(() => import('./pages/Intro').then((m) => ({ default: m.ParentIntro })))
 const TeenIntro = screen(() => import('./pages/Intro').then((m) => ({ default: m.TeenIntro })))
@@ -61,6 +63,11 @@ const Money = screen(() => import('./pages/t/Money'))
 const TeenFund = screen(() => import('./pages/t/Money').then((m) => ({ default: m.TeenFund })))
 const TeenActivity = screen(() => import('./pages/t/Money').then((m) => ({ default: m.TeenActivity })))
 const Me = screen(() => import('./pages/t/Me'))
+const MeLevels = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeLevels })))
+const MeBadges = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeBadges })))
+const MeCredits = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeCredits })))
+const MeEdit = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeEdit })))
+const MeGardenName = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeGardenName })))
 const ParentTasks = screen(() => import('./pages/p/Tasks'))
 const AddTask = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.AddTaskFlow })))
 const TaskScreen = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.TaskScreen })))
@@ -165,6 +172,8 @@ export default function App() {
           <Route path="/parent/signup" element={<ParentSignUp />} />
           <Route path="/parent/login" element={<ParentLogin />} />
           <Route path="/parent/two-step" element={<ParentTwoStep />} />
+          <Route path="/parent/forgot" element={<ParentForgot />} />
+          <Route path="/parent/reset" element={<ParentReset />} />
           <Route element={<ParentArea />}>
             <Route path="/parent" element={<ParentHome />} />
             <Route path="/parent/intro" element={<ParentIntro />} />
@@ -208,6 +217,11 @@ export default function App() {
             <Route path="/teen/money/activity" element={<TeenActivity />} />
             <Route path="/teen/money/fund/:code" element={<TeenFund />} />
             <Route path="/teen/me" element={<Me />} />
+            <Route path="/teen/me/levels" element={<MeLevels />} />
+            <Route path="/teen/me/badges" element={<MeBadges />} />
+            <Route path="/teen/me/credits" element={<MeCredits />} />
+            <Route path="/teen/me/edit" element={<MeEdit />} />
+            <Route path="/teen/me/garden-name" element={<MeGardenName />} />
             <Route path="/teen/investments" element={<Navigate to="/teen/money" replace />} />
             <Route path="/teen/investments/:code" element={<ParamRedirect to="/teen/money/fund/:code" />} />
             <Route path="/teen/journey" element={<Navigate to="/teen/me" replace />} />

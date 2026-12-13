@@ -10,7 +10,9 @@ const QA: [string, string][] = [
   ['How does my teen earn credits?', 'By finishing tasks you approve, by shout-outs you reward, and by passing learning modules (3 credits the first time they pass).'],
   ['What happens at a milestone?', 'When your teen has as many credits as the milestone amount, you approve it. That amount of practice money is invested in the milestone plan and the next learning topic unlocks.'],
   ['Why is my order waiting?', 'Orders fill on weekdays between 10 am and 4 pm Sydney time. Outside those hours they wait for the next open. You can cancel a waiting order (except milestone orders).'],
+  ['I forgot my password.', 'On the parent log-in screen, tap “Forgot password?” and enter the email you signed up with. If it has an account, we email you a link (it works for 1 hour). Open it, choose a new password, then enter the 6-digit code from your authenticator app as usual: a new password always needs the code. Any other phone signed in to your account is logged out. No email? Check spam, and ask again after a minute.'],
   ['My teen forgot their PIN.', 'Account → Family settings → Your teens. Choose a new PIN and tell them in person.'],
+  ['My teen forgot their username.', 'Account → Family settings → Your teens shows each teen\'s username, next to Reset PIN and New invite code.'],
   ['I lost my authenticator app.', 'For now, contact the app owners so they can reset it.'],
   ['How do I delete everything?', 'Account → Family settings → Delete our family\'s data. You\'ll need your password and an authenticator code.'],
 ]
@@ -40,7 +42,7 @@ export default function Help() {
       )}
       <button type="button" className="b wide" onClick={() => setWords(true)} style={{ margin: '8px 0 12px' }} id="open-glossary">Words to know (glossary)</button>
       {QA.map(([q, a]) => (
-        <details className="card" key={q}>
+        <details className="card" key={q} id={q === 'I forgot my password.' ? 'forgot-password' : undefined} open={q === 'I forgot my password.' && window.location.hash === '#forgot-password' ? true : undefined}>
           <summary><b>{q}</b></summary>
           <p style={{ marginBottom: 0 }}>{a}</p>
         </details>
