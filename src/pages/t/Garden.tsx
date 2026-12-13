@@ -114,11 +114,15 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
   const ready = useReady(teen.id)
   const next = nextModule(teen, fam.topics, fam.modules, fam.progress)
   const railW = 84 + safe.l
+  // Short phones (e.g. 320×568) keep one row of top controls; the chips move into the swipe-up
+  // sheet so the garden can zoom in further. Narrow phones use short chip and weather words.
+  const short = !land && !readOnly && vp.h <= 700
+  const narrow = vp.w < 440
   const insets: Insets = readOnly
     ? { top: safe.t + 8 + ROW + 6, bottom: 80 + safe.b, left: safe.l, right: safe.r }
     : land
       ? { top: safe.t + 8 + ROW + 6, bottom: safe.b, left: railW, right: (panelFixed ? 360 : 0) + safe.r }
-      : { top: safe.t + 8 + ROW + 6 + ROW + 6, bottom: TABS + safe.b + PEEK, left: safe.l, right: safe.r }
+      : { top: safe.t + 8 + ROW + 6 + (short ? 0 : ROW + 6), bottom: TABS + safe.b + PEEK, left: safe.l, right: safe.r }
 
   const save = useCallback(async (p: { name?: string; fence?: Fence; layout?: Record<string, string> }) => {
     setPatch((x) => ({ ...x, ...p }))
@@ -152,13 +156,18 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
     </ul>
   ) : null
 
-  const chips = !readOnly && (
+  // Short words on narrow screens; screen readers always hear the full words.
+  const makeChips = (brief: boolean) => !readOnly && (
     <>
       <Link className="th-chip" to="/teen/tasks" id="chip-tasks"><Icon n="tasks" size={18} /><span>{ready ? `${plural(ready, 'task')} ready` : 'No tasks ready'}</span></Link>
-      <Link className="th-chip" to={next ? `/teen/learn/m/${next.id}` : '/teen/learn'} id="chip-lesson"><Icon n="learn" size={18} /><span>{next ? `Next lesson: ${next.title}` : 'Lessons: all caught up'}</span></Link>
+      <Link className="th-chip" to={next ? `/teen/learn/m/${next.id}` : '/teen/learn'} id="chip-lesson">
+        <Icon n="learn" size={18} />
+        <span>{next ? <>Next{brief ? <span className="sr-only"> lesson</span> : ' lesson'}: {next.title}</> : <>{brief ? <span className="sr-only">Lessons: </span> : 'Lessons: '}{brief ? 'All caught up' : 'all caught up'}</>}</span>
+      </Link>
     </>
   )
-  const week = model && <WeekPanel teen={teen} model={model} readOnly={readOnly} />
+  const chips = short ? null : makeChips(narrow)
+  const week = model && <WeekPanel teen={teen} model={model} readOnly={readOnly} chips={short ? makeChips(false) : null} />
   const style = { ['--safe-t' as string]: `${safe.t}px`, ['--safe-b' as string]: `${safe.b}px`, ['--safe-l' as string]: `${safe.l}px`, ['--safe-r' as string]: `${safe.r}px` } as CSSProperties
 
   return (
@@ -167,7 +176,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
         <h1 className="sr-only">{readOnly ? `${teen.nickname}'s garden (read-only)` : `${teen.nickname}'s garden`}</h1>
         {model ? (
           <LiveGarden model={model} time={time} now={now} marketOpen={marketOpen} readOnly={readOnly} reduced={reduced} sounds={!readOnly && sounds}
-            arrange={arrange} insets={insets} jarHost={jarHost} compactWx={land && vp.w < 900} weatherExtra={weatherExtra} idPrefix={readOnly ? 'p' : 't'}
+            arrange={arrange} insets={insets} jarHost={jarHost} compactWx={land ? vp.w < 900 : narrow} weatherExtra={weatherExtra} idPrefix={readOnly ? 'p' : 't'}
             onArrange={setArrange} onLayout={(layout) => void save({ layout })} onFence={(fence) => void save({ fence })} onRename={(name) => void save({ name })}
             onReact={readOnly ? undefined : (id, e) => void react(id, e)}
             onFund={(code) => nav(readOnly ? `/parent/invest/etf/${code}` : `/teen/money/fund/${code}`)} onLesson={(id) => nav(readOnly ? '/parent/docs' : `/teen/learn/m/${id}`)} />
@@ -297,7 +306,7 @@ function monthsFrom(start: string, end: string) {
   return out
 }
 
-function WeekPanel({ teen, model, readOnly }: { teen: TeenLite; model: GardenModel; readOnly?: boolean }) {
+function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: GardenModel; readOnly?: boolean; chips?: ReactNode }) {
   const fam = useFamily()
   const inv = useInvest()
   const g = useGarden(teen.id, null)
@@ -315,6 +324,7 @@ function WeekPanel({ teen, model, readOnly }: { teen: TeenLite; model: GardenMod
   const S = g.snap?.state
   return (
     <div className="th-weekin">
+      {chips && <nav className="th-chips insheet" aria-label="Next steps">{chips}</nav>}
       {waiting.length > 0 && (() => {
         const head = waiting.length === 1
           ? `${money(waitSum)} ${byCode[waiting[0].lines?.[0]?.etf_code ?? '']?.short_name ?? ''} on its way`.replace('  ', ' ')

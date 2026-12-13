@@ -47,9 +47,34 @@ const clump = (x: number, y: number, rx: number, ry: number, c: [string, string,
   `<ellipse cx="${f1(x - rx * 0.08)}" cy="${f1(y - ry * 0.08)}" rx="${f1(rx * 0.86)}" ry="${f1(ry * 0.8)}" fill="${c[1]}"/>` +
   `<ellipse cx="${f1(x - rx * 0.28)}" cy="${f1(y - ry * 0.38)}" rx="${f1(rx * 0.42)}" ry="${f1(ry * 0.32)}" fill="${c[2]}" opacity=".9"/>`
 
+/** Saltbush when small: thin woody stems with small oval leaves, each outlined so the silvery
+ *  green reads against the lawn (a plain grey-green clump read as a stone). */
+const SALT = { stem: '#7a6248', edge: '#3d5f4c', leaf: ['#5e8f6c', '#7fa98a', '#a7c9ae'] as const }
+const oval = (x: number, y: number, rx: number, ry: number, a: number, fill: string) =>
+  `<ellipse transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})" rx="${f1(rx)}" ry="${f1(ry)}" fill="${fill}" stroke="${SALT.edge}" stroke-width=".55"/>`
+function saltStems(n: number, len: number, leaves: number, r: () => number, spread = 116): { svg: string; tips: [number, number][] } {
+  let svg = ''
+  const tips: [number, number][] = []
+  for (let i = 0; i < n; i++) {
+    const a = (n === 1 ? 0 : -spread / 2 + (spread * i) / (n - 1)) + (r() - 0.5) * 8
+    const rad = (a * Math.PI) / 180, L = len * (0.82 + r() * 0.3)
+    const ex = Math.sin(rad) * L, ey = -Math.cos(rad) * L, cx = ex * 0.35, cy = ey * 0.62
+    svg += `<path d="M0 0Q${f1(cx)} ${f1(cy)} ${f1(ex)} ${f1(ey)}" stroke="${SALT.stem}" stroke-width="1.7" fill="none" stroke-linecap="round"/>`
+    for (let k = 1; k <= leaves; k++) {
+      const t = k / (leaves + 0.4), side = k % 2 ? 1 : -1
+      const px = 2 * (1 - t) * t * cx + t * t * ex, py = 2 * (1 - t) * t * cy + t * t * ey
+      svg += oval(px + side * 2.6 * Math.cos(rad), py + side * 2.6 * Math.sin(rad), 3.2, 1.8, a + side * 55, SALT.leaf[(i + k) % 3])
+    }
+    svg += oval(ex, ey - 0.8, 2.6, 1.7, a, SALT.leaf[2])
+    tips.push([ex, ey])
+  }
+  return { svg, tips }
+}
+
 function seedling(c: Cat): string {
   const S = SPECIES[c], L = S.leaf
   let s = shadow(14) + mound(15)
+  if (S.kind === 'mound') return s + saltStems(3, 13, 2, rng(c + 'sd'), 80).svg
   if (S.kind === 'strap' || S.kind === 'grass') s += [-18, 0, 16].map((a, i) => leaf(0, -1, 13 + i * 2, 1.6, a, L[i])).join('')
   else if (S.kind === 'fern') s += '<path d="M0 0Q-1-9 2-14Q6-18 6-13Q6-10 3-11" stroke="' + L[1] + '" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
   else s += `<path d="M0 0Q1-7 0-12" stroke="${L[0]}" stroke-width="2" fill="none"/>` + leaf(0, -11, 10, 4.5, -62, L[1]) + leaf(0, -11, 10, 4.5, 62, L[2])
@@ -62,7 +87,11 @@ function sprout(c: Cat): string {
   switch (S.kind) {
     case 'strap': for (let i = 0; i < 6; i++) s += leaf((i - 2.5) * 1.5, 0, 22 + r() * 8, 2.2, (i - 2.5) * 11, L[i % 3]); break
     case 'grass': for (let i = 0; i < 11; i++) s += leaf((i - 5) * 1.2, 0, 16 + r() * 8, 1.4, (i - 5) * 9, L[i % 3]); break
-    case 'mound': for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI; s += `<ellipse cx="${f1(Math.cos(a) * 9)}" cy="${f1(-6 - Math.sin(a) * 8)}" rx="5" ry="3.6" fill="${L[i % 3]}"/>` } break
+    case 'mound': {
+      const { svg, tips } = saltStems(5, 22, 3, r)
+      s += svg + [tips[1], tips[3]].map(([x, y]) => `<circle cx="${f1(x + 1.5)}" cy="${f1(y + 3)}" r="1.7" fill="${S.bloom[0]}"/>`).join('')
+      break
+    }
     case 'fern':
       s += [-42, -12, 18, 44].map((a, i) => `<g transform="rotate(${a})"><path d="M0 0Q4-12 2-24" stroke="${L[i % 2]}" stroke-width="2.2" fill="none" stroke-linecap="round"/>${[6, 11, 16, 20].map((y) => `<path d="M${f1(3 - y * 0.05)} ${-y}l5-3M${f1(3 - y * 0.05)} ${-y}l-5-3" stroke="${L[(i + 1) % 3]}" stroke-width="1.6" stroke-linecap="round"/>`).join('')}</g>`).join('')
       s += `<path d="M0 0Q-1-18 3-26Q8-31 8-25Q8-21 4-22" stroke="${L[2]}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
