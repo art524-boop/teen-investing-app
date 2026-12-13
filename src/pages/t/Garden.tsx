@@ -95,7 +95,18 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
 
   // Saved changes show at once (then the server's copy replaces them).
   const [patch, setPatch] = useState<Partial<GardenModel>>({})
-  useEffect(() => { setPatch({}) }, [home])
+  // Keep a just-saved change until the server's copy has it (an older copy can arrive first).
+  useEffect(() => {
+    setPatch((p) => {
+      const l = home?.layout
+      if (!l) return p
+      const n = { ...p }
+      if (n.name !== undefined && l.name === n.name) delete n.name
+      if (n.fence !== undefined && l.fence === n.fence) delete n.fence
+      if (n.layout !== undefined && JSON.stringify(l.layout ?? {}) === JSON.stringify(n.layout)) delete n.layout
+      return Object.keys(n).length === Object.keys(p).length ? p : n
+    })
+  }, [home])
   const model = useMemo(() => (base ? { ...base, ...patch } : null), [base, patch])
 
   const now = clock + inv.market.offset
