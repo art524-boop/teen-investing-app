@@ -209,6 +209,22 @@ function Spotlight({ el, text, wait, count, title, reward, cta, last, onNext, on
 }) {
   const bub = useRef<HTMLDivElement>(null)
   const next = useRef<HTMLButtonElement>(null)
+  // Show, then do: once the person starts the step (a tap or a key outside the tip), the tip shrinks
+  // to a small pill so it doesn't cover the form they're filling in. The pill opens it again.
+  const doing = wait !== 'next' && wait !== 'click'
+  const [mini, setMini] = useState(false)
+  useEffect(() => {
+    if (!doing) return
+    const on = (e: Event) => {
+      const t = e.target instanceof Node ? e.target : null
+      if (t && (bub.current?.contains(t) || (t as Element).closest?.('.tour-pill'))) return
+      if (e instanceof KeyboardEvent && (e.key === 'Escape' || e.key === 'Tab' || e.key === 'Shift')) return
+      setMini(true)
+    }
+    document.addEventListener('pointerdown', on, true)
+    document.addEventListener('keydown', on, true)
+    return () => { document.removeEventListener('pointerdown', on, true); document.removeEventListener('keydown', on, true) }
+  }, [doing])
   type Pos = { left: number; top: number; arrow: 'up' | 'down' | 'none'; ax: number }
   const [pos, setPosRaw] = useState<Pos | null>(null)
   // Placement runs after every render; only store a real change, or React would render forever.
@@ -250,6 +266,15 @@ function Spotlight({ el, text, wait, count, title, reward, cta, last, onNext, on
     return () => clearTimeout(t)
   }, [el, wait])
 
+  if (mini) {
+    return createPortal(
+      <div className={`tour ${inDialog ? 'in-dialog' : ''}`}>
+        <div className="tour-pill" role="region" aria-label="Guided tour">
+          <button type="button" className="b sm" onClick={() => setMini(false)}>{count} · Show tip<span className="sr-only"> ({title})</span></button>
+          <button type="button" className="tour-x" onClick={onPause} aria-label="Pause the tour (resume it from Help)"><Icon n="close" size={18} /></button>
+        </div>
+      </div>, host)
+  }
   const body = (
     <div className={`tour ${inDialog ? 'in-dialog' : ''}`}>
       {hole && !inDialog && <div className="tour-hole" style={hole} aria-hidden="true" />}

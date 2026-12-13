@@ -21,11 +21,13 @@ const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })
 const { session: parent, visit } = await demoCopy('parent')
 const { session: teen } = await demoCopy('teen', { visit })
 const errors = []
+const failed = []
 
 async function open(session, label, opts = {}) {
   const ctx = await signedIn(b, session, { viewport: { width: opts.w ?? W, height: opts.h ?? H }, hasTouch: true, isMobile: (opts.w ?? W) < 900, reducedMotion: opts.reduced ? 'reduce' : 'no-preference', ...(VIDEO && !opts.noVideo ? { recordVideo: { dir: VIDEO, size: { width: opts.w ?? W, height: opts.h ?? H } } } : {}) })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`))
+  page.on('response', (r) => { if (r.status() >= 400) failed.push(`${label}: ${r.status()} ${r.request().method()} ${r.url().replace(/[?#].*$/, '')}`) })
   return { ctx, page }
 }
 const bubble = (page) => page.locator('.tour-bubble')
@@ -54,9 +56,18 @@ const allTexts = []
   check(/Tour\. Step 1 of 6/.test((await page.locator('.tour [role=status]').textContent()) ?? ''), 'screen readers hear the step')
   const ax = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('#top-banner').analyze()
   check(ax.violations.length === 0, 'axe: no problems with a spotlight showing', ax.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 2).join(', ')}`).join(' | '))
+  // The tip points at Nickname and leaves the page title and back link clear.
+  const clear = await page.evaluate(() => {
+    const b = document.querySelector('.tour-bubble')?.getBoundingClientRect()
+    const hit = (el) => { const r = el?.getBoundingClientRect(); return !!r && !!b && r.width > 0 && !(r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom) }
+    return { title: hit(document.querySelector('main h1')), back: hit(document.querySelector('main p > a[href="/parent"]')), focus: document.activeElement?.getAttribute('data-tour') }
+  })
+  check(!clear.title && !clear.back, 'step 1: the tip leaves the page title and back link clear', JSON.stringify(clear))
+  check(clear.focus === 'nickname', 'step 1: the spotlight and focus are on Nickname')
   await pause(page, 600)
   await page.getByRole('textbox', { name: 'Nickname' }).fill('E2E Sam')
   await page.getByRole('button', { name: '15', exact: true }).click()
+  check(await seen(page.locator('.tour-pill', { hasText: 'Step 1 of 6 · Show tip' }), 3000) && await page.locator('.tour-bubble').count() === 0, 'once the parent starts, the tip shrinks to a small "Show tip" pill')
   await page.locator('[aria-labelledby="avatar-label"] button').first().click()
   await page.locator('form[data-tour="teen-form"] input[type=checkbox]').check()
   await pause(page, 400)
@@ -273,6 +284,7 @@ for (const [w, h, reduced] of [[320, 568, false], [844, 390, false], [390, 844, 
 }
 
 check(errors.length === 0, 'no page errors', errors.slice(0, 3).join(' | '))
+check(failed.length === 0, 'no failed server requests (no 404s in the console)', [...new Set(failed)].slice(0, 5).join(' | '))
 await b.close()
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED')
 process.exit(fails ? 1 : 0)

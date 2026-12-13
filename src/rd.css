@@ -505,3 +505,12 @@ fieldset.options legend { padding: 0; margin-bottom: 6px; }
 .sw:checked { background: var(--pri); }
 .sw:checked::after { transform: translateX(20px); }
 .sw-row { cursor: pointer; }
+
+/* Loading placeholders (teen Money): soft grey bars with a gentle shimmer; still under reduced motion. */
+.skel { display: block; height: 14px; border-radius: 8px; background: linear-gradient(90deg, #e9efe9 0%, #f5f8f5 50%, #e9efe9 100%); background-size: 200% 100%; animation: skel 1.4s ease-in-out infinite; }
+.skel-block { display: grid; gap: 8px; padding: 4px 0; }
+.skel-card { gap: 8px; pointer-events: none; }
+@keyframes skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+.rm .skel { animation: none; }
+.card.mini .skel + .skel { margin-top: 6px; }

@@ -59,7 +59,7 @@ export default function AddTeen() {
       <form onSubmit={submit} noValidate data-tour="teen-form">
         <Field label="Nickname" hint="What your teen likes to be called.">
           {({ id, describedBy }) => (
-            <input id={id} type="text" value={nickname} maxLength={30} autoComplete="off" aria-describedby={describedBy} onChange={(e) => setNickname(e.target.value)} />
+            <input id={id} type="text" data-tour="nickname" value={nickname} maxLength={30} autoComplete="off" aria-describedby={describedBy} onChange={(e) => setNickname(e.target.value)} />
           )}
         </Field>
         <div className="field" role="group" aria-labelledby="age-label">

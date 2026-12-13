@@ -8,6 +8,7 @@
 import { chromium, devices } from '@playwright/test'
 import { createHmac } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
+import { noTour, pauseTour } from './lib/tour.mjs'
 
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
 const PW = process.env.E2E_PASSWORD
@@ -46,7 +47,7 @@ const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypas
 const browser = await chromium.launch({ proxy, executablePath: process.env.PW_CHROMIUM || undefined })
 const parentCtx = await browser.newContext({ ...devices['iPhone 13'] })
 const teenCtx = await browser.newContext({ ...devices['Pixel 7'] })
-// The teen intro is checked in stage10-ui.mjs; here it counts as seen.
+// Older builds showed a teen intro first; here it counts as seen.
 await teenCtx.addInitScript(() => { try { localStorage.setItem('intro-seen:teen', '1') } catch { /* private mode */ } })
 const p = await parentCtx.newPage()
 const t = await teenCtx.newPage()
@@ -74,13 +75,13 @@ try {
   await p2.close()
   await p.getByLabel(/6-digit code/).fill(totp(secret))
   await p.getByRole('button', { name: 'Continue' }).click()
-  // Stage 10: first sign-in shows the 3-card intro (skippable), then the set-up checklist.
-  await p.locator('.ob-h').first().waitFor()
-  check(new URL(p.url()).pathname === '/parent/intro', 'first sign-in opens the 3-card intro')
-  await p.getByRole('button', { name: 'Next' }).click()
-  await p.getByRole('button', { name: 'Skip' }).click()
+  // Stage 12: first sign-in starts the guided tour on the real screens (the old 3-card intro is
+  // no longer shown first). This test is not about the tour: pause it (resume it from Help).
+  await pauseTour(p, 'parent', check)
+  check(new URL(p.url()).pathname !== '/parent/intro', 'first sign-in goes to the tour, not the old intro cards', p.url())
+  if (new URL(p.url()).pathname !== '/parent') await p.goto(`${APP}/parent`)
   await p.getByRole('heading', { name: /^Welcome, Sam/ }).waitFor()
-  check(await seen(p.locator('#setup-checklist')) && (await p.locator('.checklist li').count()) === 5, 'authenticator code accepted, parent lands on the 5-step checklist')
+  check(await seen(p.locator('#setup-checklist')) && (await p.locator('.checklist li').count()) === 6, 'authenticator code accepted, parent lands on the 6-step checklist')
 
   // Log out and back in: should ask for the code, not set-up again
   await p.getByRole('button', { name: 'Account menu' }).click()
@@ -97,10 +98,12 @@ try {
   await p.getByLabel(/6-digit code/).fill(totp(secret))
   await p.getByRole('button', { name: 'Continue' }).click()
   await p.getByRole('heading', { name: /^Welcome, Sam/ }).waitFor()
-  check(true, 'the intro is shown only once on this phone')
+  check(true, 'second sign-in lands on Home')
+  await noTour(p, 'parent', check)
 
   // Add a teen (checklist step 1)
-  await p.getByRole('link', { name: 'Start: Add your teen' }).click()
+  await p.getByRole('button', { name: 'Show me: Add your teen' }).waitFor()
+  await p.goto(`${APP}/parent/add-teen`) // "Show me" would restart the tour; add the teen by hand
   await p.getByLabel('Nickname').fill('Zoe')
   await p.getByRole('button', { name: '15' }).click()
   await p.getByRole('button', { name: 'Owl' }).click()
@@ -124,11 +127,11 @@ try {
   // ---------------- teen phone
   await t.goto(APP)
   await t.getByRole('link', { name: /I'm a teen/ }).click()
-  await t.getByLabel('Invite code').fill(code.toLowerCase())
+  await t.getByRole('textbox', { name: 'Invite code' }).fill(code.toLowerCase())
   await shot(t, '06-teen-code')
   await t.getByRole('button', { name: 'Next' }).click()
   const username = `zoe_${Date.now().toString(36).slice(-5)}`
-  await t.getByLabel('Username').fill(username)
+  await t.getByRole('textbox', { name: 'Username' }).fill(username)
   await t.getByRole('button', { name: 'Next' }).click()
   await t.getByLabel('PIN', { exact: true }).fill('123456')
   await t.getByLabel('Enter your PIN again').fill('123456')
@@ -138,8 +141,9 @@ try {
   await t.getByLabel('Enter your PIN again').fill('580274')
   await shot(t, '07-teen-pin')
   await t.getByRole('button', { name: 'Join' }).click()
-  await t.getByRole('heading', { name: 'Hi Zoe' }).waitFor()
-  check(await seen(t.locator('.tiles .tile')) && (await t.locator('.tiles .tile').count()) === 3, 'teen lands on Garden ("Hi Zoe", three tiles)')
+  await pauseTour(t, 'teen', check) // Stage 12: a new teen gets the guided tour
+  await t.getByRole('heading', { name: "Zoe's garden" }).waitFor()
+  check(await seen(t.getByRole('navigation', { name: 'Main' })) && (await t.getByRole('navigation', { name: 'Main' }).getByRole('link').count()) === 4, "teen lands on the garden home (\"Zoe's garden\", four tabs)")
   await shot(t, '08-garden')
 
   // Feedback from the teen (Me, via the avatar)
@@ -152,7 +156,7 @@ try {
 
   // App remembers who is signed in
   await t.goto(APP)
-  await t.getByRole('heading', { name: 'Hi Zoe' }).waitFor()
+  await t.getByRole('heading', { name: "Zoe's garden" }).waitFor()
   check(true, 'reopening the app goes straight to the teen side')
 
   // Log out (Me), wrong PIN x5 -> locked message
@@ -160,7 +164,7 @@ try {
   await t.getByRole('button', { name: 'Log out' }).click()
   await t.getByRole('heading', { name: 'Welcome back' }).waitFor()
   for (let i = 0; i < 5; i++) {
-    await t.getByLabel('Username').fill(username)
+    await t.getByRole('textbox', { name: 'Username' }).fill(username)
     await t.getByLabel('PIN').fill('111222')
     await t.getByRole('button', { name: 'Log in' }).click()
     await t.getByRole('alert').waitFor()
@@ -181,15 +185,15 @@ try {
   await p.getByRole('button', { name: 'Close' }).click()
 
   // Old PIN fails, new PIN works
-  await t.getByLabel('Username').fill(username)
+  await t.getByRole('textbox', { name: 'Username' }).fill(username)
   await t.getByLabel('PIN').fill('580274')
   await t.getByRole('button', { name: 'Log in' }).click()
   await t.getByRole('alert').waitFor()
   check(await seen(t.getByText(/username or PIN isn.t right/)), 'old PIN no longer works')
-  await t.getByLabel('Username').fill(username)
+  await t.getByRole('textbox', { name: 'Username' }).fill(username)
   await t.getByLabel('PIN').fill('926351')
   await t.getByRole('button', { name: 'Log in' }).click()
-  await t.getByRole('heading', { name: 'Hi Zoe' }).waitFor()
+  await t.getByRole('heading', { name: "Zoe's garden" }).waitFor()
   check(true, 'new PIN logs the teen in')
 
   // New invite code from Home

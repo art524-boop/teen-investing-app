@@ -108,3 +108,8 @@ retired. What they checked in the browser is now in `stage10-ui.mjs` and `stage1
 the server rules they relied on are still checked by the unchanged `supabase/tests/rls_stage*.sql`.
 Each run of `stage1-ui.mjs` or `stage10-ui.mjs` sets up an authenticator for its parent, so use a
 new `E2E_PARENT_C` every run.
+
+Since Stage 12 a new parent (no teens yet) and a new teen get the guided tour on first sign-in,
+instead of the old 3-card intro. `stage1-ui.mjs` and `stage10-ui.mjs` check that it starts, pause it
+with × (`tests/e2e/lib/tour.mjs`), check it stays paused on the next sign-in, and carry on. They
+also expect the six-step checklist with "Show me" buttons.

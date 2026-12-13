@@ -1,6 +1,6 @@
 // Stage 10 browser test: the redesigned app on two phones. The teen phone uses reduced motion.
 //
-// Covers: the parent set-up checklist, the teen intro, four teen tabs plus Me, the full-screen
+// Covers: the parent set-up checklist, pausing the first-run tour (Stage 12), four teen tabs plus Me, the full-screen
 // "Add task" flow with due-date quick picks (teen sees it live), Mark done → Approve badge →
 // "Not yet" with a reason (live on the teen phone) → try again → approve with a toast, the teen
 // reward overlay announced to screen readers and faded (not moved) under reduced motion, a task
@@ -16,6 +16,7 @@ import { chromium, devices } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { createHmac } from 'node:crypto'
 import { mkdirSync, readFileSync } from 'node:fs'
+import { pauseTour } from './lib/tour.mjs'
 
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
 const PW = process.env.E2E_PASSWORD
@@ -127,11 +128,15 @@ try {
   await p.getByRole('heading', { name: 'Set up two-step verification' }).waitFor()
   await p.getByLabel(/6-digit code/).fill(totp((await p.locator('.secret').textContent()).trim()))
   await p.getByRole('button', { name: 'Continue' }).click()
+  // Stage 12: a family with no teens gets the guided tour; pause it (resume it from Help).
+  await pauseTour(p, 'parent', check)
+  if (new URL(p.url()).pathname !== '/parent') await p.goto(`${APP}/parent`)
   await p.getByRole('heading', { name: /^Welcome, Sam/ }).waitFor()
-  check(await seen(p.locator('#setup-h', { hasText: '0 of 5 done' })), 'checklist: "0 of 5 done" for a new family')
+  check(await seen(p.locator('#setup-h', { hasText: '0 of 6 done' })) && (await p.locator('.checklist li').count()) === 6, 'checklist: six steps, "0 of 6 done" for a new family (Stage 12)')
   await shot(p, 'p01-checklist')
   await axe(p, 'parent checklist')
-  await p.getByRole('link', { name: 'Start: Add your teen' }).click()
+  check(await seen(p.getByRole('button', { name: 'Show me: Add your teen' })), 'checklist: each step has "Show me"')
+  await p.goto(`${APP}/parent/add-teen`) // "Show me" would restart the tour; this test adds the teen by hand
   await p.getByLabel('Nickname').fill('Mia')
   await p.getByRole('button', { name: '14' }).click()
   await p.getByRole('button', { name: 'Koala' }).click()
@@ -139,24 +144,21 @@ try {
   await p.getByRole('button', { name: /Add teen and get invite code/ }).click()
   const code = (await p.locator('.code').textContent()).trim()
   await p.getByRole('link', { name: 'Done' }).click()
-  check(await seen(p.locator('#setup-h', { hasText: '1 of 5 done' })) && await seen(p.getByRole('link', { name: 'Start: Add 3 tasks' })), 'checklist: teen ticked, "Add 3 tasks" is next')
+  check(await seen(p.locator('#setup-h', { hasText: '1 of 6 done' })) && await seen(p.locator('.checklist li.next', { hasText: 'Add a first task' })), 'checklist: teen ticked, "Add a first task" is next')
 
-  // ---------------- teen joins, sees the intro once
+  // ---------------- teen joins; Stage 12: the guided tour starts on the garden (no intro cards)
   await t.goto(APP)
   await t.getByRole('link', { name: /I'm a teen/ }).click()
-  await t.getByLabel('Invite code').fill(code)
+  await t.getByRole('textbox', { name: 'Invite code' }).fill(code)
   await t.getByRole('button', { name: 'Next' }).click()
-  await t.getByLabel('Username').fill(`mia_${stamp}`)
+  await t.getByRole('textbox', { name: 'Username' }).fill(`mia_${stamp}`)
   await t.getByRole('button', { name: 'Next' }).click()
   await t.getByLabel('PIN', { exact: true }).fill('580274')
   await t.getByLabel('Enter your PIN again').fill('580274')
   await t.getByRole('button', { name: 'Join' }).click()
-  await t.locator('.ob-h').first().waitFor()
-  check(new URL(t.url()).pathname === '/teen/intro', 'teen: first visit opens the 3-card intro')
-  await shot(t, 't01-intro')
-  await t.getByRole('button', { name: 'Next' }).click()
-  await t.getByRole('button', { name: 'Next' }).click()
-  await t.getByRole('button', { name: /Let.s go/ }).click()
+  await pauseTour(t, 'teen', check)
+  check(new URL(t.url()).pathname !== '/teen/intro', 'teen: first visit goes to the tour, not the old intro cards', t.url())
+  await shot(t, 't01-tour-paused')
   await t.getByRole('heading', { name: "Mia's garden" }).waitFor() // Stage 11: the garden is the full-screen home
   check(await t.evaluate(() => document.documentElement.classList.contains('rm')), 'reduced motion: the app marks <html> with .rm')
 
@@ -342,7 +344,8 @@ try {
   await p.goto(`${APP}/parent`)
   await p.locator('#this-week, #setup-checklist').first().waitFor()
   if (await p.locator('#setup-checklist').isVisible()) {
-    check(/3 of 5 done/.test(await text(p.locator('#setup-h'))), 'checklist: teen, money and first investment ticked (3 of 5)')
+    const ticked = await p.locator('.checklist li.done b').allInnerTexts()
+    check(['Add your teen', 'Add a first task', 'Add practice money', 'Try an investment'].every((x) => ticked.includes(x)), 'checklist: teen, first task, money and first investment ticked', ticked.join(' | '))
     await p.getByRole('button', { name: 'Skip the list and show Home' }).click()
   }
   await p.locator('#this-week').waitFor()

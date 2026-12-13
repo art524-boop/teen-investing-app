@@ -39,7 +39,7 @@ export const val = <T,>(v: F<T>, c: TourCtx): T => (typeof v === 'function' ? (v
 const PARENT: Step[] = [
   {
     key: 'teen', title: 'Add your teen', beats: [
-      { path: '/parent/add-teen', on: /^\/parent\/add-teen$/, target: '[data-tour="teen-form"]', text: 'Pick a nickname, age and avatar. No email needed.', wait: 'teen-added' },
+      { path: '/parent/add-teen', on: /^\/parent\/add-teen$/, target: '[data-tour="nickname"]', text: 'Pick a nickname, age and avatar. No email needed.', wait: 'teen-added' },
       { on: /^\/parent\/add-teen$/, target: '[data-tour="invite"]', text: 'Send this code to your teen. They use it once to join.', wait: 'next', reward: 'check' },
     ],
   },

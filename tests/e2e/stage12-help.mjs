@@ -1,7 +1,8 @@
 // Stage 12 Part E: help when they need it. First-visit tips (parent Invest and Orders, teen Learn
 // and Money) show once per person, "Got it" and Escape hide them for good, they stay inside a
 // 320 px screen and pass axe; every ⓘ sheet has "Words to know" and "See all words" (the full
-// glossary, the ETF entry followed by the general-information note); friendly empty states.
+// glossary, the ETF entry followed by the general-information note); friendly empty states;
+// teen Money shows placeholders (not "No funds yet") while its numbers load.
 // Saves screenshots to SHOTS (default: shots-stage12/).
 //
 // Run: npm run build && npm run preview, then
@@ -195,6 +196,24 @@ for (const [who, path, id] of [[parent, '/parent/invest', 'invest'], [parent, '/
   check(await seen(tip(o.page, 'orders')), 'Orders tip points at "Buy a fund" when there are no orders')
   await o.page.screenshot({ path: `${SHOTS}/empty-orders-390.png` })
   await o.ctx.close()
+}
+
+// ------------------------------------------------------------------ 6. teen Money while it loads
+{
+  // Hold the teen's numbers back for 3 s: grey placeholders show, never "No funds yet" or $0.00.
+  const slow = async (page) => {
+    for (const fn of ['teen_investments', 'invest_snapshot']) {
+      await page.route(`**/rest/v1/rpc/${fn}`, async (route) => { await new Promise((r) => setTimeout(r, 3000)); await route.continue() })
+    }
+  }
+  const m = await open(teen, 390, 844, '/teen/money', { route: slow })
+  check(await seen(m.page.locator('#funds-loading .skel-card'), 2500), 'teen Money while loading: fund placeholders (skeleton)')
+  check(await m.page.getByText('No funds yet').count() === 0, 'teen Money while loading: no "No funds yet"')
+  check(await m.page.getByText('$0.00').count() === 0 && await m.page.locator('.card.mini b', { hasText: /^Off$/ }).count() === 0, 'teen Money while loading: no "$0.00" wallet or "Off" steady plan')
+  check(await m.page.locator('[role=status]', { hasText: /Loading your (money|funds)/ }).count() > 0, 'teen Money while loading: a screen reader hears "Loading…"')
+  await m.page.screenshot({ path: `${SHOTS}/money-loading-390.png` })
+  check(await m.page.locator('#funds-loading').waitFor({ state: 'detached', timeout: 20000 }).then(() => true, () => false), 'teen Money: placeholders go once the numbers arrive')
+  await m.ctx.close()
 }
 
 check(errors.length === 0, 'no page errors', errors.join('\n       '))
