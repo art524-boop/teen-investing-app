@@ -84,7 +84,8 @@ const layout = (page) => page.evaluate(() => {
   const nChip = /(\d+) tasks? ready/.exec(chip)?.[1] ?? '0'
   const badge = await tabs.getByRole('link', { name: /Tasks/ }).evaluate((el) => (/\d+/.exec(el.textContent ?? '')?.[0]) ?? '0')
   check(nChip === badge, `Tasks badge (${badge}) = chip "${chip.trim()}"`)
-  check(await seen(page.locator('#chip-lesson', { hasText: /Next lesson|Lessons/ })), `lesson chip: "${(await page.locator('#chip-lesson').textContent())?.trim()}"`)
+  check(await seen(page.locator('#chip-lesson', { hasText: /Next|caught up/ })) && /^(Next lesson: .+|Lessons: (all|All) caught up)$/.test(((await page.locator('#chip-lesson').textContent()) ?? '').trim()),
+    `lesson chip: "${await page.locator('#chip-lesson').evaluate((el) => { const c = el.cloneNode(true); c.querySelectorAll('.sr-only').forEach((x) => x.remove()); return c.textContent.trim() })}" (screen readers: "${(await page.locator('#chip-lesson').textContent())?.trim()}")`)
   check(await page.getByText(/^Sounds$/).count() === 0 && await page.getByText(/Switches/).count() === 0, 'no Sounds tile and no Switches panel on the home')
   // text on soft backgrounds
   const bgs = await page.locator('.th-chip, .gl-wx, .gl-lbl span').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor))
@@ -202,9 +203,12 @@ const layout = (page) => page.evaluate(() => {
   // growing one plant in the next garden_state answer (what the server sends once it fills).
   let grow = false
   await page.route('**/rest/v1/rpc/garden_state', async (route) => {
+    // Decided when the request starts: an answer already on its way before the approval must not
+    // grow the plant (it would look grown before the level, and the approval would show nothing new).
+    const g = grow
     const r = await route.fetch(); const j = await r.json()
     const p = j.plants?.find((x) => x.stage < 4)
-    if (grow && p) p.stage += 1
+    if (g && p) p.stage += 1
     await route.fulfill({ response: r, json: j })
   })
   // Credits and cash first (the teen sees the reward cards and closes them), then only the approval.
@@ -266,6 +270,59 @@ for (const [w, h] of SIZES) {
   await ctx.close()
 }
 
+// ------------------------------------------------------------------ 4b. Stage 11b polish
+{
+  // Short phones: one row of top controls, chips in the swipe-up sheet, the garden zooms in.
+  const { ctx, page } = await open(teen, 320, 568, '/teen', { day: true })
+  await page.locator('section.gl').waitFor({ timeout: 30000 })
+  await page.waitForTimeout(2000)
+  const f = await page.evaluate(() => {
+    const top = (sel) => document.querySelector(sel)?.getBoundingClientRect()
+    const wx = top('.gl-wx'), tr = top('.th-tr')
+    return {
+      s: Number(document.querySelector('section.gl')?.dataset.s), row2: !!document.querySelector('.th-chips.row2'),
+      oneRow: !!wx && !!tr && Math.abs(wx.top - tr.top) < 6, wx: document.querySelector('.gl-wx span')?.textContent ?? '', wxLabel: document.querySelector('.gl-wx')?.getAttribute('aria-label') ?? '',
+      inSheet: document.querySelectorAll('#th-week .th-chips #chip-tasks, #th-week .th-chips #chip-lesson').length,
+      cut: [...document.querySelectorAll('.th-chip > span, .gl-wx > span')].filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
+    }
+  })
+  check(f.oneRow && !f.row2, '320×568: one row of top controls (weather, ✎, avatar); no chip row under it')
+  check(f.inSheet === 2, '320×568: the task and lesson chips are in the swipe-up sheet')
+  check(f.s >= 0.85, `320×568: the garden zooms in (scale ${f.s}; was 0.766 with two rows)`)
+  check(/^\S+$/.test(f.wx) && f.wxLabel.startsWith(`Weather: ${f.wx} so far in`), `320×568: weather pill says "${f.wx}"; screen readers hear "${f.wxLabel}"`)
+  check(f.cut.length === 0, '320×568: no cut-off chip or weather text', f.cut.join(' | '))
+  await page.locator('#sheet-toggle').click(); await page.waitForTimeout(600)
+  check(await seen(page.locator('#th-week #chip-lesson')), 'chips can be reached once the sheet is open')
+  // Garden variety icons show each plant at the stage it has reached.
+  const gardenStages = await page.locator('button.gi[data-k^="pl-"]').evaluateAll((els) => els.map((e) => /, (seedling|sprout|young|mature|flourishing)\./.exec(e.getAttribute('aria-label') ?? '')?.[1]))
+  const iconSmall = await page.locator('.div-row .div-p svg').evaluateAll((els) => els.filter((e) => / 112 104$/.test(e.getAttribute('viewBox') ?? '')).length)
+  const small = gardenStages.filter((x) => x === 'seedling' || x === 'sprout').length
+  check(iconSmall === small, `Garden variety icons match the garden (${small} seedling/sprout in the garden, ${iconSmall} small icons)`)
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400)
+  // Escape closes each garden sheet first time, also while the scene keeps changing.
+  for (const k of ['ex-stones', 'de-', 'lock']) {
+    const it = page.locator(`button.gi[data-k^="${k}"]`).first()
+    if (!(await it.count())) continue
+    await it.evaluate((el) => el.click())
+    await page.locator('dialog[open]').first().waitFor({ timeout: 3000 }).catch(() => {})
+    await page.keyboard.press('Escape'); await page.waitForTimeout(700)
+    check(await page.locator('dialog[open]').count() === 0, `${k.replace(/-$/, '')} sheet closes on the first Escape`)
+  }
+  await ctx.close()
+}
+{
+  // Narrow phones: short chip words; the full words for screen readers; nothing cut off.
+  for (const [w, h] of [[390, 844], [430, 932]]) {
+    const { ctx, page } = await open(teen, w, h, '/teen', { day: true })
+    await page.locator('section.gl').waitFor({ timeout: 30000 })
+    await page.waitForTimeout(1500)
+    const t = await page.evaluate(() => ({ lesson: (() => { const c = document.querySelector('#chip-lesson > span')?.cloneNode(true); c?.querySelectorAll('.sr-only').forEach((x) => x.remove()); return c?.textContent ?? '' })(), wx: document.querySelector('.gl-wx span')?.textContent ?? '',
+      cut: [...document.querySelectorAll('.th-chip > span, .gl-wx > span')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent) }))
+    check(t.cut.length === 0 && !/so far/.test(t.wx) && !/Next lesson/.test(t.lesson), `${w}×${h}: short words fit ("${t.wx}", "${t.lesson}")`, t.cut.join(' | '))
+    await ctx.close()
+  }
+}
+
 // ------------------------------------------------------------------ 5. Part G: Add money everywhere, cancel confirm, no limit
 {
   const { ctx, page } = await open(parent, 390, 844, '/parent')
@@ -306,6 +363,15 @@ for (const [w, h] of SIZES) {
   if (await visit.count()) await visit.first().click(); else await page.goto(`${APP}/parent/teen-view/${teenId}`)
   check(await seen(page.locator('section.gl'), 20000) && await seen(page.getByRole('button', { name: 'Garden notes' })), 'parent sees the same full-screen garden, read-only, with Garden notes')
   check(await page.locator('#garden-edit').count() === 0, 'parent view has no ✎ edit menu')
+  // Screen readers: the garden description comes first, then the garden's things from left to right.
+  const ro = await page.evaluate(() => {
+    const sec = document.querySelector('section.gl')
+    const first = sec?.firstElementChild
+    const xs = [...sec.querySelectorAll('.gl-items > button.gi')].map((b) => b.offsetLeft + b.offsetWidth / 2)
+    return { firstIsDesc: first?.matches('p[data-desc]') ?? false, ordered: xs.every((x, i) => i === 0 || x >= xs[i - 1] - 0.5), n: xs.length }
+  })
+  check(ro.firstIsDesc, 'read-only garden: the description is read first')
+  check(ro.ordered && ro.n > 0, `read-only garden: its ${ro.n} things (beds, plants, decorations) are read left to right`)
   await page.screenshot({ path: `${SHOTS}/parent-visit.png` })
   await ctx.close()
 }

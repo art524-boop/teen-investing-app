@@ -231,7 +231,9 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   // Checked every render (a quick close-and-reopen can batch into no change of `open`); a late
-  // native close event is ignored once the sheet is open again.
+  // native close event is ignored once the sheet is open again. Escape is handled on `cancel`
+  // (synchronous): the state closes the dialog, so a re-render in the gap before the native close
+  // event can't open it again.
   useLayoutEffect(() => {
     const d = ref.current
     if (!d) return
@@ -239,7 +241,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     if (!open && d.open) d.close()
   })
   return (
-    <dialog ref={ref} className="rd-sheet" aria-labelledby={id} onClose={() => { if (!ref.current?.open) onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}>
+    <dialog ref={ref} className="rd-sheet" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose() }} onClose={() => { if (!ref.current?.open) onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}>
       <div className="grab" aria-hidden="true" />
       <div className="sheethead"><h2 id={id}>{title}</h2><button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><Icon n="close" /></button></div>
       {open && children}
