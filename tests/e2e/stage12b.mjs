@@ -314,7 +314,7 @@ const T = snap.teens[0]
   const fit = await p.evaluate(() => ({ sh: document.scrollingElement.scrollHeight, ih: innerHeight, sw: document.scrollingElement.scrollWidth, iw: innerWidth }))
   check(fit.sh <= fit.ih && fit.sw <= fit.iw, 'Me fits on one screen at 390×844 (no scrolling)', JSON.stringify(fit))
   const head = await text(p.locator('.me-head'))
-  check(head.includes(T.nickname) && /credits to Level|waiting for approval/.test(head) && await p.locator('.me-head [role=progressbar]').count() <= 1, 'top: avatar, nickname and level progress', head)
+  check(head.includes(T.nickname) && /\d+ of \d+ to Level \d+|waiting for approval/.test(head) && !/credits to Level/.test(head) && await p.locator('.me-head [role=progressbar]').count() <= 1, 'top: avatar, nickname and level progress', head)
   check(await seen(p.getByRole('link', { name: 'Edit avatar and nickname' })), 'top: "Edit" (read as "Edit avatar and nickname")')
   const tiles = await p.getByRole('navigation', { name: 'My numbers' }).getByRole('link').allInnerTexts()
   check(tiles.length === 3 && /^Level/.test(tiles[0]) && /Badges\s+\d+ of 6/.test(tiles[1]) && /Credits all time\s+\d+/.test(tiles[2]), `three tiles: ${tiles.map((t) => t.replace(/\s+/g, ' ')).join(' | ')}`)

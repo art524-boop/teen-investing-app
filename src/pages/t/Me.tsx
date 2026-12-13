@@ -78,7 +78,7 @@ export default function Me() {
         <Avatar avatar={me.avatar} size={56} />
         <div className="grow">
           <b className="name">{me.nickname}</b>
-          <span className="muted one">{st.pending ? `Level ${st.pending.level} reached · waiting for approval` : `${have} of ${st.z} credits to Level ${n + 1}`}</span>
+          <span className="muted one">{st.pending ? `Level ${st.pending.level} reached · waiting for approval` : `${have} of ${st.z} to Level ${n + 1}`}</span>
           {!st.pending && <span className="me-bar" role="progressbar" aria-label={`Progress to Level ${n + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={have} aria-valuetext={`${have} of ${st.z} credits`}><span style={{ width: `${st.z ? (have / st.z) * 100 : 0}%` }} /></span>}
         </div>
         <Link className="b sm" to="/teen/me/edit" id="me-edit">Edit<span className="sr-only"> avatar and nickname</span></Link>

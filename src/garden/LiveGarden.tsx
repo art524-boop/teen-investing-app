@@ -272,6 +272,18 @@ export function LiveGarden(props: GardenProps) {
   const geoRef = useRef({ ...geo, left: ins.left })
   geoRef.current = { ...geo, left: ins.left }
 
+  // Script-driven moments (a bird flying over, seeds dropping) pause with the rest of the garden
+  // while the app is hidden; CSS's animation-play-state only reaches CSS animations.
+  useEffect(() => {
+    const r = root.current
+    if (!r?.getAnimations) return
+    for (const a of r.getAnimations({ subtree: true })) {
+      if ((typeof CSSAnimation !== 'undefined' && a instanceof CSSAnimation) || (typeof CSSTransition !== 'undefined' && a instanceof CSSTransition)) continue
+      if (paused && a.playState === 'running') a.pause()
+      else if (!paused && a.playState === 'paused') a.play()
+    }
+  }, [paused])
+
   /* size and parallax */
   useLayoutEffect(() => {
     const el = root.current
