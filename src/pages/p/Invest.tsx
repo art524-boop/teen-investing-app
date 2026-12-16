@@ -43,6 +43,20 @@ export default function Invest() {
 
 /** Grey placeholders shaped like the Invest screen while it loads: no "$0.00", "Off" or empty
  *  holdings for a moment, and nothing jumps when the numbers arrive. */
+/** Stage 13: grey cards while a screen's numbers load (no "Loading…" line, no empty state for a moment). */
+function CardsLoading({ id, label, cards = 2 }: { id: string; label: string; cards?: number }) {
+  return (
+    <div aria-busy="true" id={id}>
+      <span className="sr-only" role="status">{label}</span>
+      {Array.from({ length: cards }, (_, k) => (
+        <div key={k} className="card skel-block" aria-hidden="true" style={{ marginBottom: 12 }}>
+          <span className="skel" style={{ width: '55%', height: 18 }} /><span className="skel" style={{ width: '80%' }} /><span className="skel" style={{ width: '40%' }} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function InvestLoading() {
   return (
     <div aria-busy="true" id="invest-loading">
@@ -258,7 +272,7 @@ export function FundPage() {
   const [range, setRange] = useState<Range>('1M')
   const [moreFacts, setMoreFacts] = useState(false)
   const { data: prices } = useCached(e && q ? `prices:${code}:${q.date}` : null, () => priceHistory(code))
-  if (inv.loading) return <Flow side="parent" title="Fund" onBack={back}><Spinner /></Flow>
+  if (inv.loading) return <Flow side="parent" title="Fund" onBack={back}><CardsLoading id="fund-loading" label="Loading the fund…" cards={3} /></Flow>
   if (!e || !q) return <Flow side="parent" title="Fund not found" onBack={back}><p className="muted">This fund isn't on the list.</p></Flow>
   const series = prices ? sliceRange(prices, range) : []
   // Change #3: "1 month" is the same rolling 1-month change the fund list shows.
@@ -485,7 +499,8 @@ export function Orders() {
       {inv.loading ? null : <FirstTip id="orders" inline
         target={anyWaiting ? '.card.order .st.waiting' : list0.length ? '.card.order .st' : '#orders-empty .b'}
         text={anyWaiting ? 'Waiting orders buy at the next market open. Most can be cancelled until then.' : list0.length ? 'Each order shows when it bought and the price it paid.' : 'Tap Buy a fund to place a first order. It shows up here.'} />}
-      {!list0.length && <Empty id="orders-empty" icon="🧾" title="No orders yet" text="An order buys a fund with practice money. Nothing has been bought yet, so start with a fund." action={<Link className="b pri wide" to="/parent/invest/funds">Buy a fund</Link>} />}
+      {inv.loading && <CardsLoading id="orders-loading" label="Loading orders…" cards={3} />}
+      {!inv.loading && !list0.length && <Empty id="orders-empty" icon="🧾" title="No orders yet" text="An order buys a fund with practice money. Nothing has been bought yet, so start with a fund." action={<Link className="b pri wide" to="/parent/invest/funds">Buy a fund</Link>} />}
       {list.map((o) => {
         const kind = o.kind === 'now' ? 'Invest now' : o.kind === 'steady' ? 'Steady plan' : `Milestone · Level ${o.milestone_level}`
         return (
@@ -577,7 +592,7 @@ export function Steady() {
   useLayoutEffect(() => {
     if (edit && plan) { setD({ amount: String(plan.amount || 25), freq: plan.frequency ?? 'fortnightly', auto: String(plan.auto_amount ?? 100), split: { ...plan.etf_split } }); setErr(''); setTick(false) }
   }, [edit]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!teen || !plan) return <Flow side="parent" title="Steady plan" onBack={back}>{inv.loading ? <Spinner /> : <p className="muted">No steady plan for this teen.</p>}</Flow>
+  if (!teen || !plan) return <Flow side="parent" title="Steady plan" onBack={back}>{inv.loading ? <CardsLoading id="steady-loading" label="Loading the steady plan…" cards={3} /> : <p className="muted">No steady plan for this teen.</p>}</Flow>
   const w = inv.wallets[teen.id] ?? { free_cash: 0, steady_cash: 0 }
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const a = parseAmount(d.amount), au = parseAmount(d.auto)
@@ -674,7 +689,7 @@ export function Milestones() {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   useLayoutEffect(() => { if (edit && plan) { setD({ amount: String(plan.amount), perk: plan.perk ?? '', split: { ...plan.etf_split } }); setErr(''); setTick(false) } }, [edit]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!teen || !plan) return <Flow side="parent" title="Milestones" onBack={back}>{inv.loading ? <Spinner /> : <p className="muted">No milestone plan for this teen.</p>}</Flow>
+  if (!teen || !plan) return <Flow side="parent" title="Milestones" onBack={back}>{inv.loading ? <CardsLoading id="milestones-loading" label="Loading milestones…" cards={3} /> : <p className="muted">No milestone plan for this teen.</p>}</Flow>
   const st = teenLevel(teen.id, fam.balances[teen.id] ?? 0, inv.plans, inv.milestones)
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const a = parseAmount(d.amount)

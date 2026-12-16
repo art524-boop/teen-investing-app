@@ -254,6 +254,19 @@ try {
     check(await seen(page.locator('#invest-loading'), 4000), 'Invest: grey placeholders while it loads (no "Loading…" text)')
     await page.locator('#invest-cta').waitFor({ timeout: 20000 })
     check((await page.evaluate(() => window.__flash)).length === 0, 'Invest: never flashes "$0.00", "Off" or "Nothing bought yet" while loading', JSON.stringify(await page.evaluate(() => window.__flash)))
+    // Orders, steady plan, milestones and a fund: grey cards while loading, never an empty state.
+    for (const [path, ph, done, empty] of [
+      ['/parent/invest/orders', '#orders-loading', '.card.order', /No orders yet/],
+      ['/parent/invest/steady', '#steady-loading', '#how-steady', /No steady plan/],
+      ['/parent/invest/milestones', '#milestones-loading', '#how-milestones', /No milestone plan/],
+      ['/parent/invest/etf/EX07', '#fund-loading', '.inside', /Loading…/],
+    ]) {
+      await page.goto(`${APP}${path}?r=${Math.random()}`)
+      const had = await seen(page.locator(ph), 4000)
+      const txt = await page.locator('main').innerText().catch(() => '')
+      await page.locator(done).first().waitFor({ timeout: 20000 })
+      check(had && !empty.test(txt) && !/^Loading…$/m.test(txt), `${path}: grey cards while it loads, no empty state or "Loading…" line`)
+    }
     hold = 0
     // The chart's placeholder has the chart's height: the range chips don't move when it arrives.
     let delay = 2000
