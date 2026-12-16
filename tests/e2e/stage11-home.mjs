@@ -72,7 +72,8 @@ const layout = (page) => page.evaluate(() => {
   const jt = (await jar.textContent()) ?? ''
   const tabs = page.getByRole('navigation').filter({ has: page.getByRole('link', { name: /Garden/ }) }).first()
   const jb = await jar.boundingBox(), tb = await tabs.boundingBox()
-  check(/\d+ of \d+/.test(jt) && /to Level \d/.test(jt), `seed jar: "${jt.replace(/\s+/g, ' ').trim()}"`)
+  // A copy whose next level is already earned shows "Level N reached · waiting for <parent>" instead of the count.
+  check((/\d+ of \d+/.test(jt) && /to Level \d/.test(jt)) || /Level \d+ reached[\s\S]*waiting for \S/.test(jt), `seed jar: "${jt.replace(/\s+/g, ' ').trim()}"`)
   check(!!jb && !!tb && jb.x < 120 && jb.y + jb.height <= tb.y + 1, 'seed jar bottom-left, above the tab bar')
   const names = await tabs.getByRole('link').evaluateAll((els) => els.map((e) => /Garden|Tasks|Learn|Money/.exec(e.textContent ?? '')?.[0] ?? e.textContent))
   check(names.join() === 'Garden,Tasks,Learn,Money', `tab bar: ${names.join(' · ')}`)
@@ -146,7 +147,7 @@ const layout = (page) => page.evaluate(() => {
       check(want >= 0 && txt.includes(`${names[want]} · ${want + 1} of 5`), `plant sheet stage follows the rule (${pl ? `${pl.deposits} deposits, server steps ${pl.stage}` : 'plant not found'} → ${names[want] ?? '?'}): "${(txt.match(/Growth stage (\w+ · \d of 5)/) ?? [])[1] ?? ''}"`)
       const fed = d.locator('.ps-fed li')
       const rows = await fed.allInnerTexts()
-      check(/How it was fed/.test(txt) && rows.length >= 1 && rows.every((r) => /(Milestone|Steady plan|Invest now)[\s\S]*\d{1,2} \w+ \d{4}[\s\S]*\$[\d,]+\.\d\d/.test(r)) && (!pl || rows.length >= Math.min(pl.deposits, 12)),
+      check(/How it was fed/.test(txt) && rows.length >= 1 && rows.every((r) => /(Milestone|Steady plan|Invest now|Extra from \S)[\s\S]*\d{1,2} \w+ \d{4}[\s\S]*\$[\d,]+\.\d\d/.test(r)) && (!pl || rows.length >= Math.min(pl.deposits, 12)),
         `plant sheet: "How it was fed" lists ${rows.length} deposit(s) with how, when and how much ("${(rows[0] ?? '').replace(/\s+/g, ' ')}")`)
     }
     if (k === 'note') {
