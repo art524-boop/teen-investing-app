@@ -6,6 +6,13 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { errorText, fmtDate } from '../lib/api'
 
+/** Start screen cards (Stage 13): four for parents, four for teens; the 0.8 cards stay listed while they have counts. */
+const START_CARDS: [string, string][] = [
+  ['how', 'Parents: How it works'], ['ways', 'Parents: Three ways to invest'], ['control', 'Parents: You stay in control'], ['watch', 'Parents: Watch it grow'],
+  ['earn', 'Teens: Earn'], ['learn', 'Teens: Learn'], ['garden', 'Teens: Your garden'], ['grow', 'Teens: Grow'],
+  ['invest', 'Invest card (0.8)'],
+]
+
 interface Fb { id: number; screen: string | null; text: string; created_at: string; done_at: string | null; from: string; family_code: string | null }
 interface Err { id: number; message: string; screen: string | null; version: string | null; kind: string; created_at: string }
 interface Stats {
@@ -57,7 +64,9 @@ function FunnelView({ f }: { f: Funnel }) {
         <div><span>Teen tours done</span><b>{f.tours.teen.finished} / {f.tours.teen.finished + f.tours.teen.active + f.tours.teen.skipped}</b></div>
       </div>
       <p className="fine">Times are medians: sign-up to the parent's first own task ({f.first_task_n} families), and a teen joining to their first task marked done ({f.first_done_n} teens).</p>
-      {table('Start screen (visitors)', [['Start cards viewed', n('visitor', 'start_viewed')], ...['earn', 'learn', 'invest', 'grow'].map((k) => [`Card: ${k}`, n('visitor', 'start_card', k)] as [string, number]), ['All 4 cards tried', n('visitor', 'start_cards_done')]])}
+      {table('Start screen (visitors)', [['Start screen viewed', n('visitor', 'start_viewed')],
+        ...START_CARDS.map(([k, l]) => [l, n('visitor', 'start_card', k)] as [string, number]).filter(([l, v]) => v > 0 || !l.endsWith('(0.8)')),
+        ['Last card played (either side)', n('visitor', 'start_cards_done')]])}
       {table('Parents', [['Sign-up started', n('parent', 'signup_started') + n('visitor', 'signup_started')], ['Sign-up finished', n('parent', 'signup_finished') + n('visitor', 'signup_finished')], ['Authenticator set up', n('parent', 'twostep_done')], ...tourRows('parent', PARENT_STEPS)])}
       <p className="fine">Where parents left: {skips('parent', PARENT_STEPS)}.</p>
       {table('Teens', [['Join started', n('teen', 'join_started') + n('visitor', 'join_started')], ['Joined', n('teen', 'join_finished') + n('visitor', 'join_finished')], ...tourRows('teen', TEEN_STEPS)])}

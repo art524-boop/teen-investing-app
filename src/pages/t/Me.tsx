@@ -3,7 +3,7 @@
 //   top: avatar, nickname, level progress, Edit (avatar and nickname)
 //   tiles: Level, Badges (x of y), Credits all time — each opens its page
 //   My progress: Levels and perks · Badges · Credits history (chart + full list)
-//   My garden: Garden name · Decorations (the garden's ✎ Arrange) · Garden sounds
+//   My garden: Garden name · Garden visitors (Stage 13) · Decorations (the garden's ✎ Arrange) · Garden sounds
 //   Account: username, "Forgot PIN? Ask your parent" · Privacy · Log out
 //   Help: Take the tour again · Help · Send feedback
 // No leaderboards, no streaks.
@@ -14,13 +14,15 @@ import { bumpLive, rpc, useCached } from '../../lib/cache'
 import { useFamily } from '../../lib/familyData'
 import { money } from '../../lib/invest'
 import { useGarden } from '../../lib/gardenData'
+import { useInvest } from '../../lib/investData'
 import { BADGES, auDate, sydDay } from '../../lib/stats'
 import { AVATARS } from '../../lib/avatars'
 import { Avatar, Flow, Icon, Sheet, TimeChart, useBack, useMore, useUi } from '../../components/rd'
 import { FeedbackSheet } from '../p/common'
-import { useLevel, useMe } from './common'
+import { TeenLoading, useLevel, useMe } from './common'
 import { useGardenHome } from '../../garden/useGardenModel'
 import { useStartTour } from '../../tour/Tour'
+import { VISITORS, visitorsAt } from '../../garden/visitors'
 
 interface JourneyData { credits: { date: string; added: number; balance: number }[] }
 
@@ -61,12 +63,13 @@ export default function Me() {
   const back = useBack('/teen')
   const teenId = me?.id ?? ''
   const st = useLevel(teenId)
+  const invLoading = useInvest().loading
   const g = useGarden(teenId, null)
   const { lifetime, loaded } = useLifetime(teenId)
   const sounds = useSounds(teenId, me?.nickname ?? '')
   const tour = useStartTour('teen')
   const [fb, setFb] = useState(false)
-  if (!me) return null
+  if (!me) return <TeenLoading />
   const earnedN = BADGES.filter((b) => g.snap?.state.badges?.[b.key]).length
   const n = st.done.length
   const have = Math.min(st.credits, st.z)
@@ -103,6 +106,7 @@ export default function Me() {
           <h2 className="me-gh" id="g-garden">My garden</h2>
           <ul className="rows card me-rows">
             <Row to="/teen/me/garden-name" id="row-garden-name">Garden name{sounds.name && <span className="muted one">{sounds.name}</span>}</Row>
+            <Row to="/teen/me/visitors" id="row-visitors">Garden visitors<span className="muted one">{invLoading ? '…' : `${visitorsAt(n).length} of ${VISITORS.length} arrived`}</span></Row>
             <Row onClick={() => navigate('/teen?arrange=1')} id="row-decorations">Decorations</Row>
             <li><label className="row-link sw-row" htmlFor="sounds-sw"><span className="grow">Garden sounds</span><input id="sounds-sw" type="checkbox" role="switch" className="sw" checked={sounds.on} onChange={(e) => void sounds.set(e.target.checked)} /></label></li>
           </ul>
@@ -111,6 +115,7 @@ export default function Me() {
           <h2 className="me-gh" id="g-acct">Account</h2>
           <ul className="rows card me-rows">
             <li className="row-static" id="me-username"><span className="grow"><span className="muted small">Username</span><b className="one">{me.username}</b><span className="muted small">Forgot PIN? Ask your parent</span></span></li>
+            {!fam.isDemo && <Row to="/teen/me/notifications" id="row-notifications">Notifications</Row>}
             <Row to="/privacy/teen">Privacy</Row>
             <li><button type="button" className="row-link" id="me-logout" onClick={() => void signOut('/teen/login')}><span className="grow">Log out</span></button></li>
           </ul>
@@ -122,9 +127,10 @@ export default function Me() {
             <Row to="/help">Help</Row>
             <Row onClick={() => setFb(true)} id="me-feedback">Send feedback</Row>
           </ul>
+          {/* Stage 13: under Help (the shorter column), so Me still fits one screen with Garden visitors. */}
+          <p className="hint me-ver">App version {__APP_VERSION__}</p>
         </section>
       </div>
-      <p className="hint center me-ver">App version {__APP_VERSION__}</p>
       <FeedbackSheet open={fb} onClose={() => setFb(false)} />
     </Flow>
   )
@@ -136,7 +142,7 @@ export function MeLevels() {
   const fam = useFamily()
   const back = useBack('/teen/me')
   const st = useLevel(me?.id ?? '')
-  if (!me) return null
+  if (!me) return <TeenLoading />
   const nextTopic = fam.topics.find((t) => t.unlock_level === st.done.length + 1)
   return (
     <Flow side="teen" title="Levels and perks" onBack={back}>
@@ -165,7 +171,7 @@ export function MeBadges() {
   const [badge, setBadge] = useState<string | null>(null)
   const earned = g.snap?.state.badges ?? {}
   const b = BADGES.find((x) => x.key === badge)
-  if (!me) return null
+  if (!me) return <TeenLoading />
   return (
     <Flow side="teen" title="Badges" onBack={back}>
       <p className="muted" style={{ marginTop: -6 }}>{BADGES.filter((x) => earned[x.key]).length} of {BADGES.length} earned. Tap one to see how to earn it.</p>
@@ -192,7 +198,7 @@ export function MeCredits() {
   const { credits, lifetime } = useLifetime(teenId)
   const ledger = fam.ledger.filter((l) => l.teen_id === teenId)
   const [shown, more] = useMore(ledger, 20)
-  if (!me) return null
+  if (!me) return <TeenLoading />
   return (
     <Flow side="teen" title="Credits history" onBack={back}>
       <section className="card" aria-labelledby="cr-h" id="lifetime">
@@ -225,7 +231,7 @@ export function MeEdit() {
   const [pick, setPick] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  if (!me) return null
+  if (!me) return <TeenLoading />
   const nickname = nick ?? me.nickname
   const avatar = pick ?? me.avatar
   const save = async (e: FormEvent) => {

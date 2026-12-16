@@ -3,11 +3,12 @@
 // app_metadata role 'teen' + family_id), the teens row with the consent date, and a
 // 6-character invite code that expires in 7 days. Writes to audit_log.
 import {
-  AVATARS, HttpError, adminClient, audit, createInvite, json, randomHex, requireParent, serve, teenEmail,
+  AVATARS, HttpError, adminClient, audit, createInvite, json, randomHex, requireParent, requirePinUnlocked, serve, teenEmail,
 } from '../_shared/common.ts'
 
 serve(async (req, body) => {
   const parent = await requireParent(req)
+  await requirePinUnlocked(req)
 
   const nickname = typeof body.nickname === 'string' ? body.nickname.trim() : ''
   const ageBand = Number(body.age_band)

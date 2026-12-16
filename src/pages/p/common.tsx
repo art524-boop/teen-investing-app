@@ -11,6 +11,7 @@ import { errorText } from '../../lib/api'
 import { cents, money, newKey, parseAmount } from '../../lib/invest'
 import { levelLine, teenLevel } from '../../lib/stats'
 import { Avatar, Icon, Sheet, Shell, useUi } from '../../components/rd'
+import { usePin } from '../../lib/pin'
 
 /* ------------------------------------------------------------------ shell */
 
@@ -48,6 +49,7 @@ export function AccountBody({ onPick }: { onPick?: () => void }) {
   const fam = useFamily()
   const inv = useInvest()
   const { signOut } = useAuth()
+  const pin = usePin()
   const [fb, setFb] = useState(false)
   const item = (label: string, to: string) => (
     <li><Link to={to} onClick={onPick}><span>{label}</span><Icon n="chev" size={18} /></Link></li>
@@ -65,16 +67,20 @@ export function AccountBody({ onPick }: { onPick?: () => void }) {
             <Avatar avatar={t.avatar} size={28} />{t.nickname}
           </button>
         ))}
+        {fam.loading && !fam.teens.length && <span className="teenchip skel-chip" aria-hidden="true" />}
         <Link className="teenchip add" to="/parent/add-teen" onClick={onPick}><Icon n="plus" size={18} />Add a teen</Link>
       </div>
       <ul className="menu">
         {item('Family settings', '/parent/family')}
         {item('Your details', '/parent/account/details')}
         {item('Security', '/parent/account/security')}
+        {pin.status?.enabled && item('Parent PIN', '/parent/account/pin')}
+        {!fam.isDemo && item('Notifications', '/parent/account/notifications')}
         {item('Documents and disclosures', '/parent/docs')}
         {item('Help', '/help')}
         <li><button type="button" className="menu-btn" onClick={() => setFb(true)}><span>Feedback</span><Icon n="chev" size={18} /></button></li>
       </ul>
+      {pin.status?.has_pin && <button type="button" className="b wide" id="lock-parent" onClick={() => { onPick?.(); void pin.lock() }}>Lock parent side</button>}
       <button type="button" className="b wide" onClick={() => void signOut('/')}>Log out</button>
       <p className="hint center">App version {__APP_VERSION__}</p>
       <FeedbackSheet open={fb} onClose={() => setFb(false)} />

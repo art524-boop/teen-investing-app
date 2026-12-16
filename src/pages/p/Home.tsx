@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Link } from '../../lib/router'
+import { useEffect, useState } from 'react'
+import { supabase } from '../../lib/supabase'
+import { Link, useSearchParams } from '../../lib/router'
 import { useAuth } from '../../lib/auth'
 import { useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
@@ -125,6 +126,8 @@ function HomeBody({ teen }: { teen: TeenLite }) {
         <Icon n="chev" size={18} />
       </Link>
 
+      <WeeklyCard />
+
       {needs.length > 0 && (
         <section aria-labelledby="needs">
           <h2 id="needs" className="sec">Needs you</h2>
@@ -168,5 +171,43 @@ function GardenCard({ teen, progress }: { teen: TeenLite; progress: number }) {
       {g.snap ? <GardenPic g={g.snap.state} weather={g.snap.weather.weather} progress={progress} small label={`${teen.nickname}'s garden: ${plants ? plural(plants, 'plant') : 'nothing planted yet'}`} /> : <div className="garden small" style={{ aspectRatio: '400 / 190', background: '#e2f5fb' }} />}
       <div className="row"><span><b>Visit {teen.nickname}'s garden</b><span className="muted one">See their garden, tasks, lessons and money</span></span><Icon n="chev" size={18} /></div>
     </Link>
+  )
+}
+
+/* ------------------------------------------------------------------ Stage 13: Sunday weekly summary */
+
+interface Weekly { week_start?: string; live?: boolean; starter?: string; teens: { teen_id: string; nickname: string; credits: number; tasks: number; lessons: number; planted: number; levels: number }[] }
+const weeklyKey = (wk: string) => `weekly-seen:${wk}`
+
+/** The summary made on Sunday at 6 pm (Sydney): what each teen did, plus one thing to talk about.
+ *  Shows until the parent taps "Got it" (or always when opened from the notification). */
+function WeeklyCard() {
+  const [params] = useSearchParams()
+  const forced = params.get('weekly') === '1'
+  const [w, setW] = useState<Weekly | null>(null)
+  const [gone, setGone] = useState(false)
+  useEffect(() => {
+    let live = true
+    void supabase.rpc('weekly_summary').then(({ data }) => { if (live && data && !(data as Weekly).live) setW(data as Weekly) })
+    return () => { live = false }
+  }, [])
+  if (!w?.week_start || gone) return null
+  const k = weeklyKey(w.week_start)
+  let seen = false
+  try { seen = localStorage.getItem(k) === '1' } catch { /* private mode */ }
+  if (seen && !forced) return null
+  const hide = () => { try { localStorage.setItem(k, '1') } catch { /* private mode */ } setGone(true) }
+  return (
+    <section className="card weekly" aria-labelledby="weekly-h" id="weekly-card">
+      <div className="row"><h2 id="weekly-h" className="h3">Your week</h2><span className="muted">Sunday summary</span></div>
+      <ul className="weekly-teens">
+        {w.teens.map((t) => (
+          <li key={t.teen_id}><b>{t.nickname}</b>: +{t.credits} credits · {plural(t.tasks, 'task')} · {plural(t.lessons, 'lesson')}{t.levels > 0 ? ` · ${plural(t.levels, 'level')} reached` : ''}{t.planted > 0 ? ` · ${money(t.planted)} planted` : ''}</li>
+        ))}
+      </ul>
+      {w.teens.some((t) => t.planted > 0) && <p className="hint">Practice money.</p>}
+      {w.starter && <p className="starter"><Icon n="bell" size={16} /> <span><b>Talk about it:</b> {w.starter}</span></p>}
+      <button type="button" className="b sm" onClick={hide}>Got it</button>
+    </section>
   )
 }

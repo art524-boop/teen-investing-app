@@ -39,15 +39,66 @@ const auth = new AuthClient({
   detectSessionInUrl: true, // picks up the email-confirmation link
 })
 
-const sessionToken = async () => (await auth.getSession()).data.session?.access_token ?? null
+// Stage 13 Part G: a short timeline of this page's requests (step name and time only, no ids or
+// data), sent with a "slow open" report so a rare slow start can be traced. Last 60 steps.
+const timeline: { t: number; e: string }[] = []
+export function markStep(e: string) {
+  timeline.push({ t: Math.round(performance.now()), e: e.slice(0, 60) })
+  if (timeline.length > 60) timeline.shift()
+}
+export const requestTimeline = () => timeline.slice()
+const stepName = (input: RequestInfo | URL, method: string) => {
+  const u = String(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
+  const path = u.replace(URL_, '').split('?')[0].replace(/^\/rest\/v1\//, '').replace(/^\/functions\/v1\//, 'fn/')
+  return `${method} ${path}`
+}
+
+const sessionToken = async () => {
+  const t0 = performance.now()
+  const token = (await auth.getSession()).data.session?.access_token ?? null
+  if (performance.now() - t0 > 300) markStep(`session ${Math.round(performance.now() - t0)}ms`)
+  return token
+}
+
+// Stage 13 Part F: money and approval calls need the parent PIN entered in the last 5 minutes. The
+// server says so with hint "pin_required"; the parent area registers a handler that asks for the
+// PIN (true = unlocked), and the call is sent again once.
+let pinHandler: (() => Promise<boolean>) | null = null
+export function onPinRequired(fn: (() => Promise<boolean>) | null) { pinHandler = fn }
+/** Ask for the PIN (Edge Function calls use this too). False when nobody can ask. */
+export const askPin = () => (pinHandler ? pinHandler() : Promise.resolve(false))
+
+// Stage 13 Part E: after a change that can notify someone, wake the push sender (it also runs
+// every minute on the server, so this only makes it quicker).
+const PUSHY = /\/rest\/v1\/(rpc\/(decide_submission|decide_shoutout|decide_module_credit|decide_idea|approve_milestone|approve_all|invest_now|add_practice_money|submit_quiz)|task_submissions|task_ideas|shoutouts)(\?|$)/
+let nudgeTimer: number | undefined
+function nudgePush() {
+  window.clearTimeout(nudgeTimer)
+  nudgeTimer = window.setTimeout(() => {
+    void fetch(`${URL_}/functions/v1/push-dispatch`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: '{}' }).catch(() => {})
+  }, 1500)
+}
 
 /** Every database call carries the signed-in user's token (or the publishable key when signed out). */
 const authFetch: typeof fetch = async (input, init) => {
-  const token = await sessionToken()
-  const headers = new Headers(init?.headers)
-  if (!headers.has('apikey')) headers.set('apikey', KEY)
-  if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${token ?? KEY}`)
-  return fetch(input, { ...init, headers })
+  const send = async () => {
+    const token = await sessionToken()
+    const headers = new Headers(init?.headers)
+    if (!headers.has('apikey')) headers.set('apikey', KEY)
+    if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${token ?? KEY}`)
+    return fetch(input, { ...init, headers })
+  }
+  const name = stepName(input, init?.method ?? 'GET')
+  markStep(`${name} start`)
+  let res: Response
+  try { res = await send() } catch (e) { markStep(`${name} failed`); throw e }
+  markStep(`${name} ${res.status}`)
+  if (res.status === 403 && pinHandler) {
+    const body = await res.clone().json().catch(() => null) as { hint?: string } | null
+    if (body?.hint === 'pin_required' && await pinHandler()) res = await send()
+  }
+  if (res.ok && (init?.method ?? 'GET') !== 'GET' && PUSHY.test(String(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url))) nudgePush()
+  return res
 }
 
 const rest = new PostgrestClient(`${URL_}/rest/v1`, { fetch: authFetch })

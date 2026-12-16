@@ -7,6 +7,7 @@ import { PROOF_LABEL, useFamily, type Idea, type Module, type Progress, type Pro
 import { auDate, dueWords, sydDay } from '../../lib/stats'
 import { Avatar, Coin, Empty, Flow, Icon, Segments, Sheet, useBack, useMore, useUi } from '../../components/rd'
 import { PShell, useTeen } from './common'
+import { Spinner } from '../../components/ui'
 
 // Quick reasons from v6 (weekly wording: tasks repeat weekly here).
 const TASK_REASONS = ['Nearly there, finish it off', "Let's chat about it", 'Have another go this week']
@@ -76,15 +77,64 @@ function ToApprove() {
     ...fam.progress.filter((p) => p.credit_status === 'pending').map((prog): Item => ({ kind: 'module', at: prog.updated_at, prog })),
   ].sort((a, b) => a.at.localeCompare(b.at))
   const [list, more] = useMore(items)
-  if (fam.loading) return null
+  if (fam.loading) return <Spinner />
   if (!items.length) return <Empty icon="✅" title="All caught up" text="When your teen marks a task done, it shows up here." />
+  const subs = items.flatMap((it) => (it.kind === 'task' ? [it.sub] : []))
   return (
     <>
+      {subs.length >= 2 && <ApproveAll subs={subs} />}
       {list.map((it) => it.kind === 'task'
         ? <TaskCard key={it.sub.id} sub={it.sub} />
         : <ModuleCard key={`${it.prog.teen_id}-${it.prog.module_id}`} prog={it.prog} module={fam.modules.find((m) => m.id === it.prog.module_id)} />)}
       {more}
       <p className="hint">“Not yet” never costs your teen anything. They see your reason and can try again.</p>
+    </>
+  )
+}
+
+/** Stage 13: approve every waiting task in one go. The sheet lists exactly what will be approved
+ *  and the total; only those submissions are sent (approve_all takes their ids), so nothing that
+ *  arrives while the sheet is open is approved by surprise. Learning credits stay one by one. */
+function ApproveAll({ subs }: { subs: Submission[] }) {
+  const fam = useFamily()
+  const nameOf = useTeenName()
+  const { say } = useUi()
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [picked, setPicked] = useState<Submission[]>([])
+  const creditsOf = (s: Submission) => fam.tasks.find((t) => t.id === s.task_id)?.credits ?? 0
+  const total = subs.reduce((a, s) => a + creditsOf(s), 0)
+  const pickedTotal = picked.reduce((a, s) => a + creditsOf(s), 0)
+  const go = async () => {
+    if (busy) return
+    setBusy(true)
+    const { data, error } = await supabase.rpc('approve_all', { p_ids: picked.map((s) => s.id) })
+    setBusy(false)
+    if (error) { say(errorText(error)); return }
+    const r = (data ?? {}) as { approved?: number; credits?: number }
+    setOpen(false)
+    say(r.approved ? `Approved ${r.approved} ${r.approved === 1 ? 'task' : 'tasks'} · +${r.credits ?? 0} credits sent` : 'These were already approved')
+    await fam.reload()
+  }
+  return (
+    <>
+      <div className="card approve-all">
+        <span className="grow">{subs.length} tasks waiting · <b>+{total} credits</b></span>
+        <button type="button" className="b ok" id="approve-all" onClick={() => { setPicked(subs); setOpen(true) }}><Icon n="check" size={18} />Approve all</button>
+      </div>
+      <Sheet open={open} onClose={() => setOpen(false)} title={`Approve ${picked.length} tasks?`}>
+        <ul className="rows approve-list">
+          {picked.map((s) => {
+            const [name, teen] = nameOf(s.teen_id)
+            const t = fam.tasks.find((x) => x.id === s.task_id)
+            return <li key={s.id} className="row-static">{teen && <Avatar avatar={teen.avatar} size={24} />}<span className="grow">{t?.title ?? 'Task'}{fam.teens.length > 1 && <span className="muted one">{name}</span>}</span><Coin n={creditsOf(s)} /></li>
+          })}
+        </ul>
+        <div className="row total-row"><span>Total</span><b>+{pickedTotal} credits</b></div>
+        <p className="hint">Credits are points, not money. Each approval goes in the audit log.</p>
+        <button type="button" className="b ok wide" id="approve-all-go" disabled={busy} onClick={() => void go()}>{busy ? 'Approving…' : `Approve all · +${pickedTotal} credits`}</button>
+        <button type="button" className="b ghost wide" onClick={() => setOpen(false)}>Cancel</button>
+      </Sheet>
     </>
   )
 }
@@ -215,7 +265,7 @@ function IdeasShouts() {
   const shouts = fam.shoutouts.filter((x) => x.status === 'pending')
   const all = [...shouts.map((s) => ({ at: s.created_at, s })), ...ideas.map((i) => ({ at: i.created_at, i }))].sort((a, b) => a.at.localeCompare(b.at))
   const [list, more] = useMore(all)
-  if (fam.loading) return null
+  if (fam.loading) return <Spinner />
   if (!all.length) return <Empty icon="💡" title="Nothing new" text="Your teen's task ideas and shout-outs show up here." />
   return (
     <>
@@ -434,6 +484,7 @@ export function TaskScreen() {
         {t.due_date && <div><span>Due</span><b>{dueWords(t.due_date)}</b></div>}
         {teen && fam.teens.length > 1 && <div><span>For</span><b>{teen.nickname}</b></div>}
       </div>
+      {t.status !== 'archived' && <TrustSwitch task={t} name={teen?.nickname ?? 'your teen'} />}
       <div className="acts">
         <button type="button" className="b" onClick={() => setEdit(true)}>Edit</button>
         {t.status === 'archived'
@@ -447,6 +498,36 @@ export function TaskScreen() {
       {more}
       <EditTaskSheet open={edit} onClose={() => setEdit(false)} task={t} />
     </Flow>
+  )
+}
+
+/** Stage 13: a trusted task approves itself when the teen marks it done (server trigger). Read
+ *  straight from the tasks table (family_snapshot is shared with the live app and stays as it is). */
+function TrustSwitch({ task, name }: { task: Task; name: string }) {
+  const { say } = useUi()
+  const [on, setOn] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    let live = true
+    void supabase.from('tasks').select('trusted').eq('id', task.id).maybeSingle().then(({ data }) => { if (live) setOn(!!(data as { trusted?: boolean } | null)?.trusted) })
+    return () => { live = false }
+  }, [task.id])
+  if (on === null) return null
+  const flip = async () => {
+    if (busy) return
+    setBusy(true)
+    const { data, error } = await supabase.rpc('set_task_trusted', { p_task: task.id, p_trusted: !on })
+    setBusy(false)
+    if (error) { say(errorText(error)); return }
+    const now = !!(data as { trusted?: boolean } | null)?.trusted
+    setOn(now)
+    say(now ? `Trusted. When ${name} marks it done, it approves itself.` : 'You’ll approve this task yourself again.')
+  }
+  return (
+    <label className="card switch-row trust">
+      <span className="grow"><b>Trust this task</b><span className="muted one">{on ? `Approves itself when ${name} marks it done. +${task.credits} credits each time. It still shows in Activity.` : `Skip the approval step for a task ${name} always does well.`}</span></span>
+      <input type="checkbox" role="switch" id="trust-task" checked={on} disabled={busy} onChange={() => void flip()} aria-label="Trust this task" />
+    </label>
   )
 }
 

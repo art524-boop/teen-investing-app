@@ -34,6 +34,14 @@ export function driver(parent, teen) {
       await rpcAs(parent, 'decide_shoutout', { p_id: s.id, p_decision: 'approve', p_credits: n })
       return `+${n} credits`
     },
+    /** Stage 13: the parent adds a task, the teen marks it done and the parent approves it. */
+    async task(credits = 4) {
+      const title = `Water the plants ${key().slice(-4)}`
+      const [t] = await restAs(parent, 'POST', 'tasks', { teen_id: await id(), title, category: 'Home', credits, repeats: 'none', proof_type: 'none' })
+      const [sub] = await restAs(teen, 'POST', 'task_submissions', { task_id: t.id, note: null })
+      await rpcAs(parent, 'decide_submission', { p_id: sub.id, p_decision: 'approve' })
+      return title
+    },
     /** A note from the parent: the wooden sign. */
     async note() {
       try { await rpcAs(parent, 'post_garden_note', { p_teen: await id(), p_body: `Nice work ${key().slice(-4)}` }) } catch (e) {

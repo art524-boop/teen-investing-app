@@ -88,6 +88,25 @@ export async function requireParent(req: Request): Promise<ParentCaller> {
   return { id: String(claims.sub), familyId: meta.family_id }
 }
 
+/**
+ * Stage 13 Part F: settings changes need the parent PIN entered in the last 5 minutes, for a parent
+ * who has set a PIN (nobody else is affected). Asks the database as the caller (parent_pin_state).
+ * If the check itself can't run, the request goes ahead, the same as the database's own check.
+ */
+export async function requirePinUnlocked(req: Request): Promise<void> {
+  const auth = req.headers.get('Authorization') ?? ''
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/parent_pin_state`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: ANON_KEY, Authorization: auth }, body: '{}',
+    })
+    if (!r.ok) return
+    const s = await r.json() as { any_pin?: boolean; unlocked?: boolean }
+    if (s.any_pin && !s.unlocked) throw new HttpError(403, 'pin_required', 'Enter your parent PIN to do this.')
+  } catch (e) {
+    if (e instanceof HttpError) throw e
+  }
+}
+
 /** Finds a teen in the caller's family, or fails. */
 export async function teenInFamily(admin: SupabaseClient, teenId: unknown, familyId: string) {
   if (typeof teenId !== 'string' || !/^[0-9a-f-]{36}$/i.test(teenId)) {
