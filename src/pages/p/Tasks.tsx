@@ -132,7 +132,7 @@ function ApproveAll({ subs }: { subs: Submission[] }) {
         </ul>
         <div className="row total-row"><span>Total</span><b>+{pickedTotal} credits</b></div>
         <p className="hint">Credits are points, not money. Each approval goes in the audit log.</p>
-        <button type="button" className="b ok wide" id="approve-all-go" disabled={busy} onClick={() => void go()}>{busy ? 'Approving…' : `Approve all · +${pickedTotal} credits`}</button>
+        <button type="button" className="b pri wide" id="approve-all-go" disabled={busy} onClick={() => void go()}>{busy ? 'Approving…' : `Approve all · +${pickedTotal} credits`}</button>
         <button type="button" className="b ghost wide" onClick={() => setOpen(false)}>Cancel</button>
       </Sheet>
     </>

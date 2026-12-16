@@ -1,6 +1,7 @@
 // Stage 13 Part F: Account → Parent PIN (set, change, turn off on this phone).
 import { useState } from 'react'
 import { Flow, useBack } from '../../components/rd'
+import { Spinner } from '../../components/ui'
 import { callFn, errorText } from '../../lib/api'
 import { pinDevice, SetPinForm, usePin } from '../../lib/pin'
 
@@ -21,7 +22,7 @@ export default function PinSettings() {
   const change = async () => { if (await pin.ask()) { setMsg(''); setMode('set') } }
   return (
     <Flow side="parent" title="Parent PIN" onBack={back}>
-      {!s ? <p className="muted">Loading…</p> : !s.enabled ? (
+      {!s ? <Spinner /> : !s.enabled ? (
         <p className="muted" id="pin-off">The parent PIN isn’t switched on for this app yet. You’ll log in with your password and authenticator code as now.</p>
       ) : mode === 'set' ? (
         <SetPinForm onDone={() => { setMode('view'); void pin.refresh(); setMsg('PIN saved for this phone.') }} onLater={() => setMode('view')} laterLabel="Cancel" />
