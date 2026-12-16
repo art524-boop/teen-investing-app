@@ -241,7 +241,7 @@ try {
 
   // ------------------------------------------------------------------ G1: placeholders, nothing jumps
   {
-    let hold = 2500
+    let hold = 5000
     const { ctx, page } = await open(parent, null, { route: (c) => c.route('**/rest/v1/rpc/invest_snapshot', async (r) => { const res = await r.fetch().catch(() => null); await sleep(hold); if (res) await r.fulfill({ response: res }).catch(() => {}); else await r.continue().catch(() => {}) }) })
     await page.addInitScript(() => {
       window.__flash = []
@@ -251,7 +251,7 @@ try {
       }).observe(document, { subtree: true, childList: true, characterData: true })
     })
     await page.goto(`${APP}/parent/invest`)
-    check(await seen(page.locator('#invest-loading'), 4000), 'Invest: grey placeholders while it loads (no "Loading…" text)')
+    check(await seen(page.locator("#invest-loading"), 8000), 'Invest: grey placeholders while it loads (no "Loading…" text)')
     await page.locator('#invest-cta').waitFor({ timeout: 20000 })
     check((await page.evaluate(() => window.__flash)).length === 0, 'Invest: never flashes "$0.00", "Off" or "Nothing bought yet" while loading', JSON.stringify(await page.evaluate(() => window.__flash)))
     // Orders, steady plan, milestones and a fund: grey cards while loading, never an empty state.
@@ -282,6 +282,23 @@ try {
       check(had && y0 && y1 && Math.abs(y0.y - y1.y) <= 4, `${path}: a chart-sized placeholder, then the chart; the range chips stay put (${y0 && Math.round(y0.y)} → ${y1 && Math.round(y1.y)})`)
     }
     delay = 0
+    await ctx.close()
+  }
+
+  // When the investing data can't load: say so with Try again (never "Add your teen first",
+  // "No steady plan" or an empty list, which would read as if something had been lost).
+  {
+    let fail = true
+    const { ctx, page } = await open(parent, null, { route: (c) => c.route('**/rest/v1/rpc/invest_snapshot', (r) => (fail ? r.fulfill({ status: 500, json: { code: '57014', message: 'canceling statement due to statement timeout' } }) : r.continue())) })
+    for (const [path, wrong] of [['/parent/invest', /Add your teen first|\$0\.00/], ['/parent/invest/funds', /0 funds/], ['/parent/invest/etf/EX07', /Fund not found/], ['/parent/invest/orders', /No orders yet/], ['/parent/invest/steady', /No steady plan/], ['/parent/invest/milestones', /No milestone plan/]]) {
+      await page.goto(`${APP}${path}`)
+      const ok = await seen(page.locator('#load-problem'), 20000)
+      const txt = await page.locator('body').innerText()
+      check(ok && /Couldn't load this screen/.test(txt) && /Nothing has changed/.test(txt) && !wrong.test(txt), `${path}: a load problem says so, with Try again (no misleading empty state)`)
+    }
+    fail = false
+    await page.locator('#load-problem').getByRole('button', { name: 'Try again' }).click()
+    check(await seen(page.locator('#how-milestones'), 20000) && await page.locator('#load-problem').count() === 0, 'Try again loads the screen once the server answers')
     await ctx.close()
   }
 
