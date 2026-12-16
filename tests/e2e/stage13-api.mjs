@@ -208,7 +208,7 @@ async function submit(taskId) {
   check(wt.status >= 400, 'a teen cannot read the parent weekly summary')
   const { data: ws } = await pb.c.from('weekly_summaries').select('family_id')
   check(ws.every((x) => x.family_id !== ct.body.teen.family_id), 'family B reads no weekly summaries of family A')
-  const l = await rpc(tTok, 'log_slow_open', { p_ms: 12000, p_screen: 'garden', p_version: '0.9.0', p_timeline: [{ t: 0, step: 'open' }, { t: 11000, step: 'family_snapshot 200' }] })
+  const l = await rpc(tTok, 'log_slow_open', { p_ms: 12000, p_screen: 'garden', p_version: '0.9.0', p_timeline: [{ t: 0, e: 'garden loading' }, { t: 120, e: 'POST rpc/family_snapshot start' }, { t: 11000, e: 'POST rpc/family_snapshot 200' }] })
   check(l.status < 300, 'a slow garden start is logged with its timeline', JSON.stringify(l.body))
   const { data: errs } = await teen.from('app_errors').select('id')
   check((errs ?? []).length === 0, 'teens cannot read the error log')

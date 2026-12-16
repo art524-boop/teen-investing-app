@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { isBrowserNoise } from './errorNoise'
 
 /**
  * App errors go to our own database (app_errors) — never a third-party service. Only the message,
@@ -19,11 +20,11 @@ export function reportError(message: string, kind: 'error' | 'server' = 'error')
 
 export function installErrorReporting() {
   window.addEventListener('error', (e) => {
-    if (e.message && !/ResizeObserver loop/.test(e.message)) reportError(e.message)
+    if (e.message && !isBrowserNoise(e.message, e.filename, window.location.origin)) reportError(e.message)
   })
   window.addEventListener('unhandledrejection', (e) => {
     const r = e.reason as { message?: string } | string | undefined
     const msg = typeof r === 'string' ? r : r?.message
-    if (msg && !/Failed to fetch|NetworkError|Load failed|AbortError/.test(msg)) reportError(msg)
+    if (msg && !/Failed to fetch|NetworkError|Load failed|AbortError/.test(msg) && !isBrowserNoise(msg)) reportError(msg)
   })
 }
