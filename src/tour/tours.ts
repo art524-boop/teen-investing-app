@@ -50,8 +50,10 @@ const PARENT: Step[] = [
     ],
   },
   {
+    // Stage 13: each of the three ways to invest has a "Show me" on its real screen (nothing is saved).
     key: 'milestone', title: 'Set the milestone', beats: [
-      { path: '/parent/invest/milestones', on: /^\/parent\/invest\/milestones$/, target: '[data-tour="milestone"]', text: (c) => `Every ${c.z} credits, you invest $${c.z} of practice money.`, wait: 'next', orEvent: 'milestone-saved' },
+      { path: '/parent/invest/milestones', on: /^\/parent\/invest\/milestones$/, target: '[data-tour="milestone-show"]', text: 'Tap Show me to watch a level fill up. Nothing is saved.', wait: 'milestone-shown', orEvent: 'milestone-saved' },
+      { on: /^\/parent\/invest\/milestones$/, target: '[data-tour="milestone"]', text: (c) => `Every ${c.z} credits, you invest $${c.z} of practice money.`, wait: 'next', orEvent: 'milestone-saved' },
     ],
   },
   {
@@ -64,13 +66,20 @@ const PARENT: Step[] = [
     key: 'invest', title: 'Try an investment', beats: [
       { path: '/parent/invest/funds', on: /^\/parent\/invest\/funds$/, target: '[data-tour="fund"]', text: 'Pick a fund to see what is inside.', wait: 'click' },
       { on: /^\/parent\/invest\/etf\//, target: '[data-tour="buy"]', text: (c) => `Tap Buy to plant a seed in ${c.teen}'s garden.`, wait: 'click' },
-      { on: /^\/parent\/invest\/order$/, target: '[data-tour="order-next"]', text: 'Check the amount, then go on and confirm.', wait: 'order-placed' },
+      { on: /^\/parent\/invest\/order$/, target: '[data-tour="order-amount"]', text: 'Type an amount. The seed shows what you would plant.', wait: 'next' },
+      { on: /^\/parent\/invest\/order$/, target: '[data-tour="order-next"]', text: 'Review it, then confirm. Nothing is bought until you confirm.', wait: 'order-placed' },
       {
         on: /^\/parent/, reward: 'seed', wait: 'next',
         text: (c) => c.last.status === 'waiting'
           ? `It buys ${String(c.last.opens ?? 'when the market opens')} — ${c.teen} sees a seedling now.`
           : `Bought! ${c.teen}'s garden has a new plant.`,
       },
+    ],
+  },
+  {
+    key: 'steady', title: 'See the steady plan', beats: [
+      { path: '/parent/invest/steady', on: /^\/parent\/invest\/steady$/, target: '[data-tour="steady-show"]', text: 'Tap Show me to see a steady plan build up. Nothing is saved.', wait: 'steady-shown', orEvent: 'steady-saved' },
+      { on: /^\/parent\/invest\/steady$/, target: '[data-tour="steady-on"]', text: 'Turn it on whenever you like. Nothing changes until you save.', wait: 'next', orEvent: 'steady-saved' },
     ],
   },
   {
@@ -105,6 +114,11 @@ const TEEN: Step[] = [
   {
     key: 'rosella', title: 'Tap the rosella', beats: [
       { path: '/teen', on: /^\/teen$/, target: 'button.gi[data-k="cr-rosella"]', text: 'Tap the rosella to hear a money tip.', wait: 'click', skip: (c) => !c.has('button.gi[data-k="cr-rosella"]') },
+    ],
+  },
+  {
+    key: 'money', title: 'Where your money comes from', beats: [
+      { path: '/teen/money', on: /^\/teen\/money$/, target: '[data-tour="money-sources"]', text: (c) => `Your money comes from milestones you earn, the steady plan and extras from ${c.parent}.`, wait: 'next' },
     ],
   },
   {

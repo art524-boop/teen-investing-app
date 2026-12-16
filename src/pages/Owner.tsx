@@ -21,8 +21,8 @@ interface Funnel {
   first_task_hours: number | null; first_task_n: number; first_done_hours: number | null; first_done_n: number
   tours: Record<'parent' | 'teen', { active: number; finished: number; skipped: number }>
 }
-const PARENT_STEPS = ['teen', 'task', 'milestone', 'money', 'invest', 'visit']
-const TEEN_STEPS = ['name', 'jar', 'plant', 'rosella', 'task', 'lesson', 'done']
+const PARENT_STEPS = ['teen', 'task', 'milestone', 'money', 'invest', 'steady', 'visit']
+const TEEN_STEPS = ['name', 'jar', 'plant', 'rosella', 'money', 'task', 'lesson', 'done']
 const STEP_NAMES: Record<string, string> = { teen: 'Add your teen', task: 'First task', milestone: 'Milestone', money: 'Practice money', invest: 'Investment', visit: 'Teen view', name: 'Name the garden', jar: 'Seed jar', plant: 'A plant', rosella: 'Rosella', lesson: 'First lesson', done: 'Finish' }
 
 /** Stage 12: onboarding funnel, counts only. */

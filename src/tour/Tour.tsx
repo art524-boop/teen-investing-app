@@ -32,6 +32,7 @@ function useParentDone() {
     if (k === 'milestone') return inv.plans.some((p) => p.kind === 'milestone' && Object.keys(p.etf_split ?? {}).length > 0)
     if (k === 'money') return Object.values(inv.wallets).some((w) => w.free_cash + w.steady_cash > 0) || inv.orders.length > 0
     if (k === 'invest') return inv.orders.some((o) => o.status !== 'cancelled')
+    if (k === 'steady') return inv.plans.some((p) => p.kind === 'steady' && p.active)
     return false
   }, [fam, inv])
 }

@@ -16,6 +16,7 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import * as A from './art'
+import { SourceSplit } from '../components/SourceSplit'
 import * as M from './model'
 import { buildScene, describeScene, GATE_LABEL_Y, LIGHTS_PAD, STONES_PAD, type Scene } from './scene'
 import { useUi, WordsToKnow } from '../components/rd'
@@ -837,6 +838,7 @@ export function LiveGarden(props: GardenProps) {
               {plantSel.putIn != null && <li className="row-static"><span className="grow">Money put in</span><b>{money(plantSel.putIn)}</b></li>}
             </ul>
             {plantSel.fed && <><h3 className="h3" style={{ marginTop: 14 }}>How it was fed</h3>
+              {plantSel.fedBy && <SourceSplit compact parts={plantSel.fedBy} id="plant-sources" title="Where this plant's money came from" />}
               <ul className="rows ps-rows ps-fed">{plantSel.fed.slice(0, 12).map((f, i) => <li key={i} className="row-static"><span className="grow">{f.label}<span className="muted small one">{fullDate(f.date)}</span></span><b>{money(f.amount)}</b></li>)}</ul>
               {plantSel.fed.length > 12 && <p className="small muted" style={{ margin: '6px 0 0' }}>and {plural(plantSel.fed.length - 12, 'earlier deposit')}. Every order is in Money.</p>}</>}
             <div className="ps-actions">
