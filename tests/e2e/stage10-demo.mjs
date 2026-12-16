@@ -100,7 +100,7 @@ try {
   const t = await phone('teen')
   // Stage 11: the teen home is the full-screen garden with floating controls (no level tiles).
   const g = await screen(t, '/teen')
-  const jar = t.getByRole('button', { name: /to Level \d+\. Your seed jar|waiting for approval/ }).first()
+  const jar = t.getByRole('button', { name: /to Level \d+\. Your seed jar|reached waiting for \S/ }).first()
   await jar.waitFor({ timeout: 15000 }).catch(() => {})
   check(await jar.isVisible().catch(() => false), 'Garden: seed jar shows the level progress', (await jar.getAttribute('aria-label').catch(() => '')) ?? 'not found')
   const wx = t.getByRole('button', { name: /^Weather: / }).first()
