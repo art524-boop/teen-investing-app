@@ -4,7 +4,7 @@ import { SUPABASE_KEY, SUPABASE_URL, markStep, requestTimeline, supabase } from 
 /**
  * Stage 13 Part G: shown inside a loading screen. After 8 seconds it says "Taking longer than
  * usual…" with a Retry button. If the screen takes more than 10 seconds to open (or the person
- * taps Retry, or leaves or closes the app while it is still loading), the time and the request
+ * taps Retry, or it is still loading after 15 seconds, or the person leaves), the time and the request
  * timeline go to our own error log (app_errors): step names and times only, never ids, names or
  * amounts.
  */
@@ -33,9 +33,11 @@ export function SlowStart({ screen }: { screen: string }) {
     markStep(`${screen} loading`)
     void supabase.auth.getSession().then(({ data }) => { token.current = data.session?.access_token ?? '' }, () => {})
     const id = window.setTimeout(() => setSlow(true), Math.max(0, 8000 - (performance.now() - start.current)))
+    // Still loading after 15 s: log now, while the page is alive (a person may give up and close it).
+    const still = window.setTimeout(() => { markStep(`${screen} still loading`); log() }, Math.max(0, 15_000 - (performance.now() - start.current)))
     const away = () => { markStep(`${screen} left while loading`); log(true) }
     window.addEventListener('pagehide', away)
-    return () => { window.clearTimeout(id); window.removeEventListener('pagehide', away); markStep(`${screen} shown`); log() }
+    return () => { window.clearTimeout(id); window.clearTimeout(still); window.removeEventListener('pagehide', away); markStep(`${screen} shown`); log() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   if (!slow) return null

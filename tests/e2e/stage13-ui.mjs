@@ -282,7 +282,7 @@ await ctx.close()
   console.log(`NOTE | requests held back: ${held}`)
   await c4.close()
 
-  // Leaving while it is still loading (closing the app, going back) is logged too.
+  // Still loading after 15 s (a person may give up and close the app): logged right then.
   const c5 = await signedIn(browser, teenSession, phone)
   const p5 = await c5.newPage()
   await p5.route('**/rest/v1/**', async (r) => {
@@ -290,12 +290,11 @@ await ctx.close()
     await new Promise((res) => setTimeout(res, 30_000))
     await r.continue().catch(() => {})
   })
-  const left = c5.waitForEvent('request', { predicate: (r) => r.url().includes('/rpc/log_slow_open'), timeout: 25_000 }).then((r) => r.postDataJSON(), () => null)
+  const left = p5.waitForResponse((r) => r.url().includes('/rpc/log_slow_open'), { timeout: 25_000 })
+    .then((r) => ({ ...r.request().postDataJSON(), status: r.status() }), () => null)
   await p5.goto(`${APP}/teen`)
-  await p5.waitForTimeout(11_000)
-  await p5.goto('about:blank')
   const lb = await left
-  check(!!lb && lb.p_ms >= 10_000 && lb.p_timeline.some((x) => x.e.includes('left while loading')), 'leaving a slow garden start is logged too (time + timeline)', JSON.stringify(lb)?.slice(0, 200))
+  check(!!lb && lb.status < 300 && lb.p_ms >= 14_000 && lb.p_timeline.some((x) => x.e.includes('still loading')), 'a garden start still loading after 15 s is logged then (time + timeline), even if the teen gives up', JSON.stringify(lb)?.slice(0, 200))
   await c5.close()
 }
 
