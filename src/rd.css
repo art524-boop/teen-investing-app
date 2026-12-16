@@ -554,3 +554,33 @@ fieldset.options legend { padding: 0; margin-bottom: 6px; }
 .walletchip.sm { margin-top: 0; padding: 0 12px; font-size: 14px; flex: none; white-space: nowrap; color: var(--ink); cursor: pointer; }
 .walletchip.sm b { font-weight: 700; }
 .teenbar .grow { min-width: 0; }
+
+/* ---------- Stage 13: parent PIN, notifications, approve all, trusted tasks, weekly summary */
+.b.link { background: none; border-color: transparent; color: var(--pri); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.pin-lock .rd-main { display: flex; align-items: center; justify-content: center; padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+.pin-lock-in { width: 100%; max-width: 360px; display: flex; flex-direction: column; align-items: stretch; gap: 10px; text-align: center; padding-top: 24px; }
+.pin-lock-in .rd-av { align-self: center; }
+.pin-lock-in .fld { text-align: left; }
+.pin-lock-in .b.link { align-self: center; }
+.rd-av.parent.big { width: 64px; height: 64px; font-size: 26px; }
+.tip-card { background: var(--gold); border: 1px solid var(--gold-line); border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; font-size: 14px; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.switch-row { display: flex; align-items: center; gap: 12px; min-height: 56px; cursor: pointer; }
+.switch-row b { display: block; }
+.card.plain { background: #fff; }
+.rd-app input[role="switch"]:not(.sw) { appearance: none; -webkit-appearance: none; flex: none; width: 52px; height: 32px; border-radius: 999px; background: #c9d3cd; position: relative; cursor: pointer; transition: background .2s; margin: 6px 0; }
+.rd-app input[role="switch"]:not(.sw)::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.rd-app input[role="switch"]:not(.sw):checked { background: var(--pri); }
+.rd-app input[role="switch"]:not(.sw):checked::after { transform: translateX(20px); }
+.rd-app input[role="switch"]:not(.sw):disabled { opacity: .55; }
+.rd-app input[role="switch"]:not(.sw):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.approve-all { display: flex; align-items: center; gap: 12px; background: var(--soft); border-color: transparent; }
+.approve-list li { display: flex; align-items: center; gap: 10px; padding: 10px 2px; }
+.total-row { padding: 12px 2px; border-top: 2px solid var(--line); font-size: 16px; }
+.weekly { background: var(--gold); border-color: var(--gold-line); }
+.weekly-teens { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 4px; font-size: 15px; }
+.weekly .starter { display: flex; gap: 6px; align-items: flex-start; font-size: 14px; margin: 8px 0 10px; }
+.slow-start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, calc(100% - 32px)); background: rgba(255,255,255,.94); border-radius: 18px; padding: 16px; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.15); z-index: 3; }
+.slow-start p { margin: 0 0 6px; }
+.slow-start p:first-child { font-weight: 600; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .rd-app input[role="switch"]:not(.sw), .rd-app input[role="switch"]:not(.sw)::after { transition: none; } }

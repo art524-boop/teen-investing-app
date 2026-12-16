@@ -39,7 +39,26 @@ const auth = new AuthClient({
   detectSessionInUrl: true, // picks up the email-confirmation link
 })
 
-const sessionToken = async () => (await auth.getSession()).data.session?.access_token ?? null
+// Stage 13 Part G: a short timeline of this page's requests (step name and time only, no ids or
+// data), sent with a "slow open" report so a rare slow start can be traced. Last 60 steps.
+const timeline: { t: number; e: string }[] = []
+export function markStep(e: string) {
+  timeline.push({ t: Math.round(performance.now()), e: e.slice(0, 60) })
+  if (timeline.length > 60) timeline.shift()
+}
+export const requestTimeline = () => timeline.slice()
+const stepName = (input: RequestInfo | URL, method: string) => {
+  const u = String(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
+  const path = u.replace(URL_, '').split('?')[0].replace(/^\/rest\/v1\//, '').replace(/^\/functions\/v1\//, 'fn/')
+  return `${method} ${path}`
+}
+
+const sessionToken = async () => {
+  const t0 = performance.now()
+  const token = (await auth.getSession()).data.session?.access_token ?? null
+  if (performance.now() - t0 > 300) markStep(`session ${Math.round(performance.now() - t0)}ms`)
+  return token
+}
 
 // Stage 13 Part F: money and approval calls need the parent PIN entered in the last 5 minutes. The
 // server says so with hint "pin_required"; the parent area registers a handler that asks for the
@@ -67,7 +86,11 @@ const authFetch: typeof fetch = async (input, init) => {
     if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${token ?? KEY}`)
     return fetch(input, { ...init, headers })
   }
-  let res = await send()
+  const name = stepName(input, init?.method ?? 'GET')
+  markStep(`${name} start`)
+  let res: Response
+  try { res = await send() } catch (e) { markStep(`${name} failed`); throw e }
+  markStep(`${name} ${res.status}`)
   if (res.status === 403 && pinHandler) {
     const body = await res.clone().json().catch(() => null) as { hint?: string } | null
     if (body?.hint === 'pin_required' && await pinHandler()) res = await send()
