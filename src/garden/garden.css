@@ -25,6 +25,7 @@
 .gi { position: absolute; display: flex; align-items: flex-end; justify-content: center; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; border-radius: 14px; color: inherit; font: inherit; pointer-events: none; }
 .gi svg { pointer-events: none; }
 .gi svg * { pointer-events: visiblePainted; }
+.gi.animal svg * { pointer-events: none; }
 .gi-hit { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); border-radius: 40%; pointer-events: auto; }
 .gi:focus-visible { outline: 4px solid #fff; outline-offset: -2px; box-shadow: 0 0 0 7px #1f6b4f; z-index: 7000; }
 .gi-art { display: block; flex: none; position: relative; transform-origin: 50% 100%; pointer-events: none; }

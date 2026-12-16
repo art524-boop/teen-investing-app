@@ -902,7 +902,9 @@ export function LiveGarden(props: GardenProps) {
     const zz = z ?? Math.round(y)
     const st: CSSProperties = { left: x - bw / 2, top: y - bh + 6, width: bw, height: bh, ...style }
     const pk = key.startsWith('pl-') ? key.slice(3) : ''
-    const cls = `gi ${extra} ${entering.has(key) ? (reduced ? 'fadein' : /^(cr|vi)-/.test(key) ? 'enter-fly' : 'enter-pop') : ''} ${pk && grow.has(pk) ? (reduced ? 'fadein' : 'grew') : pk && sprout.has(pk) ? (reduced ? 'fadein' : 'sprout') : pk && cheer.has(pk) && !reduced ? 'cheer' : ''}`
+    // Animals move about and can be drawn bigger than their tap pad, so only the pad takes taps (a wing or
+    // shadow never covers a neighbour's pad). Plants and decorations keep their painted shapes tappable.
+    const cls = `gi ${/^(cr|vi|bf)-/.test(key) ? 'animal' : ''} ${extra} ${entering.has(key) ? (reduced ? 'fadein' : /^(cr|vi)-/.test(key) ? 'enter-fly' : 'enter-pop') : ''} ${pk && grow.has(pk) ? (reduced ? 'fadein' : 'grew') : pk && sprout.has(pk) ? (reduced ? 'fadein' : 'sprout') : pk && cheer.has(pk) && !reduced ? 'cheer' : ''}`
     const pad = Math.min(minU, Math.max(w, h))
     const inner = <><span className="gi-hit" style={{ width: Math.max(pad, min), height: Math.max(Math.min(h, pad), min), zIndex: 3000 + zz }} />{body && <span className="gi-art" style={{ width: w, height: h, zIndex: zz }}>{body}</span>}</>
     return onClick

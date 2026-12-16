@@ -156,7 +156,7 @@ for (const p of phones) {
         const x = box.x + box.width / 2, y = box.y + box.height / 2
         if (x < 0 || x > innerWidth || y < 0 || y > innerHeight) return { gone: true }
         const hit = document.elementFromPoint(x, y)
-        return { x, y, cover: hit && (el === hit || el.contains(hit)) ? '' : (hit ? `${hit.tagName.toLowerCase()}.${String(hit.className).split(' ')[0]}` : 'nothing') }
+        return { x, y, cover: hit && (el === hit || el.contains(hit)) ? '' : (hit ? `${hit.tagName.toLowerCase()}.${String(hit.className?.baseVal ?? hit.className).split(' ')[0]}${hit.closest('[data-k]') ? ` (in ${hit.closest('[data-k]').dataset.k})` : ''}` : 'nothing') }
       }, t)
       if (r.gone) continue
       checked++
@@ -174,6 +174,9 @@ for (const p of phones) {
   }
   check(blocked.length === 0, `${label}: elementFromPoint finds every item and control at its centre (${checked} checks)`, blocked.join(' | '))
   check(dead.length === 0, `${label}: a tap at the centre opens every garden item`, dead.join(' | '))
+  // Stage 13 loop 3: an animal's drawing (wings, shadow) can be bigger than its tap pad, so it must never take taps.
+  const an = await page.evaluate(() => { const els = [...document.querySelectorAll('.gi.animal svg *')]; return { n: document.querySelectorAll('.gi.animal').length, tappable: els.filter((e) => getComputedStyle(e).pointerEvents !== 'none').length } })
+  check(an.n > 0 && an.tappable === 0, `${label}: animal drawings never take taps, only their pads (${an.n} animals)`, `${an.tappable} tappable shapes`)
   check(p.errors.length === 0, `${label}: no page errors in ${MINUTES} minutes`, p.errors.slice(0, 3).join(' | '))
 }
 
