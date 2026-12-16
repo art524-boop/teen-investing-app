@@ -356,8 +356,8 @@ function HowCard({ done, onDone, say }: CardProps) {
           <span className="st-note-t">{msg}</span>
         </div>
         <div className={`st-jar st-jar-how${phase === 2 ? ' full' : ''}`} ref={jar}>
-          <Jar id="how" fill={phase >= 2 ? 1 : 0.9} full={phase === 2} />
-          <span className="st-count">{phase >= 4 ? 'Invested' : `${phase >= 2 ? 100 : 90} credits`}</span>
+          <Jar id="how" fill={phase >= 4 ? 0 : phase >= 2 ? 1 : 0.9} full={phase === 2} />
+          <span className="st-count">{phase >= 4 ? '0 credits' : `${phase >= 2 ? 100 : 90} credits`}</span>
           <Pop text="+10" show={pop} />
         </div>
         <svg className="st-path" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2 14Q50 -6 98 14" fill="none" stroke="#fff" strokeWidth="2.2" strokeDasharray="4 5" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></svg>

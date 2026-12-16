@@ -101,6 +101,7 @@ const axe = async (page, what) => {
   check(await waitText(H.getByText('Done: $100 of practice money is invested')), 'How: "Done: $100 of practice money is invested"')
   check(await H.locator('.st-seedling').count() === 1 && await H.locator('.st-tag').textContent() === '$100 · practice', 'How: a seedling is planted, tagged "$100 · practice"')
   check(await H.locator('.st-steps li.ok').count() === 4, 'How: all four steps ticked')
+  check(await H.locator('.st-count').textContent() === '0 credits' && await H.locator('.st-jar-how').evaluate((j) => { const r = j.querySelector('.st-count').getBoundingClientRect(), c = j.closest('.st-scene').getBoundingClientRect(); return r.left >= c.left && r.right <= c.right }), 'How: the jar starts again for the next level (0 credits, label inside the picture)')
   check(/\$100 of practice money is invested/.test(await live(page)), 'How: announced')
   check(await panel(page, 'parents').locator('.st-next.go').count() === 1, 'Next is emphasised once the card is done')
   await act.click()
