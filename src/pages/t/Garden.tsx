@@ -19,6 +19,7 @@ import { DiversityCard, LiveGarden, NameSheet, type Insets } from '../../garden/
 import { REACTIONS, sydneyTime, type GardenModel } from '../../garden/model'
 import type { Fence } from '../../garden/art'
 import { useGardenModel } from '../../garden/useGardenModel'
+import { useGardenEvents } from '../../garden/reactions'
 import { useMe, useReady } from './common'
 import '../../garden/home.css'
 
@@ -91,6 +92,8 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
   const clock = useMinute()
   const { model: base, error, sounds, home, reload } = useGardenModel(teen)
   const g = useGarden(teen.id, null)
+  // Stage 13: real progress the garden's animals react to (the teen's own phone only).
+  const reactions = useGardenEvents(teen, !readOnly)
   useTitle(readOnly ? `${teen.nickname}'s garden` : `Hi ${teen.nickname}`)
 
   // Saved changes show at once (then the server's copy replaces them).
@@ -195,7 +198,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
         <h1 className="sr-only">{readOnly ? `${teen.nickname}'s garden (read-only)` : `${teen.nickname}'s garden`}</h1>
         {model ? (
           <LiveGarden model={model} time={time} now={now} marketOpen={marketOpen} readOnly={readOnly} reduced={reduced} sounds={!readOnly && sounds}
-            arrange={arrange} insets={insets} jarHost={jarHost} compactWx={land ? vp.w < 900 : narrow} weatherExtra={weatherExtra} idPrefix={readOnly ? 'p' : 't'}
+            arrange={arrange} insets={insets} jarHost={jarHost} reactions={readOnly ? undefined : reactions.events} onReacted={reactions.markSeen} factKey={teen.id} compactWx={land ? vp.w < 900 : narrow} weatherExtra={weatherExtra} idPrefix={readOnly ? 'p' : 't'}
             onArrange={setArrange} onLayout={(layout) => void save({ layout })} onFence={(fence) => void save({ fence })} onRename={(name) => void save({ name })}
             onReact={readOnly ? undefined : (id, e) => void react(id, e)}
             onFund={(code) => nav(readOnly ? `/parent/invest/etf/${code}` : `/teen/money/fund/${code}`)} onLesson={(id) => nav(readOnly ? '/parent/docs' : `/teen/learn/m/${id}`)} />
@@ -348,7 +351,7 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
         const head = waiting.length === 1
           ? `${money(waitSum)} ${byCode[waiting[0].lines?.[0]?.etf_code ?? '']?.short_name ?? ''} on its way`.replace('  ', ' ')
           : `${plural(waiting.length, 'order')} on their way · ${money(waitSum)}`
-        const sub = open ? 'Buying now: the market is open' : `Arrives ${sydDayTime(inv.market.nextOpen)} · in ${countdown(Math.max(0, inv.market.nextOpen - now))}`
+        const sub = open ? 'Buying now: the market is open' : `Ready to plant when the market opens ${sydDayTime(inv.market.nextOpen)} · in ${countdown(Math.max(0, inv.market.nextOpen - now))}`
         const body = <><span className="seedico" aria-hidden="true">🌱</span><span className="grow"><b>{head}</b><span className="muted one">{sub}</span></span></>
         return readOnly ? <div className="waitbanner" id="waiting-banner">{body}</div> : <Link className="waitbanner" id="waiting-banner" to="/teen/money">{body}</Link>
       })()}

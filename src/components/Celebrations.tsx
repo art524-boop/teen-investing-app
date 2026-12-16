@@ -109,11 +109,12 @@ export function Celebrations() {
       const fundText = funds.length > 2 ? `${funds.slice(0, 2).join(', ')} and ${plural(funds.length - 2, 'more fund')}` : funds.join(' and ')
       if (cats.size && fresh.length) {
         const c = fresh[0]
-        add(`plant:${o.id}`, o.filled_at, { kind: 'plant', cat: c, title: `New plant: ${FLORA[c]?.plant ?? 'a plant'}`, sub: `${funds.find((_, i) => byCode[o.lines[i].etf_code]?.category === c) ?? fundText} is growing in your garden.` },
+        // Stage 13 (Part A 5): the teen sees who planted what — "Alex planted $100 in World Shares".
+        add(`plant:${o.id}`, o.filled_at, { kind: 'plant', cat: c, title: `New plant: ${FLORA[c]?.plant ?? 'a plant'}`, sub: `${fam.parentName} planted ${money(Number(o.amount))} in ${fundText}. It's growing in your garden.` },
           `${name(o.teen_id)}'s garden has a new ${FLORA[c]?.plant.toLowerCase() ?? 'plant'}`, true)
         markCelebratedLater.add(`ord:${o.id}`)
       } else {
-        add(`ord:${o.id}`, o.filled_at, { kind: 'filled', cat: byCode[big?.etf_code ?? '']?.category, title: `${money(Number(o.amount))} planted`, sub: `${fundText} · bought at the market price.` },
+        add(`ord:${o.id}`, o.filled_at, { kind: 'filled', cat: byCode[big?.etf_code ?? '']?.category, title: `${fam.parentName} planted ${money(Number(o.amount))}`, sub: `in ${fundText} · bought at the market price. Practice money.` },
           `${name(o.teen_id)}'s order filled · ${money(Number(o.amount))}`)
       }
       lineCats.forEach((c) => cats.add(c))

@@ -50,19 +50,13 @@
 
 /* creatures */
 .idle { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; }
-.idle.rosella { animation: gl-hop 5s ease-in-out infinite; }
 .idle.kookaburra { animation: gl-bob 6s ease-in-out infinite; }
 .idle.possum { animation: gl-breathe 4s ease-in-out infinite; }
-.idle.echidna { animation: gl-shuffle 9s ease-in-out infinite; }
 .idle.lizard .tongue { transform-box: fill-box; transform-origin: 0 50%; animation: gl-tongue 4s ease-in-out infinite; }
-@keyframes gl-hop { 0%, 70%, 100% { transform: none; } 76% { transform: translateY(-7px); } 82% { transform: none; } 88% { transform: translateY(-4px); } }
 @keyframes gl-bob { 0%, 60%, 100% { transform: none; } 65% { transform: rotate(-6deg); } 80% { transform: rotate(-6deg); } }
 @keyframes gl-breathe { 50% { transform: scale(1.03, .98); } }
-@keyframes gl-shuffle { 0%, 100% { transform: none; } 30% { transform: translateX(8px); } 60% { transform: translateX(-4px) scaleX(-1); } }
 @keyframes gl-tongue { 0%, 80%, 100% { transform: scaleX(0); } 84%, 90% { transform: scaleX(1); } }
 .bees { position: relative; display: block; width: 100%; height: 100%; }
-.bee { position: absolute; left: 20px; top: 16px; width: 20px; height: 16px; animation: gl-orbit 4s linear infinite; }
-@keyframes gl-orbit { 0% { transform: translate(-16px, 0) scaleX(1); } 25% { transform: translate(0, -14px); } 49% { transform: translate(16px, 0) scaleX(1); } 50% { transform: translate(16px, 0) scaleX(-1); } 75% { transform: translate(0, 10px) scaleX(-1); } 99% { transform: translate(-16px, 0) scaleX(-1); } 100% { transform: translate(-16px, 0) scaleX(1); } }
 /* butterflies flutter inside their own patch of sky; the tap pad stays still */
 .flutter { display: block; width: 100%; height: 100%; animation: gl-flutter 12s ease-in-out infinite; }
 @keyframes gl-flutter { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(12px, -12px); } 50% { transform: translate(-8px, -18px); } 75% { transform: translate(-14px, -6px); } }
@@ -72,6 +66,53 @@
 .ripple { transform-box: fill-box; transform-origin: center; animation: gl-ripple 3.4s ease-out infinite; }
 @keyframes gl-ripple { from { transform: scale(.3); opacity: .9; } to { transform: scale(1.3); opacity: 0; } }
 @keyframes gl-twinkle { from { opacity: .75; } to { opacity: 1; } }
+
+/* Stage 13: smoother creatures. Each moves with transform only, eased in and out, with a little
+   squash on landing; turns are an eased flip rather than a jump. */
+.idle.rosella { animation: gl-hop2 5s cubic-bezier(.45,.05,.55,.95) infinite; }
+@keyframes gl-hop2 { 0%, 68%, 100% { transform: none; } 71% { transform: scale(1.06, .92); } 76% { transform: translateY(-8px) scale(.96, 1.05); } 81% { transform: scale(1.05, .94); } 85% { transform: none; } 89% { transform: translateY(-4px); } 93% { transform: scale(1.03, .97); } }
+.bee { position: absolute; left: 20px; top: 16px; width: 20px; height: 16px; animation: gl-orbit2 4s ease-in-out infinite; }
+@keyframes gl-orbit2 { 0% { transform: translate(-16px, 0) scaleX(1); } 25% { transform: translate(0, -14px) scaleX(1); } 44% { transform: translate(15px, -2px) scaleX(1); } 50% { transform: translate(16px, 0) scaleX(-1); } 75% { transform: translate(0, 10px) scaleX(-1); } 94% { transform: translate(-15px, 2px) scaleX(-1); } 100% { transform: translate(-16px, 0) scaleX(1); } }
+.idle.echidna { animation: gl-shuffle2 9s ease-in-out infinite; }
+@keyframes gl-shuffle2 { 0%, 100% { transform: none; } 30% { transform: translateX(8px); } 52% { transform: translateX(6px) scaleX(1); } 58% { transform: translateX(2px) scaleX(-1); } 82% { transform: translateX(-4px) scaleX(-1); } 88% { transform: translateX(-3px) scaleX(1); } }
+/* level visitors: each has its own small, slow idle */
+.idle [class] { transform-box: fill-box; }
+.idle.v-wren { animation: gl-hop2 6s cubic-bezier(.45,.05,.55,.95) infinite -2s; }
+.idle.v-wren .tail { transform-origin: 90% 100%; animation: gl-flick 3s ease-in-out infinite; }
+@keyframes gl-flick { 0%, 70%, 100% { transform: none; } 78% { transform: rotate(14deg); } 86% { transform: rotate(-4deg); } }
+.idle.v-lorikeet { animation: gl-bob 7s ease-in-out infinite -3s; }
+.idle.v-lorikeet .head, .idle.v-glider .head, .idle.v-wombat .head, .idle.v-wallaby .head { transform-origin: 30% 90%; animation: gl-look 6s ease-in-out infinite; }
+@keyframes gl-look { 0%, 40%, 100% { transform: none; } 48%, 66% { transform: rotate(-9deg); } 74% { transform: rotate(3deg); } 80% { transform: none; } }
+.idle.v-wombat, .idle.v-koala, .idle.v-frogmouth { animation: gl-breathe 5s ease-in-out infinite; }
+.idle .lid { transform-origin: 50% 0; animation: gl-blink 5s ease-in-out infinite; }
+@keyframes gl-blink { 0%, 90%, 100% { transform: scaleY(0); } 94% { transform: scaleY(1); } }
+.idle.v-glider .tail, .idle.v-platypus .tail { transform-origin: 100% 50%; animation: gl-wag 3.4s ease-in-out infinite alternate; }
+@keyframes gl-wag { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+.idle.v-platypus { animation: gl-paddle 6s ease-in-out infinite; }
+@keyframes gl-paddle { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+.idle.v-wallaby { animation: gl-hop2 8s cubic-bezier(.45,.05,.55,.95) infinite -4s; }
+
+/* Stage 13: reactions to real progress (all in the effects layer; they never take taps) */
+.gl-buzz > svg { animation: gl-buzz .12s linear infinite alternate; }
+@keyframes gl-buzz { from { transform: translateY(-.8px); } to { transform: translateY(.8px); } }
+.gl-finch .wing { animation-duration: .16s; }
+.gl-owl .wing, .gl-owl .head, .gl-owl .lid, .gl-kooka .head, .gl-kooka .jaw { transform-box: fill-box; }
+.gl-owl .wing { transform-origin: 50% 40%; animation: gl-owlwing var(--t, 4.6s) linear both; }
+@keyframes gl-owlwing { 0%, 8%, 16%, 24% { transform: scale(1, 1); } 4%, 12%, 20% { transform: scale(1, .3); } 30%, 80% { transform: scale(.25, .8); } 84%, 92% { transform: scale(1, 1); } 88%, 96% { transform: scale(1, .3); } 100% { transform: scale(1, 1); } }
+.gl-owl .head { transform-origin: 50% 90%; animation: gl-owlhead var(--t, 4.6s) ease-in-out both; }
+@keyframes gl-owlhead { 0%, 42%, 78%, 100% { transform: none; } 50%, 58% { transform: rotate(-16deg); } 64%, 72% { transform: rotate(14deg); } }
+.gl-owl .lid { transform-origin: 50% 0; animation: gl-owlblink var(--t, 4.6s) linear both; }
+@keyframes gl-owlblink { 0%, 59%, 65%, 100% { transform: scaleY(0); } 62% { transform: scaleY(1); } }
+.gl-kooka .head { transform-origin: 30% 85%; animation: gl-laughhead var(--t, 4.8s) ease-in-out both; }
+@keyframes gl-laughhead { 0%, 36%, 76%, 100% { transform: none; } 40%, 46%, 52%, 58%, 64%, 70% { transform: rotate(-16deg); } 43%, 49%, 55%, 61%, 67%, 73% { transform: rotate(-6deg); } }
+.gl-kooka .jaw { transform-origin: 0 30%; animation: gl-jaw var(--t, 4.8s) ease-in-out both; }
+@keyframes gl-jaw { 0%, 37%, 75%, 100% { transform: none; } 40%, 46%, 52%, 58%, 64%, 70% { transform: rotate(22deg); } 43%, 49%, 55%, 61%, 67%, 73% { transform: rotate(4deg); } }
+.gl-ha { color: #fff; font-weight: 800; font-size: 16px; text-align: center; text-shadow: 0 1px 3px #0008; letter-spacing: .5px; }
+/* a new plant sprouts; at a new level every plant grows a little (just for show) */
+.sprout .gi-art { animation: gl-sprout 1.7s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes gl-sprout { 0% { transform: scale(.25, .05); opacity: 0; } 25% { opacity: 1; } 55% { transform: scale(.9, 1.06); } 78% { transform: scale(1.03, .98); } 100% { transform: none; } }
+.cheer .gi-art { animation: gl-cheer 1.4s cubic-bezier(.35,.1,.3,1); }
+@keyframes gl-cheer { 0%, 100% { transform: none; } 45% { transform: scale(1.06, 1.12); } 70% { transform: scale(.99, 1.01); } }
 
 /* sky */
 .sun, .moon { position: absolute; width: 0; height: 0; }

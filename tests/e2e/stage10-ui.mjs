@@ -350,7 +350,7 @@ try {
   if (filledNow) check(true, 'market open: orders filled straight away (waiting banner not expected)')
   else {
     await synced(twoBanner.filter({ hasText: '2 orders on their way · $150.00' }), 'teen garden: "2 orders on their way · $150.00"')
-    check(/Arrives \w{3} 10:00\s?am · in /i.test(await text(twoBanner)), 'waiting banner: arrival day and countdown', await text(twoBanner))
+    check(/(Arrives|market opens) \w{3} 10:00\s?am · in /i.test(await text(twoBanner)), 'waiting banner: arrival day and countdown', await text(twoBanner))
   }
   await closeRewards()
   await shot(t, 't06-garden-waiting')
