@@ -204,6 +204,7 @@ const axe = async (page, what) => {
   await G.getByRole('button', { name: 'Wattle' }).click()
   check(await G.getByRole('button', { name: 'Wattle' }).getAttribute('aria-pressed') === 'true' && await G.getByText('Wattle: Australian shares.', { exact: true }).isVisible(), 'Garden: Wattle → "Australian shares"')
   check(/Wattle: Australian shares/.test(await live(page)), 'Garden: announced')
+  check(await G.locator('.st-plant-tag').textContent() === 'Wattle · Australian shares', 'Garden: the picture names the plant too ("Wattle · Australian shares")')
   await G.getByRole('button', { name: 'Saltbush' }).click()
   check(await G.getByText('Saltbush: Bonds.', { exact: true }).isVisible() && await G.getByRole('button', { name: 'Wattle' }).getAttribute('aria-pressed') === 'false', 'Garden: Saltbush → "Bonds" (one shown at a time)')
   check(await G.getByText(GENERAL_INFO).isVisible(), 'Garden: the general-information note')
@@ -428,6 +429,21 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
   await tab(page, 'For teens').click()
   await page.getByRole('button', { name: /Mow the lawn/ }).click()
   check(await waitText(page.locator('[data-card="earn"] .st-count').filter({ hasText: '10 seeds' })), `${w}×${h}: Earn works`)
+  // Your garden: each plant's name tag stays inside the picture and, on phones, on screen above the buttons.
+  if (h >= 380) {
+    await page.getByRole('button', { name: 'Card 3: Your garden' }).click(); await current(page, 'garden')
+    await page.evaluate(() => scrollTo(0, 0))
+    const tagBad = []
+    for (const name of ['Gum tree', 'Wattle', 'Bottlebrush', 'Saltbush']) {
+      await page.getByRole('button', { name, exact: true }).click()
+      const r = await page.evaluate(() => {
+        const t = document.querySelector('[data-card="garden"] .st-plant-tag').getBoundingClientRect(), s = document.querySelector('[data-card="garden"] .st-scene').getBoundingClientRect(), bar = document.querySelector('#st-start').getBoundingClientRect()
+        return { inScene: t.left >= s.left - 1 && t.right <= s.right + 1 && t.top >= s.top - 1, onScreen: t.top >= 0 && t.bottom <= bar.top + 1 }
+      })
+      if (!r.inScene || (sticky && !r.onScreen)) tagBad.push(`${name} ${JSON.stringify(r)}`)
+    }
+    check(tagBad.length === 0, `${w}×${h}: Your garden: every plant's name tag fits the picture${sticky ? ' and shows without scrolling' : ''}`, tagBad.join('; '))
+  }
   const small = await smallTargets(page)
   check(small.length === 0, `${w}×${h}: 44 px tap targets`, small.join('; '))
   await ctx.close()

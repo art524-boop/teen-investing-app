@@ -104,7 +104,8 @@
 .st-note { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: 92%; background: #fff; border-radius: 999px; padding: 4px 12px 4px 4px; font-size: 13.5px; line-height: 1.25; color: var(--ink); box-shadow: 0 3px 0 #0000000f, 0 6px 14px #1d4a3b1a; white-space: nowrap; z-index: 2; }
 .st-note.ok { color: var(--up); }
 .st-note-av { flex: none; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; font-size: 17px; }
-.st-note-t { overflow: hidden; text-overflow: ellipsis; }
+.st-note-t { min-width: 0; }
+@media (orientation: landscape) and (max-height: 520px) { .st-note { white-space: normal; border-radius: 18px; width: max-content; max-width: 88%; } }
 .st-jar-how { left: 7%; bottom: 5%; width: 25%; }
 .st-jar-how.full .st-jar-svg { animation: st-wobble 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes st-wobble { 0%, 70%, 100% { transform: rotate(0) } 78% { transform: rotate(-4deg) } 86% { transform: rotate(4deg) } 94% { transform: rotate(-2deg) } }
@@ -163,6 +164,9 @@
 .st-plant:nth-child(2) svg { animation-delay: -.8s; } .st-plant:nth-child(3) svg { animation-delay: -1.6s; } .st-plant:nth-child(4) svg { animation-delay: -2.4s; }
 @keyframes st-sway { 50% { transform: rotate(1.6deg) } }
 .st-body .st-plant-info { margin-top: 0; }
+/* The chosen plant's name over it, so the answer shows in the picture too (small phones). */
+.st-plant-tag { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); max-width: calc(100% - 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 1.2; color: var(--ink); background: #fff; border-radius: 999px; padding: 4px 10px; box-shadow: 0 3px 0 #0000000f, 0 4px 10px #1d4a3b22; pointer-events: none; animation: st-tagin .3s both; z-index: 2; }
+@keyframes st-tagin { from { opacity: 0; transform: translate(-50%, 6px) } }
 .st-body .st-gi { font-size: 12.5px; color: var(--muted); }
 .st-eg-tag { font-size: 11.5px; font-weight: 700; color: #6e5100; background: #fff3cf; border-radius: 999px; padding: 1px 7px; margin: 0 6px 0 -6px; }
 .st-path { position: absolute; left: 34%; right: 30%; bottom: 32%; height: 22%; max-height: 50px; overflow: visible; }
@@ -283,6 +287,7 @@
     background: #fff; box-shadow: 0 -1px 0 var(--line), 0 -8px 16px -8px #0000001f; }
   .st-btns .b { min-height: 44px; }
   .st-btns .st-demo { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0 6px; }
+  .st-btns .st-demo span { white-space: nowrap; font-size: 14px; }
   .s12 .startmain { padding-bottom: 0; }
   .s12 .st-links { padding-bottom: 12px; }
   .st-profile { flex-direction: column; text-align: center; width: 70%; }
@@ -294,7 +299,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .st-fly { display: none; }
-  .st-pop, .st-tick, .st-tick.on, .st-jar-how .st-jar-svg, .st-seedling, .st-tag, .st-pl.grew, .st-next.go, .st-w-new, .st-plant svg { animation: none !important; }
+  .st-pop, .st-tick, .st-tick.on, .st-jar-how .st-jar-svg, .st-seedling, .st-tag, .st-pl.grew, .st-next.go, .st-w-new, .st-plant svg, .st-plant-tag { animation: none !important; }
   .st-dot i { transition: none; }
   .st-pop { transform: translateX(-50%); }
 }

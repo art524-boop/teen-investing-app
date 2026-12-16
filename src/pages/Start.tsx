@@ -661,6 +661,7 @@ function GardenCard({ done, onDone, say }: CardProps) {
             </button>
           ))}
         </div>
+        {cur && <span key={cur.c} className="st-plant-tag" aria-hidden="true"><b>{SPECIES[cur.c].name}</b> · {cur.kind}</span>}
       </div>
       <Body title="Your garden">
         <p>Each plant stands for a kind of fund your parent invests in for you. Your parent chooses the funds.</p>
