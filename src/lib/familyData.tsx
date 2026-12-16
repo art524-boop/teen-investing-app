@@ -130,6 +130,8 @@ interface FamilyData {
 
 const Ctx = createContext<FamilyData | null>(null)
 
+/** How long credits may arrive ahead of the approval they pay for before the app catches up. */
+const PAID_GRACE_MS = 2000
 const TABLES = ['tasks', 'task_submissions', 'task_ideas', 'shoutouts', 'credit_ledger', 'module_progress', 'teens'] as const
 
 type Table = typeof TABLES[number]
@@ -216,12 +218,20 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
     try { return localStorage.getItem(seenKey) ?? weekAgo() } catch { return weekAgo() }
   })
 
-  const load = useCallback(async () => {
+  // Counts live changes. A full load that was in flight while one arrived may have read the
+  // database before that change, so its answer is not used (it could undo the change) and the load
+  // runs again. After 3 tries in a row the answer is used anyway.
+  const liveSeq = useRef(0)
+  const latest = useRef(state)
+  latest.current = state
+  const load = useCallback(async (tries = 0): Promise<void> => {
+    const started = liveSeq.current
     // One call for the family (family_snapshot) plus reference data, fetched once per app start.
     const [ref, snap] = await Promise.all([
       loadReference().then((r) => ({ r, e: null }), (e: unknown) => ({ r: null, e })),
       supabase.rpc('family_snapshot'),
     ])
+    if (liveSeq.current !== started && tries < 3) return load(tries + 1)
     const flags = (snap.data as Snapshot | null)?.flags
     // The family was deleted (on another phone): sign this one out too.
     if (!snap.error && flags?.exists === false) {
@@ -264,10 +274,26 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
     void load().finally(firstScreenDone)
     const schedule = () => {
       window.clearTimeout(timer.current)
-      timer.current = window.setTimeout(load, 150)
+      timer.current = window.setTimeout(() => void load(), 150)
+    }
+    // Credits that arrive without the approval they pay for (that live update was missed): the
+    // Done list and rewards would stay out of date, so catch up once with a full load.
+    const checks = new Set<number>()
+    const checkPaid = (r: Row) => {
+      const kind = r.source_type, id = r.source_id
+      if ((kind !== 'task' && kind !== 'shoutout') || typeof id !== 'string') return
+      const t = window.setTimeout(() => {
+        checks.delete(t)
+        const s = latest.current
+        const ok = kind === 'task' ? s.submissions.some((x) => x.id === id && x.decision === 'approved') : s.shoutouts.some((x) => x.id === id && x.status === 'approved')
+        if (!ok) schedule()
+      }, PAID_GRACE_MS)
+      checks.add(t)
     }
     const apply = (table: Table, p: RealtimePostgresChangesPayload<Row>) => {
+      liveSeq.current++
       setState((s) => applyChange(s, table, p) ?? (schedule(), s))
+      if (table === 'credit_ledger' && p.eventType === 'INSERT') checkPaid(p.new as Row)
     }
     // If the live connection drops and comes back, catch up once.
     let joined = false
@@ -290,6 +316,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
     window.addEventListener('online', onOnline)
     return () => {
       window.clearTimeout(timer.current)
+      checks.forEach((t) => window.clearTimeout(t))
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('online', onOnline)
       stop()
@@ -324,7 +351,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
     return at
   }, [])
 
-  const value: FamilyData = { ...state, pendingCount, newDecisions, markDecisionsSeen, ackGeneralInfo, reload: load }
+  const value: FamilyData = { ...state, pendingCount, newDecisions, markDecisionsSeen, ackGeneralInfo, reload: () => load() }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
