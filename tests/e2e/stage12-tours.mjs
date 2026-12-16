@@ -225,8 +225,8 @@ const allTexts = []
     if (!slowGarden) return route.continue()
     const res = await route.fetch()
     await page.waitForTimeout(4000)
+    gardenAnsweredAt = Date.now() // before fulfilling: the app can draw the tip before fulfill() resolves here
     await route.fulfill({ response: res }).catch(() => {})
-    gardenAnsweredAt = Date.now()
   })
   const tapped = Date.now()
   await page.locator('#tour-again').click()
@@ -236,7 +236,7 @@ const allTexts = []
   check(gardenAnsweredAt > 0 && Date.now() - tapped >= 4000, 'with the garden held back 4 s, the first tip waits for it', `tip after ${Date.now() - tapped} ms`)
   allTexts.push(t)
   check(/name/.test(t), `teen step 1 spotlights the sign: "${t}"`)
-  check(await page.locator('.gate').count() > 0, 'the tip shows once the sign is on screen (it never points at nothing)')
+  check(await page.locator('.gate').first().waitFor({ state: 'attached', timeout: 3000 }).then(() => true, () => false), 'the tip shows once the sign is on screen (it never points at nothing)')
   const focused = await page.waitForFunction(() => document.activeElement?.classList.contains('gate'), null, { timeout: 4000 }).then(() => true, () => false)
   check(focused, 'focus moves to the sign (the control the tour waits for)')
   await pause(page, 700)
