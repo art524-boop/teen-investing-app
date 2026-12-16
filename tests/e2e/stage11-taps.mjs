@@ -3,6 +3,7 @@
 // copy for 5 minutes while every kind of garden event happens for real (credits into the jar,
 // a level approved and planted, a lesson passed, notes, an order waiting in the tray and then
 // leaving it) and the garden's own life runs (galahs, bees, butterflies, rain, fireflies at night).
+// Stage 13: the animals' reactions too (finch, owl, kookaburra, level visitors) and the visitors' idles.
 // Then, at each size, for every tappable thing on screen (garden items and every floating
 // control), document.elementFromPoint at its centre must be that thing, and a real tap there
 // must open it. Half the phones run at night (fireflies, possum) and half in rain.
@@ -60,7 +61,8 @@ check(true, `4 teen phones open on one private copy (${SIZES.map((z) => `${z.w}Ã
 check(await phones[0].page.locator('.gl-amb').count() === 1, 'rain, stars and fireflies share one canvas')
 
 // ---------------- 5 minutes of events
-const plan = ['credits', 'note', 'order', 'credits', 'lesson', 'cancelWaiting', 'note', 'levelUp', 'credits', 'order', 'note', 'cancelWaiting', 'credits', 'lesson', 'note']
+// Stage 13: approved tasks bring the finch, lessons the owl, the level the kookaburra and a visitor.
+const plan = ['credits', 'note', 'task', 'order', 'credits', 'lesson', 'cancelWaiting', 'note', 'levelUp', 'task', 'credits', 'order', 'note', 'cancelWaiting', 'credits', 'lesson', 'note']
 const t0 = Date.now(), end = t0 + MINUTES * 60_000
 const gap = (MINUTES * 60_000) / (plan.length + 1)
 const done = []

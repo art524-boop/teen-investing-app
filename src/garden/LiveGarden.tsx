@@ -448,7 +448,9 @@ export function LiveGarden(props: GardenProps) {
     const hold = [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
     void spawn({ x: c.x, y: c.y, w: r * 2, h: r * 2, cls: 'gl-sl', kf: hold, opt: { duration: 2600, easing: 'ease-out' } })
     const ty = clamp(toPx(p.x, p.y).y + 30, 70, (root.current?.clientHeight ?? 600) - 60)
-    void spawn({ x: clamp(c.x, 120, (root.current?.clientWidth ?? 375) - 120), y: ty, w: 240, h: 40, cls: 'gl-cap', text: line,
+    // The line fits the screen: up to 360 px wide (12 px clear of each side), on two lines if long.
+    const cw = root.current?.clientWidth ?? 375, cwid = Math.min(360, cw - 24), two = line.length * 8.4 > cwid - 28
+    void spawn({ x: clamp(c.x, cwid / 2 + 12, cw - cwid / 2 - 12), y: ty, w: cwid, h: two ? 58 : 40, cls: `gl-cap${two ? ' two' : ''}`, text: line,
       kf: [{ opacity: 0, transform: 'translateY(8px) scale(.9)' }, { opacity: 1, transform: 'none', offset: 0.15 }, { opacity: 1, transform: 'none', offset: 0.82 }, { opacity: 0 }], opt: { duration: 2600, easing: 'ease-out' } })
     setSay(line)
   }, [spawn, toPx])
@@ -529,8 +531,18 @@ export function LiveGarden(props: GardenProps) {
       const lv = e.level ?? d.level
       const vis = visitorForLevel(lv)
       const line = `Level ${lv} approved — the kookaburra is laughing${vis ? `. A ${vis.name.toLowerCase()} came to stay!` : '!'}`
-      const v = view(), x = clamp(v.c + 70, v.l + 40, v.r - 40), at = toPx(x, M.FENCE_Y - 28)
-      const kw = 48 * k * 1.2, kh = 50 * k * 1.2, y = at.y - kh / 2 + 4
+      const v = view(), kw = 48 * k * 1.2, kh = 50 * k * 1.2
+      const at = toPx(clamp(v.c + 70, v.l + 40, v.r - 40), M.FENCE_Y - 28), y = at.y - kh / 2 + 4
+      // Keep the bird and its "ha ha" (which drift up and to the right) clear of the seedling
+      // tray's tag, measured where it is on screen now.
+      const tag = root.current?.querySelector('.gl-tag')?.getBoundingClientRect(), box = root.current?.getBoundingClientRect()
+      if (tag && box && tag.width) {
+        const tl = tag.left - box.left, tr = tag.right - box.left, cw = box.width
+        if (at.x + kw * 0.3 + 64 > tl && at.x - kw / 2 < tr) {
+          const left = tl - kw * 0.3 - 64, right = tr + kw / 2 + 8
+          at.x = left >= kw / 2 + 8 ? left : right + kw * 0.3 + 56 <= cw ? right : Math.max(kw / 2 + 8, left)
+        }
+      }
       const cats = dispRef.current.plants.map((p) => p.category)
       const visit = () => {
         if (!vis || arrived.current.has(vis.id)) return
