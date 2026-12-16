@@ -285,8 +285,27 @@ if (!st.body.enabled) {
     check(lk.status < 300, '"Lock parent side" works')
     const m3 = await rpc(pa.token, 'add_practice_money', { p_teen: tid, p_amount: 50, p_idempotency_key: key() })
     check(pinRefused(m3), 'after locking, Add money needs the PIN again')
-    const setOld = await fn('parent-pin', { action: 'set', device_id: device, pin: PIN2 }, pa.token)
-    check(setOld.status === 403 && setOld.body.error === 'needs_login', 'changing the PIN needs a recent log-in or unlock')
+    // Settings ask for the PIN too (brief F3): family/parent/teen changes and the teen-login Edge Functions.
+    const inv = await fn('new-invite', { teen_id: tid }, pa.token)
+    check(inv.status === 403 && inv.body.error === 'pin_required', 'a new invite code (settings) needs the PIN', JSON.stringify(inv.body))
+    const rp = await fn('reset-teen-pin', { teen_id: tid, pin: '604917' }, pa.token)
+    check(rp.status === 403 && rp.body.error === 'pin_required', "resetting the teen's PIN needs the parent PIN", JSON.stringify(rp.body))
+    const fam = await fetch(`${URL}/rest/v1/families?id=not.is.null`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: `Bearer ${pa.token}`, Prefer: 'return=minimal' }, body: JSON.stringify({ name: 'E2E Family N13' }) })
+    const famBody = await fam.json().catch(() => ({}))
+    check(fam.status === 403 && famBody.hint === 'pin_required', 'renaming the family needs the PIN', JSON.stringify(famBody))
+    const famRead = await fetch(`${URL}/rest/v1/families?select=id`, { headers: { apikey: KEY, Authorization: `Bearer ${pa.token}` } })
+    check(famRead.status === 200, 'reading family settings still works without the PIN')
+    const bTeen = (await rpc(pb.token, 'family_snapshot')).body?.teens?.[0]?.id
+    if (bTeen) {
+      const invB = await fn('new-invite', { teen_id: bTeen }, pb.token)
+      check(invB.status === 200, 'a parent without a PIN makes a new invite code as before', JSON.stringify(invB.body))
+    }
+    // The server lets a parent change the PIN within 10 minutes of a full log-in, or 5 minutes after an unlock.
+    const loginFresh = Date.now() - pa.loginAt < 590_000
+    const setOld = await fn('parent-pin', { action: 'set', device_id: device, pin: PIN }, pa.token)
+    check(loginFresh ? setOld.status === 200 : (setOld.status === 403 && setOld.body.error === 'needs_login'),
+      loginFresh ? 'changing the PIN is allowed within 10 minutes of the log-in' : 'changing the PIN needs a recent log-in or unlock', JSON.stringify(setOld.body))
+    await rpc(pa.token, 'lock_parent_side')
     let last
     for (let i = 0; i < 5; i++) last = await fn('parent-pin', { action: 'unlock', device_id: device, pin: `60491${i}` }, pa.token)
     check(last.status === 423 && last.body.error === 'pin_disabled', 'after 5 wrong PINs the PIN switches off', JSON.stringify(last.body))

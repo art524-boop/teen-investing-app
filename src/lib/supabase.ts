@@ -65,6 +65,8 @@ const sessionToken = async () => {
 // PIN (true = unlocked), and the call is sent again once.
 let pinHandler: (() => Promise<boolean>) | null = null
 export function onPinRequired(fn: (() => Promise<boolean>) | null) { pinHandler = fn }
+/** Ask for the PIN (Edge Function calls use this too). False when nobody can ask. */
+export const askPin = () => (pinHandler ? pinHandler() : Promise.resolve(false))
 
 // Stage 13 Part E: after a change that can notify someone, wake the push sender (it also runs
 // every minute on the server, so this only makes it quicker).
