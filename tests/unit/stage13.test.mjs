@@ -79,3 +79,13 @@ test('money split by source adds up to the total', () => {
   const gl = splitBySource(orders, 't', (c) => px[c], 'Alex', { only: (c) => c === 'EX07' })
   assert.deepEqual(gl.map((p) => p.putIn), [50, 100, 0])
 })
+
+// Loop 3: replaying the tour after every lesson is passed still opens a lesson (the first in learning order).
+test('firstModule: a caught-up teen falls back to the first lesson in learning order', async () => {
+  const { firstModule } = await import('../../src/lib/learnOrder.ts')
+  const topics = [{ id: 't2', sort_order: 2, unlock_level: 1 }, { id: 't1', sort_order: 1, unlock_level: 0 }]
+  const modules = [{ id: 'm3', topic_id: 't2', sort_order: 1 }, { id: 'm2', topic_id: 't1', sort_order: 2 }, { id: 'm1', topic_id: 't1', sort_order: 1 }]
+  assert.equal(firstModule(topics, modules)?.id, 'm1')
+  assert.equal(firstModule([], modules)?.id, 'm3') // unknown topics sort last, then by lesson order
+  assert.equal(firstModule(topics, []), undefined)
+})
