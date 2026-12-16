@@ -32,10 +32,12 @@ try {
   await ctx.route('**/rest/v1/rpc/family_snapshot', async (route) => {
     if (!hold) return route.continue()
     held++; waiting = true
-    const res = await route.fetch()
-    await sleep(hold)
-    waiting = false
-    await route.fulfill({ response: res })
+    // The page can close while a load is held back (end of a run): that's not a failure.
+    try {
+      const res = await route.fetch()
+      await sleep(hold)
+      await route.fulfill({ response: res })
+    } catch (e) { if (!/disposed|closed|Target page/i.test(String(e))) throw e } finally { waiting = false }
   })
   const p = await ctx.newPage()
   const errors = []
