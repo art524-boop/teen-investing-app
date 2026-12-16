@@ -53,7 +53,8 @@ export function driver(parent, teen) {
     /** Invest now outside market hours: a pot waits in the tray. Returns the order id (or '' if it filled at once). */
     async order(amount = 50) {
       const s = await inv()
-      const etf = Object.keys(s.plans.find((p) => p.kind === 'milestone')?.etf_split ?? { EX07: 100 })[0]
+      // A copy's milestone plan can have an empty split (no plan saved yet); fall back to a listed fund.
+      const etf = Object.keys(s?.plans?.find((p) => p.kind === 'milestone')?.etf_split ?? {})[0] ?? 'EX07'
       await rpcAs(parent, 'add_practice_money', { p_teen: await id(), p_amount: amount, p_idempotency_key: key() })
       const r = await rpcAs(parent, 'invest_now', { p_teen: await id(), p_lines: [{ etf_code: etf, amount }], p_idempotency_key: key() })
       return r?.order_id ?? r?.id ?? r?.order?.id ?? ''
