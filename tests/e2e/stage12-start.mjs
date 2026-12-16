@@ -380,6 +380,12 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
     }
     return out
   }
+  if (sticky && h >= 380) {
+    // The first card's main button is on screen at the start, above the button bar.
+    const a = await page.locator('[data-card="how"] .st-act').boundingBox()
+    const bar = await page.locator('#st-start').boundingBox()
+    check(a && bar && a.y >= 0 && a.y + a.height <= bar.y + 0.5, `${w}×${h}: "Approve “Mow the lawn”" is on screen without scrolling`, JSON.stringify({ a, bar }))
+  }
   let vis = await inView()
   check(vis.every(Boolean), `${w}×${h}: all 3 buttons fully on screen${sticky ? ' without scrolling' : ' after scrolling'}, 44 px tall`, vis.join())
   await page.evaluate(() => scrollTo(0, 0))

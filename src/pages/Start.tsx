@@ -92,16 +92,18 @@ function StartScreen() {
         {new URLSearchParams(window.location.search).get('deleted') === '1' && (
           <p className="okbox" role="status">Your family's data has been deleted and you've been signed out.</p>
         )}
-        <div className="brand st-brand"><span className="logo" aria-hidden="true">🌱</span>Teen Invest</div>
-        <h1 className="st-h">Earn. Learn. Invest. Grow.</h1>
-        <p className="st-sub">A practice-money investing game for families.</p>
-        <div className="st-side" role="tablist" aria-label="Show the cards" onKeyDown={onKey}>
-          {SIDES.map((s) => (
-            <button key={s.v} type="button" role="tab" id={`st-tab-${s.v}`} aria-controls={`st-panel-${s.v}`} aria-selected={side === s.v}
-              tabIndex={side === s.v ? 0 : -1} ref={(el) => { tabs.current[s.v] = el }} onClick={() => choose(s.v)}>
-              {s.label}
-            </button>
-          ))}
+        <div className="st-top">
+          <div className="brand st-brand"><span className="logo" aria-hidden="true">🌱</span>Teen Invest</div>
+          <h1 className="st-h">Earn. Learn. Invest. Grow.</h1>
+          <p className="st-sub">A practice-money investing game for families.</p>
+          <div className="st-side" role="tablist" aria-label="Show the cards" onKeyDown={onKey}>
+            {SIDES.map((s) => (
+              <button key={s.v} type="button" role="tab" id={`st-tab-${s.v}`} aria-controls={`st-panel-${s.v}`} aria-selected={side === s.v}
+                tabIndex={side === s.v ? 0 : -1} ref={(el) => { tabs.current[s.v] = el }} onClick={() => choose(s.v)}>
+                {s.label}
+              </button>
+            ))}
+          </div>
         </div>
         {SIDES.map((s) => (
           <div key={s.v} id={`st-panel-${s.v}`} role="tabpanel" aria-labelledby={`st-tab-${s.v}`} className="st-panel" hidden={side !== s.v}>
@@ -305,10 +307,10 @@ const Status = ({ done, children }: { done: boolean; children: ReactNode }) => <
 /* ------------------------------------------------------------------ P1. How it works */
 
 const HOW_STEPS = [
-  'Your teen does a task and ticks it off.',
+  'Your teen ticks off a task.',
   'You approve it with one tap.',
-  'Credits fill their jar. 1 credit stands for $1.',
-  'A full jar is a milestone: you approve, and that amount is invested.',
+  'Credits fill their jar ($1 each).',
+  'Milestones invest practice money.',
 ]
 const KANGAROO = AVATARS.find((a) => a.key === 'kangaroo') ?? AVATARS[0]
 
