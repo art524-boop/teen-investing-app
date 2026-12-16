@@ -481,6 +481,10 @@ export function Orders() {
   return (
     <Flow side="parent" title="Orders" onBack={back}>
       <div className="row gap"><p className="hint" style={{ margin: 0 }}>Orders buy Mon–Fri, 10 am–4 pm Sydney time.</p><Info title="When orders buy" terms={['market', 'waiting', 'milestone']}><p>Inside market hours an order buys straight away at the day's made-up price. Outside them it waits for the next open, with a countdown.</p><p>You can cancel a waiting order until then and the practice money goes back to the wallet. Milestone orders can't be cancelled.</p></Info></div>
+      {/* Stage 13: in the page above the list, so it never covers an order or its Cancel button. */}
+      {inv.loading ? null : <FirstTip id="orders" inline
+        target={anyWaiting ? '.card.order .st.waiting' : list0.length ? '.card.order .st' : '#orders-empty .b'}
+        text={anyWaiting ? 'Waiting orders buy at the next market open. Most can be cancelled until then.' : list0.length ? 'Each order shows when it bought and the price it paid.' : 'Tap Buy a fund to place a first order. It shows up here.'} />}
       {!list0.length && <Empty id="orders-empty" icon="🧾" title="No orders yet" text="An order buys a fund with practice money. Nothing has been bought yet, so start with a fund." action={<Link className="b pri wide" to="/parent/invest/funds">Buy a fund</Link>} />}
       {list.map((o) => {
         const kind = o.kind === 'now' ? 'Invest now' : o.kind === 'steady' ? 'Steady plan' : `Milestone · Level ${o.milestone_level}`
@@ -499,9 +503,6 @@ export function Orders() {
         )
       })}
       {more}
-      {inv.loading ? null : <FirstTip id="orders"
-        target={anyWaiting ? '.card.order .st.waiting' : list0.length ? '.card.order .st' : '#orders-empty .b'}
-        text={anyWaiting ? 'Waiting orders buy at the next market open. Most can be cancelled until then.' : list0.length ? 'Each order shows when it bought and the price it paid.' : 'Tap Buy a fund to place a first order. It shows up here.'} />}
       <Disclaimer />
       <Sheet open={!!asking} onClose={() => setAsk(null)} title="Cancel this order?">
         {asking && <>

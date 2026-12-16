@@ -36,7 +36,9 @@ type Box = { top: number; left: number; right: number; bottom: number }
 function covers(box: Box, target: Element, tip: Element | null): boolean {
   const vh = window.innerHeight
   for (const el of document.querySelectorAll(COVERABLE)) {
-    if (el === target || el.contains(target) || target.contains(el) || tip?.contains(el)) continue
+    if (el === target || target.contains(el) || tip?.contains(el)) continue
+    // A row or card that holds the target still counts: the bubble must not hide the rest of it.
+    if (el.contains(target) && !el.matches('.rows > li, .card.order, .plantcard')) continue
     if (el.closest('.rd-tabs, .rd-footer, .rd-top, .rd-flowtop, .rd-banner, dialog, .ft')) continue
     const r = el.getBoundingClientRect()
     if (!r.width || !r.height || r.bottom <= 0 || r.top >= vh) continue
@@ -66,6 +68,8 @@ export function FirstTip({ id, target, text, inline = false }: {
   const [flow, setFlow] = useState(inline)
   const ref = useRef<HTMLDivElement>(null)
   const checkAgain = useRef(true)
+  /** The bubble's last measured size: its text only renders once placed, so check again when it grows. */
+  const size = useRef({ w: 0, h: 0 })
 
   useEffect(() => {
     const read = () => setDone(k ? seen(k) : true)
@@ -92,6 +96,7 @@ export function FirstTip({ id, target, text, inline = false }: {
     const vw = document.documentElement.clientWidth, vh = window.innerHeight
     const b = ref.current
     const bw = b?.offsetWidth || Math.min(280, vw - 2 * EDGE), bh = b?.offsetHeight || 96
+    if (Math.abs(bw - size.current.w) > 1 || Math.abs(bh - size.current.h) > 1) { size.current = { w: bw, h: bh }; checkAgain.current = true }
     const bars = [...document.querySelectorAll('.rd-tabs, .rd-footer')].map((x) => x.getBoundingClientRect().top).filter((t) => t > 0)
     const floor = Math.min(vh, ...bars) - EDGE
     const room = { below: floor - (r.bottom + GAP), above: r.top - GAP - 40 }
@@ -136,7 +141,8 @@ export function FirstTip({ id, target, text, inline = false }: {
   // The first placement guessed the bubble's size; measure it and place again before paint.
   useLayoutEffect(() => { if (pos && !flow) place() }, [pos, place, flow])
 
-  useEffect(() => {
+  // Attached before the tip is painted: an in-page tip shows at once, and Escape must work from then.
+  useLayoutEffect(() => {
     if (!active) return
     const onKey = (e: KeyboardEvent) => {
       // Escape closes an open sheet first; the tip only when nothing else is open.
