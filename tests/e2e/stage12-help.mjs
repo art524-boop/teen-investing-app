@@ -3,6 +3,7 @@
 // 320 px screen and pass axe; every ⓘ sheet has "Words to know" and "See all words" (the full
 // glossary, the ETF entry followed by the general-information note); friendly empty states;
 // teen Money shows placeholders (not "No funds yet") while its numbers load.
+// Stage 13: at six screen sizes no tip covers a button or row (the Invest tip sits in the page).
 // Saves screenshots to SHOTS (default: shots-stage12/).
 //
 // Run: npm run build && npm run preview, then
@@ -51,6 +52,22 @@ const tipBox = (page, id) => page.evaluate((id) => {
   return { x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, vw: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth, text: el.querySelector('.ft-text')?.textContent ?? '', live: el.querySelector('[role="status"]') !== null }
 }, id)
 const words = (t) => t.replace(/^Tip:\s*/, '').trim().split(/\s+/).length
+/** Stage 13: buttons, links, inputs and rows that the tip's box overlaps (none allowed). */
+const covered = (page, id) => page.evaluate((id) => {
+  const el = document.querySelector(`.ft[data-tip="${id}"]`)
+  if (!el) return null
+  const t = el.getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth
+  const sel = 'button, a[href], input, select, textarea, [role="button"], .row-link, .rows > li, .card.order, .path .node'
+  return [...document.querySelectorAll(sel)].filter((c) => {
+    if (el.contains(c) || c.contains(el) || c.closest('dialog:not([open]), [hidden], [aria-hidden="true"]')) return false
+    // The tab bar and fixed headers sit over an in-page tip when it scrolls under them; that's not the tip covering them.
+    if (c.closest('.rd-tabs, .rd-footer, .rd-top, .rd-flowtop, .rd-banner')) return false
+    const r = c.getBoundingClientRect()
+    if (!r.width || !r.height || r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw) return false
+    const w = Math.min(r.right, t.right) - Math.max(r.left, t.left), h = Math.min(r.bottom, t.bottom) - Math.max(r.top, t.top)
+    return w > 2 && h > 2
+  }).map((c) => `${c.tagName.toLowerCase()}${c.id ? `#${c.id}` : ''}.${[...c.classList].join('.')} "${(c.textContent ?? '').trim().slice(0, 30)}"`)
+}, id)
 
 // ------------------------------------------------------------------ 1. parent Invest tip: once, "Got it", stays hidden
 {
@@ -60,8 +77,13 @@ const words = (t) => t.replace(/^Tip:\s*/, '').trim().split(/\s+/).length
   const box = await tipBox(page, 'invest')
   check(!!box && box.live, 'tip is a polite status (screen readers hear it)')
   check(!!box && words(box.text) <= 15, `tip text ≤ 15 words: "${box?.text}"`)
-  const cta = await page.locator('#invest-cta').boundingBox()
-  check(!!box && !!cta && box.b <= cta.y + 1 && Math.abs((box.x + box.r) / 2 - (cta.x + cta.width / 2)) < box.w / 2, 'tip points at the Invest button (sits right above it)')
+  // Stage 13: the Invest tip used to float above the Invest button and covered the Milestones row.
+  // It now sits in the page at the top (nothing to cover) and its words point at the button.
+  const inl = await page.locator('.ft[data-tip="invest"]').evaluate((el) => ({ inline: el.classList.contains('ft-inline'), pos: getComputedStyle(el).position }))
+  check(inl.inline && ['static', 'relative'].includes(inl.pos), 'Invest tip sits in the page (not floating over rows)', JSON.stringify(inl))
+  check(/Tap Invest at the bottom/.test(box?.text ?? ''), `Invest tip names the Invest button: "${box?.text}"`)
+  const cov = await covered(page, 'invest')
+  check(!!cov && cov.length === 0, 'Invest tip covers no button or row (the Milestones row is clear)', JSON.stringify(cov))
   check(await page.evaluate(() => !document.activeElement || document.activeElement === document.body || !document.activeElement.closest('.ft')), 'tip does not take focus')
   await page.waitForTimeout(600) // after the entrance animation (it scales the bubble a little)
   const gb = await tip(page, 'invest').getByRole('button', { name: 'Got it' }).boundingBox()
@@ -157,15 +179,21 @@ const words = (t) => t.replace(/^Tip:\s*/, '').trim().split(/\s+/).length
   await ctx.close()
 }
 
-// ------------------------------------------------------------------ 5. 320×568: tips stay inside the screen
-for (const [who, path, id] of [[parent, '/parent/invest', 'invest'], [parent, '/parent/invest/orders', 'orders'], [teen, '/teen/learn', 'learn'], [teen, '/teen/money', 'money']]) {
-  const { ctx, page } = await open(who, 320, 568, path)
-  const ok = await seen(tip(page, id), 20000)
-  await page.waitForTimeout(500)
-  const bx = await tipBox(page, id)
-  check(ok && !!bx && bx.x >= 0 && bx.r <= bx.vw && bx.sw <= bx.vw, `320×568 ${path}: tip inside the screen, no sideways scroll`, JSON.stringify(bx))
-  if (id === 'learn') await page.screenshot({ path: `${SHOTS}/tip-learn-320.png` })
-  await ctx.close()
+// ------------------------------------------------------------------ 5. every screen size: tips stay inside the screen and cover no button or row
+for (const [w, h] of [[320, 568], [390, 844], [430, 932], [768, 1024], [844, 390], [1280, 800]]) {
+  for (const [who, path, id] of [[parent, '/parent/invest', 'invest'], [parent, '/parent/invest/orders', 'orders'], [teen, '/teen/learn', 'learn'], [teen, '/teen/money', 'money']]) {
+    const { ctx, page } = await open(who, w, h, path)
+    const ok = await seen(tip(page, id), 20000)
+    await page.waitForTimeout(700)
+    const bx = await tipBox(page, id)
+    check(ok && !!bx && bx.x >= 0 && bx.r <= bx.vw && bx.sw <= bx.vw, `${w}×${h} ${path}: tip inside the screen, no sideways scroll`, JSON.stringify(bx))
+    const cov = await covered(page, id)
+    check(!!cov && cov.length === 0, `${w}×${h} ${path}: tip covers no button or row`, JSON.stringify(cov))
+    if (cov?.length) await page.screenshot({ path: `${SHOTS}/tip-covers-${id}-${w}x${h}.png` })
+    if (id === 'learn' && w === 320) await page.screenshot({ path: `${SHOTS}/tip-learn-320.png` })
+    if (id === 'invest' && w === 320) await page.screenshot({ path: `${SHOTS}/tip-invest-320.png` })
+    await ctx.close()
+  }
 }
 
 // ------------------------------------------------------------------ 6. empty states teach and link to the action

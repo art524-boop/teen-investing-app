@@ -47,3 +47,7 @@ html.rm .ft { animation: ft-fade .2s ease-out both !important; }
 
 /* An ⓘ inside a heading or bold text: its sheet reads in normal body text, not the heading's style. */
 .rd-sheet { font-weight: 400; font-size: 16px; line-height: 1.5; text-align: left; letter-spacing: normal; }
+
+/* ---------- Stage 13: a tip that sits in the page (never over a row or button) */
+.ft.ft-inline { position: relative; z-index: auto; width: auto; max-width: none; margin: 10px 0 12px; } /* clear of a 44 px ⓘ above */
+.ft.ft-inline::before { display: none; }

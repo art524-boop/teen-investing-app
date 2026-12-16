@@ -11,6 +11,7 @@ import { GardenPic, Icon, Spark } from '../../components/rd'
 import { Spinner } from '../../components/ui'
 import { useTour } from '../../tour/store'
 import { useStartTour } from '../../tour/Tour'
+import { TOURS } from '../../tour/tours'
 import { AddMoneySheet, PShell, TeenBar, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
 
 /* ------------------------------------------------------------------ getting started (until done) */
@@ -61,7 +62,7 @@ function ChecklistHome({ c, onHide }: { c: ReturnType<typeof useChecklist>; onHi
           <li key={s.k} className={s.done ? 'done' : next?.k === s.k ? 'next' : ''}>
             <span className="num" aria-hidden="true">{s.done ? <Icon n="check" size={16} /> : i + 1}</span>
             <span className="grow"><b>{s.t}</b>{s.done && <span className="sr-only"> (done)</span>}<span className="muted one">{s.done ? 'Done' : s.d}</span></span>
-            {!s.done && <button type="button" className={`b sm ${next?.k === s.k ? 'pri' : ''}`} onClick={() => showMe(i, false)} aria-label={`Show me: ${s.t}`} data-tour={`show-${s.k}`}>Show me</button>}
+            {!s.done && <button type="button" className={`b sm ${next?.k === s.k ? 'pri' : ''}`} onClick={() => showMe(Math.max(0, TOURS.parent.findIndex((x) => x.key === s.k)), false)} aria-label={`Show me: ${s.t}`} data-tour={`show-${s.k}`}>Show me</button>}
           </li>
         ))}
       </ol>

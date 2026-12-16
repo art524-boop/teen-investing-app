@@ -15,6 +15,8 @@ import { feeWords, RISK_WORDS, sourceText, useTeenInvestments } from '../../lib/
 import { auDate, heldFor, plural, sydDay } from '../../lib/stats'
 import { Disclaimer, Empty, Flow, Icon, Info, MixBar, PlantArt, RangeChips, TimeChart, useBack, useMore, type Range } from '../../components/rd'
 import { FirstTip } from '../../components/FirstTip'
+import { SourceSplit } from '../../components/SourceSplit'
+import { splitBySource } from '../../lib/sources'
 import { TShell, useMe } from './common'
 
 const rangeWords: Record<Range, string> = { '1M': 'the last month', '6M': 'the last 6 months', '1Y': 'the last year', All: 'all time' }
@@ -40,6 +42,11 @@ export default function Money() {
   const steady = inv.plans.find((p) => p.teen_id === teenId && p.kind === 'steady')
   const waiting = inv.orders.filter((o) => o.teen_id === teenId && o.status === 'waiting')
   const pts = hist ?? []
+  // Stage 13: the total split by where it came from (milestones, steady plan, extras from the parent).
+  const parts = useMemo(() => {
+    const px = (code: string) => inv.holdings.find((h) => h.teen_id === teenId && h.etf_code === code)?.price ?? inv.quotes[code]?.price ?? 0
+    return splitBySource(inv.orders, teenId, px, fam.parentName, { total: pf.value })
+  }, [inv.orders, inv.holdings, inv.quotes, teenId, fam.parentName, pf.value])
   // Until the numbers arrive, grey placeholders — never "No funds yet" or $0.00 for a moment.
   const fundsLoading = !ti.data && !ti.error
   const totalLoading = inv.loading
@@ -53,12 +60,15 @@ export default function Money() {
         <div className="muted small">Put in {money(pf.put)}</div>
         {pts.length > 1
           ? <TimeChart data={pts} series={SERIES} summary={`Value over ${rangeWords[range]}: ${money(pts[0].value)} to ${money(pts[pts.length - 1].value)}, with ${money(pts[pts.length - 1].put_in)} put in.`} />
-          : <p className="hint">The chart starts with your first investment.</p>}
+          : !hist ? <span className="skel" id="money-chart-loading" aria-hidden="true" style={{ height: 196, marginTop: 8 }} /> : <p className="hint">The chart starts with your first investment.</p>}
         <RangeChips value={range} onChange={setRange} />
         {cats.length > 0 && <div style={{ marginTop: 12 }}><MixBar parts={cats} /></div>}
         </>}
       </section>
-      {ti.data && <FirstTip id="money" target="#money-total" text={funds.length ? 'This is your practice money, invested for you. Tap a fund to see more.' : 'Your practice money total. It starts growing with your first milestone.'} />}
+      {!totalLoading && <FirstTip id="money" inline target="#money-total" text={pf.holdings.length ? 'This is your practice money, invested for you. Tap a fund to see more.' : 'Your practice money total. It starts growing with your first milestone.'} />}
+      {totalLoading || fam.loading
+        ? <div className="card sources" aria-hidden="true" id="money-sources-loading"><span className="skel" style={{ width: '60%', height: 20 }} /><span className="skel" style={{ width: '100%', height: 12, marginTop: 10 }} />{[0, 1, 2].map((k) => <span key={k} className="skel" style={{ width: '90%', height: 22, marginTop: 10 }} />)}</div>
+        : <SourceSplit parts={parts} />}
 
       {waiting.length > 0 && <p className="hint" id="money-waiting">{plural(waiting.length, 'order')} on {waiting.length === 1 ? 'its' : 'their'} way · {money(waiting.reduce((a, o) => a + Number(o.amount), 0))} waiting for the market</p>}
 

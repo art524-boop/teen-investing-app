@@ -40,6 +40,8 @@ export default function LearnPath() {
   const lt = locked != null ? fam.topics.find((t) => t.id === locked) : null
   return (
     <TShell title="Learn" sub={`${passed.size} of ${fam.modules.length} lessons passed`}>
+      {/* Stage 13: in the page above the path, so it never covers a topic. */}
+      {topics.length > 0 && <FirstTip id="learn" inline target=".path .node.cur, .path .node.open" text="Start here: tap your next topic. Pass its lessons to earn credits." />}
       <div className="path" style={{ height: topics.length * step }}>
         <svg className="pathline" viewBox={`0 0 ${W} ${topics.length * step}`} preserveAspectRatio="none" aria-hidden="true"><path d={path} fill="none" stroke="#e7dcb8" strokeWidth="10" strokeLinecap="round" strokeDasharray="2 16" /></svg>
         <ol>
@@ -57,7 +59,6 @@ export default function LearnPath() {
           })}
         </ol>
       </div>
-      {topics.length > 0 && <FirstTip id="learn" target=".path .node.cur, .path .node.open" text="Start here: tap your next topic. Pass its lessons to earn credits." />}
       <Sheet open={!!lt} onClose={() => setLocked(null)} title={lt?.title ?? ''}>
         {lt && <>
           <p>Unlocks at <b>Level {lt.unlock_level}</b>, when {fam.parentName} approves that milestone.</p>
