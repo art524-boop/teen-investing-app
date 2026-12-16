@@ -262,9 +262,15 @@ try {
   await shot(t, 't04-learn')
   await axe(t, 'teen Learn')
   await t.goto(`${APP}/teen/learn/m/m1`)
-  await t.waitForTimeout(1500)
-  if (await t.locator('.reward.k-badge').isVisible().catch(() => false)) check(/Badge: First task/.test(await text(t.locator('.reward'))), 'badge reward: "First task"')
+  // The "First task" badge comes from the approval earlier; it can take a few seconds. If it hasn't
+  // shown by the quiz, it waits for the quiz to end (it must never cover a question).
+  let badgeSeen = false
+  if (await t.locator('.reward.k-badge').first().waitFor({ timeout: 8000 }).then(() => true, () => false)) {
+    badgeSeen = true
+    check(/Badge: First task/.test(await text(t.locator('.reward'))), 'badge reward: "First task"')
+  }
   await closeRewards()
+  let coveredMidQuiz = 0
   await t.getByRole('button', { name: 'Skip to the quiz' }).click()
   const key = answerKey('m1')
   for (let k = 0; k < 10; k++) {
@@ -276,6 +282,7 @@ try {
     await t.locator('.qopt').filter({ has: t.locator('.grow', { hasText: new RegExp(`^${right.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) }).click()
     await t.locator('#quiz-feedback').waitFor()
     if (k === 0) check((await t.locator('#quiz-feedback').innerText()).startsWith('Right!'), 'quiz: instant "Right!" feedback')
+    if (await t.locator('.reward[role=dialog]').isVisible().catch(() => false)) coveredMidQuiz++
     if (k < 9) { await t.getByRole('button', { name: 'Next question' }).click(); await t.locator('h1.flowh', { hasNotText: prompt }).waitFor() }
   }
   await t.locator('#see-result').click()
@@ -293,7 +300,12 @@ try {
   const plain = startBodies.length > 0 && startBodies.every((b) => { try { const j = JSON.parse(b); return !/correct/i.test(b) && j.questions.length === 10 && j.questions.every((q) => q.options.every((o) => Object.keys(o).join() === 'i,text')) } catch { return false } })
   check(plain, `start_quiz sent questions and options only — no answers (${startBodies.length} response)`)
   await shot(t, 't05-quiz-result')
+  check(coveredMidQuiz === 0 && !(await t.locator('.reward[role=dialog]').isVisible().catch(() => false)), 'no reward pop-up covers the quiz or its result', `${coveredMidQuiz} questions covered`)
   await t.getByRole('button', { name: 'Back to Learn' }).click()
+  if (!badgeSeen) {
+    const late = await t.locator('.reward.k-badge').first().waitFor({ timeout: 8000 }).then(() => true, () => false)
+    check(late && /Badge: First task/.test(await text(t.locator('.reward'))), 'badge reward: "First task" (held until the quiz ended)')
+  }
   await closeRewards()
 
   // ---------------- practice money, two orders (ack once, no back arrow on success)

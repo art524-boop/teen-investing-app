@@ -153,7 +153,9 @@ export function QuizScreen() {
   const { session } = useAuth()
   const { fam, me, isOpen } = useLearn()
   const navigate = useNavigate()
-  const { speak } = useUi()
+  const { speak, holdRewards } = useUi()
+  // A badge earned meanwhile (e.g. a task approved) never covers a question: it waits for the quiz to end.
+  useEffect(() => { holdRewards(true); return () => holdRewards(false) }, [holdRewards])
   const st = useLevel(me?.id ?? '')
   const key = saveKey(session?.user.id ?? '', id)
   const [quiz, setQuiz] = useState<QuizState | null>(() => loadSaved(key))

@@ -64,7 +64,7 @@ interface Ui {
   celebrate: (r: Reward) => void
   reward: Reward | null
   closeReward: () => void
-  /** While a screen is celebrating by itself (quiz result), queued rewards wait their turn. */
+  /** While a teen is in a quiz, or a screen is celebrating by itself (quiz result), queued rewards wait their turn. */
   holdRewards: (on: boolean) => void
   announce: string
 }
@@ -86,8 +86,10 @@ export function UiProvider({ children }: { children: ReactNode }) {
     clearTimeout(t.current); t.current = window.setTimeout(() => setToast(null), 3200)
   }, [])
   const speak = useCallback((msg: string) => { setAnnounce(msg); buzz() }, [])
-  const [hold, setHold] = useState(false)
-  const reward = hold ? null : (queue[0] ?? null)
+  // Several screens can hold rewards at once (the quiz, then its result): count the holds.
+  const [holds, setHolds] = useState(0)
+  const holdRewards = useCallback((on: boolean) => setHolds((h) => Math.max(0, h + (on ? 1 : -1))), [])
+  const reward = holds > 0 ? null : (queue[0] ?? null)
   // Each reward is read out once, when it appears.
   useEffect(() => {
     if (!reward) return
@@ -104,7 +106,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     mq?.addEventListener?.('change', set)
     return () => mq?.removeEventListener?.('change', set)
   }, [])
-  const v = useMemo(() => ({ toast, say, speak, celebrate, reward, closeReward, holdRewards: setHold, announce }), [toast, say, speak, celebrate, reward, closeReward, announce])
+  const v = useMemo(() => ({ toast, say, speak, celebrate, reward, closeReward, holdRewards, announce }), [toast, say, speak, celebrate, reward, closeReward, holdRewards, announce])
   return <UiCtx.Provider value={v}>{children}<div className="sr-only" aria-live="polite" role="status" id="rd-announce">{announce}</div></UiCtx.Provider>
 }
 
