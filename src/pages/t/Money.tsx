@@ -83,7 +83,7 @@ export default function Money() {
           : !hist || totalLoading ? <ChartLoading /> : <p className="hint">The chart starts with your first investment.</p>}
         <RangeChips value={range} onChange={setRange} />
         {cats.length > 0 ? <div style={{ marginTop: 12 }}><MixBar parts={cats} /></div>
-          : (totalLoading || fundsLoading) && (totalLoading || pf.holdings.length > 0) && <div style={{ marginTop: 12, height: 62, overflow: 'hidden' }} aria-hidden="true" id="money-mix-loading"><span className="skel" style={{ height: 14, borderRadius: 999 }} /><span className="skel in" style={{ width: 200, marginTop: 10 }} /><br /><span className="skel in" style={{ width: 140 }} /></div>}
+          : (totalLoading || fundsLoading) && (totalLoading || fam.loading || pf.holdings.length > 0 || pf.put > 0) && <div style={{ marginTop: 12, height: 62, overflow: 'hidden' }} aria-hidden="true" id="money-mix-loading"><span className="skel" style={{ height: 14, borderRadius: 999 }} /><span className="skel in" style={{ width: 200, marginTop: 10 }} /><br /><span className="skel in" style={{ width: 140 }} /></div>}
       </section>
       {totalLoading || fam.loading
         ? <SourceSplit parts={[]} loading id="money-sources-loading" />
