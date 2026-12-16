@@ -10,6 +10,7 @@ import { configured } from './lib/supabase'
 import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { PinGate } from './lib/pin'
 
 // Every screen is its own chunk, so the first screen only downloads what it needs.
 // After a new release the old chunk files are gone: if a screen's chunk can't load, reload once
@@ -42,6 +43,8 @@ const Docs = screen(() => import('./pages/p/Account').then((m) => ({ default: m.
 const AddTeen = screen(() => import('./pages/parent/AddTeen'))
 const AccountMenu = screen(() => import('./pages/p/Account'))
 const Security = screen(() => import('./pages/parent/Security'))
+const PinSettings = screen(() => import('./pages/parent/Pin'))
+const Notifications = screen(() => import('./pages/Notifications'))
 const Details = screen(() => import('./pages/parent/Details'))
 const DeleteFamily = screen(() => import('./pages/parent/DeleteFamily'))
 const Teens = screen(() => import('./pages/parent/Teens'))
@@ -124,7 +127,7 @@ function ScreenBoundary() {
   return <Suspense key={pathname} fallback={<Spinner />}><IntroGate /></Suspense>
 }
 function ParentArea() {
-  return <RequireParent><FamilyDataProvider><InvestProvider><ScreenBoundary /><Celebrations /><Suspense fallback={null}><TourHost role="parent" /></Suspense></InvestProvider></FamilyDataProvider></RequireParent>
+  return <RequireParent><FamilyDataProvider><InvestProvider><PinGate><ScreenBoundary /><Celebrations /><Suspense fallback={null}><TourHost role="parent" /></Suspense></PinGate></InvestProvider></FamilyDataProvider></RequireParent>
 }
 function TeenArea() {
   return <RequireTeen><FamilyDataProvider><InvestProvider><ScreenBoundary /><Celebrations /><Suspense fallback={null}><TourHost role="teen" /></Suspense></InvestProvider></FamilyDataProvider></RequireTeen>
@@ -195,6 +198,8 @@ export default function App() {
             <Route path="/parent/add-teen" element={<AddTeen />} />
             <Route path="/parent/account" element={<AccountMenu />} />
             <Route path="/parent/account/security" element={<Security />} />
+            <Route path="/parent/account/pin" element={<PinSettings />} />
+            <Route path="/parent/account/notifications" element={<Notifications />} />
             <Route path="/parent/account/details" element={<Details />} />
             <Route path="/parent/account/delete" element={<DeleteFamily />} />
             <Route path="/parent/teens" element={<Teens />} />
@@ -222,6 +227,7 @@ export default function App() {
             <Route path="/teen/me/credits" element={<MeCredits />} />
             <Route path="/teen/me/edit" element={<MeEdit />} />
             <Route path="/teen/me/garden-name" element={<MeGardenName />} />
+            <Route path="/teen/me/notifications" element={<Notifications />} />
             <Route path="/teen/investments" element={<Navigate to="/teen/money" replace />} />
             <Route path="/teen/investments/:code" element={<ParamRedirect to="/teen/money/fund/:code" />} />
             <Route path="/teen/journey" element={<Navigate to="/teen/me" replace />} />
