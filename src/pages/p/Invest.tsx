@@ -173,6 +173,23 @@ export function Holdings() {
     return m
   }, {}))
   const [list, more] = useMore([...pf.holdings].sort((a, b) => b.value - a.value), 6)
+  const fam = useFamily()
+  // Stage 13 (G1): grey lines in the total card's and the rows' own places until the holdings are in
+  // (never "$0.00" or "Nothing bought yet" for a moment, and the disclaimer doesn't jump).
+  if (inv.loading || (!teen && fam.loading)) return (
+    <Flow side="parent" title="Holdings" onBack={back}>
+      <div aria-busy="true" id="holdings-loading">
+        <span className="sr-only" role="status">Loading holdings…</span>
+        <div className="card" aria-hidden="true"><div className="lbl">Total</div><div className="big"><span className="skel in" style={{ width: 140 }} /></div><div className="muted"><span className="skel in" style={{ width: 110 }} /></div>
+          <div style={{ height: 62, marginTop: 12 }}><span className="skel" style={{ height: 14, borderRadius: 999 }} /><span className="skel in" style={{ width: 180, marginTop: 10 }} /></div></div>
+        <ul className="rows card" aria-hidden="true">{[0, 1, 2].map((k) => (
+          <li key={k}><span className="row-link"><span className="skel" style={{ width: 36, height: 36, borderRadius: 10, flex: 'none' }} /><span className="grow"><b><span className="skel in" style={{ width: 120 }} /></b><span className="muted one"><span className="skel in" style={{ width: 150 }} /></span></span><span className="num"><b><span className="skel in" style={{ width: 70 }} /></b><span><span className="skel in" style={{ width: 50 }} /></span></span></span></li>
+        ))}</ul>
+      </div>
+      <Disclaimer />
+    </Flow>
+  )
+  if (inv.error) return <Flow side="parent" title="Holdings" onBack={back}><LoadProblem /><Disclaimer /></Flow>
   return (
     <Flow side="parent" title="Holdings" onBack={back}>
       <div className="card"><div className="lbl">Total</div><div className="big">{money(pf.value)}</div><div className="muted">{money(pf.put)} put in</div>{parts.length > 0 && <MixBar parts={parts} />}</div>

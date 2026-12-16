@@ -260,6 +260,7 @@ try {
       ['/parent/invest/steady', '#steady-loading', '#how-steady', /No steady plan/],
       ['/parent/invest/milestones', '#milestones-loading', '#how-milestones', /No milestone plan/],
       ['/parent/invest/etf/EX07', '#fund-loading', '.inside', /Loading…/],
+      ['/parent/invest/holdings', '#holdings-loading', '.rows .row-link', /\$0\.00|Nothing bought yet/],
     ]) {
       await page.goto(`${APP}${path}?r=${Math.random()}`)
       const had = await seen(page.locator(ph), 4000)
@@ -335,6 +336,33 @@ try {
     await ctx.close()
   }
 
+  // Teen Money holds still while it loads (the lead measured 0.29 before): the placeholders take the
+  // numbers' own places and the first-run tip is at the top from the first paint.
+  for (const withTip of [true, false]) {
+    const { ctx, page } = await open(teen, null, { route: async (c) => {
+      if (withTip) await c.addInitScript(() => { try { for (const k of Object.keys(localStorage)) if (k.endsWith(':money')) localStorage.removeItem(k) } catch { /* private mode */ } })
+      await c.addInitScript(() => { window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value }).observe({ type: 'layout-shift', buffered: true }) })
+    } })
+    await page.goto(`${APP}/teen/money`)
+    await page.locator('#money-sources').waitFor({ timeout: 30000 })
+    await page.locator('.plantcards .plantcard:not(.skel-card), .empty').first().waitFor({ timeout: 30000 })
+    await sleep(2500)
+    const cls = await page.evaluate(() => window.__cls)
+    check(cls < 0.05, `teen Money${withTip ? ' (first visit, with the tip)' : ''}: layout shift ${cls.toFixed(3)} (under 0.05)`)
+    await ctx.close()
+  }
+
+  // Holdings holds still too (the lead measured 0.29 at 320×568: "$0.00" first, then the list).
+  {
+    const { ctx, page } = await open(parent, null, { w: 320, h: 568, dpr: 1, route: (c) => c.addInitScript(() => { window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value }).observe({ type: 'layout-shift', buffered: true }) }) })
+    await page.goto(`${APP}/parent/invest/holdings`)
+    await page.locator('.rows .row-link').first().waitFor({ timeout: 30000 })
+    await sleep(2000)
+    const cls = await page.evaluate(() => window.__cls)
+    check(cls < 0.05, `Holdings at 320×568: layout shift ${cls.toFixed(3)} (under 0.05)`)
+    await ctx.close()
+  }
+
   // ------------------------------------------------------------------ every screen size: no sideways scroll, 44 px controls
   const SIZES = [[320, 568], [390, 844], [430, 932], [768, 1024], [844, 390], [1280, 800]]
   for (const [w, h] of SIZES) {
@@ -378,7 +406,7 @@ try {
     await page.getByRole('button', { name: 'Buy' }).click({ timeout: 30000 })
     await page.locator('.amtcard input').first().fill('70')
     await page.getByRole('button', { name: 'Review' }).click()
-    check(/^Buys /.test(await page.locator('#order-when').innerText({ timeout: 15000 })), 'slow network: the order flow still reaches a full review')
+    check((await page.locator('#order-when').innerText({ timeout: 15000 })).startsWith('Buys '), 'slow network: the order flow still reaches a full review')
     await ctx.setOffline(true)
     await page.getByRole('button', { name: /Confirm/ }).click()
     const msg = await page.locator('#order-problem').innerText({ timeout: 15000 }).catch(() => '')
