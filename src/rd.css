@@ -566,6 +566,8 @@ fieldset.options legend { padding: 0; margin-bottom: 6px; }
 .walletchip.sm { margin-top: 0; padding: 0 12px; font-size: 14px; flex: none; white-space: nowrap; color: var(--ink); cursor: pointer; }
 .walletchip.sm b { font-weight: 700; }
 .teenbar .grow { min-width: 0; }
+.teenbar { flex-wrap: wrap; row-gap: 0; }
+.teenbar .tb-level { flex: 1 0 100%; padding-left: 46px; margin-top: -8px; font-size: 14px; line-height: 1.35; }
 
 /* ---------- Stage 13: parent PIN, notifications, approve all, trusted tasks, weekly summary */
 .b.link { background: none; border-color: transparent; color: var(--pri); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }

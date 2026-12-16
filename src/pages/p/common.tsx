@@ -122,9 +122,11 @@ export function TeenBar({ teen, wallet }: { teen: TeenLite; wallet?: boolean }) 
   return (
     <div className="teenbar">
       <Avatar avatar={teen.avatar} size={36} />
-      <div className="grow"><b>{teen.nickname}</b><span className="muted one">{levelLine(st)}</span></div>
+      <div className="grow"><b>{teen.nickname}</b></div>
       {wallet && <WalletChip teen={teen} />}
       {fam.teens.length > 1 && <button type="button" className="b sm ghost" onClick={() => setOpen(true)} aria-label={`Switch teen (showing ${teen.nickname})`}>Switch</button>}
+      {/* Its own line under the name, so the chip and Switch never squeeze it into a narrow column. */}
+      <span className="muted tb-level">{levelLine(st)}</span>
       <Sheet open={open} onClose={() => setOpen(false)} title="Show which teen?">
         <div className="switcher">
           {fam.teens.map((t) => (
