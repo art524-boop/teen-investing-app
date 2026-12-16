@@ -1,4 +1,4 @@
--- Stage 13 checks (migrations 034–040): push subscriptions, notification settings, the push outbox,
+-- Stage 13 checks (migrations 034–042): push subscriptions, notification settings, the push outbox,
 -- weekly summaries, parent PIN tables and the PIN check before money and approval calls, trusted
 -- tasks, slow-open logging. Uses existing made-up test families (e2e-…@example.com) and rolls
 -- everything back. Paste into the SQL editor.
@@ -151,12 +151,14 @@ begin
     perform set_config('request.jwt.claims', cl_ta::text, true);
     execute 'set local role authenticated';
     perform public.log_slow_open(4000, 'garden', '0.9.0', '[]'::jsonb);
-    perform public.log_slow_open(15000, 'garden', '0.9.0', jsonb_build_array(jsonb_build_object('t', 10, 'e', 'GET rpc/x someone@example.com 1234567 ' || gen_random_uuid())));
+    -- fixed input (an id with an all-digit group, cut at 60 characters) so the check can't pass by luck
+    perform public.log_slow_open(15000, 'garden', '0.9.0', jsonb_build_array(jsonb_build_object('t', 10, 'e', 'GET rpc/x someone@example.com 1234567 692a2ebc-5361-462a-9a0f-0123456789ab'),
+      jsonb_build_object('t', 11, 'e', 'GET rest/v1/orders?teen_id=eq.' || gen_random_uuid() || '&x=' || gen_random_uuid())));
     execute 'reset role';
     select count(*) - n into n from public.app_errors;
     r := r || ((case when n = 1 then 'PASS' else 'FAIL' end) || ' | only opens over 10 s are logged');
     select details ->> 'steps' into e from public.app_errors order by created_at desc limit 1;
-    r := r || ((case when e !~ '@example' and e !~ '1234567' and e !~ '[0-9a-f]{8}-[0-9a-f]{4}' then 'PASS' else 'FAIL' end) || ' | the timeline has no emails, numbers or ids');
+    r := r || ((case when e !~ '@example' and e !~ '1234567' and e !~* '[0-9a-f]{8}-' and e !~* '[0-9a-f]{6,}' then 'PASS' else 'FAIL' end) || ' | the timeline has no emails, numbers or ids');
 
     -- ------------------------------------------------ parent PIN check before money and approvals
     perform set_config('request.path', '/rpc/add_practice_money', true);
