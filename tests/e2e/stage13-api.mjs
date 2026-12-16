@@ -246,6 +246,7 @@ if (!st.body.enabled) {
   const wrong = await fn('parent-pin', { action: 'unlock', device_id: device, pin: '604913' }, pa.token)
   check(wrong.status === 401 && wrong.body.left === 4, 'a wrong PIN says 4 tries left', JSON.stringify(wrong.body))
   const right = await fn('parent-pin', { action: 'unlock', device_id: device, pin: PIN }, pa.token)
+  const unlockAt = Date.now()
   check(right.status === 200, 'the right PIN unlocks', JSON.stringify(right.body))
   const { data: hashes, error: hErr } = await pa.c.from('parent_pins').select('pin_hash')
   check(hErr || (hashes ?? []).length === 0, 'the app cannot read stored PIN hashes')
@@ -255,7 +256,7 @@ if (!st.body.enabled) {
   if (process.env.QUICK) {
     console.log('NOTE | QUICK=1: skipped the 5-minute wait')
   } else {
-    const waitMs = Math.max(0, pa.loginAt + 312_000 - Date.now())
+    const waitMs = Math.max(0, Math.max(pa.loginAt, unlockAt) + 312_000 - Date.now())
     console.log(`.... waiting ${Math.round(waitMs / 1000)} s so the log-in and the unlock are both more than 5 minutes old`)
     await sleep(waitMs)
     // refresh the token (same sign-in session, same log-in time)

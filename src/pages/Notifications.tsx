@@ -26,7 +26,7 @@ export default function Notifications() {
     try {
       if (on) { await turnOffPush(); setOn(false); setMsg({ ok: true, text: 'Notifications are off on this phone.' }) }
       else { await turnOnPush(); setOn(true); setMsg({ ok: true, text: 'Notifications are on for this phone.' }) }
-    } catch (e) { setMsg({ ok: false, text: (e as Error).message }) }
+    } catch (e) { setMsg({ ok: false, text: pushErrorText(e) }) }
     finally { setBusy(false) }
   }
   const save = async (p: Prefs) => {
@@ -76,4 +76,12 @@ export default function Notifications() {
       )}
     </Flow>
   )
+}
+
+/** Plain words for what the browser or phone says when notifications can't be switched on. */
+export function pushErrorText(e: unknown): string {
+  const m = `${(e as { name?: string })?.name ?? ''} ${(e as Error)?.message ?? ''}`
+  if (/NotAllowed|permission|denied/i.test(m)) return 'Notifications are blocked for this app. Allow them in your browser or phone settings, then try again.'
+  if (/AbortError|push service|network|fetch/i.test(m)) return 'We couldn’t reach your phone’s notification service. Check the connection and try again.'
+  return (e as Error)?.message || 'Notifications could not be switched on. Please try again.'
 }

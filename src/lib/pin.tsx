@@ -91,10 +91,13 @@ export function PinGate({ children }: { children: ReactNode }) {
   // Lock on open (this app session has not been unlocked) and offer to set a PIN after a full log-in.
   useEffect(() => {
     if (!active || !status) return
+    const fresh = freshLogin(session?.access_token)
     if (status.has_pin) {
-      if (!ss.get(okKey) && !freshLogin(session?.access_token)) setLocked(true)
+      if (!ss.get(okKey) && !fresh) setLocked(true)
       else ss.set(okKey, '1')
-    } else if (freshLogin(session?.access_token) && Date.now() - Number(ls.get(`pin-later:${uid}`) ?? 0) > DISMISS_MS) {
+    } else if (status.disabled && !fresh) {
+      setLocked(true) // switched off after 5 wrong tries: only a full log-in opens the parent side
+    } else if (fresh && (status.disabled || Date.now() - Number(ls.get(`pin-later:${uid}`) ?? 0) > DISMISS_MS)) {
       setSetup(true)
     }
   }, [active, status, okKey, uid, session?.access_token])
@@ -134,7 +137,7 @@ export function PinGate({ children }: { children: ReactNode }) {
   const finishAsk = (ok: boolean) => { asking?.(ok); setAsking(null) }
 
   const value: PinCtx = { status: active ? status : status && { ...status, enabled: false }, lock, refresh, ask }
-  if (active && locked) return <Ctx.Provider value={value}><PinLock onUnlocked={unlocked} /></Ctx.Provider>
+  if (active && locked) return <Ctx.Provider value={value}><PinLock onUnlocked={unlocked} off={!!status?.disabled && !status.has_pin} /></Ctx.Provider>
   if (active && setup) {
     return (
       <Ctx.Provider value={value}>
@@ -155,12 +158,12 @@ export function PinGate({ children }: { children: ReactNode }) {
 
 /* ------------------------------------------------------------------ screens */
 
-function usePinEntry(onOk: () => void) {
+function usePinEntry(onOk: () => void, startOff = false) {
   const { signOut } = useAuth()
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const [off, setOff] = useState(false)
+  const [off, setOff] = useState(startOff)
   const submit = async (p = pin) => {
     if (p.length !== 6 || busy) return
     setBusy(true); setErr('')
@@ -178,8 +181,8 @@ function usePinEntry(onOk: () => void) {
 }
 
 /** Full-screen lock: shown when the parent side opens or after 5 minutes idle. */
-export function PinLock({ onUnlocked }: { onUnlocked: () => void }) {
-  const e = usePinEntry(onUnlocked)
+export function PinLock({ onUnlocked, off = false }: { onUnlocked: () => void; off?: boolean }) {
+  const e = usePinEntry(onUnlocked, off)
   const id = useId()
   const fam = useFamily()
   const h = useRef<HTMLHeadingElement>(null)
@@ -193,7 +196,7 @@ export function PinLock({ onUnlocked }: { onUnlocked: () => void }) {
           <p className="muted">The parent side is locked on this phone.</p>
           {e.off ? (
             <>
-              <p className="err" role="alert">{e.err}</p>
+              <p className="err" role="alert" id="pin-off-msg">{e.err || 'The PIN was switched off after 5 wrong tries. Log in again with your password and authenticator code, then set a new PIN.'}</p>
               <button type="button" className="b pri wide" onClick={e.forgot}>Log in again</button>
             </>
           ) : (
