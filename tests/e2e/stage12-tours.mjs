@@ -189,11 +189,24 @@ const allTexts = []
   const credits0 = await rpcAs(teen, 'garden_state', { p_teen: null, p_at: null }).then((g) => g?.state?.credits ?? g?.credits ?? null).catch(() => null)
   const { ctx, page } = await open(teen, 'teen')
   await page.goto(`${APP}/help`)
+  // The garden is held back 4 s on purpose: the tip must wait for the sign, not point at nothing.
+  let slowGarden = true, gardenAnsweredAt = 0
+  await page.route('**/rest/v1/rpc/garden_home', async (route) => {
+    if (!slowGarden) return route.continue()
+    const res = await route.fetch()
+    await page.waitForTimeout(4000)
+    await route.fulfill({ response: res }).catch(() => {})
+    gardenAnsweredAt = Date.now()
+  })
+  const tapped = Date.now()
   await page.locator('#tour-again').click()
   // 1. Name the garden
   let t = await waitText(page, /sign/)
+  slowGarden = false
+  check(gardenAnsweredAt > 0 && Date.now() - tapped >= 4000, 'with the garden held back 4 s, the first tip waits for it', `tip after ${Date.now() - tapped} ms`)
   allTexts.push(t)
   check(/name/.test(t), `teen step 1 spotlights the sign: "${t}"`)
+  check(await page.locator('.gate').count() > 0, 'the tip shows once the sign is on screen (it never points at nothing)')
   const focused = await page.waitForFunction(() => document.activeElement?.classList.contains('gate'), null, { timeout: 4000 }).then(() => true, () => false)
   check(focused, 'focus moves to the sign (the control the tour waits for)')
   await pause(page, 700)

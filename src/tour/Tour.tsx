@@ -18,6 +18,8 @@ import './tour.css'
 const visible = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' }
 const pick = (sel: string | null | undefined) => (sel ? [...document.querySelectorAll(sel)].find(visible) ?? null : null)
 const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+/** How long a tip waits for the control it points at before it shows anyway. */
+const TARGET_WAIT_MS = 6000
 
 /** Which parent steps are already done (the first-run tour skips them; "Take the tour again" doesn't). */
 function useParentDone() {
@@ -162,6 +164,9 @@ export function TourHost({ role }: { role: TourRole }) {
   // The spotlighted control (polled: screens load and sheets open at their own pace).
   const [el, setEl] = useState<Element | null>(null)
   const [hidden, setHidden] = useState(false)
+  /** When this beat's page was first showing (the tip waits a moment for its control from then). */
+  const onPageAt = useRef({ key: '', at: 0 })
+  if (onPage && onPageAt.current.key !== beatKey) onPageAt.current = { key: beatKey, at: Date.now() }
   useEffect(() => {
     if (!beat || !onPage) { setEl(null); return }
     let panned = false
@@ -220,6 +225,9 @@ export function TourHost({ role }: { role: TourRole }) {
   if (!onPage && (navFor.current !== beatKey || Date.now() - navAt.current < 2000)) return null
   if (!onPage) return <BackPill onClick={() => navigate(val(beat.path ?? null, ctx) ?? (role === 'parent' ? '/parent' : '/teen'))} onPause={pause} />
   if (hidden) return null
+  // A step that points at a control waits for it (a screen still loading), so the tip never points
+  // at nothing; after TARGET_WAIT_MS it shows anyway, in the middle.
+  if (beat.target && !el && Date.now() - onPageAt.current.at < TARGET_WAIT_MS) return null
   const n = steps.length, i = prog!.step
   const text = val(beat.text, ctx)
   return (
