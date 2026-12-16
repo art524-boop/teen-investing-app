@@ -7,6 +7,7 @@ import { PROOF_LABEL, useFamily, type Idea, type Module, type Progress, type Pro
 import { auDate, dueWords, sydDay } from '../../lib/stats'
 import { Avatar, Coin, Empty, Flow, Icon, Segments, Sheet, useBack, useMore, useUi } from '../../components/rd'
 import { PShell, useTeen } from './common'
+import { Spinner } from '../../components/ui'
 
 // Quick reasons from v6 (weekly wording: tasks repeat weekly here).
 const TASK_REASONS = ['Nearly there, finish it off', "Let's chat about it", 'Have another go this week']
@@ -76,7 +77,7 @@ function ToApprove() {
     ...fam.progress.filter((p) => p.credit_status === 'pending').map((prog): Item => ({ kind: 'module', at: prog.updated_at, prog })),
   ].sort((a, b) => a.at.localeCompare(b.at))
   const [list, more] = useMore(items)
-  if (fam.loading) return null
+  if (fam.loading) return <Spinner />
   if (!items.length) return <Empty icon="✅" title="All caught up" text="When your teen marks a task done, it shows up here." />
   const subs = items.flatMap((it) => (it.kind === 'task' ? [it.sub] : []))
   return (
@@ -264,7 +265,7 @@ function IdeasShouts() {
   const shouts = fam.shoutouts.filter((x) => x.status === 'pending')
   const all = [...shouts.map((s) => ({ at: s.created_at, s })), ...ideas.map((i) => ({ at: i.created_at, i }))].sort((a, b) => a.at.localeCompare(b.at))
   const [list, more] = useMore(all)
-  if (fam.loading) return null
+  if (fam.loading) return <Spinner />
   if (!all.length) return <Empty icon="💡" title="Nothing new" text="Your teen's task ideas and shout-outs show up here." />
   return (
     <>

@@ -18,7 +18,7 @@ import { BADGES, auDate, sydDay } from '../../lib/stats'
 import { AVATARS } from '../../lib/avatars'
 import { Avatar, Flow, Icon, Sheet, TimeChart, useBack, useMore, useUi } from '../../components/rd'
 import { FeedbackSheet } from '../p/common'
-import { useLevel, useMe } from './common'
+import { TeenLoading, useLevel, useMe } from './common'
 import { useGardenHome } from '../../garden/useGardenModel'
 import { useStartTour } from '../../tour/Tour'
 
@@ -66,7 +66,7 @@ export default function Me() {
   const sounds = useSounds(teenId, me?.nickname ?? '')
   const tour = useStartTour('teen')
   const [fb, setFb] = useState(false)
-  if (!me) return null
+  if (!me) return <TeenLoading />
   const earnedN = BADGES.filter((b) => g.snap?.state.badges?.[b.key]).length
   const n = st.done.length
   const have = Math.min(st.credits, st.z)
@@ -137,7 +137,7 @@ export function MeLevels() {
   const fam = useFamily()
   const back = useBack('/teen/me')
   const st = useLevel(me?.id ?? '')
-  if (!me) return null
+  if (!me) return <TeenLoading />
   const nextTopic = fam.topics.find((t) => t.unlock_level === st.done.length + 1)
   return (
     <Flow side="teen" title="Levels and perks" onBack={back}>
@@ -166,7 +166,7 @@ export function MeBadges() {
   const [badge, setBadge] = useState<string | null>(null)
   const earned = g.snap?.state.badges ?? {}
   const b = BADGES.find((x) => x.key === badge)
-  if (!me) return null
+  if (!me) return <TeenLoading />
   return (
     <Flow side="teen" title="Badges" onBack={back}>
       <p className="muted" style={{ marginTop: -6 }}>{BADGES.filter((x) => earned[x.key]).length} of {BADGES.length} earned. Tap one to see how to earn it.</p>
@@ -193,7 +193,7 @@ export function MeCredits() {
   const { credits, lifetime } = useLifetime(teenId)
   const ledger = fam.ledger.filter((l) => l.teen_id === teenId)
   const [shown, more] = useMore(ledger, 20)
-  if (!me) return null
+  if (!me) return <TeenLoading />
   return (
     <Flow side="teen" title="Credits history" onBack={back}>
       <section className="card" aria-labelledby="cr-h" id="lifetime">
@@ -226,7 +226,7 @@ export function MeEdit() {
   const [pick, setPick] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  if (!me) return null
+  if (!me) return <TeenLoading />
   const nickname = nick ?? me.nickname
   const avatar = pick ?? me.avatar
   const save = async (e: FormEvent) => {

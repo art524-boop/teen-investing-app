@@ -281,6 +281,22 @@ await ctx.close()
   check(!!body && body.p_timeline.some((x) => /^GET |^POST |garden loading/.test(x.e)), 'the timeline names the steps (request, status)', JSON.stringify(body?.p_timeline?.slice(0, 4)))
   console.log(`NOTE | requests held back: ${held}`)
   await c4.close()
+
+  // Leaving while it is still loading (closing the app, going back) is logged too.
+  const c5 = await signedIn(browser, teenSession, phone)
+  const p5 = await c5.newPage()
+  await p5.route('**/rest/v1/**', async (r) => {
+    if (r.request().url().includes('log_slow_open')) return r.continue()
+    await new Promise((res) => setTimeout(res, 30_000))
+    await r.continue().catch(() => {})
+  })
+  const left = c5.waitForEvent('request', { predicate: (r) => r.url().includes('/rpc/log_slow_open'), timeout: 25_000 }).then((r) => r.postDataJSON(), () => null)
+  await p5.goto(`${APP}/teen`)
+  await p5.waitForTimeout(11_000)
+  await p5.goto('about:blank')
+  const lb = await left
+  check(!!lb && lb.p_ms >= 10_000 && lb.p_timeline.some((x) => x.e.includes('left while loading')), 'leaving a slow garden start is logged too (time + timeline)', JSON.stringify(lb)?.slice(0, 200))
+  await c5.close()
 }
 
 await browser.close()

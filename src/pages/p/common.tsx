@@ -67,6 +67,7 @@ export function AccountBody({ onPick }: { onPick?: () => void }) {
             <Avatar avatar={t.avatar} size={28} />{t.nickname}
           </button>
         ))}
+        {fam.loading && !fam.teens.length && <span className="teenchip skel-chip" aria-hidden="true" />}
         <Link className="teenchip add" to="/parent/add-teen" onClick={onPick}><Icon n="plus" size={18} />Add a teen</Link>
       </div>
       <ul className="menu">
