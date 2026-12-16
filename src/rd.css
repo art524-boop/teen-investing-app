@@ -185,7 +185,7 @@ a.row-link.card, .row-link.card { border: 1px solid var(--line); }
 .hero .up, .hero .down { color: #fff; font-weight: 600; font-size: 14px; }
 .hero .down::before { content: "▼ "; font-size: 11px; } .hero .up::before { content: "▲ "; font-size: 11px; }
 .hero-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
-.hero .spark { width: 110px; height: 40px; }
+.hero .spark { width: 110px; height: 40px; display: block; }
 .hero .spark path { stroke: #fff; }
 .hero > svg { position: absolute; top: 16px; right: 14px; opacity: .8; }
 .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }

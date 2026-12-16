@@ -121,7 +121,8 @@ function HomeBody({ teen }: { teen: TeenLite }) {
             <div className="big">{money(pf.value)}</div>
             <div className={pf.growth >= 0 ? 'up' : 'down'}>{signed(pf.growth)} ({pctText(pf.pct)}) <span className="hero-k">Growth since start</span></div>
           </div>
-          {spark.length > 1 && <Spark values={spark} />}
+          {/* While the history loads, keep the sparkline's space so the growth line doesn't re-wrap. */}
+          {hist === undefined ? <span className="spark" aria-hidden="true" /> : spark.length > 1 && <Spark values={spark} />}
         </div>
         <Icon n="chev" size={18} />
       </Link>
