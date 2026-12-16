@@ -96,9 +96,13 @@ No database or Edge Function changes.
 - Unit (`npm run -s test:unit`): 20/20 (new `tests/unit/visitors.test.mjs`).
 - `npx tsc -b`: clean. `npx oxlint src tests`: 0 errors (no new warnings in my files).
 - `npm run build`: OK.
-- `tests/e2e/stage13-garden.mjs` (new): see final run below.
-- `tests/e2e/stage11-perf.mjs` (extended: finch, owl, bees, level/kookaburra): 12/12, all 55.8–60 fps at 4× CPU.
-- `tests/e2e/stage11-taps.mjs`, `stage11-home.mjs`, `stage12b.mjs`: see final runs below.
+- `tests/e2e/stage13-garden.mjs` (new): 68/68 on the integrated build (stage-13 merged at ecc4cbd).
+- `tests/e2e/stage11-perf.mjs` (extended: finch, owl, bees, level/kookaburra): 12/12, all 55.8–60 fps
+  at 4× CPU. The hidden-app pause check failed once (full-jar glow), was fixed, and passed on the rerun.
+- `tests/e2e/stage11-taps.mjs` (plan now includes approved tasks): stopped early at the lead's request
+  (shared database). Partial: 8 PASS, 1 FAIL. At 320×568 the "Fairy lights" item was covered by an SVG
+  ellipse (other art). 390×844 passed. 430×932 and 844×390 were not reached.
+- `stage11-home.mjs`, `stage12b.mjs`: not run by me (handed to the lead's sequential full run).
 
 ## Screenshots (paths)
 
@@ -113,6 +117,12 @@ None. Everything is built from what `family_snapshot`, `invest_snapshot` and `ga
 return.
 
 ## Not done / blocked
+
+- **Open: stage11-taps at 320×568.** "Fairy lights" was covered by an SVG ellipse at its centre. Likely
+  cause: a visitor's drawing (or a plant) that is larger than its tap pad, after a visitor moved to a
+  fallback spot near the lights in the small, crowded garden. Next step: give the visitor's art
+  `pointer-events: none` like the other drawings, or count the visitor's whole art box in `take()`.
+  Then re-run taps.
 
 - Market hours: the real fill path (an order filling during 10:00–16:00) wasn't run tonight. The test
   takes it automatically when the market is open.
