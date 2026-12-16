@@ -186,9 +186,11 @@ for (const [who, path, id] of [[parent, '/parent/invest', 'invest'], [parent, '/
   await t.ctx.close()
   // Parent Orders with no orders: the empty state offers "Buy a fund".
   const noOrders = async (page) => page.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
-    const r = await route.fetch(); const j = await r.json()
-    if (j) j.orders = []
-    await route.fulfill({ response: r, json: j })
+    try {
+      const r = await route.fetch(); const j = await r.json()
+      if (j) j.orders = []
+      await route.fulfill({ response: r, json: j })
+    } catch { await route.continue().catch(() => {}) } // the page closed while it was on its way
   })
   const o = await open(parent, 390, 844, '/parent/invest/orders', { route: noOrders })
   check(await seen(o.page.locator('#orders-empty').getByText('No orders yet'), 20000), 'parent Orders empty: "No orders yet"')

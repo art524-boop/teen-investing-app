@@ -36,9 +36,11 @@ async function phone({ mode = 'day', reduced = false } = {}) {
     await sceneTime(page, 12)
     for (const fn of ['month_weather', 'garden_home']) {
       await page.route(`**/rest/v1/rpc/${fn}`, async (route) => {
-        const r = await route.fetch(); const j = await r.json()
-        if (fn === 'month_weather') { j.scene = 'rain'; j.weather = 'rain' } else j.scene = 'rain'
-        await route.fulfill({ response: r, json: j })
+        try {
+          const r = await route.fetch(); const j = await r.json()
+          if (fn === 'month_weather') { j.scene = 'rain'; j.weather = 'rain' } else j.scene = 'rain'
+          await route.fulfill({ response: r, json: j })
+        } catch { await route.continue().catch(() => {}) } // the page closed while it was on its way
       })
     }
   }

@@ -53,8 +53,12 @@ export function sydneyPast(hour) {
 export async function sceneTime(page, hour) {
   const base = sydneyPast(hour).getTime(), t0 = Date.now()
   await page.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
-    const r = await route.fetch(); const j = await r.json()
-    if (j?.market) j.market.now = new Date(base + Date.now() - t0).toISOString()
-    await route.fulfill({ response: r, json: j })
+    // The page can close while a load is on its way (the app also reads again when its live
+    // connection joins): then there is nothing left to answer, so let it go quietly.
+    try {
+      const r = await route.fetch(); const j = await r.json()
+      if (j?.market) j.market.now = new Date(base + Date.now() - t0).toISOString()
+      await route.fulfill({ response: r, json: j })
+    } catch { await route.continue().catch(() => {}) }
   })
 }
