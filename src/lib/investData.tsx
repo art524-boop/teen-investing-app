@@ -112,14 +112,14 @@ export function InvestProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(timer.current)
       timer.current = window.setTimeout(load, 150)
     }
-    let joined = false
+    // Catch up once each time the live connection is ready, the first time included: a change
+    // made after the first load read the data but before the connection was listening would
+    // otherwise never arrive.
     const stop = liveChannel(`invest:${familyId}:${userId}`, (channel) => {
       for (const table of TABLES) {
         channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `family_id=eq.${familyId}` }, schedule)
       }
-      channel.subscribe((status) => {
-        if (status === 'SUBSCRIBED') { if (joined) schedule(); joined = true }
-      })
+      channel.subscribe((status) => { if (status === 'SUBSCRIBED') schedule() })
     })
     let hiddenAt = 0
     const onVisible = () => {

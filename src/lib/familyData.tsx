@@ -224,46 +224,50 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
   const liveSeq = useRef(0)
   const latest = useRef(state)
   latest.current = state
+  const loading = useRef(0)
   const load = useCallback(async (tries = 0): Promise<void> => {
-    const started = liveSeq.current
-    // One call for the family (family_snapshot) plus reference data, fetched once per app start.
-    const [ref, snap] = await Promise.all([
-      loadReference().then((r) => ({ r, e: null }), (e: unknown) => ({ r: null, e })),
-      supabase.rpc('family_snapshot'),
-    ])
-    if (liveSeq.current !== started && tries < 3) return load(tries + 1)
-    const flags = (snap.data as Snapshot | null)?.flags
-    // The family was deleted (on another phone): sign this one out too.
-    if (!snap.error && flags?.exists === false) {
-      await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
-      window.location.replace('/?deleted=1')
-      return
-    }
-    const err = snap.error ?? (ref.e as { message?: string } | null)
-    if (err || !ref.r || !snap.data) {
-      setState((s) => ({ ...s, loading: false, error: errorText(err ?? { message: 'Could not load.' }) }))
-      return
-    }
-    const d = snap.data as Snapshot
-    setState({
-      loading: false,
-      error: '',
-      familyName: d.family?.family_name ?? '',
-      isDemo: !!flags?.is_demo,
-      parentName: d.family?.parent_name ?? 'your parent',
-      teens: d.teens,
-      tasks: d.tasks,
-      submissions: d.submissions,
-      ideas: d.ideas,
-      shoutouts: d.shoutouts,
-      ledger: d.ledger,
-      balances: Object.fromEntries(Object.entries(d.balances).map(([k, v]) => [k, Number(v)])),
-      topics: ref.r.topics,
-      modules: ref.r.modules,
-      progress: d.progress,
-      autoModuleCredit: d.module_auto_credit ?? true,
-      generalInfoAckAt: d.general_info_ack_at ?? null,
-    })
+    loading.current++
+    try {
+      const started = liveSeq.current
+      // One call for the family (family_snapshot) plus reference data, fetched once per app start.
+      const [ref, snap] = await Promise.all([
+        loadReference().then((r) => ({ r, e: null }), (e: unknown) => ({ r: null, e })),
+        supabase.rpc('family_snapshot'),
+      ])
+      if (liveSeq.current !== started && tries < 3) return load(tries + 1)
+      const flags = (snap.data as Snapshot | null)?.flags
+      // The family was deleted (on another phone): sign this one out too.
+      if (!snap.error && flags?.exists === false) {
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+        window.location.replace('/?deleted=1')
+        return
+      }
+      const err = snap.error ?? (ref.e as { message?: string } | null)
+      if (err || !ref.r || !snap.data) {
+        setState((s) => ({ ...s, loading: false, error: errorText(err ?? { message: 'Could not load.' }) }))
+        return
+      }
+      const d = snap.data as Snapshot
+      setState({
+        loading: false,
+        error: '',
+        familyName: d.family?.family_name ?? '',
+        isDemo: !!flags?.is_demo,
+        parentName: d.family?.parent_name ?? 'your parent',
+        teens: d.teens,
+        tasks: d.tasks,
+        submissions: d.submissions,
+        ideas: d.ideas,
+        shoutouts: d.shoutouts,
+        ledger: d.ledger,
+        balances: Object.fromEntries(Object.entries(d.balances).map(([k, v]) => [k, Number(v)])),
+        topics: ref.r.topics,
+        modules: ref.r.modules,
+        progress: d.progress,
+        autoModuleCredit: d.module_auto_credit ?? true,
+        generalInfoAckAt: d.general_info_ack_at ?? null,
+      })
+    } finally { loading.current-- }
   }, [])
 
   // Live sync: Realtime changes are applied straight to the data we hold (no refetch). A full
@@ -295,14 +299,18 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
       setState((s) => applyChange(s, table, p) ?? (schedule(), s))
       if (table === 'credit_ledger' && p.eventType === 'INSERT') checkPaid(p.new as Row)
     }
-    // If the live connection drops and comes back, catch up once.
-    let joined = false
+    // Catch up once each time the live connection is ready, the first time included: the first
+    // load and the live connection start together, so a change made after the load read the
+    // family but before the connection was listening would otherwise never arrive. If that
+    // first load is still on its way, it simply runs again; otherwise one more load is made.
     const stop = liveChannel(`family:${familyId}:${userId}`, (channel) => {
       for (const table of TABLES) {
         channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `family_id=eq.${familyId}` }, (p: RealtimePostgresChangesPayload<Row>) => apply(table, p))
       }
       channel.subscribe((status) => {
-        if (status === 'SUBSCRIBED') { if (joined) schedule(); joined = true }
+        if (status !== 'SUBSCRIBED') return
+        if (loading.current) liveSeq.current++
+        else schedule()
       })
     })
     // Phones drop sockets when asleep: catch up when the app comes back after 30 s or more.
