@@ -5,6 +5,7 @@
 // tabs and jar move to a rail on the left and the sheet becomes a side panel.
 // The parent's "Visit Jamie's garden" is the same garden, read-only, with garden notes.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useOnline } from '../../components/Layout'
 import { SlowStart } from '../../components/SlowStart'
 import { tourEvent } from '../../tour/store'
 import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
@@ -205,6 +206,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
             onFund={(code) => nav(readOnly ? `/parent/invest/etf/${code}` : `/teen/money/fund/${code}`)} onLesson={(id) => nav(readOnly ? '/parent/docs' : `/teen/learn/m/${id}`)} />
         ) : <div className="th-loading" aria-busy="true"><span className="sr-only">Loading the garden…</span><SlowStart screen="garden" /></div>}
         {error && <p className="err th-err" role="alert">{error}</p>}
+        <GardenOffline />
       </main>
 
       {/* top right: ✎ and the avatar (teen) or Close (parent); chips under them or beside them */}
@@ -455,4 +457,10 @@ function PastSheet({ open, onClose, teen, now }: { open: boolean; onClose: () =>
       <p className="muted" aria-live="polite">{at ? (shown ? compareText(shown.state, now, monthLabel(months[i])) : 'Loading…') : 'Drag back to see an earlier month.'}</p>
     </Sheet>
   )
+}
+
+/** Stage 13 Part G: the full-screen garden has no top banner, so offline gets its own small notice. */
+function GardenOffline() {
+  const online = useOnline()
+  return online ? null : <div className="rd-offline th-offline" role="status">You're offline. Your garden catches up when you're back.</div>
 }

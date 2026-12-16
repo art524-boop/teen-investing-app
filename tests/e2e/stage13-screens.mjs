@@ -1,7 +1,8 @@
 // Stage 13 Part G: every main screen, parent and teen, on 8 screen sizes (portrait and landscape),
 // in a private demo copy. On each: no page errors, no sideways scrolling, no layout jump after
 // the first paint (cumulative layout shift under 0.1), and a heading. Optional: RM=1 (reduced
-// motion), SLOW=1 (every request 600 ms late), SHOTS=dir for screenshots.
+// motion), SLOW=1 (every request 600 ms late), OFFLINE=1 (each screen goes offline and back: the
+// offline notice shows, then clears, with no errors), SHOTS=dir for screenshots.
 // Needs APP, DEMO_CODE (never printed), PW_CHROMIUM.
 import { chromium } from 'playwright'
 import { demoCopy, signedIn } from './lib/session.mjs'
@@ -20,7 +21,7 @@ const PARENT = ['/parent', '/parent/approvals', '/parent/tasks', '/parent/invest
   '/parent/invest/milestones', '/parent/activity', '/parent/account', '/parent/account/notifications', '/parent/family']
 const TEEN = ['/teen', '/teen/tasks', '/teen/learn', '/teen/money', '/teen/money/activity', '/teen/journey', '/teen/me', '/teen/me/notifications', '/teen/me/badges']
 
-const { visit, session: parent } = await demoCopy('parent')
+const { visit, session: parent } = await demoCopy('parent', { visit: process.env.VISIT })
 const { session: teen } = await demoCopy('teen', { visit })
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 
@@ -42,7 +43,7 @@ async function sweep(side, session, paths) {
     const p = await ctx.newPage()
     const errs = []
     p.on('pageerror', (e) => errs.push(e.message))
-    const bad = { overflow: [], cls: [], errors: [], heading: [] }
+    const bad = { overflow: [], cls: [], errors: [], heading: [], offline: [] }
     for (const path of paths) {
       errs.length = 0
       await p.goto(`${APP}${path}`)
@@ -61,6 +62,13 @@ async function sweep(side, session, paths) {
       if (m.cls > 0.1) bad.cls.push(`${path} ${m.cls.toFixed(2)}`)
       if (errs.length) bad.errors.push(`${path}: ${errs[0]}`)
       if (SHOTS) await p.screenshot({ path: `${SHOTS}/${side}${path.replace(/\//g, '_')}-${w}x${h}.png` })
+      if (process.env.OFFLINE) {
+        await ctx.setOffline(true)
+        const on = await p.locator('.rd-offline').first().waitFor({ timeout: 5000 }).then(() => true, () => false)
+        await ctx.setOffline(false)
+        const off = await p.locator('.rd-offline').first().waitFor({ state: 'detached', timeout: 8000 }).then(() => true, () => false)
+        if (!on || !off) bad.offline.push(`${path} ${on ? '' : 'no notice'}${off ? '' : ' notice stuck'}`)
+      }
       await p.evaluate(() => { window.__cls = 0 })
     }
     const tag = `${side} ${w}×${h}${w > h ? ' landscape' : ''}`
@@ -68,6 +76,7 @@ async function sweep(side, session, paths) {
     check(!bad.overflow.length, `${tag}: no sideways scrolling`, bad.overflow.join(', '))
     check(!bad.cls.length, `${tag}: no layout jumps (shift under 0.1)`, bad.cls.join(', '))
     check(!bad.errors.length, `${tag}: no page errors`, bad.errors.join(' | '))
+    if (process.env.OFFLINE) check(!bad.offline.length, `${tag}: offline notice shows and clears on every screen`, bad.offline.join(', '))
     await ctx.close()
   }
 }
