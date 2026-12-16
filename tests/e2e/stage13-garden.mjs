@@ -173,7 +173,18 @@ let levelNow = 0
   check(!!hit, `level approved (${what}): a kookaburra lands and laughs`, said)
   levelNow = Number(/Level (\d+) approved/.exec(said)?.[1] ?? 0)
   check(/kookaburra is laughing/.test(said), `"${said.split(' | ')[0]}"`)
-  await page.waitForTimeout(1400)
+  // The "ha ha" never covers the seedling tray's tag (orders ready to plant), sampled as it laughs.
+  let overlaps = 0, tagSeen = false
+  for (let i = 0; i < 8; i++) {
+    const o = await page.evaluate(() => {
+      const t = document.querySelector('.gl-tag')?.getBoundingClientRect()
+      if (!t || !t.width) return null
+      return [...document.querySelectorAll('.gl-ha')].filter((h) => { const r = h.getBoundingClientRect(); return r.left < t.right && t.left < r.right && r.top < t.bottom && t.top < r.bottom && getComputedStyle(h).opacity > 0.05 }).length
+    })
+    if (o !== null) { tagSeen = true; overlaps += o }
+    await page.waitForTimeout(175)
+  }
+  if (tagSeen) check(overlaps === 0, `the laugh keeps clear of the "ready to plant" tag (${overlaps} overlaps)`)
   const ha = (await fx(page)).slice(from).filter((f) => /gl-ha/.test(f.c)).length
   check(ha >= 3, `it laughs ("ha" × ${ha})`)
   await page.waitForTimeout(5000); await closeCards(page)
@@ -189,8 +200,8 @@ let levelNow = 0
 }
 
 // ------------------------------------------------------------------ 5. money planted: bees visit, "Alex planted …"
-{
-  const { page } = A
+/** An order is planted while the teen watches `page`. `full`: also the waiting order and the reward card. */
+async function planted(page, { size = '390×844', full = true } = {}) {
   const inv = await read(parent, 'invest_snapshot')
   const gs = await read(teen, 'garden_state', { p_teen: teenId, p_at: null })
   const have = new Set((gs.state?.plants ?? gs.plants ?? []).map((p) => p.category))
@@ -228,6 +239,7 @@ let levelNow = 0
   if (!open) {
     // The waiting order: calm words, no celebration.
     await page.waitForTimeout(4000); await closeCards(page)
+    if (full) {
     await page.locator('#sheet-toggle').click(); await page.waitForTimeout(600)
     const banner = (await page.locator('#waiting-banner').textContent().catch(() => '')) ?? ''
     check(/Ready to plant when the market opens \w{3} 10:00\s?am · in /.test(banner), `waiting order: "${banner.replace(/\s+/g, ' ').trim()}"`)
@@ -235,6 +247,7 @@ let levelNow = 0
     const tag = (await page.locator('.gl-tag').textContent().catch(() => '')) ?? ''
     check(/ready to plant/.test(tag), `seedling tray tag: "${tag.replace(/\s+/g, ' ').trim()}"`)
     check(await count(page, /gl-visit|gl-cap/, placed) === 0, 'nothing is celebrated while the order waits')
+    }
     fillNow = true
     // Something real changes so the app reads its investing data again (a little practice money).
     await rpcAs(parent, 'add_practice_money', { p_teen: teenId, p_amount: 1, p_idempotency_key: k() })
@@ -243,22 +256,26 @@ let levelNow = 0
   const hit = await waitFx(page, /gl-visit/, { from, ms: 40000 })
   const cap = page.locator('.gl-cap')
   const capOk = await cap.first().waitFor({ timeout: 8000 }).then(() => true, () => false)
-  if (capOk) { await page.waitForTimeout(700); await page.screenshot({ path: `${SHOTS}/reaction-planted-bees.png` }) }
+  if (capOk) { await page.waitForTimeout(700); await page.screenshot({ path: `${SHOTS}/reaction-planted-bees${full ? '' : `-${size}`}.png` }) }
   const line = ((await cap.first().textContent().catch(() => '')) ?? '').trim()
+  // The whole line shows: inside the screen (12 px clear of each side) and never cut off.
+  const box = capOk ? await cap.first().evaluate((el) => { const r = el.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), w: innerWidth, h: innerHeight, cut: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1 } }) : null
+  check(!!box && box.l >= 8 && box.r <= box.w - 8 && box.t >= 0 && box.b <= box.h && !box.cut, `${size}: the planted line fits the screen, nothing cut off (${box ? `${box.l}–${box.r} of ${box.w} px${box.cut ? ', text cut' : ''}` : 'no line'})`)
   const why = hit ? '' : JSON.stringify(await page.evaluate((cat) => ({ plant: !!document.querySelector(`.gi[data-k="pl-${cat}"]`), reward: !!document.querySelector('.reward[role=dialog]'), toast: document.querySelector('.gl-toast')?.textContent ?? '', fx: (window.__fx ?? []).slice(-6).map((f) => f.c) }), pick.category))
-  check(!!hit, `money planted (${open ? 'filled now: the market is open' : 'the fill played by the test'}): ${hit && /gl-flap/.test(hit.c) ? 'butterflies' : 'bees'} visit the new plant`, why)
+  check(!!hit, `${size}: money planted (${open ? 'filled now: the market is open' : 'the fill played by the test'}): ${hit && /gl-flap/.test(hit.c) ? 'butterflies' : 'bees'} visit the new plant`, why)
   check(/^.+ planted \$50\.00 in .+$/.test(line) && (!parentName || line.startsWith(parentName)), `"${line}"`)
   check(line.includes(pick.short_name), `the line names the fund's friendly name (${pick.short_name})`)
   await page.waitForTimeout(600)
   const all = (await fx(page)).slice(from)
   check(all.some((f) => f.c.includes(`pl-${pick.category}`) && /\b(sprout|cheer)\b/.test(f.c)), `the plant ${have.has(pick.category) ? 'grows a little' : 'sprouts'} (${pick.category})`)
-  check(cards.some((c) => /planted \$50\.00/.test(c)), `the teen's reward card says who planted what (${(cards.find((c) => /planted \$50\.00/.test(c)) ?? cards.slice(-2).join(' · ')).slice(0, 140)})`)
+  if (full) check(cards.some((c) => /planted \$50\.00/.test(c)), `the teen's reward card says who planted what (${(cards.find((c) => /planted \$50\.00/.test(c)) ?? cards.slice(-2).join(' · ')).slice(0, 140)})`)
   await page.waitForTimeout(6000); await closeCards(page)
   check(await count(page, /gl-cap/, from) === 1, `planted once (${await count(page, /gl-cap/, from)} caption)`)
   if (!open && orderId) await rpcAs(parent, 'cancel_order', { p_order: orderId }).catch(() => {})
   await page.unroute('**/rest/v1/rpc/invest_snapshot').catch(() => {})
   await page.unroute('**/rest/v1/rpc/garden_state').catch(() => {})
 }
+await planted(A.page)
 
 // ------------------------------------------------------------------ 6. a reload plays nothing again
 {
@@ -270,6 +287,14 @@ let levelNow = 0
   check(again.length === 0, `after a reload no reaction plays again (${again.map((f) => f.c).join(', ') || 'none'})`)
   // ...and a cancelled order (the one the test placed) is never celebrated.
   check(!(await fx(page)).some((f) => /planted/.test(f.text ?? '')), 'a cancelled order brings no celebration')
+}
+
+// ------------------------------------------------------------------ 6b. the planted line on a small phone and in landscape
+for (const [w, h] of [[320, 568], [844, 390]]) {
+  const q = await phone({ w, h })
+  await q.page.waitForTimeout(4000); await closeCards(q.page)
+  await planted(q.page, { size: `${w}×${h}`, full: false })
+  await q.ctx.close()
 }
 
 // ------------------------------------------------------------------ 7. Me → Garden visitors
