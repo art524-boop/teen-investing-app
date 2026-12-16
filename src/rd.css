@@ -600,3 +600,6 @@ fieldset.options legend { padding: 0; margin-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) { .rd-app input[role="switch"]:not(.sw), .rd-app input[role="switch"]:not(.sw)::after { transition: none; } }
 /* Stage 13 Part G: offline notice on the full-screen garden (no top banner there). */
 .th-offline { position: absolute; z-index: 60; left: 50%; transform: translateX(-50%); top: calc(var(--safe-t, 0px) + 96px); width: max-content; max-width: calc(100% - 32px); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .15); pointer-events: none; }
+
+/* Room under a PIN box so its focus ring never touches the button below it. */
+input.pin { margin-bottom: 12px; }
