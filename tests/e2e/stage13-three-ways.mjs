@@ -150,7 +150,10 @@ let level
   const o = s3.orders.find((x) => x.id === r.order?.order_id)
   check(r.level === level && o?.kind === 'milestone' && c2(o.amount) === 150, `Milestones: approve → a $150 milestone order (${o?.status})`)
   check(o && o.lines.length === 2 && c2(o.lines.find((l) => l.etf_code === 'EX07')?.amount) === 90, 'Milestones: the order follows the split ($90 + $60)')
-  check(f3.teens[0].unlocked_level === lvlBefore + 1 || r.unlocked_level === lvlBefore + 1, `Milestones: the next learning topic unlocks (level ${lvlBefore} → ${f3.teens[0].unlocked_level})`)
+  // The server stops at the last topic: a copy reused for many runs can already have every topic open.
+  const topMax = (await restAs(parent, 'GET', 'topics?select=unlock_level&order=unlock_level.desc&limit=1').catch(() => []))[0]?.unlock_level
+  check(f3.teens[0].unlocked_level === lvlBefore + 1 || r.unlocked_level === lvlBefore + 1 || (topMax != null && lvlBefore >= topMax && f3.teens[0].unlocked_level === topMax),
+    `Milestones: the next learning topic unlocks (level ${lvlBefore} → ${f3.teens[0].unlocked_level}${topMax != null && lvlBefore >= topMax ? `, already at the last topic ${topMax}` : ''})`)
   const again = await rpcAs(parent, 'approve_milestone', { p_teen: T.id, p_level: level })
   check(again.repeat === true, 'Milestones: approving the same level twice does nothing more')
   if (o?.status === 'waiting') check(await refused(rpcAs(parent, 'cancel_order', { p_order: o.id }), /can't be cancelled|can.t be cancelled/i), 'Milestones: a milestone order can\'t be cancelled')
