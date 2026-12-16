@@ -54,7 +54,7 @@ Changed: `src/pages/p/Invest.tsx`, `src/pages/t/Money.tsx`, `src/pages/t/Learn.t
 
 ### Part G1 on Invest and Money
 Grey placeholders in the real layout (no "Loading…", no "$0.00", "Off", "No orders yet" or "Add your teen first" for
-a moment) on Invest, Choose a fund, the fund page (and its chart), Orders, Steady plan, Milestones and teen Money.
+a moment) on Invest, Choose a fund, the fund page (and its chart), Holdings, Orders, Steady plan, Milestones and teen Money.
 If the investing data can't load, these screens say "Couldn't load this screen … Nothing has changed" with Try again,
 instead of an empty state. Teen Money's placeholders take the numbers' own lines and heights: layout shift is now
 0.000–0.003 (was 0.29 in the lead's run, 0.14 in mine).
@@ -88,6 +88,7 @@ instead of an empty state. Teen Money's placeholders take the numbers' own lines
 | Teen Money showed "Extras from your parent" then the name | split waits for the family too | stage13-order "never 'your parent' for a moment" |
 | Orders showed "No orders yet" while loading; Steady/Milestones/fund showed "Loading…" | grey card placeholders | stage13-order "grey cards while it loads" |
 | A server timeout showed "Add your teen first" / "No steady plan for this teen" | "Couldn't load this screen" + Try again | stage13-order load-problem checks (6 screens) |
+| Holdings showed "$0.00" and an empty list, then jumped (0.29 at 320×568) | placeholders in the rows' places, Try again on error | stage13-order "Holdings at 320×568: layout shift" + G1 list |
 | Teen Money layout shift 0.14–0.29 on load | placeholders in the numbers' own places; tip at the top | stage13-order "teen Money: layout shift … (under 0.05)" |
 | Steady "Show me" started at $0 though $50 was saved | starts from the saved amount | stage13-order Show me |
 | Waffle could show 52 squares; source swatches looked like switch knobs (`.sw` clash); dots clashed with badges | largest remainder; `.srcsw`, `.smd` | unit test, screenshots |
@@ -101,7 +102,23 @@ instead of an empty state. Teen Money's placeholders take the numbers' own lines
 
 ## Tests (suite: result)
 Final run on the merged build, one suite at a time, against `vite preview` on port 4183:
-RESULTS_PLACEHOLDER
+- unit (all, incl. stage13): 20/20 pass. `tsc -b` clean, `oxlint` no new warnings, `npm run build` OK.
+- stage13-order: 91/91 (after the Holdings and Money layout-shift checks were added).
+- stage13-three-ways: 52/52 before the merge. After the merge, the run stopped at 35 checks (all passing) when
+  `approve_milestone` hit a server statement timeout (HTTP 500, code 57014). Several suites were using the
+  shared database at once. The rerun was stopped at the lead's request, with 23 checks passing so far.
+- stage12-tours: 61/61 (ALL PASSED, 7 parent / 8 teen steps). One earlier run failed while saving a task under the
+  same database load.
+- stage12-help: 100/100 (tips at 6 sizes, no tip covers a button or row).
+- stage12-buy-wait: 17/17 before the merge. After the merge, 16/16 checks passed, then the script crashed in its own
+  teardown (`route.fetch: Request context disposed`, at stage12-buy-wait.mjs:35). That is a race in the test, not a
+  check failing.
+- stage10-demo: 118/118 before the merge, 116/118 after. The two failures are Home "Growth since start" and "This
+  week". They are on the parent Home screen, read 1.2 s after navigation while the data is still loading. They are
+  not in this part's files.
+- demo-ui: 9/9.
+- Lead's stage13-screens (SIZES=320x568,390x844,430x932): 23/24. Holdings and teen Money are now under 0.1. The
+  failure is /parent/activity at 320×568 (0.11), which is outside this part.
 
 ## Screenshots (paths)
 Folder: `/tmp/claude-0/-home-user-teen-investing-app/2a37763a-9897-5fa5-86e4-91b8a9aa8ae4/scratchpad/shots13/part-ac/`
