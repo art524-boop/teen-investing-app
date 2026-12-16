@@ -1,6 +1,10 @@
 // Stage 11, section 4: smoothness and battery on the teen garden home.
 // Frames per second with the CPU slowed 4× (Chrome DevTools throttling) at 390×844 for:
 //   idle (day), rain, fireflies (night) and planting (a level approved: seeds fly and plant).
+// Stage 13 adds the animals' reactions: a task approved (a finch brings a seed), a lesson passed
+// (an owl lands), a level approved (the kookaburra laughs, every plant grows a little, the level's
+// visitor flies in: measured with planting) and money planted (bees or butterflies visit the new
+// plant; outside market hours the test plays the fill, as in stage13-garden.mjs).
 // Also: every running animation moves only transform and opacity; the garden pauses when the
 // app is hidden; reduced motion shows a still scene; the garden code stays under 60 KB gzip.
 // iPhone Safari can't be driven from here; measure it on a phone with the same steps.
@@ -11,7 +15,7 @@
 import fs from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright'
-import { demoCopy, signedIn, sceneTime } from './lib/session.mjs'
+import { demoCopy, signedIn, sceneTime, rpcAs } from './lib/session.mjs'
 import { driver } from './lib/events.mjs'
 
 const APP = process.env.APP ?? 'http://localhost:4173'
@@ -52,6 +56,45 @@ async function phone({ mode = 'day', reduced = false } = {}) {
   return { page, ctx, cdp }
 }
 
+/** Money planted: invest $50 now; in market hours it fills at once. Outside them the order waits,
+ *  so the app's next investing load answers with it filled (and the garden's with its plant). */
+async function plant(page, k) {
+  const inv = await rpcAs(parent, 'invest_snapshot')
+  const etfs = (await rpcAs(teen, 'reference_data')).etfs
+  const teenId = await ev.id()
+  const gs = await rpcAs(teen, 'garden_state', { p_teen: teenId, p_at: null })
+  const have = new Set((gs.state?.plants ?? gs.plants ?? []).map((p) => p.category))
+  const pick = etfs.find((e) => !have.has(e.category)) ?? etfs[0]
+  let id = ''
+  if (!inv.market?.open) {
+    await page.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+      try {
+        const r = await route.fetch(); const j = await r.json()
+        for (const o of j.orders ?? []) if (id && o.id === id) { o.status = 'filled'; o.filled_at = new Date().toISOString(); for (const l of o.lines ?? []) { l.price = 1; l.units = l.amount } }
+        await route.fulfill({ response: r, json: j })
+      } catch { await route.continue().catch(() => {}) }
+    })
+    await page.route('**/rest/v1/rpc/garden_state', async (route) => {
+      try {
+        const r = await route.fetch(); const j = await r.json()
+        const list = j.plants ?? j.state?.plants
+        if (id && list && !list.some((p) => p.category === pick.category)) list.push({ category: pick.category, title: pick.short_name, stage: 0, since: new Date().toISOString().slice(0, 10), deposits: 1, etfs: [pick.code] })
+        await route.fulfill({ response: r, json: j })
+      } catch { await route.continue().catch(() => {}) }
+    })
+  }
+  await rpcAs(parent, 'add_practice_money', { p_teen: teenId, p_amount: 50, p_idempotency_key: k() })
+  const r = await rpcAs(parent, 'invest_now', { p_teen: teenId, p_lines: [{ etf_code: pick.code, amount: 50 }], p_idempotency_key: k() })
+  if (!inv.market?.open) {
+    await page.waitForTimeout(2500)
+    id = r?.order_id ?? ''
+    await rpcAs(parent, 'add_practice_money', { p_teen: teenId, p_amount: 1, p_idempotency_key: k() })
+    // The test's order never really fills: cancel it once the garden has played it.
+    setTimeout(() => { void rpcAs(parent, 'cancel_order', { p_order: id }).catch(() => {}) }, 20000)
+  }
+  return pick.short_name
+}
+
 /** Frames per second over `secs` (requestAnimationFrame), plus the share of frames slower than 25 ms. */
 async function fps(page, secs = SECS) {
   return page.evaluate((secs) => new Promise((res) => {
@@ -87,6 +130,27 @@ for (const mode of ['day', 'rain', 'night']) {
     const paused = await page.evaluate(() => ({ cls: document.querySelector('section.gl')?.classList.contains('paused'), running: document.getAnimations().filter((a) => a.playState === 'running').map((a) => `${a.animationName ?? a.transitionProperty ?? a.id} on ${a.effect?.target?.className?.baseVal ?? a.effect?.target?.className ?? a.effect?.target?.tagName}`) }))
     check(paused.cls && paused.running.length === 0, `hidden app: garden paused (${paused.running.length} animations still running${paused.running.length ? ': ' + paused.running.join(', ') : ''})`)
   }
+  if (mode === 'day') {
+    // Stage 13: the animals' reactions, each measured from the moment it is set off.
+    const closeCards = async () => { for (let i = 0; i < 4 && await page.locator('.reward[role=dialog]').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(500) } }
+    const k = () => `e2e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+    // Reward cards come first and the garden waits behind them: close them as they open while measuring.
+    const closer = async (ms) => { for (const end = Date.now() + ms; Date.now() < end;) { await closeCards(); await page.waitForTimeout(300) } }
+    for (const [what, go, re] of [
+      ['task approved: a finch brings a seed', () => ev.task(2), /gl-finch/],
+      ['lesson passed: an owl lands', () => ev.lesson(), /gl-owl/],
+      ['money planted: bees visit the new plant', () => plant(page, k), /gl-visit/],
+    ]) {
+      await closeCards(); await page.waitForTimeout(800)
+      const said = await go().catch((e) => `error ${String(e.message).slice(0, 80)}`)
+      // Wait for the animal (the app reads the change first), then measure while it moves.
+      const seen = await page.waitForFunction((src) => [...document.querySelectorAll('.gl-fxi')].some((n) => new RegExp(src).test(String(n.className))), re.source, { timeout: 30000, polling: 100 }).then(() => true, async () => { await closer(8000); return page.evaluate((src) => [...document.querySelectorAll('.gl-fxi')].some((n) => new RegExp(src).test(String(n.className))), re.source) })
+      const r = await fps(page, 4)
+      results.push({ what, ...r })
+      check(seen && r.fps >= 55, `${what}${typeof said === 'string' && said.startsWith('error') ? ` (${said})` : ''}: ${seen ? `${r.fps} fps at ${CPU}× slower CPU (${r.slow}% of frames over 25 ms, worst ${r.worst} ms)` : 'the animal never came'}`)
+      await page.waitForTimeout(3000)
+    }
+  }
   if (mode === 'night') {
     // Planting: a level approved while watching (seeds fly from the jar, plants grow).
     // The credits and cash are put in first (the jar fills); then only the approval is measured.
@@ -118,12 +182,12 @@ for (const mode of ['day', 'rain', 'night']) {
 
 // Garden code size (gzip).
 const dist = new URL('../../dist/assets/', import.meta.url).pathname
-const files = fs.readdirSync(dist).filter((f) => /^(Garden|useGardenModel|arrange|postcard|LiveGarden)-.*\.(js|css)$/.test(f))
+const files = fs.readdirSync(dist).filter((f) => /^(Garden|useGardenModel|arrange|postcard|LiveGarden|art|visitors)-.*\.(js|css)$/.test(f))
 const sizes = files.map((f) => [f, gzipSync(fs.readFileSync(dist + f)).length])
 const js = sizes.filter(([f]) => f.endsWith('.js')).reduce((a, [, n]) => a + n, 0)
 const css = sizes.filter(([f]) => f.endsWith('.css')).reduce((a, [, n]) => a + n, 0)
 console.log(`       garden files: ${sizes.map(([f, n]) => `${f.replace(/-[\w-]+\./, '.')} ${(n / 1024).toFixed(1)} KB`).join(', ')}`)
-check(js + css <= 60 * 1024, `garden code ${((js + css) / 1024).toFixed(1)} KB gzip (JS ${(js / 1024).toFixed(1)} + CSS ${(css / 1024).toFixed(1)}), limit 60 KB; Arrange and Postcard load only when opened`)
+check(js + css <= 60 * 1024, `garden code ${((js + css) / 1024).toFixed(1)} KB gzip (JS ${(js / 1024).toFixed(1)} + CSS ${(css / 1024).toFixed(1)}), limit 60 KB, now counting the art and the visitors; Arrange and Postcard load only when opened`)
 
 fs.writeFileSync(process.env.PERF_OUT ?? '/dev/null', JSON.stringify(results, null, 2))
 await b.close()
