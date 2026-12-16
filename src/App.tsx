@@ -71,6 +71,7 @@ const MeBadges = screen(() => import('./pages/t/Me').then((m) => ({ default: m.M
 const MeCredits = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeCredits })))
 const MeEdit = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeEdit })))
 const MeGardenName = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeGardenName })))
+const MeVisitors = screen(() => import('./pages/t/Visitors'))
 const ParentTasks = screen(() => import('./pages/p/Tasks'))
 const AddTask = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.AddTaskFlow })))
 const TaskScreen = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.TaskScreen })))
@@ -227,6 +228,7 @@ export default function App() {
             <Route path="/teen/me/credits" element={<MeCredits />} />
             <Route path="/teen/me/edit" element={<MeEdit />} />
             <Route path="/teen/me/garden-name" element={<MeGardenName />} />
+            <Route path="/teen/me/visitors" element={<MeVisitors />} />
             <Route path="/teen/me/notifications" element={<Notifications />} />
             <Route path="/teen/investments" element={<Navigate to="/teen/money" replace />} />
             <Route path="/teen/investments/:code" element={<ParamRedirect to="/teen/money/fund/:code" />} />

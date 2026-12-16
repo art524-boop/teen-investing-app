@@ -19,13 +19,15 @@ import * as A from './art'
 import { SourceSplit } from '../components/SourceSplit'
 import * as M from './model'
 import { buildScene, describeScene, GATE_LABEL_Y, LIGHTS_PAD, STONES_PAD, type Scene } from './scene'
+import { nextFact, VISITORS, visitorForLevel } from './visitors'
+import { fundList, type GardenEvent } from './reactions'
 import { useUi, WordsToKnow } from '../components/rd'
 import './garden.css'
 
 const ArrangePanel = lazy(() => import('./arrange'))
 
 type Sheet =
-  | { k: 'plant'; cat: A.Cat } | { k: 'creature'; id: string } | { k: 'decor'; id: string } | { k: 'extra'; id: 'stones' | 'lights' }
+  | { k: 'plant'; cat: A.Cat } | { k: 'creature'; id: string; fact: string } | { k: 'decor'; id: string } | { k: 'extra'; id: 'stones' | 'lights' }
   | { k: 'jar' } | { k: 'weather' } | { k: 'tray' } | { k: 'note'; id: string } | { k: 'name' } | { k: 'bed'; level: number }
 
 export interface Insets { top: number; bottom: number; left: number; right: number }
@@ -57,6 +59,10 @@ export interface GardenProps {
   onLesson?: (id: string) => void
   /** Per-render ids so two gardens on one page don't share gradient ids. */
   idPrefix?: string
+  /** Stage 13: real progress the animals react to (each played once), and who the money facts are for. */
+  reactions?: GardenEvent[]
+  onReacted?: (ids: string[]) => void
+  factKey?: string
 }
 
 // Formatters are made once: building one per call is slow on a phone (seen while planting).
@@ -75,16 +81,36 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const fullDate = (d: string) => FULL_DATE.format(new Date(`${d}T12:00:00Z`))
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
-/* ------------------------------------------------------------------ sounds (off unless turned on in Me → Settings) */
+/* ------------------------------------------------------------------ sounds (off unless turned on in Me → Garden sounds) */
+// Never before the person has touched this page (no autoplay): the first real tap or key press is
+// remembered here. (navigator.userActivation isn't used: some browsers report it as active after a
+// navigation with no tap at all.)
 let actx: AudioContext | null = null
-function chime(freq = 660, len = 0.25) {
+let touched = false
+if (typeof window !== 'undefined') {
+  const on = (e: Event) => { if (!e.isTrusted) return; touched = true; window.removeEventListener('pointerdown', on, true); window.removeEventListener('keydown', on, true) }
+  window.addEventListener('pointerdown', on, true); window.addEventListener('keydown', on, true)
+}
+export const canPlaySound = () => touched
+function tone(freq: number, len: number, { type = 'sine' as OscillatorType, to = 0, vol = 0.08, at = 0 } = {}) {
+  if (!canPlaySound()) return
   try {
     actx ??= new AudioContext()
-    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime
-    o.type = 'sine'; o.frequency.value = freq
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.08, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + len)
+    if (actx.state === 'suspended') void actx.resume()
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + at
+    o.type = type; o.frequency.setValueAtTime(freq, t)
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + len)
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + len)
     o.connect(g).connect(actx.destination); o.start(t); o.stop(t + len + 0.05)
   } catch { /* no audio */ }
+}
+function chime(freq = 660, len = 0.25) { tone(freq, len) }
+/** Short animal sounds, made on the phone (no sound files). */
+function sfx(kind: 'chirp' | 'hoot' | 'laugh' | 'buzz') {
+  if (kind === 'chirp') { tone(2600, 0.09, { to: 3400, vol: 0.05 }); tone(2900, 0.09, { to: 3800, vol: 0.05, at: 0.13 }) }
+  if (kind === 'hoot') { tone(420, 0.28, { to: 380, vol: 0.07 }); tone(420, 0.34, { to: 370, vol: 0.07, at: 0.42 }) }
+  if (kind === 'laugh') for (let i = 0; i < 9; i++) tone(700 + (i % 3) * 180 + (i > 5 ? -120 : 0), 0.11, { type: 'triangle', to: 900 + (i % 3) * 160, vol: 0.045, at: i * 0.13 })
+  if (kind === 'buzz') tone(190, 0.9, { type: 'sawtooth', to: 215, vol: 0.018 })
 }
 
 /* ------------------------------------------------------------------ geometry */
@@ -165,9 +191,10 @@ function diff(a: M.GardenModel, b: M.GardenModel, early: Map<A.Cat, number> = ne
   return ev
 }
 
-interface Fx { id: number; x: number; y: number; w: number; h: number; svg?: string; vb?: string; cls?: string; text?: string; kf: Keyframe[]; opt: KeyframeAnimationOptions; done: () => void }
+interface Fx { id: number; x: number; y: number; w: number; h: number; svg?: string; vb?: string; cls?: string; text?: string; st?: CSSProperties; kf: Keyframe[]; opt: KeyframeAnimationOptions; done: () => void }
 let fxSeq = 0
 const STAGE_IS = ['a seedling', 'a sprout', 'young', 'mature', 'flourishing']
+const animalName = (id: string) => id === 'butterfly' ? 'Butterfly' : VISITORS.find((v) => v.id === id)?.name ?? M.CREATURES.find((c) => c.id === id)?.name ?? 'Visitor'
 /** "Your banksia is planted!" / "Your gum tree grew!" */
 const spotLine = (c: A.Cat, isNew: boolean) => `Your ${A.SPECIES[c].name.toLowerCase()} ${isNew ? 'is planted' : 'grew'}!`
 
@@ -263,11 +290,25 @@ export function LiveGarden(props: GardenProps) {
   const [fx, setFx] = useState<Fx[]>([])
   const [entering, setEntering] = useState<Set<string>>(new Set())
   const [grow, setGrow] = useState<Set<string>>(new Set())
+  // Stage 13: a new plant sprouts; every plant cheers (grows a little, visual only) at a new level.
+  const [sprout, setSprout] = useState<Set<string>>(new Set())
+  const [cheer, setCheer] = useState<Set<string>>(new Set())
   const [paused, setPaused] = useState(false)
+  const pausedRef = useRef(false)
+  pausedRef.current = paused
   const [picked, setPicked] = useState<string | null>(null)
   const [jarTip, setJarTip] = useState(false)
   const last = useRef(model)
   const queue = useRef<{ evs: Ev[]; target: M.GardenModel }[]>([])
+  // Reactions waiting to play (real progress), and every one already queued or played.
+  const reacts = useRef<GardenEvent[]>([])
+  const knownReacts = useRef(new Set<string>())
+  /** Visitors that have just flown in (so a reaction doesn't fly them in twice). */
+  const arrived = useRef(new Set<string>())
+  const propsRef = useRef(props)
+  propsRef.current = props
+  const night0 = useRef(false)
+  night0.current = time === 'night' || time === 'evening'
   const running = useRef(false)
   // While a reward card ("+25 credits", "Level reached") is open, garden moments wait, so the
   // spotlight and caption are never played hidden behind it.
@@ -412,21 +453,217 @@ export function LiveGarden(props: GardenProps) {
     setSay(line)
   }, [spawn, toPx])
 
+  /* ------------------------------------------------------------------ Stage 13: animals react to real progress */
+  /** The part of the garden on screen now (world units). */
+  const view = useCallback(() => {
+    const g = geoRef.current, l = (scroller.current?.scrollLeft ?? 0) / g.s - g.ox, wv2 = g.availW / g.s
+    return { l, r: l + wv2, c: l + wv2 / 2 }
+  }, [])
+  /** Wait (up to `ms`) until `ok()` holds and the garden's own changes have played. */
+  const until = useCallback(async (ok: () => boolean, ms = 6000) => {
+    for (const end = Date.now() + ms; Date.now() < end;) {
+      if (ok() && !queue.current.length) return
+      await sleep(200)
+    }
+  }, [])
+  /** A still picture of an animal fading in and out (reduced motion: nothing moves). */
+  const still = useCallback((svg: string, vb: string, x: number, y: number, w: number, h: number) =>
+    spawn({ x, y, w, h, svg, vb, kf: [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], opt: { duration: 3200, easing: 'ease' } }), [spawn])
+
+  const playReaction = useCallback(async (e: GardenEvent, n: number) => {
+    const g = geoRef.current, k = g.s
+    const W2 = root.current?.clientWidth ?? 375
+    const d = dispRef.current
+    const sounds2 = propsRef.current.sounds
+    if (e.k === 'task') {
+      // A finch carries a seed into the jar.
+      const line = n > 1 ? `${n} tasks and shout-outs approved — a finch brought your seeds` : `${e.title === 'Shout-out' ? 'Shout-out' : `“${e.title}”`} approved — a finch brought a seed to your jar`
+      const j = jarPx(), fw = 34 * k * 1.9, fh = 24 * k * 1.9
+      if (reduced) { void still(A.REACT_SVG.finch.svg, A.REACT_SVG.finch.vb, j.x + 30, j.y - 40, fw, fh); flash(line); await sleep(1200); return }
+      const sx = W2 + fw, sy = clamp(j.y - 230, 90, j.y - 60)
+      const dx = j.x + 8 - sx, dy = j.y - 30 - sy
+      const T = 2800
+      if (sounds2) setTimeout(() => sfx('chirp'), 700)
+      const bird = spawn({ x: sx, y: sy, w: fw, h: fh, svg: A.REACT_SVG.finch.svg, vb: A.REACT_SVG.finch.vb, cls: 'gl-flap gl-finch',
+        kf: [
+          { transform: 'translate(0,0) scaleX(-1) rotate(-6deg)', easing: 'cubic-bezier(.35,.1,.45,1)' },
+          { transform: `translate(${dx * 0.55}px,${dy * 0.45 - 46}px) scaleX(-1) rotate(4deg)`, offset: 0.3, easing: 'cubic-bezier(.3,.5,.4,1)' },
+          { transform: `translate(${dx}px,${dy}px) scaleX(-1) rotate(10deg)`, offset: 0.55, easing: 'ease-in-out' },
+          { transform: `translate(${dx}px,${dy - 8}px) scaleX(-1) rotate(0)`, offset: 0.7, easing: 'cubic-bezier(.5,0,.7,.4)' },
+          { transform: `translate(${dx - 80}px,${dy - 170}px) scaleX(-1) rotate(-14deg)`, opacity: 1, offset: 0.93 },
+          { transform: `translate(${dx - 100}px,${dy - 200}px) scaleX(-1) rotate(-14deg)`, opacity: 0 },
+        ], opt: { duration: T } })
+      void spawn({ x: j.x + 2, y: j.y - 30, w: 14, h: 10, svg: A.SEED_SVG, vb: '-6 -4.5 12 9',
+        kf: [{ transform: 'translateY(0) rotate(0)', opacity: 0 }, { opacity: 1, offset: 0.12 }, { transform: 'translateY(30px) rotate(200deg)', opacity: 1, offset: 0.85 }, { transform: 'translateY(34px) rotate(220deg)', opacity: 0 }],
+        opt: { duration: 520, delay: T * 0.6, easing: 'cubic-bezier(.5,0,.9,.6)' } })
+      if (sounds2) setTimeout(() => chime(760, 0.15), T * 0.6 + 480)
+      flash(line)
+      await bird
+      return
+    }
+    if (e.k === 'module') {
+      // An owl lands on the fence nearby, looks around, blinks and flies off.
+      const line = n > 1 ? `${n} lessons passed — an owl came to see` : `Lesson passed: ${e.title} — an owl came to see`
+      const v = view(), x = clamp(v.c - 60, v.l + 40, v.r - 40), at = toPx(x, M.FENCE_Y - 28)
+      const ow = 40 * k * 1.25, oh = 44 * k * 1.25, y = at.y - oh / 2 + 4
+      if (reduced) { void still(A.REACT_SVG.owl.svg, A.REACT_SVG.owl.vb, at.x, y, ow, oh); flash(line); await sleep(1200); return }
+      const T = 4600
+      if (sounds2) setTimeout(() => sfx('hoot'), 1500)
+      flash(line)
+      await spawn({ x: at.x, y, w: ow, h: oh, svg: A.REACT_SVG.owl.svg, vb: A.REACT_SVG.owl.vb, cls: 'gl-owl', st: { ['--t' as string]: `${T}ms` },
+        kf: [
+          { transform: 'translate(-170px,-240px) scale(.8)', opacity: 0, easing: 'cubic-bezier(.25,.6,.35,1)' },
+          { opacity: 1, offset: 0.06 },
+          { transform: 'translate(4px,-10px) scale(1)', offset: 0.3, easing: 'ease-out' },
+          { transform: 'translate(0,2px) scale(1.05,.95)', offset: 0.35, easing: 'ease-out' },
+          { transform: 'translate(0,0) scale(1)', offset: 0.4 },
+          { transform: 'translate(0,0) scale(1)', offset: 0.8, easing: 'cubic-bezier(.5,0,.75,.4)' },
+          { transform: 'translate(170px,-230px) scale(.85)', opacity: 1, offset: 0.95 },
+          { transform: 'translate(200px,-270px) scale(.8)', opacity: 0 },
+        ], opt: { duration: T } })
+      return
+    }
+    if (e.k === 'level') {
+      // A kookaburra lands and laughs; every plant grows a little (just for show); the level's
+      // visitor flies in.
+      const lv = e.level ?? d.level
+      const vis = visitorForLevel(lv)
+      const line = `Level ${lv} approved — the kookaburra is laughing${vis ? `. A ${vis.name.toLowerCase()} came to stay!` : '!'}`
+      const v = view(), x = clamp(v.c + 70, v.l + 40, v.r - 40), at = toPx(x, M.FENCE_Y - 28)
+      const kw = 48 * k * 1.2, kh = 50 * k * 1.2, y = at.y - kh / 2 + 4
+      const cats = dispRef.current.plants.map((p) => p.category)
+      const visit = () => {
+        if (!vis || arrived.current.has(vis.id)) return
+        arrived.current.add(vis.id)
+        mark(setEntering, [`vi-${vis.id}`], 2200)
+      }
+      if (reduced) { void still(A.REACT_SVG.kooka.svg, A.REACT_SVG.kooka.vb, at.x, y, kw, kh); visit(); flash(line); await sleep(1400); return }
+      const T = 4800
+      flash(line)
+      const bird = spawn({ x: at.x, y, w: kw, h: kh, svg: A.REACT_SVG.kooka.svg, vb: A.REACT_SVG.kooka.vb, cls: 'gl-kooka', st: { ['--t' as string]: `${T}ms` },
+        kf: [
+          { transform: 'translate(190px,-210px) rotate(-12deg) scale(.85)', opacity: 0, easing: 'cubic-bezier(.25,.6,.35,1)' },
+          { opacity: 1, offset: 0.05 },
+          { transform: 'translate(-3px,-6px) rotate(2deg) scale(1)', offset: 0.26, easing: 'ease-out' },
+          { transform: 'translate(0,2px) rotate(0) scale(1.05,.95)', offset: 0.3, easing: 'ease-out' },
+          { transform: 'translate(0,0) rotate(0) scale(1)', offset: 0.34 },
+          { transform: 'translate(0,0) rotate(0) scale(1)', offset: 0.82, easing: 'cubic-bezier(.5,0,.75,.4)' },
+          { transform: 'translate(-180px,-230px) rotate(-8deg) scale(.85)', opacity: 1, offset: 0.96 },
+          { transform: 'translate(-200px,-260px) rotate(-8deg) scale(.8)', opacity: 0 },
+        ], opt: { duration: T } })
+      setTimeout(() => {
+        if (sounds2) sfx('laugh')
+        // "ha ha ha": each one pops out by the beak and drifts up, a little to one side.
+        const spread = [-20, 18, -4, 30, 8]
+        for (let i = 0; i < 5; i++) void spawn({ x: at.x + kw * 0.3 + spread[i], y: y - kh * 0.4 - (i % 2) * 10, w: 40, h: 22, text: 'ha', cls: 'gl-ha',
+          kf: [{ transform: 'translate(0,0) scale(.5)', opacity: 0 }, { transform: `translate(${spread[i] * 0.3}px,-14px) scale(1)`, opacity: 1, offset: 0.3 }, { transform: `translate(${spread[i] * 0.6}px,-44px) scale(1.05)`, opacity: 0 }],
+          opt: { duration: 1200, delay: i * 320, easing: 'cubic-bezier(.2,.7,.3,1)' } })
+        mark(setCheer, cats, 1500)
+      }, T * 0.36)
+      setTimeout(visit, T * 0.6)
+      await bird
+      if (vis) {
+        const sp = buildScene(dispRef.current, false, geoRef.current.s).visitors.find((q) => q.id === vis.id)
+        if (sp) await panTo(sp.x)
+      }
+      return
+    }
+    if (e.k === 'plant') {
+      // Money planted: the new plant sprouts and bees (or butterflies on a sunny day) visit it.
+      const line = `${e.who ?? 'Your parent'} planted ${money(e.amount ?? 0)} in ${fundList(e.funds ?? [])}`
+      const cat = e.cat!
+      await until(() => dispRef.current.plants.some((p) => p.category === cat))
+      const dd = dispRef.current
+      const pl = dd.plants.find((p) => p.category === cat)
+      const p = pl ? plantAt(dd, cat) : null
+      if (!p || !pl) { flash(line); await sleep(1600); return }
+      const isNew = pl.deposits <= 1
+      if (reduced) { mark(setEntering, [`pl-${cat}`], 900); flash(line); await sleep(1600); return }
+      await panTo(p.x)
+      mark(isNew ? setSprout : setCheer, [cat], 1800)
+      spotlight(p, line)
+      if (sounds2) sfx('buzz')
+      const q = toPx(p.x, p.top), sunny = !night0.current && (dd.weather === 'sun' || dd.weather === 'part' || dd.weather === 'rainbow')
+      const art = sunny ? A.CREATURE_SVG.butterfly : A.CREATURE_SVG.bee
+      const vb = sunny ? '-13 -20 26 22' : '-10 -14 20 16'
+      const bw = art.w * k * 1.35, bh = art.h * k * 1.35
+      const flies: Promise<void>[] = []
+      for (let i = 0; i < (sunny ? 2 : 3); i++) {
+        const fromLeft = i % 2 === 1
+        const sx = fromLeft ? -bw : W2 + bw, sy = clamp(q.y - 120 + i * 40, 70, (root.current?.clientHeight ?? 600) - 80)
+        const P = (ox: number, oy: number) => [q.x + ox - sx, q.y + oy - sy]
+        const pts = [P(22, -6), P(-22, -16), P(14, -26), P(-8, 0)]
+        const face = (dir: number) => `scaleX(${dir})`
+        const into = fromLeft ? 1 : -1
+        const T = sunny ? 5200 : 4600
+        const tr = (xy: number[], f: number) => `translate(${xy[0].toFixed(1)}px,${xy[1].toFixed(1)}px) ${face(f)}`
+        const out = fromLeft ? [W2 + 60 - sx, -140] : [-60 - sx, -140]
+        flies.push(spawn({ x: sx, y: sy, w: bw, h: bh, svg: art.svg, vb, cls: sunny ? 'gl-flap gl-visit' : 'gl-buzz gl-visit',
+          kf: [
+            { transform: tr([0, 0], into), easing: 'cubic-bezier(.3,.5,.4,1)' },
+            { transform: tr(pts[0], into), offset: 0.26, easing: 'ease-in-out' },
+            { transform: tr(pts[1], into), offset: 0.4, easing: 'ease-in-out' },
+            { transform: tr(pts[1], -into), offset: 0.45, easing: 'ease-in-out' },
+            { transform: tr(pts[2], -into), offset: 0.58, easing: 'ease-in-out' },
+            { transform: tr(pts[2], into), offset: 0.63, easing: 'ease-in-out' },
+            { transform: tr(pts[3], into), offset: 0.76, easing: 'cubic-bezier(.5,0,.7,.4)' },
+            { transform: tr([out[0], pts[3][1] + out[1]], fromLeft ? 1 : -1), opacity: 1, offset: 0.97 },
+            { transform: tr([out[0], pts[3][1] + out[1]], fromLeft ? 1 : -1), opacity: 0 },
+          ], opt: { duration: T, delay: i * 280 } }))
+      }
+      await Promise.all(flies)
+      return
+    }
+  }, [flash, mark, panTo, plantAt, reduced, spawn, spotlight, still, toPx, until, view]) // eslint-disable-line react-hooks/exhaustive-deps
+
 /* ------------------------------------------------------------------ the event runner */
+  /** Take a reaction off the queue (tasks and lessons: all of that kind at once) and mark it played. */
+  const take = useCallback((e: GardenEvent) => {
+    const group = e.k === 'task' || e.k === 'module' ? reacts.current.filter((x) => x.k === e.k) : [e]
+    reacts.current = reacts.current.filter((x) => !group.includes(x))
+    propsRef.current.onReacted?.(group.map((x) => x.id))
+    return group
+  }, [])
   const run = useCallback(async () => {
     if (running.current) return
     running.current = true
-    while (queue.current.length) {
+    while (queue.current.length || reacts.current.length) {
+      if (!queue.current.length) {
+        // Reactions play after the garden's own changes (the plant, the level) have landed, one
+        // kind at a time: several tasks or lessons at once make one visit.
+        await sleep(500)
+        if (queue.current.length) continue
+        // Wait while a reward card is open, or while the garden is hidden (nothing plays unseen).
+        while (rewardOpen.current || pausedRef.current) await sleep(250)
+        const e = reacts.current[0]
+        if (!e) continue
+        // A level or a new plant plays once the garden shows it. The garden's own changes come
+        // through the queue, so a wait gives way to the queue (else the plant never lands).
+        const shown = () => (e.k === 'level' || e.k === 'plant' ? dispRef.current.level >= (e.level ?? 0) : true)
+          && (e.k !== 'plant' || dispRef.current.plants.some((p) => p.category === e.cat))
+        for (const end = Date.now() + 20000; !shown() && !queue.current.length && Date.now() < end;) await sleep(200)
+        if (queue.current.length) continue
+        const group = take(e)
+        await playReaction(group[0], group.length)
+        continue
+      }
       const { evs, target } = queue.current.shift()!
       for (const e of evs) {
         while (rewardOpen.current) await sleep(250)
         const d = dispRef.current
         if (e.t === 'lesson') {
           const j = jarPx(); sparkle(j.x, j.y - 10)
-          flash('Lesson passed — 3 seeds for your jar')
-          if (sounds) chime(880)
-          await sleep(500)
+          // Stage 13: the owl comes to see (its line says the lesson was passed).
+          const owl = reacts.current.find((x) => x.k === 'module')
+          if (owl) { const g = take(owl); await playReaction(g[0], g.length) } else {
+            flash('Lesson passed — 3 seeds for your jar')
+            if (sounds) chime(880)
+            await sleep(500)
+          }
         } else if (e.t === 'credits') {
+          // Stage 13: a finch brings the first seed for an approved task, then the rest pour in.
+          const finch = reacts.current.find((x) => x.k === 'task')
+          if (finch) { const g = take(finch); await playReaction(g[0], g.length) }
           const j = jarPx(), n = Math.min(8, e.n)
           void spawn({ x: j.x + 14, y: j.y - 34, w: 60, h: 24, text: `+${e.n}`, cls: 'gl-plus', kf: [{ transform: 'translateY(0)', opacity: 0 }, { transform: 'translateY(-14px)', opacity: 1, offset: 0.25 }, { transform: 'translateY(-34px)', opacity: 0 }], opt: { duration: 1400, easing: 'ease-out' } })
           const drops: Promise<void>[] = []
@@ -461,6 +698,10 @@ export function LiveGarden(props: GardenProps) {
           setJarTip(false)
           setDisp((x) => ({ ...x, plants: target.plants, level: target.level, credits: target.credits, pending: target.pending, z: target.z }))
           mark(setGrow, e.cats)
+          // The level's visitor flies in with the new plants.
+          const newVis = VISITORS.filter((v) => v.level > d.level && v.level <= target.level && !arrived.current.has(v.id))
+          newVis.forEach((v) => arrived.current.add(v.id))
+          if (newVis.length) mark(setEntering, newVis.map((v) => `vi-${v.id}`), 2200)
           if (e.bed) mark(setEntering, [`bed-${M.openBeds(target).slice(-1)[0].id}`], 1800)
           for (const c of e.cats) { const p = plantAt(target, c)!, q = toPx(p.x, p.top); burst(q.x, q.y, 14) }
           if (sounds) { chime(660); setTimeout(() => chime(880), 140); setTimeout(() => chime(1100, 0.5), 280) }
@@ -484,9 +725,11 @@ export function LiveGarden(props: GardenProps) {
               opt: { duration: 1100, easing: 'ease-in-out' } })
           }
           setDisp((x) => ({ ...x, plants: target.plants }))
-          mark(setGrow, [e.w.category])
           const after = target.plants.find((q) => q.category === e.w.category)
-          if (p) { const q = toPx(p.x, p.top); sparkle(q.x, q.y); spotlight(p, spotLine(e.w.category, !d.plants.some((q2) => q2.category === e.w.category))) }
+          // Stage 13: with reactions on, the planting moment (sprout, bees, "Alex planted …") follows.
+          const reacting = !!propsRef.current.reactions
+          if (!reacting) mark(setGrow, [e.w.category])
+          if (p && !reacting) { const q = toPx(p.x, p.top); sparkle(q.x, q.y); spotlight(p, spotLine(e.w.category, !d.plants.some((q2) => q2.category === e.w.category))) }
           if (sounds) chime(784, 0.35)
           setSay(after ? `${e.w.title} arrived — your ${A.SPECIES[e.w.category].name.toLowerCase()} is ${STAGE_IS[M.visualStage(after)]} now` : `${e.w.title} was planted`)
           await sleep(2000)
@@ -529,7 +772,7 @@ export function LiveGarden(props: GardenProps) {
       setDisp(target)
     }
     running.current = false
-  }, [burst, flash, mark, panTo, plantAt, sounds, sparkle, spawn, spotlight, toPx])
+  }, [burst, flash, mark, panTo, plantAt, playReaction, sounds, sparkle, spawn, spotlight, take, toPx, until])
 
   const early = useRef(new Map<A.Cat, number>())
   useLayoutEffect(() => {
@@ -564,6 +807,16 @@ export function LiveGarden(props: GardenProps) {
     void run()
   }, [model, reduced, run, flash, mark])
 
+  // Stage 13: queue each new reaction once (it is marked as played when it starts).
+  useEffect(() => {
+    if (readOnly || arrange) return
+    const fresh = (props.reactions ?? []).filter((e) => !knownReacts.current.has(e.id))
+    if (!fresh.length) return
+    fresh.forEach((e) => knownReacts.current.add(e.id))
+    reacts.current.push(...fresh)
+    void run()
+  }, [props.reactions, readOnly, arrange, run])
+
   /* ambient life: a galah crosses the sky or a bee crosses the lawn now and then (they never take taps) */
   useEffect(() => {
     if (reduced || paused) return
@@ -573,8 +826,26 @@ export function LiveGarden(props: GardenProps) {
         const g = geoRef.current, w = root.current?.clientWidth ?? 375
         const k = g.s * 1.2, bird = Math.random() < 0.6
         const skyY = clamp(g.top + (120 + Math.random() * 80) * g.s, 70, g.top + 220 * g.s)
-        if (bird) void spawn({ x: -50, y: skyY, w: 40 * k, h: 26 * k, cls: 'gl-flap', svg: A.CREATURE_SVG.galah.svg, vb: '-20 -24 40 26', kf: [{ transform: 'translate(0,0)' }, { transform: `translate(${w * 0.5}px,-14px)`, offset: 0.5 }, { transform: `translate(${w + 100}px,6px)` }], opt: { duration: 7000, easing: 'linear' } })
-        else void spawn({ x: w + 20, y: g.top + (430 + Math.random() * 60) * g.s, w: 20 * k, h: 16 * k, svg: A.CREATURE_SVG.bee.svg, vb: '-10 -14 20 16', kf: [{ transform: 'translate(0,0)' }, { transform: `translate(${-w * 0.3}px,-20px)`, offset: 0.3 }, { transform: `translate(${-w * 0.6}px,14px)`, offset: 0.65 }, { transform: `translate(${-w - 60}px,-10px)` }], opt: { duration: 6500, easing: 'ease-in-out' } })
+        // Stage 13: smoother flight — each leg eases into the next (a gentle rise and dip, a slight
+        // bank), and the bee turns round (an eased flip) when it changes direction.
+        if (bird) void spawn({ x: -50, y: skyY, w: 40 * k, h: 26 * k, cls: 'gl-flap', svg: A.CREATURE_SVG.galah.svg, vb: '-20 -24 40 26',
+          kf: [
+            { transform: 'translate(0,0) rotate(-4deg)', easing: 'cubic-bezier(.45,.05,.55,.95)' },
+            { transform: `translate(${w * 0.28}px,-16px) rotate(-1deg)`, offset: 0.27, easing: 'cubic-bezier(.45,.05,.55,.95)' },
+            { transform: `translate(${w * 0.55}px,-4px) rotate(2deg)`, offset: 0.52, easing: 'cubic-bezier(.45,.05,.55,.95)' },
+            { transform: `translate(${w * 0.8}px,-18px) rotate(-2deg)`, offset: 0.76, easing: 'cubic-bezier(.45,.05,.55,.95)' },
+            { transform: `translate(${w + 100}px,2px) rotate(3deg)` },
+          ], opt: { duration: 7600 } })
+        else void spawn({ x: w + 20, y: g.top + (430 + Math.random() * 60) * g.s, w: 20 * k, h: 16 * k, cls: 'gl-buzz', svg: A.CREATURE_SVG.bee.svg, vb: '-10 -14 20 16',
+          kf: [
+            { transform: 'translate(0,0) scaleX(-1)', easing: 'ease-in-out' },
+            { transform: `translate(${-w * 0.32}px,-20px) scaleX(-1)`, offset: 0.3, easing: 'ease-in-out' },
+            { transform: `translate(${-w * 0.36}px,-12px) scaleX(1)`, offset: 0.38, easing: 'ease-in-out' },
+            { transform: `translate(${-w * 0.24}px,6px) scaleX(1)`, offset: 0.48, easing: 'ease-in-out' },
+            { transform: `translate(${-w * 0.27}px,10px) scaleX(-1)`, offset: 0.56, easing: 'ease-in-out' },
+            { transform: `translate(${-w * 0.62}px,14px) scaleX(-1)`, offset: 0.78, easing: 'ease-in-out' },
+            { transform: `translate(${-w - 60}px,-10px) scaleX(-1)` },
+          ], opt: { duration: 7000 } })
         next()
       }, 9000 + Math.random() * 16000)
     }
@@ -618,7 +889,8 @@ export function LiveGarden(props: GardenProps) {
     const bw = Math.max(w, minU), bh = Math.max(h, minU)
     const zz = z ?? Math.round(y)
     const st: CSSProperties = { left: x - bw / 2, top: y - bh + 6, width: bw, height: bh, ...style }
-    const cls = `gi ${extra} ${entering.has(key) ? (reduced ? 'fadein' : key.startsWith('cr-') ? 'enter-fly' : 'enter-pop') : ''} ${grow.has(key.slice(3)) && key.startsWith('pl-') ? (reduced ? 'fadein' : 'grew') : ''}`
+    const pk = key.startsWith('pl-') ? key.slice(3) : ''
+    const cls = `gi ${extra} ${entering.has(key) ? (reduced ? 'fadein' : /^(cr|vi)-/.test(key) ? 'enter-fly' : 'enter-pop') : ''} ${pk && grow.has(pk) ? (reduced ? 'fadein' : 'grew') : pk && sprout.has(pk) ? (reduced ? 'fadein' : 'sprout') : pk && cheer.has(pk) && !reduced ? 'cheer' : ''}`
     const pad = Math.min(minU, Math.max(w, h))
     const inner = <><span className="gi-hit" style={{ width: Math.max(pad, min), height: Math.max(Math.min(h, pad), min), zIndex: 3000 + zz }} />{body && <span className="gi-art" style={{ width: w, height: h, zIndex: zz }}>{body}</span>}</>
     return onClick
@@ -627,6 +899,8 @@ export function LiveGarden(props: GardenProps) {
   }
 
   const open = (sh: Sheet) => { if (!arrange) setSheet(sh) }
+  /** Tap an animal: a different money fact each time. */
+  const openAnimal = (id: string) => open({ k: 'creature', id, fact: nextFact(props.factKey ?? pre) })
   const plantsEls = scene.plants.map(({ p, x, y, w, h, vs }, i) => {
     const sp = A.SPECIES[p.category], kind = sp.kind
     return item(`pl-${p.category}`, x, y, w, h,
@@ -638,14 +912,20 @@ export function LiveGarden(props: GardenProps) {
   const creatureEls = scene.creatures.map((c) => {
     const art = A.CREATURE_SVG[c.id]
     if (c.id === 'bee') return item('cr-bee', c.x, c.y, 60, 50, <span className="bees">{[0, 1, 2].map((k) => <span key={k} className="bee" style={{ animationDelay: `-${k * 1.3}s` }}><Svg svg={art.svg} w={20} h={16} vb="-10 -14 20 16" /></span>)}</span>,
-      'Bees. Hear a money tip', () => open({ k: 'creature', id: 'bee' }), 900)
+      'Bees. Hear a money fact', () => openAnimal('bee'), 900)
     return item(`cr-${c.id}`, c.x, c.y, art.w, art.h, <span className={`idle ${c.id}`}><Svg svg={art.svg} w={art.w} h={art.h} vb={`${-art.w / 2} ${-art.h + 4} ${art.w} ${art.h}`} /></span>,
-      `${c.name}. Hear a money tip`, () => open({ k: 'creature', id: c.id }), c.y < 400 ? 380 : undefined)
+      `${c.name}. Hear a money fact`, () => openAnimal(c.id), c.y < 400 ? 380 : undefined)
+  })
+  // Stage 13: the native animals earned with each level.
+  const visitorEls = scene.visitors.map((c) => {
+    const art = A.VISITOR_SVG[c.id]
+    return item(`vi-${c.id}`, c.x, c.y, art.w, art.h, <span className={`idle v-${c.id}`}><Svg svg={art.svg} w={art.w} h={art.h} vb={`${-art.w / 2} ${-art.h + 4} ${art.w} ${art.h}`} /></span>,
+      `${c.name}. Hear a money fact`, () => openAnimal(c.id), c.y < 400 ? 380 : undefined)
   })
   // Butterflies flutter inside their own small patch of sky; the tap pad stays put.
   const bfEls = scene.butterflies.map((b, i) => item(`bf-${i}`, b.x, b.y, 26, 22,
     <span className="flutter" style={{ animationDelay: `-${i * 2.3}s` }}><span className="wings"><Svg svg={A.CREATURE_SVG.butterfly.svg} w={26} h={22} vb="-13 -20 26 22" /></span></span>,
-    'Butterfly. Hear a money tip', () => open({ k: 'creature', id: 'butterfly' }), 950))
+    'Butterfly. Hear a money fact', () => openAnimal('butterfly'), 950))
   const arranging = !!arrange && !readOnly
   const decorEls = scene.decor.map(({ d, spot }) => {
     const art = A.DECOR_SVG[d.id]
@@ -737,7 +1017,7 @@ export function LiveGarden(props: GardenProps) {
   if (scene.lights) extraEls.push(item('ex-lights', LIGHTS_PAD[0], LIGHTS_PAD[1], 40, 24, null, 'Fairy lights. What unlocked them', () => open({ k: 'extra', id: 'lights' }), 6, 'ghost'))
   const gate = <div key="gate" className="gl-gate" style={{ left: M.GATE[0] - scene.gate.w / 2, top: M.GATE[1] - scene.gate.h + 4, width: scene.gate.w, height: scene.gate.h, zIndex: 371 }} aria-hidden="true"><Svg svg={scene.gate.svg} w={scene.gate.w} h={scene.gate.h} vb={scene.gate.vb} /></div>
   const trayEl = m.waiting.length ? item('tray', M.TRAY[0], M.TRAY[1], 70, 64, <Svg svg={A.traySVG(m.waiting.length)} w={70} h={64} vb="-35 -60 70 64" />,
-    `Seedling tray: ${m.waiting.map((w) => `${w.title} ${money(w.amount)}, ${marketOpen ? 'buying now' : `arrives ${dayTime(w.opensAt)}, in ${countdown(w.opensAt - now)}`}`).join('; ')}. Details`, () => open({ k: 'tray' }), 373) : null
+    `Seedling tray: ${m.waiting.map((w) => `${w.title} ${money(w.amount)}, ${marketOpen ? 'planting now' : `ready to plant when the market opens ${dayTime(w.opensAt)}, in ${countdown(w.opensAt - now)}`}`).join('; ')}. Details`, () => open({ k: 'tray' }), 373) : null
   const noteEl = m.notes.length ? item('note', M.NOTE_AT[0], M.NOTE_AT[1], 44, 54, <Svg svg={A.NOTE_SVG} w={44} h={54} vb="-22 -52 44 54" />,
     `Note from ${m.parent}: ${m.notes[m.notes.length - 1].text}${readOnly ? '' : '. React'}`, () => open({ k: 'note', id: m.notes[m.notes.length - 1].id }), 400) : null
 
@@ -747,7 +1027,7 @@ export function LiveGarden(props: GardenProps) {
   const panBy = (dir: number) => scroller.current?.scrollBy({ left: dir * geo.availW * 0.6, behavior: reduced ? 'auto' : 'smooth' })
 
   const jar = !arranging && (
-    <button ref={jarRef} type="button" className={`gl-jar ${m.pending ? 'full' : ''} ${jarTip ? 'tip' : ''}`} onClick={() => open({ k: 'jar' })} id={`${pre}-jar`}
+    <button ref={jarRef} type="button" className={`gl-jar ${m.pending ? 'full' : ''} ${jarTip ? 'tip' : ''} ${paused ? 'paused' : ''}`} onClick={() => open({ k: 'jar' })} id={`${pre}-jar`}
       aria-label={m.pending ? `Level ${m.level + 1} reached waiting for ${m.parent}. Your seed jar is full` : `${m.credits} of ${m.z} to Level ${m.level + 1}. Your seed jar`}>
       <span className="jar-art"><Svg svg={A.jarSVG(m.pending ? 1 : pctNext, m.pending)} w={70} h={95} vb="0 0 70 95" /></span>
       <span className="jar-lbl" aria-hidden="true">{m.pending ? <><b>Level {m.level + 1} reached</b>{' '}<span>waiting for {m.parent}</span></> : <><b>{m.credits} of {m.z}</b>{' '}<span>to Level {m.level + 1}</span></>}</span>
@@ -777,7 +1057,7 @@ export function LiveGarden(props: GardenProps) {
             <div className="gl-ground" style={{ width: wv }} aria-hidden="true"><Svg svg={groundSvg} w={wv} h={M.H} vb={`${-ox} 0 ${wv} ${M.H}`} /></div>
             <div className="gl-items" style={{ left: ox }}>
               {bedEls}{gate}
-              {inGardenOrder([...lockEls, ...extraEls, ...decorEls, ...plantsEls, trayEl, noteEl, ...creatureEls, ...bfEls])}{spotEls}
+              {inGardenOrder([...lockEls, ...extraEls, ...decorEls, ...plantsEls, trayEl, noteEl, ...creatureEls, ...visitorEls, ...bfEls])}{spotEls}
               {night && scene.lights && <div className="gl-glow" aria-hidden="true"><Svg svg={A.lightsSVG(M.W, M.FENCE_Y - 30, true)} w={M.W} h={M.H} vb={`0 0 ${M.W} ${M.H}`} /></div>}
             </div>
             <div className="gl-tint" style={{ width: wv, background: A.TINT[time] }} aria-hidden="true" />
@@ -795,7 +1075,7 @@ export function LiveGarden(props: GardenProps) {
         {m.waiting.length > 0 && (
           <div className="gl-tag" data-x={M.TRAY[0]} data-y={M.TRAY[1] - 68} data-lean="0.6" aria-hidden="true">
             <b>{m.waiting.length === 1 ? m.waiting[0].title : `${m.waiting.length} orders`}</b>
-            <span>{marketOpen ? 'buying now' : `arrives ${dayTime(m.waiting[0].opensAt)}`}</span>
+            <span>{marketOpen ? 'planting now' : `ready to plant ${dayTime(m.waiting[0].opensAt)}`}</span>
             {!marketOpen && <span className="cd">{countdown(m.waiting[0].opensAt - now)}</span>}
           </div>
         )}
@@ -849,15 +1129,16 @@ export function LiveGarden(props: GardenProps) {
           </>
         })()}
       </GSheet>
-      <GSheet open={sheet?.k === 'creature'} title={sheet?.k === 'creature' ? (sheet.id === 'butterfly' ? 'Butterfly' : M.CREATURES.find((c) => c.id === sheet.id)!.name) : ''} onClose={() => setSheet(null)}>
+      <GSheet open={sheet?.k === 'creature'} title={sheet?.k === 'creature' ? animalName(sheet.id) : ''} onClose={() => setSheet(null)}>
         {sheet?.k === 'creature' && (() => {
-          const c = sheet.id === 'butterfly' ? { id: 'butterfly', name: 'Butterfly', topic: 0 } : M.CREATURES.find((x) => x.id === sheet.id)!
-          const tip = M.creatureTip(c as M.CreatureDef, m.topic)
-          const art = A.CREATURE_SVG[c.id === 'bee' ? 'bee' : c.id]
+          const vis = VISITORS.find((v) => v.id === sheet.id)
+          const cr = M.CREATURES.find((x) => x.id === sheet.id)
+          const art = vis ? A.VISITOR_SVG[vis.id] : A.CREATURE_SVG[sheet.id]
+          const name = animalName(sheet.id)
           return <>
-            <div className="cr-say"><span className="cr-art"><Svg svg={art.svg} w={art.w} h={art.h} vb={`${-art.w / 2} ${-art.h + 4} ${art.w} ${art.h}`} /></span><p className="bubble">{tip.line.replace('The butterfly says', 'The butterfly says')}</p></div>
-            <p className="small muted">{c.id === 'butterfly' ? `Butterflies visit sunny gardens with more kinds of plant — you have ${plural(m.plants.length, 'kind')}.` : `Arrived when you finished ${M.TOPIC_NAMES[c.topic]}.${c.id === 'possum' ? ' Possums only come out at night.' : ''}`}</p>
-            {!readOnly && <button type="button" className="b wide" onClick={() => { setSheet(null); props.onLesson?.(tip.module) }}>Lesson: {tip.lesson}</button>}
+            <div className="cr-say"><span className="cr-art"><Svg svg={art.svg} w={art.w} h={art.h} vb={`${-art.w / 2} ${-art.h + 4} ${art.w} ${art.h}`} /></span><p className="bubble" aria-live="polite"><span className="sr-only">{`The ${name.toLowerCase().replace(/^bees$/, 'bee')} says: `}</span>{sheet.fact}</p></div>
+            <p className="small muted">{vis ? `Arrived at Level ${vis.level} — earned with your milestone.` : sheet.id === 'butterfly' ? `Butterflies visit sunny gardens with more kinds of plant — you have ${plural(m.plants.length, 'kind')}.` : cr ? `Arrived when you finished ${M.TOPIC_NAMES[cr.topic]}.${cr.id === 'possum' ? ' Possums only come out at night.' : ''}` : ''}</p>
+            <p className="hint">Tap any animal for another money fact. General information, not advice.</p>
           </>
         })()}
       </GSheet>
@@ -885,7 +1166,7 @@ export function LiveGarden(props: GardenProps) {
       <GSheet open={sheet?.k === 'tray'} title="Seedling tray" onClose={() => setSheet(null)}>
         {sheet?.k === 'tray' && <>
           <p className="muted">Orders wait here until the market opens (Mon–Fri, 10 am–4 pm Sydney). When one is bought, its seedling is planted.</p>
-          <ul className="rows ps-rows">{m.waiting.map((w) => <li key={w.id} className="row-static"><span className="grow"><b>{w.title}</b><span className="muted small one">{marketOpen ? 'Buying now: the market is open' : `Arrives ${dayTime(w.opensAt)} · in ${countdown(w.opensAt - now)}`}</span></span><b>{money(w.amount)}</b></li>)}</ul>
+          <ul className="rows ps-rows">{m.waiting.map((w) => <li key={w.id} className="row-static"><span className="grow"><b>{w.title}</b><span className="muted small one">{marketOpen ? 'Planting now: the market is open' : `Ready to plant when the market opens ${dayTime(w.opensAt)} · in ${countdown(w.opensAt - now)}`}</span></span><b>{money(w.amount)}</b></li>)}</ul>
           <p className="hint">Practice money.</p>
         </>}
       </GSheet>
@@ -915,7 +1196,7 @@ function FxEl({ f }: { f: Fx }) {
     return () => a.cancel()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const st: CSSProperties = { left: f.x - f.w / 2, top: f.y - f.h / 2, width: f.w, height: f.h }
+  const st: CSSProperties = { left: f.x - f.w / 2, top: f.y - f.h / 2, width: f.w, height: f.h, ...f.st }
   return <span ref={ref} className={`gl-fxi ${f.cls ?? ''}`} style={st}>{f.text ?? (f.svg && <svg width="100%" height="100%" viewBox={f.vb} aria-hidden="true" dangerouslySetInnerHTML={{ __html: f.svg }} />)}</span>
 }
 

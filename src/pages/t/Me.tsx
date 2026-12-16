@@ -3,7 +3,7 @@
 //   top: avatar, nickname, level progress, Edit (avatar and nickname)
 //   tiles: Level, Badges (x of y), Credits all time — each opens its page
 //   My progress: Levels and perks · Badges · Credits history (chart + full list)
-//   My garden: Garden name · Decorations (the garden's ✎ Arrange) · Garden sounds
+//   My garden: Garden name · Garden visitors (Stage 13) · Decorations (the garden's ✎ Arrange) · Garden sounds
 //   Account: username, "Forgot PIN? Ask your parent" · Privacy · Log out
 //   Help: Take the tour again · Help · Send feedback
 // No leaderboards, no streaks.
@@ -14,6 +14,7 @@ import { bumpLive, rpc, useCached } from '../../lib/cache'
 import { useFamily } from '../../lib/familyData'
 import { money } from '../../lib/invest'
 import { useGarden } from '../../lib/gardenData'
+import { useInvest } from '../../lib/investData'
 import { BADGES, auDate, sydDay } from '../../lib/stats'
 import { AVATARS } from '../../lib/avatars'
 import { Avatar, Flow, Icon, Sheet, TimeChart, useBack, useMore, useUi } from '../../components/rd'
@@ -21,6 +22,7 @@ import { FeedbackSheet } from '../p/common'
 import { TeenLoading, useLevel, useMe } from './common'
 import { useGardenHome } from '../../garden/useGardenModel'
 import { useStartTour } from '../../tour/Tour'
+import { VISITORS, visitorsAt } from '../../garden/visitors'
 
 interface JourneyData { credits: { date: string; added: number; balance: number }[] }
 
@@ -61,6 +63,7 @@ export default function Me() {
   const back = useBack('/teen')
   const teenId = me?.id ?? ''
   const st = useLevel(teenId)
+  const invLoading = useInvest().loading
   const g = useGarden(teenId, null)
   const { lifetime, loaded } = useLifetime(teenId)
   const sounds = useSounds(teenId, me?.nickname ?? '')
@@ -103,6 +106,7 @@ export default function Me() {
           <h2 className="me-gh" id="g-garden">My garden</h2>
           <ul className="rows card me-rows">
             <Row to="/teen/me/garden-name" id="row-garden-name">Garden name{sounds.name && <span className="muted one">{sounds.name}</span>}</Row>
+            <Row to="/teen/me/visitors" id="row-visitors">Garden visitors<span className="muted one">{invLoading ? '…' : `${visitorsAt(n).length} of ${VISITORS.length} arrived`}</span></Row>
             <Row onClick={() => navigate('/teen?arrange=1')} id="row-decorations">Decorations</Row>
             <li><label className="row-link sw-row" htmlFor="sounds-sw"><span className="grow">Garden sounds</span><input id="sounds-sw" type="checkbox" role="switch" className="sw" checked={sounds.on} onChange={(e) => void sounds.set(e.target.checked)} /></label></li>
           </ul>
@@ -123,9 +127,10 @@ export default function Me() {
             <Row to="/help">Help</Row>
             <Row onClick={() => setFb(true)} id="me-feedback">Send feedback</Row>
           </ul>
+          {/* Stage 13: under Help (the shorter column), so Me still fits one screen with Garden visitors. */}
+          <p className="hint me-ver">App version {__APP_VERSION__}</p>
         </section>
       </div>
-      <p className="hint center me-ver">App version {__APP_VERSION__}</p>
       <FeedbackSheet open={fb} onClose={() => setFb(false)} />
     </Flow>
   )
