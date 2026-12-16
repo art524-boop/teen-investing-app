@@ -79,6 +79,8 @@ try {
   // no longer shown first). This test is not about the tour: pause it (resume it from Help).
   await pauseTour(p, 'parent', check)
   check(new URL(p.url()).pathname !== '/parent/intro', 'first sign-in goes to the tour, not the old intro cards', p.url())
+  // Stage 13: a brand-new family (no teen yet) meets the tour, not the PIN offer (that comes at a later full log-in).
+  check(!(await p.getByRole('heading', { name: 'Set a PIN for this phone' }).isVisible()), 'a brand-new family is not asked to set a parent PIN before the tour')
   if (new URL(p.url()).pathname !== '/parent') await p.goto(`${APP}/parent`)
   await p.getByRole('heading', { name: /^Welcome, Sam/ }).waitFor()
   check(await seen(p.locator('#setup-checklist')) && (await p.locator('.checklist li').count()) === 6, 'authenticator code accepted, parent lands on the 6-step checklist')

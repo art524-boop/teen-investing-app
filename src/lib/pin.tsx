@@ -11,6 +11,7 @@ import { onPinRequired, supabase } from './supabase'
 import { useAuth } from './auth'
 import { useFamily } from './familyData'
 import { PinInput } from '../components/ui'
+import { useTour } from '../tour/store'
 import { Sheet } from '../components/rd'
 
 const IDLE_MS = 5 * 60_000
@@ -78,6 +79,8 @@ export function PinGate({ children }: { children: ReactNode }) {
   const [setup, setSetup] = useState(false)
   const [asking, setAsking] = useState<((ok: boolean) => void) | null>(null)
   const lastActive = useRef(Number(ss.get(`pin-active:${uid}`) ?? 0) || Date.now())
+  const tour = useTour(uid)
+  const offered = useRef<string | null>(null)
 
   const refresh = useCallback(async () => {
     const dev = pinDevice()
@@ -97,10 +100,18 @@ export function PinGate({ children }: { children: ReactNode }) {
       else ss.set(okKey, '1')
     } else if (status.disabled && !fresh) {
       setLocked(true) // switched off after 5 wrong tries: only a full log-in opens the parent side
-    } else if (fresh && (status.disabled || Date.now() - Number(ls.get(`pin-later:${uid}`) ?? 0) > DISMISS_MS)) {
-      setSetup(true)
+    } else if (status.disabled) {
+      if (fresh) setSetup(true)
+    } else if (fresh && Date.now() - Number(ls.get(`pin-later:${uid}`) ?? 0) > DISMISS_MS) {
+      // Decided once per log-in, so it never appears in the middle of something. A brand-new family
+      // (no teen yet) meets the guided tour instead; they're offered the PIN at their next full log-in,
+      // and can set it any time from Account → Parent PIN.
+      const signIn = `${uid}:${session?.access_token ? (() => { try { return JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id } catch { return '' } })() : ''}`
+      if (offered.current === signIn) return
+      offered.current = signIn
+      if (fam.teens.length > 0 && tour?.status !== 'active') setSetup(true)
     }
-  }, [active, status, okKey, uid, session?.access_token])
+  }, [active, status, okKey, uid, session?.access_token, fam.teens.length, tour?.status])
 
   // 5 minutes idle (or away from the app) locks it.
   useEffect(() => {
