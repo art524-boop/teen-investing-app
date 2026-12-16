@@ -365,13 +365,16 @@ const T = snap.teens[0]
   // The same, when a garden load starts before the save and only answers after it (an older
   // answer must not be kept): the screens are told to fetch again, the load is held back 3 s.
   await p.waitForLoadState('networkidle')
-  let hold = true
+  let hold = true, held = Promise.resolve()
   await ctx.route('**/rest/v1/rpc/garden_home', async (route) => {
     if (!hold) return route.continue()
     hold = false
-    const res = await route.fetch()
-    await new Promise((r) => setTimeout(r, 3000))
-    await route.fulfill({ response: res })
+    held = (async () => {
+      const res = await route.fetch()
+      await new Promise((r) => setTimeout(r, 3000))
+      await route.fulfill({ response: res }).catch(() => {})
+    })()
+    await held
   })
   await p.evaluate(() => window.dispatchEvent(new Event('online')))
   await p.locator('#row-garden-name').click()
@@ -379,6 +382,7 @@ const T = snap.teens[0]
   await p.getByRole('button', { name: 'Save name' }).click()
   await p.locator('#me-logout').waitFor()
   check(await seen(p.locator('#row-garden-name', { hasText: 'E2E Late Patch' }), 8000), 'a garden load that answers after the save does not bring the old name back', await text(p.locator('#row-garden-name')))
+  await held // the held answer is handed over before the route is removed
   await ctx.unroute('**/rest/v1/rpc/garden_home')
   await p.locator('#row-garden-name').click(); await p.locator('#gname').fill(before || `${T.nickname}'s garden`); await p.getByRole('button', { name: 'Save name' }).click(); await p.locator('#me-logout').waitFor()
 
