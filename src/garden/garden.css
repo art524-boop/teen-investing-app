@@ -132,7 +132,9 @@
 .gl-plus { color: #fff; font-weight: 700; font-size: 20px; text-align: center; text-shadow: 0 1px 3px #0007; }
 /* spotlight on a new or grown plant: the garden dims around it, a warm glow, a line under it */
 .gl-sl { border-radius: 50%; box-shadow: 0 0 0 200vmax #0b1a1255, inset 0 0 36px 12px #fff3b866; background: radial-gradient(circle, #fff6c440, #fff6c400 70%); }
-.gl-cap { display: flex; align-items: center; justify-content: center; background: #13201bf0; color: #fff; border-radius: 999px; font-weight: 700; font-size: 15px; padding: 0 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 4px 14px #0004; }
+.gl-cap { display: flex; align-items: center; justify-content: center; text-align: center; background: #13201bf0; color: #fff; border-radius: 999px; font-weight: 700; font-size: 15px; line-height: 1.25; padding: 0 14px; overflow: hidden; overflow-wrap: anywhere; box-shadow: 0 4px 14px #0004; }
+/* A long line ("Alex planted $1,000.00 in Australian 200 and Global 100") wraps onto two lines. */
+.gl-cap.two { border-radius: 20px; padding: 4px 14px; }
 
 /* HUD */
 .gl-wx { position: absolute; z-index: 30; top: calc(env(safe-area-inset-top) + 8px); left: 10px; min-height: 44px; max-width: calc(100vw - 150px); display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 8px; border-radius: 999px; border: 0; background: #fffdf5e6; color: #13201b; font: inherit; font-size: 13px; font-weight: 600; box-shadow: 0 2px 8px #0002; cursor: pointer; }
