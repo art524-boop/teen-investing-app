@@ -34,7 +34,8 @@ function NoTeen() {
 export default function Invest() {
   const teen = useTeen()
   const inv = useInvest()
-  if (inv.loading) return <PShell title="Invest"><Spinner /></PShell>
+  const fam = useFamily()
+  if (inv.loading || (!teen && fam.loading)) return <PShell title="Invest"><Spinner /></PShell>
   if (!teen) return <NoTeen />
   return <InvestBody teen={teen} />
 }
@@ -260,6 +261,8 @@ export function OrderFlow() {
   const setBasket = (b: BasketLine[]) => inv.setBasket(b)
   useLayoutEffect(() => { if (step === 2) { setKey(newKey()); setErr('') } }, [step])
   const close = () => navigate('/parent/invest', { replace: true })
+  // Wait for the family (who the teen is) before deciding there's no teen or no fund chosen.
+  if (!teen && fam.loading) return <Flow side="parent" title="How much?" step={1} of={3} onBack={back}><Spinner /></Flow>
   if (!teen) return <NoTeen />
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const free = inv.wallets[teen.id]?.free_cash ?? 0

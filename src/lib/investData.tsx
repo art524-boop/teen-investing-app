@@ -36,6 +36,16 @@ const TABLES = ['wallets', 'plans', 'orders', 'order_lines', 'milestones'] as co
 const num = (v: unknown) => (v == null ? 0 : Number(v))
 
 
+function readText(k: string) {
+  try { return sessionStorage.getItem(k) ?? '' } catch { return '' }
+}
+function readBasket(k: string): BasketLine[] {
+  try { const v = JSON.parse(sessionStorage.getItem(k) ?? '[]'); return Array.isArray(v) ? v : [] } catch { return [] }
+}
+function writeBasket(k: string, v: BasketLine[]) {
+  try { if (v.length) sessionStorage.setItem(k, JSON.stringify(v)); else sessionStorage.removeItem(k) } catch { /* private mode */ }
+}
+
 /** Investing data for the signed-in family (parent: everything; teen: what RLS allows), kept live. */
 export function InvestProvider({ children }: { children: ReactNode }) {
   const { session, role, familyId } = useAuth()
@@ -138,21 +148,43 @@ export function InvestProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(t)
   }, [state.market, load])
 
-  const [chosenTeen, setTeenId] = useState('')
-  // The Invest tab's teen: the one chosen, else the first teen (so a page opened directly still works).
+  // The Invest tab's teen: the one chosen (kept for this tab, so a reload keeps it), else the first
+  // teen (so a page opened directly still works).
+  const chosenKey = `investTeen:${userId}`
+  const [chosen, setChosen] = useState<{ key: string; id: string }>({ key: '', id: '' })
+  const chosenTeen = chosen.key === chosenKey ? chosen.id : readText(chosenKey)
+  const setTeenId = useCallback((id: string) => {
+    setChosen({ key: chosenKey, id })
+    try { sessionStorage.setItem(chosenKey, id) } catch { /* private mode */ }
+  }, [chosenKey])
   const teenId = chosenTeen && teens.some((t) => t.id === chosenTeen) ? chosenTeen : teens[0]?.id ?? ''
-  const basketKey = `basket:${userId}:${teenId}`
-  const [basket, setBasketState] = useState<BasketLine[]>([])
+
+  // The order basket, kept per teen for this tab. Until the family has loaded the teen isn't known:
+  // then the basket is held as it is (a fund picked meanwhile is kept and given to the teen once
+  // known), never swapped for another teen's or emptied.
+  const basketKey = userId && teens.length ? `basket:${userId}:${teenId}` : ''
+  const pendingKey = `basket:${userId}:pending`
+  const [held, setHeld] = useState<{ key: string; lines: BasketLine[] }>({ key: '', lines: [] })
+  const resolve = (k: string) => { const p = readBasket(pendingKey); return p.length ? p : readBasket(k) }
+  const basket = !basketKey
+    ? (held.lines.length || held.key ? held.lines : readBasket(pendingKey))
+    : held.key === basketKey ? held.lines : resolve(basketKey)
+  const now = useRef({ basket, basketKey, pendingKey })
+  now.current = { basket, basketKey, pendingKey }
   useLayoutEffect(() => {
-    try { setBasketState(JSON.parse(sessionStorage.getItem(basketKey) ?? '[]')) } catch { setBasketState([]) }
-  }, [basketKey])
+    if (!basketKey || held.key === basketKey) return
+    const lines = resolve(basketKey)
+    writeBasket(basketKey, lines)
+    writeBasket(pendingKey, [])
+    setHeld({ key: basketKey, lines })
+  }, [basketKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const setBasket = useCallback((b: BasketLine[] | ((b: BasketLine[]) => BasketLine[])) => {
-    setBasketState((old) => {
-      const next = typeof b === 'function' ? b(old) : b
-      try { sessionStorage.setItem(basketKey, JSON.stringify(next)) } catch { /* private mode */ }
-      return next
-    })
-  }, [basketKey])
+    const { basket: cur, basketKey: k, pendingKey: pk } = now.current
+    const next = typeof b === 'function' ? b(cur) : b
+    writeBasket(k || pk, next)
+    now.current = { ...now.current, basket: next }
+    setHeld({ key: k, lines: next })
+  }, [])
 
   return (
     <Ctx.Provider value={{ ...state, reload: load, teenId, setTeenId, basket, setBasket }}>
