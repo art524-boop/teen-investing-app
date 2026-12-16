@@ -104,3 +104,8 @@ div.plantscene { cursor: default; }
   .seedprev .sp-art, .plantscene .ps-seed, .plantscene .ps-plant, .plantscene .ps-clock { animation: none !important; }
   .showme-panel li, .showme-bar > span { transition: none !important; }
 }
+
+/* Stage 13: an inline grey line that keeps the height of the text line it stands in for. */
+.skel.in { display: inline-block; vertical-align: middle; height: .85em; max-width: 100%; }
+.tchart.skel { border-radius: 12px; }
+.srcbar.skel { height: 12px; border-radius: 6px; }

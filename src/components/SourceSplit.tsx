@@ -7,9 +7,21 @@ import './plant13.css'
 /* ------------------------------------------------------------------ where the money came from (teen) */
 
 /** The total split by source: a bar and one row per source (value now, and money put in). */
-export function SourceSplit({ parts, title = 'Where your money came from', id = 'money-sources', compact = false }: {
+export function SourceSplit({ parts, title = 'Where your money came from', id = 'money-sources', compact = false, loading = false }: {
   parts: SourcePart[]; title?: string; id?: string; compact?: boolean
+  /** Grey lines in the same places and heights as the three rows, while the numbers load. */
+  loading?: boolean
 }) {
+  if (loading) return (
+    <section className="card sources" id={id} aria-hidden="true">
+      <h2 className="h3" style={{ margin: 0 }}>{title}</h2>
+      <div className="srcbar skel" />
+      <ul>{[150, 90, 120].map((w) => (
+        <li key={w}><span className="srcsw skel" /><span className="grow"><span className="skel in" style={{ width: w }} /></span>
+          <span className="num"><b><span className="skel in" style={{ width: 64 }} /></b><span className="muted"><span className="skel in" style={{ width: 84 }} /></span></span></li>
+      ))}</ul>
+    </section>
+  )
   const total = parts.reduce((a, p) => a + p.value, 0)
   const hid = `${id}-h`
   const rows = (
