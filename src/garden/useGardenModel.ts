@@ -36,7 +36,9 @@ export function useGardenHome(teenId: string) {
     if (!teenId) return
     return liveChannel(`garden:${teenId}`, (ch) => {
       for (const table of ['garden_notes', 'garden_layout']) ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `teen_id=eq.${teenId}` }, bump)
-      ch.subscribe()
+      // Read garden_home again once the live connection is ready, so a note or layout change made
+      // while it was connecting isn't missed.
+      ch.subscribe((status) => { if (status === 'SUBSCRIBED') bump() })
     })
   }, [teenId, bump])
   const deposits = useInvest().orders.filter((o) => o.teen_id === teenId && o.kind === 'steady').length

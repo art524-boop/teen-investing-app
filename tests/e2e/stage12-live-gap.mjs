@@ -4,6 +4,8 @@
 //    purpose): it must not take the approved task off the Done list again.
 // B. The live update for an approval is dropped on purpose (only the credits arrive): the app must
 //    notice and catch up, so the task still shows on the Done list.
+// C. The app opens and its first load has answered, but the live connection is still joining (held
+//    back on purpose) when the parent approves: once it has joined, the app must catch up.
 // Private demo copy only (never the shared demo family or a real one).
 import { chromium } from 'playwright'
 import { demoCopy, env, rpcAs, signedIn } from './lib/session.mjs'
@@ -52,10 +54,17 @@ try {
   })
   // Live updates can be dropped: approvals of task submissions (credits still arrive).
   let drop = false, dropped = 0, ws = 0
+  // Joining the family's live channel can be held back: the app's messages for it wait here.
+  let holdJoin = false, joinsHeld = 0
+  const waiting = []
+  const topicOf = (m) => { try { const j = JSON.parse(typeof m === 'string' ? m : Buffer.from(m).toString('utf8')); return Array.isArray(j) ? j[2] : j?.topic } catch { return '' } }
   await ctx.routeWebSocket(/\/realtime\/v1\/websocket/, (page) => {
     ws++
     const server = page.connectToServer()
-    page.onMessage((m) => server.send(m))
+    page.onMessage((m) => {
+      if (holdJoin && String(topicOf(m)).startsWith('realtime:family:')) { joinsHeld++; waiting.push(() => server.send(m)); return }
+      server.send(m)
+    })
     server.onMessage((m) => {
       if (drop) {
         try {
@@ -122,6 +131,37 @@ try {
   check(shown, `B: the task still shows on the Done list (caught up in ${((Date.now() - t0) / 1000).toFixed(1)} s)`)
   check(loads - before <= 2, 'B: it caught up with one family load, not a stream of them', `loads ${loads - before}`)
   drop = false
+
+  // C. The first load answers before the live connection has joined; the approval lands in between.
+  const C = `E2E Early approval ${stamp}`
+  const subC = await sentTask(C)
+  await t.close()
+  holdJoin = true
+  const loadsC = loads
+  let snapC = 0
+  const t2 = await ctx.newPage()
+  t2.on('pageerror', (e) => errors.push(String(e)))
+  t2.on('response', (r) => { if (r.url().includes('/rpc/family_snapshot')) snapC++ })
+  await t2.goto(`${APP}/teen/tasks?s=done`)
+  await t2.getByRole('tab', { name: 'Done' }).waitFor({ timeout: 20000 })
+  for (let i = 0; i < 100 && !(snapC && joinsHeld); i++) await sleep(100)
+  check(snapC >= 1 && joinsHeld >= 1, 'C: the first load has answered while joining the live channel is held back', `loads answered ${snapC}, join messages held ${joinsHeld}`)
+  const onDone2 = () => t2.locator('#done-list', { hasText: C }).count().then((n) => n > 0)
+  check(!(await onDone2()), 'C: the task is not on the Done list yet')
+  await rpcAs(parent.session, 'decide_submission', { p_id: subC, p_decision: 'approve' })
+  await sleep(1000)
+  const loadsBefore = loads
+  holdJoin = false
+  waiting.splice(0).forEach((send) => send())
+  const t1 = Date.now()
+  let shownC = false
+  while (Date.now() - t1 < 8000) {
+    if (await t2.locator('.reward').isVisible().catch(() => false)) await t2.locator('.reward').getByRole('button').click().catch(() => {})
+    if (await onDone2()) { shownC = true; break }
+    await sleep(300)
+  }
+  check(shownC, `C: once the live channel joins, the approved task shows on the Done list${shownC ? ` (in ${((Date.now() - t1) / 1000).toFixed(1)} s)` : ''}`)
+  check(loads - loadsBefore <= 1, 'C: it caught up with one family load', `loads ${loads - loadsBefore} (from page open ${loads - loadsC})`)
 
   check(errors.length === 0, 'no page errors', errors.join(' | '))
 } catch (e) {
