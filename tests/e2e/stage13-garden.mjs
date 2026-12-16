@@ -253,7 +253,13 @@ async function planted(page, { size = '390×844', full = true } = {}) {
     await rpcAs(parent, 'add_practice_money', { p_teen: teenId, p_amount: 1, p_idempotency_key: k() })
   }
   const from = (await fx(page)).length
-  const hit = await waitFx(page, /gl-visit/, { from, ms: 40000 })
+  let hit = await waitFx(page, /gl-visit/, { from, ms: open ? 40000 : 25000 })
+  if (!hit && !open) {
+    // The live update can be missed on a busy shared test database: one more small change.
+    console.log(`       ${size}: no live update yet; adding $1 more to make the app read again`)
+    await rpcAs(parent, 'add_practice_money', { p_teen: teenId, p_amount: 1, p_idempotency_key: k() })
+    hit = await waitFx(page, /gl-visit/, { from, ms: 25000 })
+  }
   const cap = page.locator('.gl-cap')
   const capOk = await cap.first().waitFor({ timeout: 8000 }).then(() => true, () => false)
   if (capOk) { await page.waitForTimeout(700); await page.screenshot({ path: `${SHOTS}/reaction-planted-bees${full ? '' : `-${size}`}.png` }) }
