@@ -27,7 +27,7 @@ function ChartLoading() {
   return (
     <div className="tchart-wrap" id="money-chart-loading" aria-hidden="true">
       <div className="tchart skel" style={{ height: 170 }} />
-      <ul className="legend"><li><span className="skel in" style={{ width: 120 }} /></li></ul>
+      <ul className="legend" style={{ minHeight: '1.5em' }}><li><span className="skel in" style={{ width: 120 }} /></li></ul>
     </div>
   )
 }
@@ -83,7 +83,7 @@ export default function Money() {
           : !hist || totalLoading ? <ChartLoading /> : <p className="hint">The chart starts with your first investment.</p>}
         <RangeChips value={range} onChange={setRange} />
         {cats.length > 0 ? <div style={{ marginTop: 12 }}><MixBar parts={cats} /></div>
-          : (totalLoading || fundsLoading) && (totalLoading || pf.holdings.length > 0) && <div style={{ marginTop: 12 }} aria-hidden="true" id="money-mix-loading"><span className="skel" style={{ height: 14, borderRadius: 999 }} /><span className="skel in" style={{ width: 200, marginTop: 10 }} /><br /><span className="skel in" style={{ width: 140 }} /></div>}
+          : (totalLoading || fundsLoading) && (totalLoading || pf.holdings.length > 0) && <div style={{ marginTop: 12, height: 62, overflow: 'hidden' }} aria-hidden="true" id="money-mix-loading"><span className="skel" style={{ height: 14, borderRadius: 999 }} /><span className="skel in" style={{ width: 200, marginTop: 10 }} /><br /><span className="skel in" style={{ width: 140 }} /></div>}
       </section>
       {totalLoading || fam.loading
         ? <SourceSplit parts={[]} loading id="money-sources-loading" />
@@ -96,7 +96,7 @@ export default function Money() {
         <div className="plantcards" aria-busy="true" id="funds-loading">
           <span className="sr-only" role="status">Loading your funds…</span>
           {Array.from({ length: totalLoading ? 2 : Math.min(6, Math.max(1, new Set(pf.holdings.map((h) => h.etf_code)).size)) }, (_, k) => (
-            <div key={k} className="plantcard skel-card" aria-hidden="true">
+            <div key={k} className="plantcard skel-card" aria-hidden="true" style={{ gap: 6 }}>
               <span className="skel" style={{ width: 64, height: 64, borderRadius: 16 }} />
               <b><span className="skel in" style={{ width: 96 }} /></b>
               <span className="muted small"><span className="skel in" style={{ width: 70 }} /></span>

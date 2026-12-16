@@ -277,7 +277,7 @@ const allTexts = []
   // 5. Where your money comes from
   t = await waitText(page, /Your money comes from/)
   allTexts.push(t)
-  check(/\/teen\/money$/.test(page.url()) && /^Your money comes from milestones you earn, the steady plan and extras from \S+\.$/.test(t) && await seen(page.locator('[data-tour="money-sources"]')), `teen step 5 shows the money split by source: "${t}"`)
+  check(page.url().endsWith('/teen/money') && /^Your money comes from milestones you earn, the steady plan and extras from \S+\.$/.test(t) && await seen(page.locator('[data-tour="money-sources"]')), `teen step 5 shows the money split by source: "${t}"`)
   await shot(page, 'tour-teen-money')
   await pause(page, 900)
   await next(page)
