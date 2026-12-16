@@ -1,4 +1,4 @@
--- Stage 13 checks (migrations 034–038): push subscriptions, notification settings, the push outbox,
+-- Stage 13 checks (migrations 034–040): push subscriptions, notification settings, the push outbox,
 -- weekly summaries, parent PIN tables and the PIN check before money and approval calls, trusted
 -- tasks, slow-open logging. Uses existing made-up test families (e2e-…@example.com) and rolls
 -- everything back. Paste into the SQL editor.
@@ -181,6 +181,21 @@ begin
     perform set_config('request.jwt.claims', (cl_pa || jsonb_build_object('session_id', gen_random_uuid()))::text, true);
     begin perform hooks.pre_request(); r := r || text 'FAIL | an unlock on one sign-in doesn''t open another';
     exception when others then r := r || text 'PASS | an unlock on one sign-in doesn''t open another'; end;
+    -- settings (migration 039): family, parent and teen changes need the PIN; reading them and tasks don't
+    perform set_config('request.method', 'PATCH', true);
+    foreach e in array array['/families', '/parents', '/teens'] loop
+      perform set_config('request.path', e, true);
+      begin perform hooks.pre_request(); r := r || ('FAIL | settings: changing ' || e || ' needs the PIN');
+      exception when others then r := r || ('PASS | settings: changing ' || e || ' needs the PIN'); end;
+    end loop;
+    perform set_config('request.method', 'GET', true);
+    begin perform hooks.pre_request(); r := r || text 'PASS | reading settings never needs the PIN';
+    exception when others then r := r || text 'FAIL | reading settings never needs the PIN'; end;
+    perform set_config('request.path', '/tasks', true);
+    perform set_config('request.method', 'POST', true);
+    begin perform hooks.pre_request(); r := r || text 'PASS | adding a task doesn''t need the PIN';
+    exception when others then r := r || text 'FAIL | adding a task doesn''t need the PIN'; end;
+    perform set_config('request.path', '/rpc/add_practice_money', true);
     perform set_config('request.jwt.claims', cl_pa::text, true);
     update public.parent_pins set disabled_at = now() where parent_id = pa;
     begin perform hooks.pre_request(); r := r || text 'FAIL | a PIN switched off after 5 wrong tries opens nothing';
