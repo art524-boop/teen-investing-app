@@ -531,6 +531,7 @@ fieldset.options legend { padding: 0; margin-bottom: 6px; }
 .me-head .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .me-head .name { font-size: 19px; line-height: 1.2; }
 .me-head .muted { font-size: 13px; }
+.me-head .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* one line, so Me fits one screen */
 .me-bar { display: block; height: 6px; border-radius: 3px; background: var(--teen-line, #e6eadf); overflow: hidden; margin-top: 4px; }
 .me-bar > span { display: block; height: 100%; background: var(--ring, #2f8f5b); border-radius: 3px; }
 .me-head #me-edit { flex: none; }
