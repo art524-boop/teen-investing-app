@@ -209,17 +209,36 @@ function grown(c: Cat, vs: 2 | 3 | 4): string {
       if (bloom && i % 3 === 0) s += `<ellipse cx="${f1(ex)}" cy="${f1(ey - 4)}" rx="2.6" ry="6.5" fill="${B[i % 2]}" transform="rotate(${f1(t * 60)} ${f1(ex)} ${f1(ey)})"/>`
     }
   } else {
-    // mound (saltbush): a low dome of small silver leaves
-    const w = h * 0.95
-    s += shadow(w * 0.75)
-    s += `<path d="M${f1(-w * 0.7)} 0Q${f1(-w * 0.72)} ${f1(-h * 0.9)} 0 ${f1(-h * 0.95)}Q${f1(w * 0.72)} ${f1(-h * 0.9)} ${f1(w * 0.7)} 0Z" fill="${L[0]}"/><path d="M${f1(-w * 0.5)} ${f1(-h * 0.45)}Q0 ${f1(-h * 1.05)} ${f1(w * 0.5)} ${f1(-h * 0.45)}" fill="${L[1]}" opacity=".7"/>`
-    const n = vs === 2 ? 40 : vs === 3 ? 70 : 85
+    // mound (saltbush): the same woody stems and outlined oval leaves as the seedling and sprout,
+    // grown into a low, wide shrub with red berries: a few when young, more as it matures and flourishes.
+    s += shadow(h * 0.72)
+    const n = vs === 2 ? 8 : vs === 3 ? 11 : 14, sw = vs === 2 ? 2.4 : 3
+    const lx = 4 + vs * 0.4, ly = 2.3 + vs * 0.15
+    const stems: string[] = [], leaves: string[] = [], tips: [number, number][] = []
     for (let i = 0; i < n; i++) {
-      const a = Math.PI * (0.03 + r() * 0.94), d = Math.sqrt(r())
-      const x = -Math.cos(a) * d * w * 0.66, y = -Math.sin(a) * d * h * 0.88
-      s += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="3" ry="2" fill="${L[1 + (i % 2)]}" opacity=".85" transform="rotate(${Math.round((r() - 0.5) * 90)} ${f1(x)} ${f1(y)})"/>`
+      const a = -78 + (156 * i) / (n - 1) + (r() - 0.5) * 9, rad = (a * Math.PI) / 180
+      const L = h * (0.98 - Math.abs(a) / 300) * (0.86 + r() * 0.16)
+      const ex = Math.sin(rad) * L * 0.95, ey = -Math.cos(rad) * L * 0.9 - h * 0.08, cx = ex * 0.3, cy = ey * 0.68
+      stems.push(`<path d="M${f1(ex * 0.04)} 0Q${f1(cx)} ${f1(cy)} ${f1(ex)} ${f1(ey)}" stroke="${SALT.stem}" stroke-width="${f1(sw * (0.75 + r() * 0.35))}" fill="none" stroke-linecap="round"/>`)
+      const m = 3 + vs
+      for (let k2 = 1; k2 <= m; k2++) {
+        const t = 0.18 + (0.82 * k2) / m, side = k2 % 2 ? 1 : -1
+        const px = 2 * (1 - t) * t * cx + t * t * ex, py = 2 * (1 - t) * t * cy + t * t * ey
+        const off = lx * 0.75
+        leaves.push(`<ellipse transform="translate(${f1(px + side * off * Math.cos(rad))} ${f1(py + side * off * Math.sin(rad))}) rotate(${f1(a + side * (50 + r() * 20))})" rx="${f1(lx * (0.85 + r() * 0.3))}" ry="${f1(ly)}" fill="${SALT.leaf[(i + k2) % 3]}" stroke="${SALT.edge}" stroke-width=".6"/>`)
+      }
+      leaves.push(`<ellipse transform="translate(${f1(ex)} ${f1(ey - 1)}) rotate(${f1(a)})" rx="${f1(lx * 0.8)}" ry="${f1(ly)}" fill="${SALT.leaf[2]}" stroke="${SALT.edge}" stroke-width=".6"/>`)
+      tips.push([ex, ey])
     }
-    if (bloom) for (let i = 0; i < 16; i++) { const a = Math.PI * (0.1 + r() * 0.8), d = 0.4 + r() * 0.55; s += `<circle cx="${f1(-Math.cos(a) * d * w * 0.62)}" cy="${f1(-Math.sin(a) * d * h * 0.82)}" r="2.3" fill="${B[i % 2]}"/>` }
+    s += stems.join('') + leaves.join('')
+    {
+      const nb = bloom ? 14 : vs === 3 ? 7 : 4
+      for (let i = 0; i < nb; i++) {
+        const [tx, ty] = tips[Math.floor(r() * tips.length)], t = 0.55 + r() * 0.4
+        const x = tx * t + (r() - 0.5) * 6, y = ty * t + (r() - 0.5) * 6
+        s += `<g transform="translate(${f1(x)} ${f1(y)})"><circle r="2.4" fill="${B[0]}" stroke="#8a3b2f" stroke-width=".5"/><circle cx="3" cy="1.6" r="2" fill="${B[1]}" stroke="#8a3b2f" stroke-width=".5"/>${bloom ? '<circle cx="-1.8" cy="2.6" r="1.8" fill="' + B[0] + '" stroke="#8a3b2f" stroke-width=".5"/>' : ''}<circle cx="-.7" cy="-.8" r=".6" fill="#fff" opacity=".7"/></g>`
+      }
+    }
   }
   return s
 }

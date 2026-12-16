@@ -1,6 +1,7 @@
 // Stage 10 parent screens: the shell (tabs + account menu), the teen switcher, Add money and
 // the shared portfolio numbers.
 import { useLayoutEffect, useState, type ReactNode } from 'react'
+import { tourEvent } from '../../tour/store'
 import { Link, useLocation, useNavigate } from '../../lib/router'
 import { useAuth } from '../../lib/auth'
 import { useFamily, type TeenLite } from '../../lib/familyData'
@@ -107,7 +108,7 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
 
 /* ------------------------------------------------------------------ teen bar (Home) */
 
-export function TeenBar({ teen }: { teen: TeenLite }) {
+export function TeenBar({ teen, wallet }: { teen: TeenLite; wallet?: boolean }) {
   const fam = useFamily()
   const inv = useInvest()
   const [open, setOpen] = useState(false)
@@ -116,6 +117,7 @@ export function TeenBar({ teen }: { teen: TeenLite }) {
     <div className="teenbar">
       <Avatar avatar={teen.avatar} size={36} />
       <div className="grow"><b>{teen.nickname}</b><span className="muted one">{levelLine(st)}</span></div>
+      {wallet && <WalletChip teen={teen} />}
       {fam.teens.length > 1 && <button type="button" className="b sm ghost" onClick={() => setOpen(true)} aria-label={`Switch teen (showing ${teen.nickname})`}>Switch</button>}
       <Sheet open={open} onClose={() => setOpen(false)} title="Show which teen?">
         <div className="switcher">
@@ -127,6 +129,37 @@ export function TeenBar({ teen }: { teen: TeenLite }) {
         </div>
       </Sheet>
     </div>
+  )
+}
+
+/* ------------------------------------------------------------------ wallet chip */
+
+/** Stage 12b: the small "Wallet $950" chip on parent Home. It opens the practice wallet with
+ *  Add money, and its number follows the wallet as soon as money is added or invested. */
+export function WalletChip({ teen }: { teen: TeenLite }) {
+  const inv = useInvest()
+  const [open, setOpen] = useState(false)
+  const [add, setAdd] = useState(false)
+  const w = inv.wallets[teen.id]
+  const free = w?.free_cash ?? 0
+  const waiting = inv.orders.filter((o) => o.teen_id === teen.id && o.status === 'waiting').reduce((a, o) => a + o.amount, 0)
+  return (
+    <>
+      <button type="button" className="walletchip sm" id="wallet-chip" onClick={() => setOpen(true)} aria-label={`Practice wallet: ${money(free)} free. Open the wallet`}>
+        <Icon n="wallet" size={16} /><span aria-hidden="true">Wallet <b>{inv.loading && !w ? '…' : money(free)}</b></span>
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Practice wallet">
+        <div className="facts" id="wallet-facts">
+          <div><span>Free to invest</span><b>{money(free)}</b></div>
+          <div><span>Saved for the steady plan</span><b>{money(w?.steady_cash ?? 0)}</b></div>
+          <div><span>In waiting orders</span><b>{money(waiting)}</b></div>
+        </div>
+        <p className="hint">Practice money only. {teen.nickname}'s wallet has no limit.</p>
+        <button type="button" className="b pri wide" id="wallet-add" onClick={() => { setOpen(false); setAdd(true) }}>Add practice money</button>
+        <Link className="b wide" to="/parent/invest" style={{ marginTop: 8 }}>Open Invest</Link>
+      </Sheet>
+      <AddMoneySheet open={add} onClose={() => setAdd(false)} teen={teen} />
+    </>
   )
 }
 
@@ -163,6 +196,7 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
     if (error) { setErr(errorText(error)); return }
     const wallet = cents(free + n)
     setDone({ added: n, wallet })
+    tourEvent('money-added', { amount: n })
     say(`${money(n)} practice money added. Wallet now ${money(wallet)}.`)
     void inv.reload()
   }
@@ -170,7 +204,7 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
   return (
     <Sheet open={open} onClose={onClose} title={done ? 'Practice money added' : 'Add practice money'}>
       {done ? (
-        <div className="am-done">
+        <div className="am-done" data-tour="money-done">
           <div className="coin-drop" aria-hidden="true">
             {[0, 1, 2].map((i) => <span key={i} className="cd-coin" style={{ animationDelay: `${i * 0.18}s`, marginLeft: `${(i - 1) * 26}px` }} />)}
             <span className="cd-wallet"><Icon n="wallet" size={48} /></span>
@@ -191,7 +225,7 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
               onKeyDown={(e) => { if (e.key === 'Enter') void add() }} />
           </label>
           <p className="center am-after" id="addmoney-after" aria-live="polite">Wallet now {money(free)}<br /><b>Wallet after: {money(cents(free + (ok ? n : 0)))}</b></p>
-          <div className="keypad" role="group" aria-label="Keypad">
+          <div className="keypad" role="group" aria-label="Keypad" data-tour="keypad">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'del'].map((k) => (
               <button key={k} type="button" onClick={() => press(k)} aria-label={k === 'del' ? 'Delete' : k === '.' ? 'Decimal point' : undefined}>
                 {k === 'del' ? <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11v12H9l-6-6 6-6ZM12 10l4 4M16 10l-4 4" stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round" strokeLinecap="round" /></svg> : k}

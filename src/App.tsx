@@ -6,7 +6,6 @@ import { FamilyDataProvider } from './lib/familyData'
 import { InvestProvider } from './lib/investData'
 import { Celebrations } from './components/Celebrations'
 import { UiProvider } from './components/rd'
-import { introSeen } from './lib/intro'
 import { configured } from './lib/supabase'
 import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
@@ -28,11 +27,14 @@ function screen<T extends ComponentType<any>>(load: () => Promise<{ default: T }
   }))
 }
 const Start = screen(() => import('./pages/Start'))
+const TourHost = lazy(() => import('./tour/Tour').then((m) => ({ default: m.TourHost })))
 const Privacy = screen(() => import('./pages/Privacy'))
 const Demo = screen(() => import('./pages/Demo'))
 const ParentSignUp = screen(() => import('./pages/parent/SignUp'))
 const ParentLogin = screen(() => import('./pages/parent/Login'))
 const ParentTwoStep = screen(() => import('./pages/parent/TwoStep'))
+const ParentForgot = screen(() => import('./pages/parent/Forgot'))
+const ParentReset = screen(() => import('./pages/parent/Reset'))
 const ParentHome = screen(() => import('./pages/p/Home'))
 const ParentIntro = screen(() => import('./pages/Intro').then((m) => ({ default: m.ParentIntro })))
 const TeenIntro = screen(() => import('./pages/Intro').then((m) => ({ default: m.TeenIntro })))
@@ -61,6 +63,11 @@ const Money = screen(() => import('./pages/t/Money'))
 const TeenFund = screen(() => import('./pages/t/Money').then((m) => ({ default: m.TeenFund })))
 const TeenActivity = screen(() => import('./pages/t/Money').then((m) => ({ default: m.TeenActivity })))
 const Me = screen(() => import('./pages/t/Me'))
+const MeLevels = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeLevels })))
+const MeBadges = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeBadges })))
+const MeCredits = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeCredits })))
+const MeEdit = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeEdit })))
+const MeGardenName = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeGardenName })))
 const ParentTasks = screen(() => import('./pages/p/Tasks'))
 const AddTask = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.AddTaskFlow })))
 const TaskScreen = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.TaskScreen })))
@@ -101,10 +108,9 @@ function RequireTeen({ children }: { children: ReactNode }) {
  * Signed-in areas share one live copy of the family's data. A screen that is still downloading
  * suspends inside the area (its own Suspense), so the providers and live connections stay put.
  */
-/** First sign-in on this phone: the 3-card intro before Home (skippable; Help shows it again). */
-function IntroGate({ role }: { role: 'parent' | 'teen' }) {
-  const { pathname } = useLocation()
-  if (pathname === `/${role}` && !introSeen(role)) return <Navigate to={`/${role}/intro`} replace />
+/** Stage 12: first sign-in starts the guided tour on the real screens (TourHost); the old 3-card
+ *  intro is no longer shown first (the start cards tell the story). /parent/intro still works. */
+function IntroGate() {
   return <Outlet />
 }
 
@@ -113,15 +119,15 @@ function IntroGate({ role }: { role: 'parent' | 'teen' }) {
  * is still downloading (tap Me, then Back at once) could leave a shared boundary stuck showing
  * nothing; a fresh one per screen can't.
  */
-function ScreenBoundary({ role }: { role: 'parent' | 'teen' }) {
+function ScreenBoundary() {
   const { pathname } = useLocation()
-  return <Suspense key={pathname} fallback={<Spinner />}><IntroGate role={role} /></Suspense>
+  return <Suspense key={pathname} fallback={<Spinner />}><IntroGate /></Suspense>
 }
 function ParentArea() {
-  return <RequireParent><FamilyDataProvider><InvestProvider><ScreenBoundary role="parent" /><Celebrations /></InvestProvider></FamilyDataProvider></RequireParent>
+  return <RequireParent><FamilyDataProvider><InvestProvider><ScreenBoundary /><Celebrations /><Suspense fallback={null}><TourHost role="parent" /></Suspense></InvestProvider></FamilyDataProvider></RequireParent>
 }
 function TeenArea() {
-  return <RequireTeen><FamilyDataProvider><InvestProvider><ScreenBoundary role="teen" /><Celebrations /></InvestProvider></FamilyDataProvider></RequireTeen>
+  return <RequireTeen><FamilyDataProvider><InvestProvider><ScreenBoundary /><Celebrations /><Suspense fallback={null}><TourHost role="teen" /></Suspense></InvestProvider></FamilyDataProvider></RequireTeen>
 }
 
 function NotConfigured() {
@@ -166,6 +172,8 @@ export default function App() {
           <Route path="/parent/signup" element={<ParentSignUp />} />
           <Route path="/parent/login" element={<ParentLogin />} />
           <Route path="/parent/two-step" element={<ParentTwoStep />} />
+          <Route path="/parent/forgot" element={<ParentForgot />} />
+          <Route path="/parent/reset" element={<ParentReset />} />
           <Route element={<ParentArea />}>
             <Route path="/parent" element={<ParentHome />} />
             <Route path="/parent/intro" element={<ParentIntro />} />
@@ -209,6 +217,11 @@ export default function App() {
             <Route path="/teen/money/activity" element={<TeenActivity />} />
             <Route path="/teen/money/fund/:code" element={<TeenFund />} />
             <Route path="/teen/me" element={<Me />} />
+            <Route path="/teen/me/levels" element={<MeLevels />} />
+            <Route path="/teen/me/badges" element={<MeBadges />} />
+            <Route path="/teen/me/credits" element={<MeCredits />} />
+            <Route path="/teen/me/edit" element={<MeEdit />} />
+            <Route path="/teen/me/garden-name" element={<MeGardenName />} />
             <Route path="/teen/investments" element={<Navigate to="/teen/money" replace />} />
             <Route path="/teen/investments/:code" element={<ParamRedirect to="/teen/money/fund/:code" />} />
             <Route path="/teen/journey" element={<Navigate to="/teen/me" replace />} />

@@ -23,7 +23,7 @@ const preact = {
 
 export default defineConfig(({ command }) => ({
   resolve: command === 'build' ? { alias: preact } : {},
-  define: { __APP_VERSION__: JSON.stringify(version) },
+  define: { __APP_VERSION__: JSON.stringify(version), __PREVIEW__: JSON.stringify(process.env.CONTEXT !== 'production') },
   plugins: [
     react(),
     VitePWA({

@@ -1,0 +1,42 @@
+/* Stage 12 guided tour: spotlight, bubble, back pill. */
+.tour { position: fixed; inset: 0; z-index: 9000; pointer-events: none; }
+.tour.in-dialog { position: fixed; }
+.tour-hole { position: fixed; border-radius: 16px; box-shadow: 0 0 0 200vmax rgba(8, 22, 15, .58); outline: 3px solid #ffd23f; outline-offset: 0; transition: left .25s, top .25s, width .25s, height .25s; animation: tour-pulse 1.8s ease-in-out infinite; }
+.tour-ring { position: fixed; border-radius: 16px; outline: 3px solid #ffd23f; box-shadow: 0 0 0 6px #ffd23f55; animation: tour-pulse 1.8s ease-in-out infinite; }
+.tour-dim { position: fixed; inset: 0; background: rgba(8, 22, 15, .45); }
+@keyframes tour-pulse { 50% { outline-color: #fff1a8; } }
+
+.tour-bubble { position: fixed; pointer-events: auto; width: min(340px, calc(100vw - 24px)); background: #fffdf5; color: #13201b; border-radius: 18px; padding: 10px 12px 12px; box-shadow: 0 10px 30px #0005; border: 2px solid #ffd23f; }
+.tour-bubble::before { content: ''; position: absolute; left: calc(var(--ax, 50%) - 9px); width: 16px; height: 16px; background: #fffdf5; border: 2px solid #ffd23f; transform: rotate(45deg); }
+.tour-bubble.up::before { top: -10px; border-right: 0; border-bottom: 0; }
+.tour-bubble.down::before { bottom: -10px; border-left: 0; border-top: 0; }
+.tour-bubble.none::before { display: none; }
+.tour-head { display: flex; align-items: center; gap: 8px; }
+.tour-count { flex: 1; font-size: 13px; font-weight: 700; color: #4d5c55; }
+.tour-x { width: 44px; height: 44px; margin: -6px -8px -6px 0; border: 0; background: none; border-radius: 999px; display: grid; place-items: center; color: #4d5c55; cursor: pointer; }
+.tour-x:focus-visible, .tour-bubble .b:focus-visible { outline: 3px solid #1f6b4f; outline-offset: 2px; }
+.tour-text { margin: 2px 0 10px; font-size: 17px; font-weight: 650; line-height: 1.35; }
+.tour-btns { display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.tour-btns .b { min-height: 44px; }
+.tour-btns .ghost { margin-right: auto; }
+.tour-hint { font-size: 13.5px; font-weight: 700; color: #1f6b4f; }
+
+.tour-reward { display: flex; justify-content: center; align-items: center; height: 74px; margin: 2px 0 4px; overflow: hidden; }
+.tour-reward.seed .seedscene svg { width: 110px; height: 77px; }
+.tour-reward.coin { position: relative; gap: 8px; }
+.tour-reward .tr-coin { animation: tour-coin .9s cubic-bezier(.4, 0, .6, 1) both; }
+.tour-reward .tr-wallet { color: #1f6b4f; animation: tour-pop .4s .8s both; }
+.tour-reward .tr-check { width: 52px; height: 52px; border-radius: 999px; background: #1f6b4f; color: #fff; display: grid; place-items: center; animation: tour-pop .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes tour-coin { from { transform: translate(-40px, -30px) scale(.6); opacity: 0; } 60% { opacity: 1; } to { transform: translate(18px, 6px) scale(.8); opacity: 0; } }
+@keyframes tour-pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.tour-pill { position: fixed; z-index: 9000; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 8px; border-radius: 999px; background: #fffdf5; border: 2px solid #ffd23f; box-shadow: 0 6px 20px #0004; }
+.tour-pill .tour-x { margin: 0; }
+/* The pill sits inside .tour (which lets taps through to the page), so it takes taps itself. */
+.tour-pill { pointer-events: auto; max-width: calc(100vw - 24px); }
+.tour-pill .b { white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-hole, .tour-ring, .tour-reward * { animation: none !important; transition: none !important; }
+}
+html.rm .tour-hole, html.rm .tour-ring, html.rm .tour-reward * { animation: none !important; transition: none !important; }

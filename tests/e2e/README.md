@@ -24,6 +24,14 @@ All tests run against the real Supabase project:
 | `tests/e2e/stage11-home.mjs` | The teen's full-screen garden home at 390×844 (weather pill, avatar → Me, seed jar above the tabs, ✎ menu, chips, see-through tabs, Tasks badge = chip, swipe-up sheet by button, drag and Escape, pan by arrows, mouse drag and wheel), every garden item's sheet, note reactions, Arrange (fence saved, decoration spots), Postcard, Rename (gate sign and screen-reader description follow), spotlight line when a plant is planted, sounds in Me → Settings, reduced motion still scene; all 11 screen sizes and orientations (signs never cut off or under controls, ≥ 12 px, jar clear of plants, landscape rail, side panel ≥ 1000 px) with a screenshot each; Part G: keypad Add-money sheet from Home and Invest, no wallet limit ($750,000), "Invest it now", cancel-order confirm, parent read-only view; one wallet icon | `npm run build && npm run preview`, then `DEMO_CODE=<the demo code> [VISIT=<private copy token>] node tests/e2e/stage11-home.mjs` |
 | `tests/e2e/stage11-taps.mjs` | Section 5: four teen phones (320×568, 390×844, 430×932, 844×390; two at night, two in rain) watch one private copy for 5 minutes while every garden event happens for real (credits, a level approved and planted, a lesson passed, notes, an order waiting and leaving the tray) plus the garden's own galahs, bees and butterflies; then `elementFromPoint` at every item's and control's centre, at both ends of the garden, and a real tap on every item | `npm run build && npm run preview`, then `DEMO_CODE=<the demo code> [VISIT=<private copy token>] node tests/e2e/stage11-taps.mjs` (`MINUTES=` to change the length) |
 | `tests/e2e/stage11-perf.mjs` | Section 4: frames per second with the CPU slowed 4× for idle, rain, fireflies and planting; animations move only transform and opacity; one canvas; pauses when hidden; reduced motion is still; garden code size (≤ 60 KB gzip) | `npm run build && npm run preview`, then `DEMO_CODE=<the demo code> [VISIT=<private copy token>] node tests/e2e/stage11-perf.mjs` |
+| `tests/e2e/stage12-start.mjs` | Stage 12 Part A: the four start cards signed out (Earn tick, Learn quiz with "Not quite", Invest jar, Grow slider), Next/Back/dots, a real finger swipe, keyboard and slider keys, screen-reader announcements and card groups, the parent/teen/demo buttons, the trust strip, start-card funnel counts (the count call is answered by the test), 320/390/430 px, landscape and reduced motion, axe | `npm run build && npm run preview`, then `node tests/e2e/stage12-start.mjs` |
+| `tests/e2e/stage12-signup.mjs` | Stage 12 Part B: the 3-step parent sign-up (progress bar, a why-we-ask line on every field, errors read out, Back keeps answers), the teen join progress, 320 px and landscape, axe. Server calls are answered by the test (no accounts made) | `APP=http://localhost:4173 node tests/e2e/stage12-signup.mjs` |
+| `tests/e2e/stage12-tours.mjs` | Stage 12 Parts C–D, on a private demo copy: the parent tour end to end from Help → "Take the tour again" (add a teen → invite code → first task → milestone → keypad in the Add-money sheet → fund → Buy → confirm → seedling → the teen's garden → "You're set up", checklist gone), Skip step, Escape and × pause, Resume from Help; the teen tour end to end (name the garden → seed jar → a plant → rosella → Mark done → first lesson with "+3 seeds" and Start → "Your garden is ready" with confetti) and no credits given by the tour; spotlight dims the rest, "Step n of N", screen-reader status, focus on the control; every sentence 15 words or fewer; the bubble fits at 320×568 and 844×390; no pulse under reduced motion; axe | `DEMO_CODE=<code> node tests/e2e/stage12-tours.mjs` (`VIDEO=<folder>` records each phone) |
+| `tests/e2e/stage12-help.mjs` | Stage 12 Part E: first-visit tips on parent Invest and Orders and teen Learn and Money (show once per person, "Got it" and Escape hide them for good, saved as `tip:<userId>:<id>`, hidden while a guided tour runs, a polite status that never takes focus, 44 px button, no bounce with reduced motion, inside a 320×568 screen); every ⓘ sheet's "Words to know" and "See all words" (full glossary with the 5 core words; the ETF entry followed by the general-information note); axe with a tip and with the glossary open; empty states for Activity, teen money activity and Orders link to the action | `npm run build && npm run preview`, then `DEMO_CODE=<the demo code> [VISIT=<private copy token>] node tests/e2e/stage12-help.mjs` |
+| `tests/e2e/stage12-buy-wait.mjs` | Stage 12: the fund a parent picks is never dropped. The family load is held back on purpose: a fund picked and Buy tapped before the teen is known is kept; a reload on the buy screen keeps the fund and the amount typed; a live refresh never empties the buy screen; it never flashes "Choose a fund first" or "Add your teen first" while waiting; Review still works (nothing is placed) | `DEMO_CODE=… APP=http://localhost:4173 node tests/e2e/stage12-buy-wait.mjs` (private demo copy) |
+| `tests/e2e/stage12-live-gap.mjs` | Stage 12: the teen's Done list stays right when live updates arrive at awkward times. (A) a full family load that read the database before an approval is held back until after it: the approved task stays on the Done list; (B) the live update for an approval is dropped on purpose (only the credits arrive): the app catches up with one family load and the task shows on the Done list | `DEMO_CODE=… APP=http://localhost:4173 node tests/e2e/stage12-live-gap.mjs` (private demo copy) |
+| `tests/e2e/stage12-tour-late.mjs` | Stage 12: a late tour never takes the parent off a screen. The tour-progress check is held back 20 s on purpose while a new parent goes to Add teen and types a nickname: they stay on Add teen with their typing kept and no tour; the tour starts once they are back on Home (step 1); with unsaved input, "Skip step" does not change screens — "Back to the tour" is offered instead and opens step 2; × still pauses; no page errors | `APP_URL=http://localhost:4173 E2E_PASSWORD=… node tests/e2e/stage12-tour-late.mjs` (needs a fresh `E2E_PARENT_C`) |
+| `tests/e2e/stage12b.mjs` | Stage 12b: parent log in ("Use the email you signed up with", "Forgot password?" link 44 px); Forgot password (bad email, the same "If that email has an account, we've sent a link." and about the same wait for unknown and known emails, server answers `{"ok":true}` either way, no password change without the link); reset page with no link and with an expired link; Help "I forgot my password." and "My teen forgot their username."; teen log-in line; on a private demo copy: the username with Copy on Your teens, the parent Home wallet chip (beside the teen's name, opens the wallet, goes up after Add money and down after investing), the teen Me menu (fits 390×844, tiles, four groups, every row opens its page with a back arrow, Edit avatar and nickname, garden name, Decorations opens arrange mode, sounds switch, tour, feedback, log out, 320/430/landscape), axe. Optional full reset: see "Password reset test" | `DEMO_CODE=<the demo code> APP=http://localhost:4173 [OUT=<folder>] node tests/e2e/stage12b.mjs` |
 
 All demo tests use a **private copy** of the demo family (Stage 11; 24 hours, made by `demo-login` with `copy: true`), never the shared demo family. Pass `VISIT=` to reuse one copy across runs (there's a limit of 10 new copies per visitor per day). `tests/e2e/lib/session.mjs` opens a copy and signs a browser in; `tests/e2e/lib/events.mjs` makes real garden events in it.
 
@@ -62,6 +70,33 @@ Environment for the scripts:
 
 The API test ends with the join rate-limit check, which blocks your IP from joining for 15
 minutes. Clear it afterwards with `select private.clear_join_blocks();` (SQL editor).
+
+## Password reset test (stage12b, optional part)
+
+Reset emails are never sent to test addresses (`@example.com` and the other reserved domains),
+so the full reset is tested with a one-time link planted in the database for one fictional,
+unused test parent (no authenticator yet):
+
+```bash
+RESET_EMAIL=e2e-parent-<x>@example.com E2E_PASSWORD=<test password> RESET_DIR=<scratch folder> \
+  DEMO_CODE=<the demo code> node tests/e2e/stage12b.mjs
+```
+
+The test sets up an authenticator for that parent, writes `RESET_DIR/plant.sql` and waits.
+Run that file in the SQL editor, then create the empty file `RESET_DIR/planted`. The test opens
+the link, sets a new password, enters the code, and checks that the password is only saved after
+the code, that the old password stops working, that another phone signed in earlier is logged
+out and that the audit log has the reset. At the end it puts the parent back (test password, no
+authenticator), so it can be used again. Nothing that could sign in is printed.
+
+## Test families (left out of owner counts)
+
+The owner's numbers and funnel leave out test families and demo copies
+(`private.is_test_family`): demo families and private demo copies; families whose name starts
+with "E2E"; families with a parent whose email starts with `e2e-` or ends in a reserved test
+domain (`@example.com`, `.org`, `.net`, `.test`, `.invalid`, `.example`, `.localhost`).
+Browsers run by a test tool (`navigator.webdriver`) don't send funnel counts unless the test
+sets `localStorage['track-in-tests'] = '1'`. Database checks: `supabase/tests/rls_stage12b.sql`.
 
 ## Cleaning up test data
 
@@ -104,3 +139,8 @@ retired. What they checked in the browser is now in `stage10-ui.mjs` and `stage1
 the server rules they relied on are still checked by the unchanged `supabase/tests/rls_stage*.sql`.
 Each run of `stage1-ui.mjs` or `stage10-ui.mjs` sets up an authenticator for its parent, so use a
 new `E2E_PARENT_C` every run.
+
+Since Stage 12 a new parent (no teens yet) and a new teen get the guided tour on first sign-in,
+instead of the old 3-card intro. `stage1-ui.mjs` and `stage10-ui.mjs` check that it starts, pause it
+with × (`tests/e2e/lib/tour.mjs`), check it stays paused on the next sign-in, and carry on. They
+also expect the six-step checklist with "Show me" buttons.

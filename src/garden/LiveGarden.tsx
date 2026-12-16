@@ -18,7 +18,7 @@ import { createPortal } from 'react-dom'
 import * as A from './art'
 import * as M from './model'
 import { buildScene, describeScene, GATE_LABEL_Y, LIGHTS_PAD, STONES_PAD, type Scene } from './scene'
-import { useUi } from '../components/rd'
+import { useUi, WordsToKnow } from '../components/rd'
 import './garden.css'
 
 const ArrangePanel = lazy(() => import('./arrange'))
@@ -178,7 +178,9 @@ function Ambient({ w, h, rain, time, paused, reduced, skyBottom, lawnTop }: { w:
     const c = ref.current
     const g = c?.getContext('2d')
     if (!c || !g) return
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    // Soft glows and thin streaks look the same at 1× pixels, and a quarter of the pixels to redraw
+    // every frame keeps slower phones smooth.
+    const dpr = 1
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr)
     g.setTransform(dpr, 0, 0, dpr, 0, 0)
     g.clearRect(0, 0, w, h)
@@ -194,8 +196,12 @@ function Ambient({ w, h, rain, time, paused, reduced, skyBottom, lawnTop }: { w:
     const grad = gg.createRadialGradient(16, 16, 0, 16, 16, 16)
     grad.addColorStop(0, '#fffbd0'); grad.addColorStop(0.25, '#ffef7acc'); grad.addColorStop(1, '#ffe95e00')
     gg.fillStyle = grad; gg.fillRect(0, 0, 32, 32)
-    let raf = 0, last = performance.now()
+    // Stars and fireflies drift slowly: 30 drawings a second is enough (rain needs every frame).
+    const every = drops.length ? 0 : 1000 / 30 - 4
+    let raf = 0, last = performance.now(), drawn = -1e9
     const frame = (t: number) => {
+      if (t - drawn < every) { if (!paused && !reduced) raf = requestAnimationFrame(frame); return }
+      drawn = t
       const dt = Math.min(0.05, (t - last) / 1000)
       last = t
       g.clearRect(0, 0, w, h)
@@ -271,6 +277,18 @@ export function LiveGarden(props: GardenProps) {
   dispRef.current = disp
   const geoRef = useRef({ ...geo, left: ins.left })
   geoRef.current = { ...geo, left: ins.left }
+
+  // Script-driven moments (a bird flying over, seeds dropping) pause with the rest of the garden
+  // while the app is hidden; CSS's animation-play-state only reaches CSS animations.
+  useEffect(() => {
+    const r = root.current
+    if (!r?.getAnimations) return
+    for (const a of r.getAnimations({ subtree: true })) {
+      if ((typeof CSSAnimation !== 'undefined' && a instanceof CSSAnimation) || (typeof CSSTransition !== 'undefined' && a instanceof CSSTransition)) continue
+      if (paused && a.playState === 'running') a.pause()
+      else if (!paused && a.playState === 'paused') a.play()
+    }
+  }, [paused])
 
   /* size and parallax */
   useLayoutEffect(() => {
@@ -652,6 +670,12 @@ export function LiveGarden(props: GardenProps) {
 
   // Pointer: drag a decoration in Arrange; otherwise a mouse drag pans the garden (touch pans natively).
   const drag = useRef<{ id: string; x0: number; y0: number; el: HTMLElement; moved: boolean } | null>(null)
+  // Stage 12 tour: bring a spot of the garden into view (e.g. the sign when it has scrolled away).
+  useEffect(() => {
+    const on = (e: Event) => { const d = (e as CustomEvent).detail as { name?: string; x?: number }; if (d?.name === 'garden-pan' && Number.isFinite(d.x)) void panTo(Number(d.x)) }
+    window.addEventListener('tour', on)
+    return () => window.removeEventListener('tour', on)
+  }, [panTo])
   const pan = useRef<{ x0: number; sl: number; moved: boolean; id: number } | null>(null)
   const swallow = useRef(false)
   const onDown = (e: React.PointerEvent) => {
@@ -923,6 +947,7 @@ export function DiversityCard({ m }: { m: M.GardenModel }) {
       <GSheet open={open} title="Why variety?" onClose={() => setOpen(false)}>
         <p>Each kind of plant is a different kind of fund. Spreading money across different kinds means one quiet season for one kind matters less — that's called diversification.</p>
         <p className="small muted">More kinds of plant also bring more creatures to your garden. This is general information to learn from — it never suggests a particular fund.</p>
+        <WordsToKnow terms={['diversification', 'etf', 'weather']} />
       </GSheet>
     </section>
   )

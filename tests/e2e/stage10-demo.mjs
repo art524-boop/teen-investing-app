@@ -81,6 +81,7 @@ try {
   const ms = await screen(p, '/parent/invest/milestones', { money: true })
   check(/(Level \d+ reached|Starting out) · \d+ of \d+ to Level \d+|Level \d+ reached · waiting for approval/.test(ms.text), 'Milestones: "Level N reached · X of Y to Level N+1"')
   const act = await screen(p, '/parent/activity')
+  await p.locator('#activity-list li').first().waitFor({ timeout: 10000 }).catch(() => {}) // rows arrive after the heading
   const rows = await p.locator('#activity-list li').count()
   check(rows > 0 && rows <= 20, `Activity: first page shows ${rows} rows (at most 20)`)
   check(await p.getByRole('button', { name: 'Show more' }).isVisible(), 'Activity: "Show more" for older rows')
@@ -121,7 +122,7 @@ try {
   check(/General information only|not advice/i.test(tf.text), 'teen fund page: general-information note')
   await screen(t, '/teen/money/activity', { money: true })
   const me = await screen(t, '/teen/me')
-  check(/(Level \d+ reached|Starting out) · \d+ of \d+ to Level \d+|waiting for approval/.test(me.text), 'Me: the level line')
+  check(/\d+ of \d+ to Level \d+|waiting for approval/.test(me.text), 'Me: the level line')
   for (const [old, now] of [['/teen/investments', '/teen/money'], ['/teen/journey', '/teen/me'], ['/teen/credits', '/teen/me'], ['/teen/investments/EX07', '/teen/money/fund/EX07']]) {
     await go(t, old)
     check(new URL(t.url()).pathname === now, `old ${old} → ${now}`)

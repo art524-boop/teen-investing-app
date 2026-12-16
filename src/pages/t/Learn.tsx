@@ -9,6 +9,7 @@ import { useFamily, type Module } from '../../lib/familyData'
 import { FEATURE_NAME } from '../../lib/garden'
 import { plural } from '../../lib/stats'
 import { Confetti, Flow, Icon, MovingRing, Sheet, useBack, useUi } from '../../components/rd'
+import { FirstTip } from '../../components/FirstTip'
 import { TShell, useLevel, useMe } from './common'
 import { markCelebrated } from '../../components/Celebrations'
 
@@ -56,6 +57,7 @@ export default function LearnPath() {
           })}
         </ol>
       </div>
+      {topics.length > 0 && <FirstTip id="learn" target=".path .node.cur, .path .node.open" text="Start here: tap your next topic. Pass its lessons to earn credits." />}
       <Sheet open={!!lt} onClose={() => setLocked(null)} title={lt?.title ?? ''}>
         {lt && <>
           <p>Unlocks at <b>Level {lt.unlock_level}</b>, when {fam.parentName} approves that milestone.</p>
@@ -119,7 +121,7 @@ export function ModuleCards() {
   return (
     <Flow side="teen" title={m.title} onBack={back} footer={footer}>
       <div className="muted" aria-live="polite">Key points · {i + 1} of {n}{n > 1 ? ' · swipe' : ''}</div>
-      <div className="kp" ref={ref} onScroll={onScroll} tabIndex={0} role="group" aria-label="Key points. Swipe or use the arrow keys."
+      <div className="kp" data-tour="lesson-card" ref={ref} onScroll={onScroll} tabIndex={0} role="group" aria-label="Key points. Swipe or use the arrow keys."
         onKeyDown={(e) => { if (e.key === 'ArrowRight') to(Math.min(n - 1, i + 1)); if (e.key === 'ArrowLeft') to(Math.max(0, i - 1)) }}>
         {m.key_points.map((k, j) => <div key={j} className="kpcard" aria-hidden={j !== i}><span className="kpn">{j + 1}</span><p>{k}</p></div>)}
       </div>
@@ -151,7 +153,9 @@ export function QuizScreen() {
   const { session } = useAuth()
   const { fam, me, isOpen } = useLearn()
   const navigate = useNavigate()
-  const { speak } = useUi()
+  const { speak, holdRewards } = useUi()
+  // A badge earned meanwhile (e.g. a task approved) never covers a question: it waits for the quiz to end.
+  useEffect(() => { holdRewards(true); return () => holdRewards(false) }, [holdRewards])
   const st = useLevel(me?.id ?? '')
   const key = saveKey(session?.user.id ?? '', id)
   const [quiz, setQuiz] = useState<QuizState | null>(() => loadSaved(key))

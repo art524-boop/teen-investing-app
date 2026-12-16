@@ -14,8 +14,12 @@ import type { Module, Topic } from './familyData'
 const MAX = 120
 const store = new Map<string, unknown>()
 const inflight = new Map<string, Promise<unknown>>()
+// Goes up whenever the cache is emptied. A fetch that started before then may carry data from
+// before a save, so its answer is not kept and the screen fetches again.
+let gen = 0
 
 export function clearCache() {
+  gen++
   store.clear()
   inflight.clear()
 }
@@ -28,7 +32,9 @@ function remember(key: string, v: unknown) {
 
 /** The app came back after a while or went back online: screens fetch again when next shown. */
 export function bumpLive() {
+  gen++
   store.clear()
+  inflight.clear()
 }
 
 /** Fetch once per key (shared between screens and in-flight calls). */
@@ -36,7 +42,10 @@ export function cached<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
   if (store.has(key)) return Promise.resolve(store.get(key) as T)
   const running = inflight.get(key)
   if (running) return running as Promise<T>
-  const p = fetcher().then((v) => { remember(key, v); return v }).finally(() => inflight.delete(key))
+  const started = gen
+  const p: Promise<T> = fetcher()
+    .then((v) => { if (started === gen) remember(key, v); return v })
+    .finally(() => { if (inflight.get(key) === p) inflight.delete(key) })
   inflight.set(key, p)
   return p
 }
@@ -47,6 +56,7 @@ export function cached<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
  */
 export function useCached<T>(key: string | null, fetcher: () => Promise<T>): { data: T | undefined; fresh: boolean; error: string } {
   const [, force] = useState(0)
+  const [retry, setRetry] = useState(0)
   const [error, setError] = useState('')
   const last = useRef<T | undefined>(undefined)
   const f = useRef(fetcher)
@@ -55,12 +65,18 @@ export function useCached<T>(key: string | null, fetcher: () => Promise<T>): { d
   useEffect(() => {
     if (key == null || store.has(key)) return
     let live = true
+    const started = gen
     cached(key, () => f.current()).then(
-      () => { if (live) { setError(''); force((x) => x + 1) } },
+      () => {
+        if (!live) return
+        // The cache was emptied while this was loading (e.g. right after a save): fetch again.
+        if (!store.has(key) && started !== gen) { setRetry((x) => x + 1); return }
+        setError(''); force((x) => x + 1)
+      },
       (e: unknown) => { if (live) setError(errorText(e as { message?: string })) },
     )
     return () => { live = false }
-  }, [key])
+  }, [key, retry])
   if (hit) last.current = store.get(key!) as T
   return { data: hit ? (store.get(key!) as T) : last.current, fresh: hit, error }
 }

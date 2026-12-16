@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { tourEvent } from '../../tour/store'
 import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
@@ -17,6 +18,7 @@ import {
   type Range,
 } from '../../components/rd'
 import { Spinner } from '../../components/ui'
+import { FirstTip } from '../../components/FirstTip'
 import { AddMoneySheet, PShell, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
 
 const col = (cat: string | undefined) => FLORA[cat ?? '']?.col ?? '#8aa'
@@ -32,7 +34,8 @@ function NoTeen() {
 export default function Invest() {
   const teen = useTeen()
   const inv = useInvest()
-  if (inv.loading) return <PShell title="Invest"><Spinner /></PShell>
+  const fam = useFamily()
+  if (inv.loading || (!teen && fam.loading)) return <PShell title="Invest"><Spinner /></PShell>
   if (!teen) return <NoTeen />
   return <InvestBody teen={teen} />
 }
@@ -79,7 +82,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
           </ul>
           {hold.length > 0 && <Link className="more-btn" to="/parent/invest/holdings">See all holdings{hold.length > 4 ? ` (${hold.length})` : ''}</Link>}
         </>
-      ) : <p className="muted">Nothing bought yet.</p>}
+      ) : <p className="muted">Nothing bought yet. Tap <b>Invest</b> below to buy a first fund with practice money.</p>}
 
       <ul className="rows card links">
         <li><Link className="row-link" to="/parent/invest/steady"><span className="ri"><Icon n="repeat" size={20} /></span><span className="grow"><b>Steady plan</b><span className="muted one">{steady?.active ? `${money(steady.amount)} ${FREQ[steady.frequency ?? 'fortnightly'].toLowerCase()}${steady.next_due ? ` · next ${sydDate(steady.next_due)}` : ''}` : 'Off'}</span></span><Icon n="chev" size={18} /></Link></li>
@@ -87,7 +90,8 @@ function InvestBody({ teen }: { teen: TeenLite }) {
         <li><Link className="row-link" to="/parent/invest/orders"><span className="ri"><Icon n="clock" size={20} /></span><span className="grow"><b>Orders</b><span className="muted one">{waiting.length ? `${plural(waiting.length, 'order')} waiting for the market` : 'Nothing waiting'}</span></span>{waiting.length > 0 && <span className="dot inline" aria-hidden="true">{waiting.length}</span>}<Icon n="chev" size={18} /></Link></li>
       </ul>
 
-      <div className="sticky-cta"><Link className="b pri wide" to="/parent/invest/funds">Invest</Link></div>
+      <div className="sticky-cta"><Link className="b pri wide" id="invest-cta" to="/parent/invest/funds">Invest</Link></div>
+      <FirstTip id="invest" target="#invest-cta" text="Tap Invest to choose a fund and buy it with practice money." />
       <Disclaimer />
       <Sheet open={wallet} onClose={() => setWallet(false)} title="Practice wallet">
         <div className="facts">
@@ -157,7 +161,7 @@ function FundList({ pick, exclude = [] }: { pick?: (code: string) => void; exclu
         {shown.map((e) => (
           <li key={e.code}>{pick
             ? <button type="button" className="row-link" onClick={() => pick(e.code)}><FundRow e={e} /></button>
-            : <Link className="row-link" to={`/parent/invest/etf/${e.code}`}><FundRow e={e} /></Link>}</li>
+            : <Link className="row-link" to={`/parent/invest/etf/${e.code}`} data-tour="fund"><FundRow e={e} /></Link>}</li>
         ))}
       </ul>
       {more}
@@ -205,7 +209,7 @@ export function FundPage() {
   const held = teen ? inv.holdings.find((h) => h.teen_id === teen.id && h.etf_code === code) : undefined
   const buy = () => { inv.setBasket([{ etf_code: code, amount: String(Math.max(inv.minPerEtf, 100)) }]); navigate('/parent/invest/order') }
   return (
-    <Flow side="parent" title={e.short_name} onBack={back} footer={<button type="button" className="b pri wide" onClick={buy}>Buy</button>}>
+    <Flow side="parent" title={e.short_name} onBack={back} footer={<button type="button" className="b pri wide" onClick={buy} data-tour="buy">Buy</button>}>
       <div className="muted fundsub">{e.code} · {e.name}</div>
       <div className="big">{money(q.price)}</div>
       <div className={ch >= 0 ? 'up' : 'down'}>{pctText(ch)} over {rangeWords[range]}</div>
@@ -213,7 +217,7 @@ export function FundPage() {
       <RangeChips value={range} onChange={setRange} />
       <p className="hint">Made-up price for {sydDate(q.date)}. One price per trading day.</p>
       {held && <Link className="card soft heldrow" to="/parent/invest/holdings"><span>{teen?.nickname} holds <b>{money(held.value)}</b></span><Icon n="chev" size={16} /></Link>}
-      <h2 className="sec">Key facts <Info title="What is an ETF?"><p>An ETF (exchange-traded fund) is one investment that holds many companies or bonds at once, so the money is spread out.</p><p className="muted">General information only. These funds and prices are made up for practice.</p></Info></h2>
+      <h2 className="sec">Key facts <Info title="What is an ETF?" terms={['etf', 'market', 'practice']}><p>An ETF (exchange-traded fund) is one investment that holds many companies or bonds at once, so the money is spread out.</p><p className="muted">General information only. These funds and prices are made up for practice.</p></Info></h2>
       <div className={`facts card ${moreFacts ? '' : 'clamp'}`}>
         <div><span>Type</span><b>{k?.title}</b></div>
         <div><span>Risk</span><b><RiskMeter r={e.risk} /> {e.risk}</b></div>
@@ -257,6 +261,8 @@ export function OrderFlow() {
   const setBasket = (b: BasketLine[]) => inv.setBasket(b)
   useLayoutEffect(() => { if (step === 2) { setKey(newKey()); setErr('') } }, [step])
   const close = () => navigate('/parent/invest', { replace: true })
+  // Wait for the family (who the teen is) before deciding there's no teen or no fund chosen.
+  if (!teen && fam.loading) return <Flow side="parent" title="How much?" step={1} of={3} onBack={back}><Spinner /></Flow>
   if (!teen) return <NoTeen />
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const free = inv.wallets[teen.id]?.free_cash ?? 0
@@ -291,7 +297,7 @@ export function OrderFlow() {
 
   if (step === 1) return (
     <Flow side="parent" title="How much?" step={1} of={3} onBack={back} onClose={close}
-      footer={<><div className="foot-sum"><span>Total</span><b>{money(total)}</b></div><button type="button" className="b pri wide" disabled={bad || over || !total} onClick={() => setStep(2)}>Review</button></>}>
+      footer={<><div className="foot-sum"><span>Total</span><b>{money(total)}</b></div><button type="button" className="b pri wide" disabled={bad || over || !total} onClick={() => setStep(2)} data-tour="order-next">Review</button></>}>
       {basket.map((b, i) => {
         const e = byCode[b.etf_code]
         const n = parseAmount(b.amount)
@@ -324,11 +330,12 @@ export function OrderFlow() {
     setDone({ id: r.order_id, teen_id: teen.id, kind: 'now', amount: Number(r.amount), status: r.status, placed_at: r.placed_at, filled_at: r.filled_at, cancelled_at: null, milestone_level: null, lines: r.lines })
     setBasket([])
     say(r.status === 'filled' ? `Bought for ${teen.nickname}` : `Order placed for ${teen.nickname}`)
+    tourEvent('order-placed', { status: r.status, opens: sydDayTime(mkt.nextOpen) })
     void inv.reload()
   }
   return (
     <Flow side="parent" title="Check and confirm" step={2} of={3} onBack={() => setStep(1)} onClose={close}
-      footer={<button type="button" className="b pri wide" disabled={busy || (needAck && !tick) || bad || over} onClick={confirm}>{busy ? 'Placing…' : `Confirm ${money(total)}`}</button>}>
+      footer={<button type="button" className="b pri wide" disabled={busy || (needAck && !tick) || bad || over} onClick={confirm} data-tour="order-next">{busy ? 'Placing…' : `Confirm ${money(total)}`}</button>}>
       <ul className="rows card">
         {lines.map((l) => <li key={l.etf_code} className="row-static"><span className="dotc" style={{ background: col(byCode[l.etf_code]?.category) }} /><span className="grow"><b>{byCode[l.etf_code]?.short_name}</b><span className="muted one">{l.etf_code}</span></span><b>{money(l.n)}</b></li>)}
       </ul>
@@ -359,6 +366,7 @@ export function Orders() {
   const [list, more] = useMore(list0)
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const asking = list0.find((o) => o.id === ask && o.status === 'waiting')
+  const anyWaiting = list0.some((o) => o.status === 'waiting')
   const cancel = async (id: string) => {
     setAsk(null)
     setBusy(id)
@@ -370,7 +378,8 @@ export function Orders() {
   }
   return (
     <Flow side="parent" title="Orders" onBack={back}>
-      {!list0.length && <p className="muted">No orders yet.</p>}
+      <div className="row gap"><p className="hint" style={{ margin: 0 }}>Orders buy Mon–Fri, 10 am–4 pm Sydney time.</p><Info title="When orders buy" terms={['market', 'waiting', 'milestone']}><p>Inside market hours an order buys straight away at the day's made-up price. Outside them it waits for the next open, with a countdown.</p><p>You can cancel a waiting order until then and the practice money goes back to the wallet. Milestone orders can't be cancelled.</p></Info></div>
+      {!list0.length && <Empty id="orders-empty" icon="🧾" title="No orders yet" text="An order buys a fund with practice money. Nothing has been bought yet, so start with a fund." action={<Link className="b pri wide" to="/parent/invest/funds">Buy a fund</Link>} />}
       {list.map((o) => {
         const kind = o.kind === 'now' ? 'Invest now' : o.kind === 'steady' ? 'Steady plan' : `Milestone · Level ${o.milestone_level}`
         return (
@@ -388,6 +397,9 @@ export function Orders() {
         )
       })}
       {more}
+      {inv.loading ? null : <FirstTip id="orders"
+        target={anyWaiting ? '.card.order .st.waiting' : list0.length ? '.card.order .st' : '#orders-empty .b'}
+        text={anyWaiting ? 'Waiting orders buy at the next market open. Most can be cancelled until then.' : list0.length ? 'Each order shows when it bought and the price it paid.' : 'Tap Buy a fund to place a first order. It shows up here.'} />}
       <Disclaimer />
       <Sheet open={!!asking} onClose={() => setAsk(null)} title="Cancel this order?">
         {asking && <>
@@ -497,7 +509,7 @@ export function Steady() {
         <div><span>Saved so far</span><b>{money(w.steady_cash)}</b></div>
         {plan.active && <div className="wide"><span>Still to go</span><b>{left > 0 ? `${money(left)} until it invests` : 'Invests at the next 9 am run'}</b></div>}
       </div>
-      <h2 className="sec">How it works <Info title="Steady plan"><p>Practice money is added on the due day at 9 am Sydney time. Once the auto-invest amount has built up, it's invested in the plan's funds. It's separate from milestones.</p></Info></h2>
+      <h2 className="sec">How it works <Info title="Steady plan" terms={['steady', 'autoinvest', 'practice']}><p>Practice money is added on the due day at 9 am Sydney time. Once the auto-invest amount has built up, it's invested in the plan's funds. It's separate from milestones.</p></Info></h2>
       <button type="button" className="b pri wide" onClick={() => setEdit(true)}>{plan.active ? 'Change plan' : 'Set up and turn on'}</button>
       {plan.active && <button type="button" className="more-btn" disabled={busy} onClick={() => void save(false)}>Pause the plan</button>}
       {err && !edit && <p className="err" role="alert">{err}</p>}
@@ -553,6 +565,7 @@ export function Milestones() {
     await inv.reload()
     setEdit(false)
     say('Milestone plan saved')
+    tourEvent('milestone-saved')
   }
   const due = !!(st.pending || st.reached)
   const noPlan = Object.keys(plan.etf_split ?? {}).length === 0
@@ -566,7 +579,8 @@ export function Milestones() {
         {due && <Link className="b pri wide" to={`/parent/invest/milestone?teen=${teen.id}`} style={{ marginTop: 12 }}>Review and approve</Link>}
       </div>
       {noPlan && <p className="err">No milestone plan yet. Choose the funds each milestone buys.</p>}
-      <div className="facts card">
+      <h2 className="sec">The plan <Info title="Milestones" terms={['milestone', 'credits', 'waiting']}><p>Your teen earns credits from tasks, shout-outs and lessons. When they have enough for the next level, you review it: approving invests that level's amount of practice money in the plan's funds and unlocks the next learning topic.</p></Info></h2>
+      <div className="facts card" data-tour="milestone">
         <div><span>Amount per level</span><b>{whole(plan.amount)}</b></div>
         <div><span>Perk</span><b>{plan.perk || 'None set'}</b></div>
         <div className="wide"><span>Each level buys</span><b className="norm">{noPlan ? 'Not set' : Object.entries(plan.etf_split).map(([c, p]) => `${p}% ${byCode[c]?.short_name ?? c}`).join(' · ')}</b></div>

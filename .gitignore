@@ -36,3 +36,4 @@ supabase/.branches
 test-results
 playwright-report
 shots-stage11/
+shots-*/

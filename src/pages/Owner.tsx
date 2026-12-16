@@ -15,10 +15,63 @@ interface Stats {
   weeks: { week: string; active_families: number; tasks_approved: number; tasks_per_family: number | null }[]
 }
 
+interface Funnel {
+  from: string
+  counts: { role: string; event: string; step: string; n: number }[]
+  first_task_hours: number | null; first_task_n: number; first_done_hours: number | null; first_done_n: number
+  tours: Record<'parent' | 'teen', { active: number; finished: number; skipped: number }>
+}
+const PARENT_STEPS = ['teen', 'task', 'milestone', 'money', 'invest', 'visit']
+const TEEN_STEPS = ['name', 'jar', 'plant', 'rosella', 'task', 'lesson', 'done']
+const STEP_NAMES: Record<string, string> = { teen: 'Add your teen', task: 'First task', milestone: 'Milestone', money: 'Practice money', invest: 'Investment', visit: 'Teen view', name: 'Name the garden', jar: 'Seed jar', plant: 'A plant', rosella: 'Rosella', lesson: 'First lesson', done: 'Finish' }
+
+/** Stage 12: onboarding funnel, counts only. */
+function FunnelView({ f }: { f: Funnel }) {
+  const n = (role: string, event: string, step = '') => f.counts.filter((c) => c.role === role && c.event === event && (step === '*' || c.step === step)).reduce((a, c) => a + c.n, 0)
+  const Row = ({ label, v, top }: { label: string; v: number; top: number }) => (
+    <tr><th scope="row">{label}</th><td>{v}</td><td aria-hidden="true"><span className="fbar"><span style={{ width: `${top ? Math.round((v / top) * 100) : 0}%` }} /></span></td></tr>
+  )
+  const table = (title: string, rows: [string, number][]) => {
+    const top = Math.max(1, ...rows.map((r) => r[1]))
+    return (
+      <div className="card">
+        <b>{title}</b>
+        <table className="tbl funnel"><thead><tr><th scope="col">Step</th><th scope="col">Count</th><th scope="col"><span className="sr-only">Bar</span></th></tr></thead>
+          <tbody>{rows.map(([l, v]) => <Row key={l} label={l} v={v} top={top} />)}</tbody></table>
+      </div>
+    )
+  }
+  const tourRows = (role: 'parent' | 'teen', steps: string[]): [string, number][] => [
+    ['Tour started', n(role, 'tour_started')],
+    ...steps.map((k) => [`${STEP_NAMES[k] ?? k} done`, n(role, 'tour_step', k)] as [string, number]),
+    ['Tour finished', n(role, 'tour_finished')],
+  ]
+  const skips = (role: 'parent' | 'teen', steps: string[]) => steps.map((k) => `${STEP_NAMES[k] ?? k} ${n(role, 'tour_step_skipped', k)} skipped, ${n(role, 'tour_paused', k)} paused`).join(' · ')
+  return (
+    <>
+      <p className="fine">Since {f.from} (Sydney). Counted in our own database: event counts only, no names, emails or ids. The demo family is left out.</p>
+      <div className="kv">
+        <div><span>Parent: first task</span><b>{f.first_task_hours != null ? `${f.first_task_hours} h` : '—'}</b></div>
+        <div><span>Teen: first task done</span><b>{f.first_done_hours != null ? `${f.first_done_hours} h` : '—'}</b></div>
+        <div><span>Parent tours done</span><b>{f.tours.parent.finished} / {f.tours.parent.finished + f.tours.parent.active + f.tours.parent.skipped}</b></div>
+        <div><span>Teen tours done</span><b>{f.tours.teen.finished} / {f.tours.teen.finished + f.tours.teen.active + f.tours.teen.skipped}</b></div>
+      </div>
+      <p className="fine">Times are medians: sign-up to the parent's first own task ({f.first_task_n} families), and a teen joining to their first task marked done ({f.first_done_n} teens).</p>
+      {table('Start screen (visitors)', [['Start cards viewed', n('visitor', 'start_viewed')], ...['earn', 'learn', 'invest', 'grow'].map((k) => [`Card: ${k}`, n('visitor', 'start_card', k)] as [string, number]), ['All 4 cards tried', n('visitor', 'start_cards_done')]])}
+      {table('Parents', [['Sign-up started', n('parent', 'signup_started') + n('visitor', 'signup_started')], ['Sign-up finished', n('parent', 'signup_finished') + n('visitor', 'signup_finished')], ['Authenticator set up', n('parent', 'twostep_done')], ...tourRows('parent', PARENT_STEPS)])}
+      <p className="fine">Where parents left: {skips('parent', PARENT_STEPS)}.</p>
+      {table('Teens', [['Join started', n('teen', 'join_started') + n('visitor', 'join_started')], ['Joined', n('teen', 'join_finished') + n('visitor', 'join_finished')], ...tourRows('teen', TEEN_STEPS)])}
+      <p className="fine">Where teens left: {skips('teen', TEEN_STEPS)}.</p>
+    </>
+  )
+}
+
 /** Owner only (app_metadata.role = 'owner', set by SQL, with the authenticator): feedback, usage, errors. */
 export default function Owner() {
   const { loading, session, role, signOut } = useAuth()
-  const [tab, setTab] = useState<'feedback' | 'usage' | 'errors'>('feedback')
+  const [tab, setTab] = useState<'feedback' | 'usage' | 'onboarding' | 'errors'>('feedback')
+  const [funnel, setFunnel] = useState<Funnel | null>(null)
+  const [funnelErr, setFunnelErr] = useState('')
   const [fb, setFb] = useState<Fb[] | null>(null)
   const [stats, setStats] = useState<Stats | null>(null)
   const [errs, setErrs] = useState<Err[] | null>(null)
@@ -29,6 +82,8 @@ export default function Owner() {
     const e = a.error ?? b.error ?? c.error
     if (e) return setError(errorText(e))
     setFb(a.data as Fb[]); setStats(b.data as Stats); setErrs(c.data as Err[])
+    const d = await supabase.rpc('owner_onboarding', { p_days: 30 })
+    if (d.error) setFunnelErr(/owner_onboarding|function|schema cache/i.test(d.error.message) ? 'The onboarding numbers need the Stage 12 database update.' : errorText(d.error)); else setFunnel(d.data as Funnel)
   }, [])
   useEffect(() => { if (role === 'owner') void load() }, [role, load])
 
@@ -46,7 +101,7 @@ export default function Owner() {
       <div className="row"><h1>Owner</h1><button type="button" className="btn sm" onClick={() => signOut('/')}>Log out</button></div>
       <p className="lead" style={{ marginTop: 0 }}>Feedback, usage numbers and app errors. Counted in our own database; no third-party analytics. The demo family is left out of the numbers.</p>
       <div className="seg" role="group" aria-label="Owner sections">
-        {(['feedback', 'usage', 'errors'] as const).map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
+        {(['feedback', 'usage', 'onboarding', 'errors'] as const).map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
       </div>
       {error && <p className="err" role="alert">{error}</p>}
       {!fb && !error && <Spinner />}
@@ -88,6 +143,8 @@ export default function Owner() {
           </div>
         </>
       )}
+
+      {tab === 'onboarding' && (funnel ? <FunnelView f={funnel} /> : funnelErr ? <p className="fine">{funnelErr}</p> : <Spinner />)}
 
       {tab === 'errors' && errs && (
         <>

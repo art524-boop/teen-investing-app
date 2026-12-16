@@ -5,7 +5,8 @@
 // tabs and jar move to a rail on the left and the sheet becomes a side panel.
 // The parent's "Visit Jamie's garden" is the same garden, read-only, with garden notes.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from '../../lib/router'
+import { tourEvent } from '../../tour/store'
+import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { currentTopic, useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { rpc } from '../../lib/cache'
@@ -94,13 +95,32 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
 
   // Saved changes show at once (then the server's copy replaces them).
   const [patch, setPatch] = useState<Partial<GardenModel>>({})
-  useEffect(() => { setPatch({}) }, [home])
+  // Keep a just-saved change until the server's copy has it (an older copy can arrive first).
+  useEffect(() => {
+    setPatch((p) => {
+      const l = home?.layout
+      if (!l) return p
+      const n = { ...p }
+      if (n.name !== undefined && l.name === n.name) delete n.name
+      if (n.fence !== undefined && l.fence === n.fence) delete n.fence
+      if (n.layout !== undefined && JSON.stringify(l.layout ?? {}) === JSON.stringify(n.layout)) delete n.layout
+      return Object.keys(n).length === Object.keys(p).length ? p : n
+    })
+  }, [home])
   const model = useMemo(() => (base ? { ...base, ...patch } : null), [base, patch])
 
   const now = clock + inv.market.offset
   const marketOpen = inv.market.open ? !inv.market.closesAt || now < inv.market.closesAt : now >= inv.market.nextOpen
   const time = sydneyTime(new Date(now))
   const [arrange, setArrange] = useState(false)
+  // Me → Decorations opens the garden in arrange mode (the same as ✎ → Arrange).
+  const [qs, setQs] = useSearchParams()
+  const wantArrange = !readOnly && qs.get('arrange') === '1'
+  useEffect(() => {
+    if (!wantArrange || !model) return
+    setArrange(true)
+    setQs((p) => { const n = new URLSearchParams(p); n.delete('arrange'); return n }, { replace: true })
+  }, [wantArrange, model, setQs])
   const [menu, setMenu] = useState(false)
   const [rename, setRename] = useState(false)
   const [card, setCard] = useState<string | null>(null)
@@ -127,6 +147,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
     setPatch((x) => ({ ...x, ...p }))
     try {
       await rpc('save_garden', { p_name: p.name ?? null, p_fence: p.fence ?? null, p_layout: p.layout ?? null, p_sounds: null })
+      if (p.name) tourEvent('garden-named')
       reload()
     } catch (e) { setPatch({}); ui.say(e instanceof Error ? e.message : 'Could not save that. Try again.') }
   }, [reload, ui])
@@ -355,7 +376,8 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
       {S && S.plants.length === 0 && (
         <div className="card">
           <b>Your first plant arrives with your first milestone</b>
-          <p className="muted" style={{ marginBottom: 0 }}>Earn {model.z} credits from tasks, shout-outs and lessons. When {fam.parentName} approves your milestone, it's invested and your first plant appears.</p>
+          <p className="muted" style={{ marginBottom: readOnly ? 0 : undefined }}>Earn {model.z} credits from tasks, shout-outs and lessons. When {fam.parentName} approves your milestone, it's invested and your first plant appears.</p>
+          {!readOnly && <Link className="b wide" to="/teen/tasks">See your tasks</Link>}
         </div>
       )}
       {S && (S.first_fill ?? S.started) && <button type="button" className="more-btn" onClick={() => setPast(true)}>See your garden over time</button>}

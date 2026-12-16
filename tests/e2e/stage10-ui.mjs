@@ -1,6 +1,6 @@
 // Stage 10 browser test: the redesigned app on two phones. The teen phone uses reduced motion.
 //
-// Covers: the parent set-up checklist, the teen intro, four teen tabs plus Me, the full-screen
+// Covers: the parent set-up checklist, pausing the first-run tour (Stage 12), four teen tabs plus Me, the full-screen
 // "Add task" flow with due-date quick picks (teen sees it live), Mark done → Approve badge →
 // "Not yet" with a reason (live on the teen phone) → try again → approve with a toast, the teen
 // reward overlay announced to screen readers and faded (not moved) under reduced motion, a task
@@ -16,6 +16,7 @@ import { chromium, devices } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { createHmac } from 'node:crypto'
 import { mkdirSync, readFileSync } from 'node:fs'
+import { pauseTour } from './lib/tour.mjs'
 
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
 const PW = process.env.E2E_PASSWORD
@@ -127,11 +128,15 @@ try {
   await p.getByRole('heading', { name: 'Set up two-step verification' }).waitFor()
   await p.getByLabel(/6-digit code/).fill(totp((await p.locator('.secret').textContent()).trim()))
   await p.getByRole('button', { name: 'Continue' }).click()
+  // Stage 12: a family with no teens gets the guided tour; pause it (resume it from Help).
+  await pauseTour(p, 'parent', check)
+  if (new URL(p.url()).pathname !== '/parent') await p.goto(`${APP}/parent`)
   await p.getByRole('heading', { name: /^Welcome, Sam/ }).waitFor()
-  check(await seen(p.locator('#setup-h', { hasText: '0 of 5 done' })), 'checklist: "0 of 5 done" for a new family')
+  check(await seen(p.locator('#setup-h', { hasText: '0 of 6 done' })) && (await p.locator('.checklist li').count()) === 6, 'checklist: six steps, "0 of 6 done" for a new family (Stage 12)')
   await shot(p, 'p01-checklist')
   await axe(p, 'parent checklist')
-  await p.getByRole('link', { name: 'Start: Add your teen' }).click()
+  check(await seen(p.getByRole('button', { name: 'Show me: Add your teen' })), 'checklist: each step has "Show me"')
+  await p.goto(`${APP}/parent/add-teen`) // "Show me" would restart the tour; this test adds the teen by hand
   await p.getByLabel('Nickname').fill('Mia')
   await p.getByRole('button', { name: '14' }).click()
   await p.getByRole('button', { name: 'Koala' }).click()
@@ -139,24 +144,21 @@ try {
   await p.getByRole('button', { name: /Add teen and get invite code/ }).click()
   const code = (await p.locator('.code').textContent()).trim()
   await p.getByRole('link', { name: 'Done' }).click()
-  check(await seen(p.locator('#setup-h', { hasText: '1 of 5 done' })) && await seen(p.getByRole('link', { name: 'Start: Add 3 tasks' })), 'checklist: teen ticked, "Add 3 tasks" is next')
+  check(await seen(p.locator('#setup-h', { hasText: '1 of 6 done' })) && await seen(p.locator('.checklist li.next', { hasText: 'Add a first task' })), 'checklist: teen ticked, "Add a first task" is next')
 
-  // ---------------- teen joins, sees the intro once
+  // ---------------- teen joins; Stage 12: the guided tour starts on the garden (no intro cards)
   await t.goto(APP)
   await t.getByRole('link', { name: /I'm a teen/ }).click()
-  await t.getByLabel('Invite code').fill(code)
+  await t.getByRole('textbox', { name: 'Invite code' }).fill(code)
   await t.getByRole('button', { name: 'Next' }).click()
-  await t.getByLabel('Username').fill(`mia_${stamp}`)
+  await t.getByRole('textbox', { name: 'Username' }).fill(`mia_${stamp}`)
   await t.getByRole('button', { name: 'Next' }).click()
   await t.getByLabel('PIN', { exact: true }).fill('580274')
   await t.getByLabel('Enter your PIN again').fill('580274')
   await t.getByRole('button', { name: 'Join' }).click()
-  await t.locator('.ob-h').first().waitFor()
-  check(new URL(t.url()).pathname === '/teen/intro', 'teen: first visit opens the 3-card intro')
-  await shot(t, 't01-intro')
-  await t.getByRole('button', { name: 'Next' }).click()
-  await t.getByRole('button', { name: 'Next' }).click()
-  await t.getByRole('button', { name: /Let.s go/ }).click()
+  await pauseTour(t, 'teen', check)
+  check(new URL(t.url()).pathname !== '/teen/intro', 'teen: first visit goes to the tour, not the old intro cards', t.url())
+  await shot(t, 't01-tour-paused')
   await t.getByRole('heading', { name: "Mia's garden" }).waitFor() // Stage 11: the garden is the full-screen home
   check(await t.evaluate(() => document.documentElement.classList.contains('rm')), 'reduced motion: the app marks <html> with .rm')
 
@@ -169,10 +171,13 @@ try {
   await shot(t, 't02-garden')
   await axe(t, 'teen Garden')
   await t.getByRole('link', { name: /^Me:/ }).click()
-  await t.locator('#levels').waitFor()
-  check(/Starting out · 0 of 100 to Level 1/.test(await text(t.locator('.me-head'))), 'Me: one level line ("Starting out · 0 of 100 to Level 1")')
+  await t.locator('#me-logout').waitFor()
+  check(/0 of 100 to Level 1/.test(await text(t.locator('.me-head'))) && /Starting out/.test(await text(t.locator('#tile-level'))), 'Me: one level line ("0 of 100 to Level 1") and the Level tile ("Starting out")')
   await axe(t, 'teen Me')
-  await t.goBack()
+  await t.locator('#row-levels').click()
+  await t.locator('#levels').waitFor()
+  await axe(t, 'teen Me → Levels and perks')
+  await t.goBack(); await t.goBack()
   await tTab('Tasks')
   await t.getByRole('tab', { name: /To do/ }).waitFor()
   const segs = (await t.getByRole('tab').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim())
@@ -257,9 +262,15 @@ try {
   await shot(t, 't04-learn')
   await axe(t, 'teen Learn')
   await t.goto(`${APP}/teen/learn/m/m1`)
-  await t.waitForTimeout(1500)
-  if (await t.locator('.reward.k-badge').isVisible().catch(() => false)) check(/Badge: First task/.test(await text(t.locator('.reward'))), 'badge reward: "First task"')
+  // The "First task" badge comes from the approval earlier; it can take a few seconds. If it hasn't
+  // shown by the quiz, it waits for the quiz to end (it must never cover a question).
+  let badgeSeen = false
+  if (await t.locator('.reward.k-badge').first().waitFor({ timeout: 8000 }).then(() => true, () => false)) {
+    badgeSeen = true
+    check(/Badge: First task/.test(await text(t.locator('.reward'))), 'badge reward: "First task"')
+  }
   await closeRewards()
+  let coveredMidQuiz = 0
   await t.getByRole('button', { name: 'Skip to the quiz' }).click()
   const key = answerKey('m1')
   for (let k = 0; k < 10; k++) {
@@ -271,6 +282,7 @@ try {
     await t.locator('.qopt').filter({ has: t.locator('.grow', { hasText: new RegExp(`^${right.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) }).click()
     await t.locator('#quiz-feedback').waitFor()
     if (k === 0) check((await t.locator('#quiz-feedback').innerText()).startsWith('Right!'), 'quiz: instant "Right!" feedback')
+    if (await t.locator('.reward[role=dialog]').isVisible().catch(() => false)) coveredMidQuiz++
     if (k < 9) { await t.getByRole('button', { name: 'Next question' }).click(); await t.locator('h1.flowh', { hasNotText: prompt }).waitFor() }
   }
   await t.locator('#see-result').click()
@@ -288,7 +300,12 @@ try {
   const plain = startBodies.length > 0 && startBodies.every((b) => { try { const j = JSON.parse(b); return !/correct/i.test(b) && j.questions.length === 10 && j.questions.every((q) => q.options.every((o) => Object.keys(o).join() === 'i,text')) } catch { return false } })
   check(plain, `start_quiz sent questions and options only — no answers (${startBodies.length} response)`)
   await shot(t, 't05-quiz-result')
+  check(coveredMidQuiz === 0 && !(await t.locator('.reward[role=dialog]').isVisible().catch(() => false)), 'no reward pop-up covers the quiz or its result', `${coveredMidQuiz} questions covered`)
   await t.getByRole('button', { name: 'Back to Learn' }).click()
+  if (!badgeSeen) {
+    const late = await t.locator('.reward.k-badge').first().waitFor({ timeout: 8000 }).then(() => true, () => false)
+    check(late && /Badge: First task/.test(await text(t.locator('.reward'))), 'badge reward: "First task" (held until the quiz ended)')
+  }
   await closeRewards()
 
   // ---------------- practice money, two orders (ack once, no back arrow on success)
@@ -342,7 +359,8 @@ try {
   await p.goto(`${APP}/parent`)
   await p.locator('#this-week, #setup-checklist').first().waitFor()
   if (await p.locator('#setup-checklist').isVisible()) {
-    check(/3 of 5 done/.test(await text(p.locator('#setup-h'))), 'checklist: teen, money and first investment ticked (3 of 5)')
+    const ticked = await p.locator('.checklist li.done b').allInnerTexts()
+    check(['Add your teen', 'Add a first task', 'Add practice money', 'Try an investment'].every((x) => ticked.includes(x)), 'checklist: teen, first task, money and first investment ticked', ticked.join(' | '))
     await p.getByRole('button', { name: 'Skip the list and show Home' }).click()
   }
   await p.locator('#this-week').waitFor()
@@ -409,7 +427,8 @@ try {
   await shot(t, 't07-milestone')
   await closeRewards()
   await t.getByRole('link', { name: /^Me:/ }).click()
-  check(/Level 1 reached · \d+ of 100 to Level 2/.test(await text(t.locator('.me-head'))), 'Me after the milestone: "Level 1 reached · N of 100 to Level 2"', await text(t.locator('.me-head')))
+  await t.locator('#tile-level').waitFor()
+  check(/\d+ of 100 to Level 2/.test(await text(t.locator('.me-head'))) && /Level 1/.test(await text(t.locator('#tile-level'))), 'Me after the milestone: "N of 100 to Level 2", Level tile "Level 1"', await text(t.locator('.me-head')))
   await t.locator('.rd-flowtop').getByRole('button', { name: 'Back' }).click()
   await tTab('Garden')
   check(await seen(t.locator('.gl-jar', { hasText: 'to Level 2' })), 'garden seed jar after Level 1: "… to Level 2"')

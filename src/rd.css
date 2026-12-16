@@ -382,13 +382,6 @@ a.row-link.card, .row-link.card { border: 1px solid var(--line); }
 .startmain { display: flex; flex-direction: column; padding-bottom: 32px; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; color: var(--green); margin: 10px 0 18px; }
 .logo { font-size: 26px; }
-.eig { list-style: none; padding: 18px 10px; margin: 0 0 18px; display: flex; align-items: flex-start; justify-content: space-between; background: linear-gradient(#e2f5fb, #eef8ee); border-radius: 24px; }
-.eig li { display: flex; flex-direction: column; align-items: center; text-align: center; width: 30%; gap: 4px; }
-.eig li.arrow { width: auto; color: var(--muted); font-size: 20px; margin-top: 12px; }
-.eig b { font-size: 15px; }
-.eig span:not(.eig-ic) { font-size: 12px; color: var(--muted); line-height: 1.25; }
-.eig-ic { width: 64px; height: 64px; border-radius: 999px; background: #fff; display: grid; place-items: center; box-shadow: 0 3px 10px #0001; }
-.start-h { font-size: 22px; line-height: 1.35; font-weight: 600; margin: 0 0 22px; }
 .start-btns { display: grid; gap: 10px; }
 .teenbtn { border-color: var(--leaf); color: var(--leaf-ink); }
 .ob { display: flex; flex-direction: column; align-items: center; text-align: center; justify-content: center; padding-top: 30px; }
@@ -512,3 +505,52 @@ fieldset.options legend { padding: 0; margin-bottom: 6px; }
 .sw:checked { background: var(--pri); }
 .sw:checked::after { transform: translateX(20px); }
 .sw-row { cursor: pointer; }
+
+/* Loading placeholders (teen Money): soft grey bars with a gentle shimmer; still under reduced motion. */
+.skel { display: block; height: 14px; border-radius: 8px; background: linear-gradient(90deg, #e9efe9 0%, #f5f8f5 50%, #e9efe9 100%); background-size: 200% 100%; animation: skel 1.4s ease-in-out infinite; }
+.skel-block { display: grid; gap: 8px; padding: 4px 0; }
+.skel-card { gap: 8px; pointer-events: none; }
+@keyframes skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+.rm .skel { animation: none; }
+.card.mini .skel + .skel { margin-top: 6px; }
+
+/* Stage 12b: teen Me as a short menu (fits 390×844 without scrolling), with a page per part. */
+.me-head { margin: 0 0 10px; gap: 12px; }
+.me-head .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.me-head .name { font-size: 19px; line-height: 1.2; }
+.me-head .muted { font-size: 13px; }
+.me-bar { display: block; height: 6px; border-radius: 3px; background: var(--teen-line, #e6eadf); overflow: hidden; margin-top: 4px; }
+.me-bar > span { display: block; height: 100%; background: var(--ring, #2f8f5b); border-radius: 3px; }
+.me-head #me-edit { flex: none; }
+.me-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 6px; }
+.me-tile { display: flex; flex-direction: column; gap: 1px; min-height: 72px; padding: 8px 10px; border: 1px solid var(--teen-line, var(--line)); border-radius: 14px; background: #fff; color: var(--ink); text-decoration: none; min-width: 0; }
+.me-tile:hover { background: var(--soft); }
+.me-tile .lbl { font-size: 12px; line-height: 1.2; }
+.me-tile b { font-size: 17px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-tile .small { font-size: 12px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-groups { display: grid; grid-template-columns: 1fr; gap: 0 10px; }
+.me-gh { font-size: 13px; font-weight: 600; color: var(--muted); margin: 10px 0 4px; text-transform: none; }
+.me-rows { margin: 0; }
+.me-rows .row-link, .me-rows .row-static { min-height: 44px; padding: 6px 12px; font-size: 15px; gap: 8px; }
+.me-rows .row-static .grow { display: flex; flex-direction: column; min-width: 0; }
+.me-rows .row-static .small { font-size: 12px; }
+.me-rows .row-link .grow { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.me-rows .row-link .grow .one { font-size: 12px; }
+.me-ver { margin: 10px 0 0; font-size: 12px; }
+@media (min-width: 360px) {
+  .me-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .me-rows .row-link, .me-rows .row-static { font-size: 14px; padding: 6px 10px; }
+}
+.av-pick { border: 0; padding: 0; margin: 12px 0; }
+.av-pick legend { font-size: 14px; color: var(--muted); margin-bottom: 8px; padding: 0; }
+.av-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.av-opt { min-height: 56px; min-width: 44px; border-radius: 16px; border: 2px solid transparent; font-size: 28px; display: grid; place-items: center; cursor: pointer; }
+.av-opt[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 2px #fff inset; }
+.av-opt[aria-pressed="true"]::after { content: '✓'; position: absolute; }
+.av-opt { position: relative; }
+.av-opt[aria-pressed="true"]::after { top: 2px; right: 6px; font-size: 13px; font-weight: 700; color: var(--ink); }
+/* Stage 12b: wallet chip on parent Home, beside the teen's name. */
+.walletchip.sm { margin-top: 0; padding: 0 12px; font-size: 14px; flex: none; white-space: nowrap; color: var(--ink); cursor: pointer; }
+.walletchip.sm b { font-weight: 700; }
+.teenbar .grow { min-width: 0; }

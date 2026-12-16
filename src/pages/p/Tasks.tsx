@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { tourEvent } from '../../tour/store'
 import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
@@ -194,7 +195,7 @@ function TaskList() {
             </Link></li>
           ))}
         </ul>
-      ) : <Empty icon="📝" title="No tasks yet" text="Add a task, or start from a template." />}
+      ) : <Empty icon="📝" title="No tasks yet" text={`Tasks are jobs ${teen.nickname} does to earn credits toward a milestone. Add the first one, or start from a template.`} action={<Link className="b pri wide" to="/parent/tasks/new">Add a first task</Link>} />}
       {more}
       {archived.length > 0 && <button type="button" className="more-btn" aria-expanded={showArchived} onClick={() => setShowArchived(!showArchived)}>{showArchived ? 'Hide archived' : `Archived (${archived.length})`}</button>}
       {showArchived && (
@@ -347,6 +348,7 @@ export function AddTaskFlow() {
     if (error) { setErr(errorText(error)); return }
     await fam.reload()
     say(`Task added — ${teen.nickname} can see it now`)
+    tourEvent('task-added')
     close()
   }
   const footer = step === 1
@@ -364,7 +366,7 @@ export function AddTaskFlow() {
           )}
           <label className="fld"><span>Task name</span><input value={t.title} onChange={(e) => setT({ ...t, title: e.target.value })} placeholder="e.g. Wash the dishes" maxLength={80} /></label>
           <div className="lbl" style={{ marginTop: 18 }}>Or start from an idea</div>
-          <div className="tpl">
+          <div className="tpl" data-tour="templates">
             {TEMPLATES.map((x) => (
               <button key={x.title} type="button" aria-pressed={t.title === x.title} onClick={() => setT({ ...t, title: x.title, credits: x.credits, repeats: x.repeats, proof: x.proof, category: x.category })}>
                 <span>{x.title}</span><Coin n={x.credits} />

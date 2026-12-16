@@ -5,6 +5,8 @@ import { Field, Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { errorText } from '../../lib/api'
+import { track } from '../../lib/track'
+import '../signup.css'
 
 type Mode =
   | { kind: 'loading' }
@@ -59,6 +61,14 @@ export default function ParentTwoStep() {
     setupOnce().then(setMode)
   }, [loading, session, role, aal])
 
+  // Funnel count: the first-time set-up was shown (once per visit).
+  const shown = useRef(false)
+  useEffect(() => {
+    if (mode.kind !== 'enroll' || shown.current) return
+    shown.current = true
+    track('twostep_setup_shown', 'parent')
+  }, [mode.kind])
+
   if (loading) return <Spinner />
   if (!session || (role !== 'parent' && role !== 'owner')) return <Navigate to="/parent/login" replace />
   if (role === 'owner') return <Navigate to="/owner" replace /> // the owner screen needs only the password
@@ -82,6 +92,7 @@ export default function ParentTwoStep() {
       return setError(error.code === 'mfa_verification_failed' ? 'That code didn’t match. Codes change every 30 seconds — try the current one.' : errorText(error))
     }
     pending = null
+    if (mode.kind === 'enroll') track('twostep_done', 'parent')
     await refresh()
     navigate('/parent', { replace: true })
   }
@@ -116,21 +127,55 @@ export default function ParentTwoStep() {
       )}
       {mode.kind === 'enroll' && (
         <>
-          <p className="lead">This keeps your family's account safe, even if someone learns your password.</p>
-          <ol style={{ paddingLeft: 20 }}>
-            <li>Install an authenticator app, such as Google Authenticator or Microsoft Authenticator.</li>
-            <li>In the app, add an account and scan this code.</li>
+          <div className="tsx-hero">
+            <PhoneCode />
+            <div>
+              <p className="tsx-big">A 6-digit code on your phone keeps your family safe</p>
+              <p className="fine">Even if someone learns your password, they can't log in without it.</p>
+            </div>
+          </div>
+          <ol className="tsx-steps">
+            <li>
+              <b>Get an authenticator app</b>
+              <span>Free apps that work well:</span>
+              <span className="tsx-apps">
+                <a href="https://support.google.com/accounts/answer/1066447" target="_blank" rel="noopener noreferrer">Google Authenticator<span className="sr-only"> (opens in a new tab)</span></a>
+                <a href="https://www.microsoft.com/en-au/security/mobile-authenticator-app" target="_blank" rel="noopener noreferrer">Microsoft Authenticator<span className="sr-only"> (opens in a new tab)</span></a>
+              </span>
+            </li>
+            <li>
+              <b>Scan the QR code</b>
+              <span>In the app, add an account, then point your camera at the code below.</span>
+            </li>
+            <li>
+              <b>Enter the 6-digit code</b>
+              <span>Type the code the app shows for Teen Investing. It changes every 30 seconds.</span>
+            </li>
           </ol>
           <img className="qr" src={mode.qr} alt="QR code to add Teen Investing to your authenticator app" />
           <p className="fine">Can't scan? On this phone, choose “enter a setup key” in the app and type:</p>
           <p className="secret" aria-label="Setup key">{mode.secret}</p>
-          <ol start={3} style={{ paddingLeft: 20 }}>
-            <li>Enter the 6-digit code the app shows.</li>
-          </ol>
           {codeField}
         </>
       )}
       <button type="button" className="btn ghost wide" onClick={logOut}>Log out</button>
     </Layout>
+  )
+}
+
+/** A phone showing a 6-digit code (decoration: the sentence next to it says the same). */
+function PhoneCode() {
+  return (
+    <svg className="tsx-art" viewBox="0 0 96 120" width="72" height="90" aria-hidden="true" focusable="false">
+      <rect x="18" y="4" width="60" height="112" rx="12" fill="#1d4a3b" />
+      <rect x="23" y="16" width="50" height="86" rx="6" fill="#f4f8f5" />
+      <rect x="40" y="9" width="16" height="3" rx="1.5" fill="#4f7d6c" />
+      <path d="M48 26l11 4v8c0 7-5 11-11 13-6-2-11-6-11-13v-8z" fill="#2f9a4f" />
+      <path d="M43 38l4 4 7-8" stroke="#fff" strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="27" y="60" width="42" height="20" rx="5" fill="#fff" stroke="#cfdad4" />
+      <text x="48" y="74.5" textAnchor="middle" fontSize="11" fontWeight="700" fill="#13201b" fontFamily="ui-monospace, Menlo, monospace" letterSpacing="0.5">482 913</text>
+      <rect x="31" y="86" width="34" height="4" rx="2" fill="#e3e9e5" />
+      <rect x="31" y="86" width="20" height="4" rx="2" fill="#ffc83d" />
+    </svg>
   )
 }
