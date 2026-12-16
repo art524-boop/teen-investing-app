@@ -530,14 +530,14 @@ fieldset.options legend { padding: 0; margin-bottom: 6px; }
 .me-tile b { font-size: 17px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .me-tile .small { font-size: 12px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .me-groups { display: grid; grid-template-columns: 1fr; gap: 0 10px; }
-.me-gh { font-size: 13px; font-weight: 600; color: var(--muted); margin: 10px 0 4px; text-transform: none; }
+.me-gh { font-size: 13px; font-weight: 600; color: var(--muted); margin: 6px 0 3px; text-transform: none; }
 .me-rows { margin: 0; }
 .me-rows .row-link, .me-rows .row-static { min-height: 44px; padding: 6px 12px; font-size: 15px; gap: 8px; }
 .me-rows .row-static .grow { display: flex; flex-direction: column; min-width: 0; }
 .me-rows .row-static .small { font-size: 12px; }
 .me-rows .row-link .grow { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .me-rows .row-link .grow .one { font-size: 12px; }
-.me-ver { margin: 10px 0 0; font-size: 12px; }
+.me-ver { margin: 8px 2px 0; font-size: 12px; }
 @media (min-width: 360px) {
   .me-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .me-rows .row-link, .me-rows .row-static { font-size: 14px; padding: 6px 10px; }

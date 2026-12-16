@@ -1,0 +1,9 @@
+/* Stage 13: Me → Garden visitors */
+.vis-row { align-items: center; gap: 12px; }
+.vis-row .grow { display: flex; flex-direction: column; gap: 2px; }
+.vis-pic { flex: none; width: 56px; height: 56px; border-radius: 14px; background: linear-gradient(#e2f4fb, #dcefd2); padding: 4px; display: block; }
+.vis-pic svg { display: block; overflow: visible; }
+/* Still to come: a silhouette (a still picture, nothing moves). */
+.vis-pic.dim { background: #f1ede2; }
+.vis-pic.dim svg { filter: brightness(0); opacity: .2; }
+.vis-wait { min-height: 220px; }
