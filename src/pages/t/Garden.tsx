@@ -184,9 +184,9 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
   const makeChips = (brief: boolean) => !readOnly && (
     <>
       <Link className="th-chip" to="/teen/tasks" id="chip-tasks"><Icon n="tasks" size={18} /><span>{ready ? `${plural(ready, 'task')} ready` : 'No tasks ready'}</span></Link>
-      <Link className="th-chip" to={next ? `/teen/learn/m/${next.id}` : '/teen/learn'} id="chip-lesson">
+      <Link className={`th-chip${brief ? ' brief' : ''}`} to={next ? `/teen/learn/m/${next.id}` : '/teen/learn'} id="chip-lesson">
         <Icon n="learn" size={18} />
-        <span>{next ? <>Next{brief ? <span className="sr-only"> lesson</span> : ' lesson'}: {next.title}</> : <>{brief ? <span className="sr-only">Lessons: </span> : 'Lessons: '}{brief ? 'All caught up' : 'all caught up'}</>}</span>
+        <span>{next ? <>{brief ? <span className="sr-only">Next lesson: </span> : 'Next lesson: '}{next.title}</> : <>{brief ? <span className="sr-only">Lessons: </span> : 'Lessons: '}{brief ? 'All caught up' : 'all caught up'}</>}</span>
       </Link>
     </>
   )

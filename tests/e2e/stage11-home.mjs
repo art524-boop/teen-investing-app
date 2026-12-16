@@ -147,7 +147,7 @@ const layout = (page) => page.evaluate(() => {
       check(want >= 0 && txt.includes(`${names[want]} · ${want + 1} of 5`), `plant sheet stage follows the rule (${pl ? `${pl.deposits} deposits, server steps ${pl.stage}` : 'plant not found'} → ${names[want] ?? '?'}): "${(txt.match(/Growth stage (\w+ · \d of 5)/) ?? [])[1] ?? ''}"`)
       const fed = d.locator('.ps-fed li')
       const rows = await fed.allInnerTexts()
-      check(/How it was fed/.test(txt) && rows.length >= 1 && rows.every((r) => /(Milestone|Steady plan|Invest now|Extra from \S)[\s\S]*\d{1,2} \w+ \d{4}[\s\S]*\$[\d,]+\.\d\d/.test(r)) && (!pl || rows.length >= Math.min(pl.deposits, 12)),
+      check(/How it was fed/.test(txt) && rows.length >= 1 && rows.every((r) => /(Milestone|Earned by you|Steady plan|Invest now|Extra from \S)[\s\S]*\d{1,2} \w+ \d{4}[\s\S]*\$[\d,]+\.\d\d/.test(r)) && (!pl || rows.length >= Math.min(pl.deposits, 12)),
         `plant sheet: "How it was fed" lists ${rows.length} deposit(s) with how, when and how much ("${(rows[0] ?? '').replace(/\s+/g, ' ')}")`)
     }
     if (k === 'note') {
@@ -322,6 +322,24 @@ for (const [w, h] of SIZES) {
     const t = await page.evaluate(() => ({ lesson: (() => { const c = document.querySelector('#chip-lesson > span')?.cloneNode(true); c?.querySelectorAll('.sr-only').forEach((x) => x.remove()); return c?.textContent ?? '' })(), wx: document.querySelector('.gl-wx span')?.textContent ?? '',
       cut: [...document.querySelectorAll('.th-chip > span, .gl-wx > span')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent) }))
     check(t.cut.length === 0 && !/so far/.test(t.wx) && !/Next lesson/.test(t.lesson), `${w}×${h}: short words fit ("${t.wx}", "${t.lesson}")`, t.cut.join(' | '))
+    await ctx.close()
+  }
+  // Stage 13 loop 3: a long lesson name was cut off ("Next: Super and the lon…"). On narrow phones the chip
+  // shows the name alone on up to two lines; the longest name must fit with nothing cut off.
+  for (const [w, h] of [[320, 568], [360, 800], [390, 844]]) {
+    const { ctx, page } = await open(teen, w, h, '/teen', { day: true })
+    await page.locator('section.gl').waitFor({ timeout: 30000 })
+    await page.waitForTimeout(1200)
+    const r = await page.evaluate(() => {
+      // Brief chips (top row on narrow phones) show the name alone; chips in the Your week sheet keep "Next lesson: ".
+      const chip = document.querySelector('#chip-lesson'), sp = chip?.querySelector(':scope > span')
+      if (!sp) return { brief: false }
+      const brief = chip.classList.contains('brief')
+      const sr = sp.querySelector('.sr-only'); sp.textContent = ''; if (sr) sp.append(sr); sp.append(`${brief ? '' : 'Next lesson: '}Banks, cards and staying safe`)
+      const ch = document.querySelector('#chip-lesson').getBoundingClientRect()
+      return { brief, cutW: sp.scrollWidth > sp.clientWidth + 1, cutH: sp.scrollHeight > sp.clientHeight + 1, h: Math.round(ch.height) }
+    })
+    check(!r.cutW && !r.cutH && r.h >= 44 && r.h <= 52, `${w}×${h}: the longest lesson name fits the chip (two lines at most, nothing cut off)`, JSON.stringify(r))
     await ctx.close()
   }
 }
