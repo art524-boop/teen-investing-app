@@ -26,6 +26,8 @@
 .gi svg { pointer-events: none; }
 .gi svg * { pointer-events: visiblePainted; }
 .gi.animal svg * { pointer-events: none; }
+/* The focus ring is lifted above everything so it shows; the lifted drawing mustn't then take its neighbours' taps. */
+.gi:focus-visible svg * { pointer-events: none; }
 .gi-hit { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); border-radius: 40%; pointer-events: auto; }
 .gi:focus-visible { outline: 4px solid #fff; outline-offset: -2px; box-shadow: 0 0 0 7px #1f6b4f; z-index: 7000; }
 .gi-art { display: block; flex: none; position: relative; transform-origin: 50% 100%; pointer-events: none; }

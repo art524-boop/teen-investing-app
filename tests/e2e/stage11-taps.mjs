@@ -151,12 +151,15 @@ for (const p of phones) {
       // Measured again right now (closing a sheet hands focus back, which can scroll the garden).
       const r = await page.evaluate(({ sel, kind }) => {
         const el = document.querySelector(sel)
-        if (!el) return { gone: true }
+        // Gone, or hidden by design (a garden sign hides once its spot pans off screen; a tap can pan the garden).
+        if (!el || getComputedStyle(el).visibility === 'hidden') return { gone: true }
         const box = (kind === 'item' ? el.querySelector('.gi-hit') ?? el : el).getBoundingClientRect()
         const x = box.x + box.width / 2, y = box.y + box.height / 2
         if (x < 0 || x > innerWidth || y < 0 || y > innerHeight) return { gone: true }
         const hit = document.elementFromPoint(x, y)
-        return { x, y, cover: hit && (el === hit || el.contains(hit)) ? '' : (hit ? `${hit.tagName.toLowerCase()}.${String(hit.className?.baseVal ?? hit.className).split(' ')[0]}${hit.closest('[data-k]') ? ` (in ${hit.closest('[data-k]').dataset.k})` : ''}` : 'nothing') }
+        // On a miss, say why: each element's stacking up to the garden layer (z-index, transform, opacity).
+        const why = (e) => { const r = []; for (; e && !e.classList?.contains('gl-items') && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); r.push(`${e.tagName.toLowerCase()}.${String(e.className?.baseVal ?? e.className).trim().split(/\s+/).slice(0, 3).join('.')}[z=${cs.zIndex}${cs.transform !== 'none' ? ' tf' : ''}${cs.opacity !== '1' ? ' op' : ''}${cs.pointerEvents === 'none' ? ' pe-none' : ''}]`) } return r.join('<') }
+        return { x, y, cover: hit && (el === hit || el.contains(hit)) ? '' : (hit ? `${hit.tagName.toLowerCase()}.${String(hit.className?.baseVal ?? hit.className).split(' ')[0]}${hit.closest('[data-k]') ? ` (in ${hit.closest('[data-k]').dataset.k})` : ''} [pad ${why(el.querySelector('.gi-hit') ?? el)} | hit ${why(hit)}]` : 'nothing') }
       }, t)
       if (r.gone) continue
       checked++
