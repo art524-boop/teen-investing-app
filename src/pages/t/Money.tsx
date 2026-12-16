@@ -66,7 +66,7 @@ export default function Money() {
         </>}
       </section>
       {!totalLoading && <FirstTip id="money" inline target="#money-total" text={pf.holdings.length ? 'This is your practice money, invested for you. Tap a fund to see more.' : 'Your practice money total. It starts growing with your first milestone.'} />}
-      {totalLoading
+      {totalLoading || fam.loading
         ? <div className="card sources" aria-hidden="true" id="money-sources-loading"><span className="skel" style={{ width: '60%', height: 20 }} /><span className="skel" style={{ width: '100%', height: 12, marginTop: 10 }} />{[0, 1, 2].map((k) => <span key={k} className="skel" style={{ width: '90%', height: 22, marginTop: 10 }} />)}</div>
         : <SourceSplit parts={parts} />}
 

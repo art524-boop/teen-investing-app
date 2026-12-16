@@ -278,7 +278,7 @@ export function FundPage() {
       </div>
       {series.length > 1
         ? <TimeChart data={series} unit="$" series={[{ key: 'price', label: 'Price', colour: ch >= 0 ? '#1f7a45' : '#b4382f', fill: ch >= 0 ? '#1f7a4512' : '#b4382f10' }]} summary={`${e.short_name} price over ${rangeWords[range]}: ${money(series[0].price)} to ${money(q.price)}.`} />
-        : !prices && <span className="skel" id="fund-chart-loading" aria-hidden="true" style={{ height: 170, margin: '0 0 0' }} />}
+        : !prices && <span className="skel" id="fund-chart-loading" aria-hidden="true" style={{ height: 170, margin: '10px 0 4px' }} />}
       <RangeChips value={range} onChange={setRange} />
       <p className="hint">Made-up price for {sydDate(q.date)}. One price per trading day.</p>
       {held && <Link className="card soft heldrow" to="/parent/invest/holdings"><span>{teen?.nickname} holds <b>{money(held.value)}</b></span><Icon n="chev" size={16} /></Link>}
