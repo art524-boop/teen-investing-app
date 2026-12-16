@@ -107,8 +107,10 @@ export function PinGate({ children }: { children: ReactNode }) {
       // (no teen yet) meets the guided tour instead; they're offered the PIN at their next full log-in,
       // and can set it any time from Account → Parent PIN.
       const signIn = `${uid}:${session?.access_token ? (() => { try { return JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id } catch { return '' } })() : ''}`
-      if (offered.current === signIn) return
+      // Kept for the tab (not just this mount), so reloading the page doesn't bring the offer back mid-task.
+      if (offered.current === signIn || ss.get('pin-offer') === signIn) return
       offered.current = signIn
+      ss.set('pin-offer', signIn)
       if (fam.teens.length > 0 && tour?.status !== 'active') setSetup(true)
     }
   }, [active, status, okKey, uid, session?.access_token, fam.teens.length, tour?.status])

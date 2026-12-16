@@ -125,6 +125,11 @@ try {
   check(await seen(p.getByText("Zoe hasn't joined yet")), 'Home → Needs you says Zoe has not joined yet')
   await p.goto(`${APP}/parent/teens`)
   check(await seen(p.getByText('Not joined yet')), 'Your teens lists Zoe as not joined yet')
+  // Stage 13 loop 3: the PIN offer is decided once per log-in. Adding the first teen and then reloading
+  // (still within 10 minutes of the log-in) must not throw the full-screen offer up in the middle of things.
+  await p.reload(); await p.getByText('Not joined yet').waitFor({ timeout: 15000 }).catch(() => {})
+  await p.waitForTimeout(1500)
+  check(!(await p.getByRole('heading', { name: 'Set a PIN for this phone' }).isVisible()), 'after adding a teen and reloading, the PIN offer does not appear mid-session')
 
   // ---------------- teen phone
   await t.goto(APP)
