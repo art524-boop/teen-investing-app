@@ -148,6 +148,7 @@ await pauseTourIfAny()
   if (PIN_ON) {
     const sheet = p.getByRole('dialog', { name: 'Enter your PIN' })
     check(await seen(sheet), 'when the server asks, an "Enter your PIN" sheet appears')
+    await p.waitForTimeout(700) // let the sheet finish sliding in before the picture
     await shot(p, 'pin-3-sheet')
     await sheet.getByLabel('Parent PIN (6 digits)').pressSequentially(PIN)
   }
@@ -177,6 +178,8 @@ if (PIN_ON) {
   check(await seen(p.getByRole('link', { name: 'Parent PIN' }), 15000), 'the right PIN opens the parent side again')
   await p.goto(`${APP}/parent/account/pin`)
   check(await seen(p.getByRole('heading', { name: /PIN/ }), 10000), 'Parent PIN settings open')
+  await p.locator('.skel, .skel-block').first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {})
+  check(await p.locator('.skel').count() === 0, 'Parent PIN settings finish loading (no placeholders left)')
   await shot(p, 'pin-6-settings')
 }
 
