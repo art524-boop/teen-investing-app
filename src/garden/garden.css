@@ -212,6 +212,8 @@
 
 /* pause when hidden or scrolled away; reduced motion = no movement */
 .gl.paused *, .gl.paused *::before, .gl.paused *::after { animation-play-state: paused !important; }
+/* The jar sits outside the garden (in the sheet's peek strip): its full-jar glow pauses too. */
+.gl-jar.paused *, .gl-jar.paused *::before, .gl-jar.paused *::after { animation-play-state: paused !important; }
 .gl.rm *, .gl.rm *::before, .gl.rm *::after { animation: none !important; transition: none !important; }
 .gl.rm .fadein .gi-art, .gl.rm .gl-bed.fadein, .gl.rm .gl-toast { animation: gl-fade .8s ease both !important; }
 .gl.rm .gl-scroll { scroll-behavior: auto; }

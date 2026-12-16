@@ -1026,7 +1026,7 @@ export function LiveGarden(props: GardenProps) {
   const panBy = (dir: number) => scroller.current?.scrollBy({ left: dir * geo.availW * 0.6, behavior: reduced ? 'auto' : 'smooth' })
 
   const jar = !arranging && (
-    <button ref={jarRef} type="button" className={`gl-jar ${m.pending ? 'full' : ''} ${jarTip ? 'tip' : ''}`} onClick={() => open({ k: 'jar' })} id={`${pre}-jar`}
+    <button ref={jarRef} type="button" className={`gl-jar ${m.pending ? 'full' : ''} ${jarTip ? 'tip' : ''} ${paused ? 'paused' : ''}`} onClick={() => open({ k: 'jar' })} id={`${pre}-jar`}
       aria-label={m.pending ? `Level ${m.level + 1} reached waiting for ${m.parent}. Your seed jar is full` : `${m.credits} of ${m.z} to Level ${m.level + 1}. Your seed jar`}>
       <span className="jar-art"><Svg svg={A.jarSVG(m.pending ? 1 : pctNext, m.pending)} w={70} h={95} vb="0 0 70 95" /></span>
       <span className="jar-lbl" aria-hidden="true">{m.pending ? <><b>Level {m.level + 1} reached</b>{' '}<span>waiting for {m.parent}</span></> : <><b>{m.credits} of {m.z}</b>{' '}<span>to Level {m.level + 1}</span></>}</span>

@@ -5,6 +5,7 @@
 // tabs and jar move to a rail on the left and the sheet becomes a side panel.
 // The parent's "Visit Jamie's garden" is the same garden, read-only, with garden notes.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { SlowStart } from '../../components/SlowStart'
 import { tourEvent } from '../../tour/store'
 import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { currentTopic, useFamily, type TeenLite } from '../../lib/familyData'
@@ -25,7 +26,7 @@ import '../../garden/home.css'
 
 export default function Garden() {
   const me = useMe()
-  return me ? <GardenHome teen={me} /> : <div className="th" />
+  return me ? <GardenHome teen={me} /> : <div className="th"><div className="th-loading" aria-busy="true"><SlowStart screen="garden" /></div></div>
 }
 
 /** Parent → "Visit Jamie's garden": the same full-screen garden, read-only, with garden notes. */
@@ -202,7 +203,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
             onArrange={setArrange} onLayout={(layout) => void save({ layout })} onFence={(fence) => void save({ fence })} onRename={(name) => void save({ name })}
             onReact={readOnly ? undefined : (id, e) => void react(id, e)}
             onFund={(code) => nav(readOnly ? `/parent/invest/etf/${code}` : `/teen/money/fund/${code}`)} onLesson={(id) => nav(readOnly ? '/parent/docs' : `/teen/learn/m/${id}`)} />
-        ) : <div className="th-loading" aria-busy="true"><span className="sr-only">Loading the garden…</span></div>}
+        ) : <div className="th-loading" aria-busy="true"><span className="sr-only">Loading the garden…</span><SlowStart screen="garden" /></div>}
         {error && <p className="err th-err" role="alert">{error}</p>}
       </main>
 

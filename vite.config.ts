@@ -56,6 +56,8 @@ export default defineConfig(({ command }) => ({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/\.netlify\//],
         runtimeCaching: [],
+        // Stage 13: web push (show a notification, open its screen when tapped).
+        importScripts: ['/push-sw.js'],
         // A new version takes over as soon as it has downloaded.
         skipWaiting: true,
         clientsClaim: true,

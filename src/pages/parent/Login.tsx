@@ -46,6 +46,7 @@ export default function ParentLogin() {
     <Layout side="parent" title="Parent log in">
       <p><Link to="/">← Back</Link></p>
       <h1>Parent log in</h1>
+      {/[?&]pin=forgot\b/.test(window.location.search) && <p className="tip-card" role="status" id="pin-forgot-note">Forgot your parent PIN? Log in with your password and authenticator code. Then you can set a new PIN.</p>}
       <form onSubmit={submit} noValidate>
         <Field label="Email" hint="Use the email you signed up with.">
           {({ id, describedBy }) => <input id={id} type="email" autoComplete="username" inputMode="email" value={email} aria-describedby={describedBy} onChange={(e) => setEmail(e.target.value)} required />}

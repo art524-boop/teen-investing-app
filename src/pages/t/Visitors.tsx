@@ -7,7 +7,7 @@ import { auDate, sydDay } from '../../lib/stats'
 import { Flow, useBack } from '../../components/rd'
 import { VISITOR_SVG } from '../../garden/art'
 import { VISITORS } from '../../garden/visitors'
-import { useLevel, useMe } from './common'
+import { TeenLoading, useLevel, useMe } from './common'
 import './visitors.css'
 
 const Pic = ({ id, dim }: { id: string; dim?: boolean }) => {
@@ -21,7 +21,7 @@ export default function MeVisitors() {
   const inv = useInvest()
   const back = useBack('/teen/me')
   const st = useLevel(me?.id ?? '')
-  if (!me) return null
+  if (!me) return <TeenLoading />
   const loading = fam.loading || inv.loading
   const done = new Map(st.done.map((m) => [m.level, m]))
   const arrived = VISITORS.filter((v) => done.has(v.level))

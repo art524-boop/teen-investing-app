@@ -134,8 +134,6 @@ for (const mode of ['day', 'rain', 'night']) {
     // Stage 13: the animals' reactions, each measured from the moment it is set off.
     const closeCards = async () => { for (let i = 0; i < 4 && await page.locator('.reward[role=dialog]').count(); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(500) } }
     const k = () => `e2e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
-    // Reward cards come first and the garden waits behind them: close them as they open while measuring.
-    const closer = async (ms) => { for (const end = Date.now() + ms; Date.now() < end;) { await closeCards(); await page.waitForTimeout(300) } }
     for (const [what, go, re] of [
       ['task approved: a finch brings a seed', () => ev.task(2), /gl-finch/],
       ['lesson passed: an owl lands', () => ev.lesson(), /gl-owl/],
@@ -143,8 +141,12 @@ for (const mode of ['day', 'rain', 'night']) {
     ]) {
       await closeCards(); await page.waitForTimeout(800)
       const said = await go().catch((e) => `error ${String(e.message).slice(0, 80)}`)
-      // Wait for the animal (the app reads the change first), then measure while it moves.
-      const seen = await page.waitForFunction((src) => [...document.querySelectorAll('.gl-fxi')].some((n) => new RegExp(src).test(String(n.className))), re.source, { timeout: 30000, polling: 100 }).then(() => true, async () => { await closer(8000); return page.evaluate((src) => [...document.querySelectorAll('.gl-fxi')].some((n) => new RegExp(src).test(String(n.className))), re.source) })
+      if (said === 'no lesson left') { console.log(`       ${what}: skipped (every lesson is passed in this copy)`); continue }
+      // Wait for the animal (the app reads the change first; reward cards come first and the garden
+      // waits behind them, so they are closed as they open), then measure while it moves.
+      const has = () => page.evaluate((src) => [...document.querySelectorAll('.gl-fxi')].some((n) => new RegExp(src).test(String(n.className))), re.source)
+      let seen = false
+      for (const end = Date.now() + 40000; !seen && Date.now() < end;) { await closeCards(); seen = await has(); if (!seen) await page.waitForTimeout(150) }
       const r = await fps(page, 4)
       results.push({ what, ...r })
       check(seen && r.fps >= 55, `${what}${typeof said === 'string' && said.startsWith('error') ? ` (${said})` : ''}: ${seen ? `${r.fps} fps at ${CPU}× slower CPU (${r.slow}% of frames over 25 ms, worst ${r.worst} ms)` : 'the animal never came'}`)
