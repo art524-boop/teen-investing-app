@@ -345,7 +345,7 @@ function HowCard({ done, onDone, say }: CardProps) {
     else { setPhase(0); setPop(false); say('From the start: your teen has ticked off a task.') }
   }
   const now = [2, 3, 4, 4, 5][phase] // the step happening now (5: all done)
-  const msg = [<><b>Alex</b> ticked off “Mow the lawn”</>, <><b>Approved:</b> +10 credits</>, <><b>Jar full:</b> milestone reached</>, <><b>Approved:</b> $100 milestone</>, <><b>$100 invested</b> · practice money</>][phase]
+  const msg = [<><b>Jamie</b> ticked off “Mow the lawn”</>, <><b>Approved:</b> +10 credits</>, <><b>Jar full:</b> milestone reached</>, <><b>Approved:</b> $100 milestone</>, <><b>$100 invested</b> · practice money</>][phase]
   const label = phase <= 1 ? 'Approve “Mow the lawn”' : phase <= 3 ? 'Approve the $100 milestone' : 'See it again'
   return (
     <div className="st-card">
@@ -498,7 +498,7 @@ function ControlCard({ shown, done, onDone }: CardProps) {
         <Sky />
         <div className="st-profile" aria-hidden="true">
           <span className="st-prof-av" style={{ background: KANGAROO.bg }}>{KANGAROO.emoji}</span>
-          <span className="st-prof-t"><b>Alex</b><span>Age 14 · @alex_k</span></span>
+          <span className="st-prof-t"><b>Jamie</b><span>Age 14 · @jamie_k</span></span>
           <span className="st-prof-lock"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="#2f9a4f" /><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" fill="none" stroke="#2f9a4f" strokeWidth="2.2" /></svg></span>
         </div>
       </div>

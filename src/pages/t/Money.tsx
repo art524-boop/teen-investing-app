@@ -128,6 +128,8 @@ export default function Money() {
           ? <><b><span className="skel in" style={{ width: 80 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
           : steady?.active
           ? <><b>{money(Number(steady.amount))}</b><span className="muted small">{FREQ[steady.frequency ?? 'fortnightly'].toLowerCase()}{steady.next_due ? ` · next ${sydDate(steady.next_due)}` : ''}{(w?.steady_cash ?? 0) > 0 ? ` · ${money(w?.steady_cash ?? 0)} saved` : ''}</span></>
+          : (w?.steady_cash ?? 0) > 0
+          ? <><b>Paused</b><span className="muted small" id="steady-paused-teen">{money(w?.steady_cash ?? 0)} saved stays in the plan until it’s back on</span></>
           : <><b>Off</b><span className="muted small">{fam.parentName} can start one</span></>}</div>
       </div>
 

@@ -1,6 +1,7 @@
 // Shared helpers for the Stage 1 Edge Functions.
 // Never log request bodies, PINs, passwords, tokens or TEEN_PIN_SECRET.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2'
+import { pinDecision, type PinState } from './pinDecision.ts'
 
 export const AVATARS = ['koala', 'kangaroo', 'turtle', 'owl', 'dolphin', 'fox', 'frog', 'sunflower'] as const
 
@@ -91,20 +92,31 @@ export async function requireParent(req: Request): Promise<ParentCaller> {
 /**
  * Stage 13 Part F: settings changes need the parent PIN entered in the last 5 minutes, for a parent
  * who has set a PIN (nobody else is affected). Asks the database as the caller (parent_pin_state).
- * If the check itself can't run, the request goes ahead, the same as the database's own check.
+ * Stage 13b: fails closed. If that check errors for a parent who has a PIN, the request is refused
+ * with "Something went wrong. Try again." Logs carry only the error kind (no ids or personal data).
  */
-export async function requirePinUnlocked(req: Request): Promise<void> {
+export async function requirePinUnlocked(req: Request, parentId?: string): Promise<void> {
   const auth = req.headers.get('Authorization') ?? ''
+  let state: PinState | null = null
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/parent_pin_state`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', apikey: ANON_KEY, Authorization: auth }, body: '{}',
     })
-    if (!r.ok) return
-    const s = await r.json() as { any_pin?: boolean; unlocked?: boolean }
-    if (s.any_pin && !s.unlocked) throw new HttpError(403, 'pin_required', 'Enter your parent PIN to do this.')
+    if (r.ok) state = await r.json() as PinState
+    else console.error(`pin check: parent_pin_state answered ${r.status}`)
   } catch (e) {
-    if (e instanceof HttpError) throw e
+    console.error(`pin check: parent_pin_state failed (${(e as Error)?.name ?? 'error'})`)
   }
+  let fallback: boolean | null = null
+  if (!state && parentId) {
+    const { data, error } = await adminClient().from('parent_pins').select('parent_id').eq('parent_id', parentId).is('disabled_at', null).limit(1)
+    if (error) console.error('pin check: PIN lookup failed; request allowed')
+    else fallback = (data?.length ?? 0) > 0
+  }
+  if (state?.check_failed) console.error('pin check: unlock check failed; request refused')
+  const d = pinDecision(state, fallback)
+  if (d === 'pin_required') throw new HttpError(403, 'pin_required', 'Enter your parent PIN to do this.')
+  if (d === 'pin_check_failed') throw new HttpError(503, 'pin_check_failed', 'Something went wrong. Try again.')
 }
 
 /** Finds a teen in the caller's family, or fails. */

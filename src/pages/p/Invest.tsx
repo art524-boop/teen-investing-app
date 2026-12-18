@@ -647,7 +647,7 @@ export function Steady() {
     if (active && !fam.generalInfoAckAt) void fam.ackGeneralInfo().catch(() => {})
     await inv.reload()
     setEdit(false)
-    say(active ? 'Steady plan saved' : 'Steady plan paused. Nothing more is added until you turn it on.')
+    say(active ? 'Steady plan saved' : 'Steady plan paused. The money saved so far stays in the plan until you turn it back on.')
     if (active) tourEvent('steady-saved')
   }
   /** Turn a paused plan back on with the settings it had. */
@@ -673,7 +673,9 @@ export function Steady() {
             <div className="big">{money(plan.amount)} <span className="muted small">{FREQ[plan.frequency ?? 'fortnightly'].toLowerCase()}</span></div>
             <div className="muted">{plan.next_due ? `Next on ${sydDate(plan.next_due)} at 9 am` : 'Starts at the next 9 am run'}</div>
           </>
-        ) : <><div className="big">Off</div><div className="muted">Turn it on to add practice money regularly.</div></>}
+        ) : canResume
+          ? <><div className="big">Paused</div><p className="muted" id="steady-paused-note">{w.steady_cash > 0 ? `The ${money(w.steady_cash)} saved so far stays in the plan until you turn it back on.` : 'Any money saved so far stays in the plan until you turn it back on.'} Nothing more is added while it’s paused.</p></>
+          : <><div className="big">Off</div><div className="muted">Turn it on to add practice money regularly.</div></>}
         {parts.length > 0 && <MixBar parts={parts} />}
       </div>
       <div className="facts card">

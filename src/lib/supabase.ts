@@ -96,6 +96,9 @@ const authFetch: typeof fetch = async (input, init) => {
   if (res.status === 403 && pinHandler) {
     const body = await res.clone().json().catch(() => null) as { hint?: string } | null
     if (body?.hint === 'pin_required' && await pinHandler()) res = await send()
+    // Stage 13b: the server's PIN check failed for a parent with a PIN, so it refused the call. The
+    // screen shows the server's message ("Something went wrong. Try again."); log the step name only.
+    else if (body?.hint === 'pin_check_failed') void import('./errors').then((m) => m.reportError(`pin check failed: ${name}`, 'server'))
   }
   if (res.ok && (init?.method ?? 'GET') !== 'GET' && PUSHY.test(String(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url))) nudgePush()
   return res

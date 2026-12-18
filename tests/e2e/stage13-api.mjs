@@ -285,6 +285,18 @@ if (!st.body.enabled) {
     check(lk.status < 300, '"Lock parent side" works')
     const m3 = await rpc(pa.token, 'add_practice_money', { p_teen: tid, p_amount: 50, p_idempotency_key: key() })
     check(pinRefused(m3), 'after locking, Add money needs the PIN again')
+    // Stage 13b item 2: a trusted task approves itself, so trusting a task and changing its credits need the PIN.
+    const t6 = await newTask('E2E water plants', 3)
+    const tr = await rpc(pa.token, 'set_task_trusted', { p_task: t6, p_trusted: true })
+    check(pinRefused(tr), '13b: "Trust this task" needs the PIN (server)', JSON.stringify(tr))
+    const patchTask = (body) => fetch(`${URL}/rest/v1/tasks?id=eq.${t6}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: `Bearer ${pa.token}`, Prefer: 'return=representation' }, body: JSON.stringify(body) })
+    const cr = await patchTask({ credits: 40 })
+    const crBody = await cr.json().catch(() => ({}))
+    check(cr.status === 403 && crBody.hint === 'pin_required', "13b: changing a task's credits needs the PIN (server)", JSON.stringify(crBody))
+    const nm = await patchTask({ title: 'E2E water plants (renamed)' })
+    check(nm.status === 200, '13b: renaming a task still works without the PIN', String(nm.status))
+    const ps1 = await rpc(pa.token, 'parent_pin_state')
+    check(ps1.body.any_pin === true && ps1.body.unlocked === false && ps1.body.check_failed === false, '13b: parent_pin_state says locked, check working', JSON.stringify(ps1.body))
     // Settings ask for the PIN too (brief F3): family/parent/teen changes and the teen-login Edge Functions.
     const inv = await fn('new-invite', { teen_id: tid }, pa.token)
     check(inv.status === 403 && inv.body.error === 'pin_required', 'a new invite code (settings) needs the PIN', JSON.stringify(inv.body))

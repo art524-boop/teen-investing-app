@@ -8,7 +8,7 @@ import {
 
 serve(async (req, body) => {
   const parent = await requireParent(req)
-  await requirePinUnlocked(req)
+  await requirePinUnlocked(req, parent.id)
   const pin = checkNewPin(body.pin)
   const admin = adminClient()
   const teen = await teenInFamily(admin, body.teen_id, parent.familyId)

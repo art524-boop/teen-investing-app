@@ -8,7 +8,7 @@ import {
 
 serve(async (req, body) => {
   const parent = await requireParent(req)
-  await requirePinUnlocked(req)
+  await requirePinUnlocked(req, parent.id)
 
   const nickname = typeof body.nickname === 'string' ? body.nickname.trim() : ''
   const ageBand = Number(body.age_band)

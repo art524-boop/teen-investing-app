@@ -5,7 +5,7 @@ import { adminClient, audit, createInvite, json, requireParent, requirePinUnlock
 
 serve(async (req, body) => {
   const parent = await requireParent(req)
-  await requirePinUnlocked(req)
+  await requirePinUnlocked(req, parent.id)
   const admin = adminClient()
   const teen = await teenInFamily(admin, body.teen_id, parent.familyId)
 

@@ -183,6 +183,44 @@ if (PIN_ON) {
   await shot(p, 'pin-6-settings')
 }
 
+// ---- 13b: changing a task's credits asks for the PIN; a failed PIN check refuses with a plain message
+if (PIN_ON) {
+  await p.goto(`${APP}/parent/tasks/${t2}`)
+  await p.getByRole('button', { name: 'Edit', exact: true }).click()
+  const credits = p.getByLabel('Credits')
+  check(await seen(credits, 10000), '13b: the Edit task sheet opens')
+  await credits.fill('6')
+  let asked = false
+  await p.route('**/rest/v1/tasks?*', async (r) => {
+    if (asked || r.request().method() !== 'PATCH') return r.continue()
+    asked = true
+    await r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: '42501', hint: 'pin_required', message: 'Enter your parent PIN to do this.', details: null }) })
+  })
+  await p.getByRole('button', { name: 'Save', exact: true }).click()
+  const sheet = p.getByRole('dialog', { name: 'Enter your PIN' })
+  check(await seen(sheet), "13b: changing a task's credits asks for the PIN when the server says so")
+  await sheet.getByLabel('Parent PIN (6 digits)').pressSequentially(PIN)
+  check(await seen(p.locator('.rd-toast', { hasText: 'Task saved' }), 15000), '13b: after the PIN the new credits are saved')
+  await p.unroute('**/rest/v1/tasks?*').catch(() => {})
+  const { data: t2row } = await pc.from('tasks').select('credits').eq('id', t2).single()
+  check(t2row?.credits === 6, '13b: the server has the new credits (6)', JSON.stringify(t2row))
+
+  // The server's PIN check itself errored for this parent (who has a PIN): refused, plain message, logged without ids.
+  await p.goto(`${APP}/parent/tasks/${t2}`)
+  const sw = p.locator('#trust-task')
+  await seen(sw, 15000)
+  await p.route('**/rest/v1/rpc/set_task_trusted', (r) => r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: '42501', hint: 'pin_check_failed', message: 'Something went wrong. Try again.', details: null }) }))
+  const logged = p.waitForRequest((r) => r.url().includes('/rpc/log_app_error'), { timeout: 10000 }).then((r) => r.postDataJSON(), () => null)
+  await sw.click()
+  check(await seen(p.locator('.rd-toast', { hasText: 'Something went wrong. Try again.' }), 10000), '13b: a failed PIN check shows "Something went wrong. Try again."')
+  check(!(await p.getByRole('dialog', { name: 'Enter your PIN' }).isVisible().catch(() => false)), '13b: …and does not ask for the PIN or go ahead')
+  check(!(await sw.isChecked()), '13b: the task stays not trusted')
+  const lg = await logged
+  check(!!lg && /pin check failed/.test(lg.p_message) && !/[0-9a-f]{8}-[0-9a-f]{4}-/.test(JSON.stringify(lg)) && !/@/.test(JSON.stringify(lg)), '13b: the failure is logged with no ids or personal data', JSON.stringify(lg))
+  await shot(p, 'pin-7-check-failed')
+  await p.unroute('**/rest/v1/rpc/set_task_trusted').catch(() => {})
+}
+
 // ---- E: notification settings
 {
   await p.goto(`${APP}/parent/account/notifications`)
