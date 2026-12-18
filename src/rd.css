@@ -26,6 +26,10 @@
 .rd-app.teen { background: var(--teen-bg); --ring: var(--leaf); --ring-bg: #f1e9cd; --pri: var(--leaf-ink); --pri-dk: #1d6631; }
 .rd-banner { background: var(--stage); color: #f2f7f3; font-size: 13px; font-weight: 600; text-align: center; padding: calc(env(safe-area-inset-top) + 6px) 16px 6px; position: sticky; top: 0; z-index: 5; }
 .rd-banner b { color: var(--sun); font-weight: 600; }
+/* Small phones: the demo banner ("Demo family · practice money · resets nightly") needs 295px at 13px in
+   Lexend, more than a 320px phone has, so it wrapped to two lines when the font arrived and pushed
+   the screen down. At 12px it needs 272px and stays on one line in either font. */
+@media (max-width: 359px) { .rd-banner { font-size: 12px; padding-left: 12px; padding-right: 12px; } }
 .rd-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 4px; }
 .rd-top h1 { font-size: 26px; line-height: 1.15; margin: 0; font-weight: 700; letter-spacing: -.01em; }
 .rd-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }

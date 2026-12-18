@@ -237,7 +237,8 @@ export function TeenActivity() {
         </ul>
       )}
       {next && <button type="button" className="more-btn" disabled={busy} onClick={() => load(next)}>{busy ? 'Loading…' : 'Show more'}</button>}
-      <Disclaimer />
+      {/* Shown with the list, not under "Loading…", so the list arriving doesn't push it down the screen. */}
+      {(rows || error) && <Disclaimer />}
     </Flow>
   )
 }
