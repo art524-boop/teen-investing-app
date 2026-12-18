@@ -536,7 +536,9 @@ function EditTaskSheet({ open, onClose, task }: { open: boolean; onClose: () => 
   const { say } = useUi()
   const [d, setD] = useState({ title: task.title, credits: task.credits, repeats: task.repeats, proof: task.proof_type, due: task.due_date ?? '' })
   const [busy, setBusy] = useState(false)
-  useEffect(() => { if (open) setD({ title: task.title, credits: task.credits, repeats: task.repeats, proof: task.proof_type, due: task.due_date ?? '' }) }, [open, task])
+  // Fill the form when the sheet opens (or shows another task), not on every data refresh: a refresh
+  // while the parent is typing would otherwise put the old values back and save those.
+  useEffect(() => { if (open) setD({ title: task.title, credits: task.credits, repeats: task.repeats, proof: task.proof_type, due: task.due_date ?? '' }) }, [open, task.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const save = async () => {
     setBusy(true)
     const { error } = await supabase.from('tasks').update({ title: d.title.trim(), credits: d.credits, repeats: d.repeats, proof_type: d.proof, due_date: d.due || null }).eq('id', task.id)
