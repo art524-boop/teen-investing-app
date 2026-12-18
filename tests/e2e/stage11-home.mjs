@@ -292,7 +292,7 @@ for (const [w, h] of SIZES) {
   check(f.oneRow && !f.row2, '320×568: one row of top controls (weather, ✎, avatar); no chip row under it')
   check(f.inSheet === 2, '320×568: the task and lesson chips are in the swipe-up sheet')
   check(f.s >= 0.85, `320×568: the garden zooms in (scale ${f.s}; was 0.766 with two rows)`)
-  check(/^\S+$/.test(f.wx) && f.wxLabel.startsWith(`Weather: ${f.wx} so far in`), `320×568: weather pill says "${f.wx}"; screen readers hear "${f.wxLabel}"`)
+  check(/^(Sunny|Mostly sunny|Cloudy|Rainy|Rainbow)$/.test(f.wx) && f.wxLabel.startsWith(`Weather: ${f.wx} so far in`), `320×568: weather pill says "${f.wx}"; screen readers hear "${f.wxLabel}"`)
   check(f.cut.length === 0, '320×568: no cut-off chip or weather text', f.cut.join(' | '))
   await page.locator('#sheet-toggle').click(); await page.waitForTimeout(600)
   check(await seen(page.locator('#th-week #chip-lesson')), 'chips can be reached once the sheet is open')
