@@ -1,5 +1,8 @@
 # Stage 13 Part D: the start screen
 
+> Stage 13b: the teen side described below was replaced by the "build your garden" mini-game (`src/pages/start/Game.tsx`, tested by `tests/e2e/stage13b-game.mjs`). The parent cards are unchanged.
+
+
 Branch `s13-start`. Files: `src/pages/Start.tsx`, `src/pages/start.css`, `src/pages/Owner.tsx` (start-card counts),
 `tests/e2e/stage12-start.mjs` (rebuilt), `tests/e2e/README.md` (row updated).
 

@@ -636,7 +636,7 @@ export function Steady() {
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const a = parseAmount(d.amount), au = parseAmount(d.auto)
   const { bad } = splitParts(d.split, au > 0 ? au : 0, inv.minPerEtf)
-  const problem = !(a > 0) ? 'Enter how much to add each time.' : !(au >= 100) ? 'The auto-invest amount must be at least $100.' : splitTotal(d.split) !== 100 ? 'The shares must add up to 100%.' : bad.length ? 'A fund would be under the minimum per fund.' : ''
+  const problem = !(a > 0) ? 'Enter how much to add each time.' : !(au >= 100) ? 'The auto-invest amount must be at least $100.' : Object.values(d.split).some((v) => !(v > 0)) ? 'Give each fund a share above 0%, or remove it.' : splitTotal(d.split) !== 100 ? 'The shares must add up to 100%.' : bad.length ? 'A fund would be under the minimum per fund.' : ''
   const save = async (active: boolean) => {
     setBusy(true); setErr('')
     const { error } = await supabase.rpc('save_steady_plan', active
@@ -681,7 +681,7 @@ export function Steady() {
       <div className="facts card">
         <div><span>Invests once it reaches</span><b>{money(plan.auto_amount ?? 100)}</b></div>
         <div><span>Saved so far</span><b>{money(w.steady_cash)}</b></div>
-        {plan.active && <div className="wide"><span>Still to go</span><b>{left > 0 ? `${money(left)} until it invests` : 'Invests at the next 9 am run'}</b></div>}
+        {plan.active && <div className="wide"><span>Still to go</span><b>{left > 0 ? `${money(left)} until it invests` : 'Invests on the next deposit day (9 am)'}</b></div>}
       </div>
       <SteadyShowMe amount={plan.amount || 25} freq={plan.frequency ?? 'fortnightly'} auto={plan.auto_amount ?? 100} start={plan.active ? plan.next_due : null} funds={fundNames(plan.etf_split)} saved={plan.active ? w.steady_cash : 0} />
       {canResume
@@ -735,7 +735,7 @@ export function Milestones() {
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const a = parseAmount(d.amount)
   const { bad } = splitParts(d.split, a > 0 ? a : 0, inv.minPerEtf)
-  const problem = !(a >= 100) ? 'The milestone amount must be at least $100.' : a !== Math.floor(a) ? 'Use a whole-dollar amount (1 credit stands for $1).' : splitTotal(d.split) !== 100 ? 'The shares must add up to 100%.' : bad.length ? 'A fund would be under the minimum per fund.' : ''
+  const problem = !(a >= 100) ? 'The milestone amount must be at least $100.' : a !== Math.floor(a) ? 'Use a whole-dollar amount (1 credit stands for $1).' : Object.values(d.split).some((v) => !(v > 0)) ? 'Give each fund a share above 0%, or remove it.' : splitTotal(d.split) !== 100 ? 'The shares must add up to 100%.' : bad.length ? 'A fund would be under the minimum per fund.' : ''
   const save = async () => {
     setBusy(true); setErr('')
     const { error } = await supabase.rpc('save_milestone_plan', { p_teen: teen.id, p_amount: a, p_split: d.split, p_perk: d.perk.trim() || null })

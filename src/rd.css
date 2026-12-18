@@ -429,7 +429,9 @@ a.row-link.card, .row-link.card { border: 1px solid var(--line); }
 /* Reduced motion (phone setting or preview switch): every animation becomes a short fade. */
 html.rm *, html.rm *::before, html.rm *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 html.rm .reward, html.rm .reward-card, html.rm .rd-sheet[open], html.rm .rd-toast, html.rm .feedback { animation: fade .25s ease-out !important; }
-html.rm .confetti, html.rm .sway { display: none; }
+html.rm .confetti { display: none; }
+/* Plants are drawn inside .sway: with reduced motion they stay put (never hidden). */
+html.rm .sway { animation: none !important; }
 html.rm .seedscene .seed { opacity: 0; }
 html.rm .seedscene .sprout, html.rm .grow-in { transform: none; }
 html.rm .ring-fill { transition: none !important; }

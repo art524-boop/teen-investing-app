@@ -43,7 +43,7 @@ in this stage is **additive and switched off for the live app** until "go live":
 **Part D: start screen.**
 - A "For parents" / "For teens" switch.
 - Interactive cards: how it works, three ways, you stay in control (what we collect and never collect), watch it grow.
-- Teen cards: earn, learn, your garden, grow.
+- Teen cards: earn, learn, your garden, grow. (Replaced in Stage 13b by the one-minute "build your garden" mini-game; see the Stage 13b notes below.)
 - Sticky buttons stay visible at 320×568.
 
 **Part E: push, approve all, trusted tasks, weekly summary.**
@@ -78,7 +78,7 @@ See the "Decisions" section of the PR and the morning report. Each one fits CLAU
 
 ## Stage 13b: fixes and the teen mini-game (v0.9.1)
 
-1. **Parent PIN check fails closed.** One shared database gate (`private.pin_gate`, migrations 043 and 044) is used by the request hook and by the new tasks trigger. For a parent who has a PIN (on, or switched off after 5 wrong tries), an error in the unlock check refuses the request with "Something went wrong. Try again." (hint `pin_check_failed`). Parents without a PIN, teens and server jobs are never affected: if we can't even tell whether a PIN exists, the request goes ahead, as before. The three Edge Functions that need the PIN use the same rule (`_shared/pinDecision.ts`). The phone logs `pin check failed: <path>` with no ids or personal data; the database logs a warning with the error text only.
+1. **Parent PIN check fails closed.** One shared database gate (`private.pin_gate`, migrations 043 and 044) is used by the request hook and by the new tasks trigger. For a parent who has a PIN (on, or switched off after 5 wrong tries), an error in the unlock check refuses the request with "Something went wrong. Try again." (hint `pin_check_failed`). Parents without a PIN, teens and server jobs are never affected: if we can't even tell whether a PIN exists, the request goes ahead, as before. The three Edge Functions that need the PIN use the same rule (`_shared/pinDecision.ts`). The phone logs `pin check failed: <path>` with no ids or personal data; the database logs a warning with the error code (SQLSTATE) only.
 2. **Trusted tasks behind the PIN.** "Trust this task" (`set_task_trusted`) and changing a task's credits need the PIN, enforced by the hook and by a `BEFORE UPDATE OF credits, trusted` trigger on `tasks`, so a direct table write can't skip it. Renaming or changing the due date doesn't need the PIN.
 3. **Start screen wording.** The parent cards now say "Jamie ticked off 'Mow the lawn'" (Jamie is the teen).
 4. **Paused steady plan.** The parent's steady plan screen and the teen's Money card say the money saved so far stays in the plan until it's turned back on.

@@ -6,10 +6,11 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { errorText, fmtDate } from '../lib/api'
 
-/** Start screen cards (Stage 13): four for parents, four for teens; the 0.8 cards stay listed while they have counts. */
+/** Start screen (Stage 13b): four parent cards, then the teen mini-game steps; the 0.8 card stays listed while it has counts. */
 const START_CARDS: [string, string][] = [
   ['how', 'Parents: How it works'], ['ways', 'Parents: Three ways to invest'], ['control', 'Parents: You stay in control'], ['watch', 'Parents: Watch it grow'],
-  ['earn', 'Teens: Earn'], ['learn', 'Teens: Learn'], ['garden', 'Teens: Your garden'], ['grow', 'Teens: Grow'],
+  ['game-yours', 'Teen game: Make it yours'], ['game-earn', 'Teen game: Earn'], ['game-learn', 'Teen game: Learn'],
+  ['game-plant', 'Teen game: Plant'], ['game-grow', 'Teen game: Grow'], ['game-finish', 'Teen game: Finished'],
   ['invest', 'Invest card (0.8)'],
 ]
 

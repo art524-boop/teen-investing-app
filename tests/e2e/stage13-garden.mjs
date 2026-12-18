@@ -376,6 +376,9 @@ for (const [w, h] of [[320, 568], [844, 390]]) {
   check(await page.locator('section.gl.rm').count() === 1, 'reduced motion: the garden is still')
   const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)
   check(moving === 0, `reduced motion: no animal moves (${moving} running animations)`)
+  // Still means still, not gone: every plant stays drawn and visible.
+  const plants = await page.evaluate(() => [...document.querySelectorAll('section.gl .sway')].map((el) => { const r = el.getBoundingClientRect(); return getComputedStyle(el).display !== 'none' && r.width > 0 && r.height > 0 }))
+  check(plants.length > 0 && plants.every(Boolean), `reduced motion: the plants are still there (${plants.filter(Boolean).length} of ${plants.length} visible)`)
   // Watch every animation that starts during the reaction: only fades, never movement.
   await page.evaluate(() => {
     window.__moves = []

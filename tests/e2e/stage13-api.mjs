@@ -275,8 +275,10 @@ if (!st.body.enabled) {
     check(pinRefused(aa), 'approve all is refused too')
     const snap = await rpc(pa.token, 'family_snapshot')
     check(snap.status === 200, 'looking around (family snapshot) still works without the PIN')
-    const mb = await rpc(pb.token, 'add_practice_money', { p_teen: (await rpc(pb.token, 'family_snapshot')).body?.teens?.[0]?.id ?? tid, p_amount: 50, p_idempotency_key: key() })
-    check(!pinRefused(mb), 'a parent without a PIN is never asked (same as the live app)', JSON.stringify(mb))
+    // Parent B has no PIN. Renaming the family is PIN-guarded for a parent with a PIN, so it proves B is never asked.
+    const famB = await fetch(`${URL}/rest/v1/families?id=not.is.null`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: `Bearer ${pb.token}`, Prefer: 'return=representation' }, body: JSON.stringify({ name: 'E2E Family B13' }) })
+    const famBBody = await famB.json().catch(() => null)
+    check(famB.status === 200 && Array.isArray(famBBody) && famBBody.length === 1, 'a parent without a PIN is never asked (same as the live app)', `${famB.status} ${JSON.stringify(famBBody)}`)
     const u = await fn('parent-pin', { action: 'unlock', device_id: device, pin: PIN }, pa.token)
     check(u.status === 200, 'parent enters the PIN')
     const m2 = await rpc(pa.token, 'add_practice_money', { p_teen: tid, p_amount: 50, p_idempotency_key: key() })
@@ -311,7 +313,7 @@ if (!st.body.enabled) {
     if (bTeen) {
       const invB = await fn('new-invite', { teen_id: bTeen }, pb.token)
       check(invB.status === 200, 'a parent without a PIN makes a new invite code as before', JSON.stringify(invB.body))
-    }
+    } else console.log('  note: parent B has no teen, so the invite-code check for a parent without a PIN is not run here')
     // The server lets a parent change the PIN within 10 minutes of a full log-in, or 5 minutes after an unlock.
     const loginFresh = Date.now() - pa.loginAt < 590_000
     const setOld = await fn('parent-pin', { action: 'set', device_id: device, pin: PIN }, pa.token)

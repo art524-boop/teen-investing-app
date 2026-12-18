@@ -111,11 +111,16 @@ serve(async (req, body) => {
     if (!row) throw new HttpError(404, 'no_pin', 'There is no PIN on this phone. Log in to set one.')
     if (row.disabled_at) throw new HttpError(423, 'pin_disabled', 'The PIN was switched off after 5 wrong tries. Log in again to set a new one.')
     const pin = String(body.pin ?? '')
+    // Take a try slot first (atomic, row-locked), so tries sent at once can't check more than 5 PINs.
+    const { data: slot, error: slotErr } = await db.rpc('svc_parent_pin_begin', { p_id: row.id })
+    if (slotErr) throw slotErr
+    if (slot == null) throw new HttpError(423, 'pin_disabled', 'The PIN was switched off after 5 wrong tries. Log in again to set a new one.')
     const ok = PIN_RE.test(pin) && sameHex(await pinHash(key, who.id, deviceId, pin), String(row.pin_hash))
+    const { data: after, error: endErr } = await db.rpc('svc_parent_pin_end', { p_id: row.id, p_ok: ok })
+    if (endErr) throw endErr
     if (!ok) {
-      const failures = Number(row.failures) + 1
+      const failures = Number(after)
       const off = failures >= MAX_FAILS
-      await db.from('parent_pins').update({ failures, disabled_at: off ? new Date().toISOString() : null }).eq('id', row.id)
       await new Promise((r) => setTimeout(r, 400))
       if (off) {
         await audit('parent_pin_disabled')
@@ -123,7 +128,7 @@ serve(async (req, body) => {
       }
       throw new HttpError(401, 'wrong_pin', `That PIN isn't right. ${MAX_FAILS - failures} ${MAX_FAILS - failures === 1 ? 'try' : 'tries'} left.`, { left: MAX_FAILS - failures })
     }
-    await db.from('parent_pins').update({ failures: 0, last_used_at: new Date().toISOString() }).eq('id', row.id)
+    if (after == null) throw new HttpError(423, 'pin_disabled', 'The PIN was switched off after 5 wrong tries. Log in again to set a new one.')
     await recordUnlock()
     return json(200, { ok: true })
   }

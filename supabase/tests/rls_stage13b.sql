@@ -6,7 +6,7 @@
 
 create or replace function pg_temp.run_stage13b_tests() returns table(result text) language plpgsql as $$
 declare
-  r text[] := '{}'; n int; j jsonb; e text; tk uuid; cr int;
+  r text[] := '{}'; n int; j jsonb; e text; tk uuid; tka uuid; cr int;
   pa uuid; fa uuid; pb uuid; fb uuid; ta uuid;
   old bigint := extract(epoch from now())::bigint - 400;
   cl_pa jsonb; cl_bad jsonb; cl_pb jsonb; cl_pb_bad jsonb; cl_ta jsonb;
@@ -28,6 +28,7 @@ begin
     cl_ta := jsonb_build_object('sub', ta, 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'teen', 'family_id', fa));
     delete from public.parent_pins where parent_id = pa;  -- rolled back; start from "no PIN"
     insert into public.tasks (teen_id, title, category, credits, repeats, proof_type) values (ta, 'Rollback S13b task', 'Home', 5, 'weekly', 'none') returning id into tk;
+    tka := tk;
 
     -- ------------------------------------------------ item 1: fail closed for PIN holders only
     perform set_config('request.path', '/rpc/approve_all', true);
@@ -156,10 +157,12 @@ begin
       execute 'reset role';
       r := r || ((case when n = 0 then 'PASS' else 'FAIL' end) || ' | a teen can''t change task credits');
     exception when insufficient_privilege then execute 'reset role'; r := r || text 'PASS | a teen can''t change task credits'; end;
-    -- server jobs (no sign-in) are never blocked
+    -- server jobs (no sign-in) are never blocked: a real credits change on the task of the parent WITH a
+    -- PIN, after their unlock is gone, so the trigger runs and would refuse anyone signed in
+    delete from public.parent_unlocks where parent_id = pa;
     perform set_config('request.jwt.claims', '', true);
     begin
-      update public.tasks set credits = credits where id = tk;
+      update public.tasks set credits = credits + 1 where id = tka;
       r := r || text 'PASS | server jobs (no sign-in) are never asked';
     exception when others then r := r || text 'FAIL | server jobs (no sign-in) are never asked'; end;
     select count(*) into n from pg_trigger where tgname = 'tasks_pin_guard' and tgrelid = 'public.tasks'::regclass and tgenabled = 'O';
