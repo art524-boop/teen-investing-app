@@ -175,7 +175,7 @@ export function Holdings() {
   const [list, more] = useMore([...pf.holdings].sort((a, b) => b.value - a.value), 6)
   const fam = useFamily()
   // Stage 13 (G1): grey lines in the total card's and the rows' own places until the holdings are in
-  // (never "$0.00" or "Nothing bought yet" for a moment, and the disclaimer doesn't jump).
+  // (never "$0.00" or "Nothing bought yet" for a moment).
   if (inv.loading || (!teen && fam.loading)) return (
     <Flow side="parent" title="Holdings" onBack={back}>
       <div aria-busy="true" id="holdings-loading">
@@ -186,7 +186,8 @@ export function Holdings() {
           <li key={k}><span className="row-link"><span className="skel" style={{ width: 36, height: 36, borderRadius: 10, flex: 'none' }} /><span className="grow"><b><span className="skel in" style={{ width: 120 }} /></b><span className="muted one"><span className="skel in" style={{ width: 150 }} /></span></span><span className="num"><b><span className="skel in" style={{ width: 70 }} /></b><span><span className="skel in" style={{ width: 50 }} /></span></span></span></li>
         ))}</ul>
       </div>
-      <Disclaimer />
+      {/* The general-information note comes with the holdings: under the placeholder it was pushed
+          off small screens when the real rows arrived (a layout jump). No fund is named until then. */}
     </Flow>
   )
   if (inv.error) return <Flow side="parent" title="Holdings" onBack={back}><LoadProblem /><Disclaimer /></Flow>

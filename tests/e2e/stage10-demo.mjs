@@ -33,6 +33,8 @@ async function go(page, path) {
   await page.evaluate((p) => { window.history.pushState({ idx: (history.state?.idx ?? 0) + 1 }, '', p); window.dispatchEvent(new PopStateEvent('popstate')) }, path)
   await page.waitForTimeout(1200)
   await page.locator('h1').first().waitFor({ timeout: 15000 })
+  // The heading shows before the data ("Hi there … Loading…"): read the screen once it has loaded.
+  await page.waitForFunction(() => !/Loading…/.test(document.querySelector('main')?.innerText ?? ''), null, { timeout: 20000 }).catch(() => {})
 }
 const OLD_LEVEL = /\d+ of \d+ credits to Level \d/
 const PLURAL = /(?<![\d.,])1 (funds|orders|tasks|credits|plants|lessons|badges|teens|ideas)\b/
