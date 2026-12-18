@@ -66,7 +66,12 @@ const sessionToken = async () => {
 let pinHandler: (() => Promise<boolean>) | null = null
 export function onPinRequired(fn: (() => Promise<boolean>) | null) { pinHandler = fn }
 /** Ask for the PIN (Edge Function calls use this too). False when nobody can ask. */
-export const askPin = () => (pinHandler ? pinHandler() : Promise.resolve(false))
+export const askPin = async () => { const ask = await waitForPinHandler(4000); return ask ? ask() : false }
+/** The PIN handler, waiting up to `ms` for the parent area to register it (null if it never does). */
+async function waitForPinHandler(ms: number): Promise<(() => Promise<boolean>) | null> {
+  for (let waited = 0; !pinHandler && waited < ms; waited += 100) await new Promise((r) => setTimeout(r, 100))
+  return pinHandler
+}
 
 // Stage 13 Part E: after a change that can notify someone, wake the push sender (it also runs
 // every minute on the server, so this only makes it quicker).
@@ -93,9 +98,14 @@ const authFetch: typeof fetch = async (input, init) => {
   let res: Response
   try { res = await send() } catch (e) { markStep(`${name} failed`); throw e }
   markStep(`${name} ${res.status}`)
-  if (res.status === 403 && pinHandler) {
+  if (res.status === 403) {
     const body = await res.clone().json().catch(() => null) as { hint?: string } | null
-    if (body?.hint === 'pin_required' && await pinHandler()) res = await send()
+    if (body?.hint === 'pin_required') {
+      // Tapped in the first moment after the page opened: the parent area may still be loading the PIN
+      // status, so give it a few seconds to be ready to ask rather than showing the raw refusal.
+      const ask = await waitForPinHandler(4000)
+      if (ask && await ask()) res = await send()
+    }
     // Stage 13b: the server's PIN check failed for a parent with a PIN, so it refused the call. The
     // screen shows the server's message ("Something went wrong. Try again."); log the step name only.
     else if (body?.hint === 'pin_check_failed') void import('./errors').then((m) => m.reportError(`pin check failed: ${name}`, 'server'))
