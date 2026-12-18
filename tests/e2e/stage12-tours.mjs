@@ -1,8 +1,10 @@
 // Stage 12: both guided tours end to end, on a private demo copy (never the shared demo family).
 //   DEMO_CODE=<the demo code> [APP=http://localhost:4173] [VIDEO=<folder>] [W=390 H=844] node tests/e2e/stage12-tours.mjs
 // Parent: Help → "Take the tour again" → add a teen → invite code → first task → milestone →
-// practice money → an investment → the teen's garden → "You're set up".
-// Teen: name the garden → seed jar → a plant → rosella → first task sent → first lesson → finish.
+// practice money → an investment → the steady plan → the teen's garden → "You're set up".
+// Stage 13: "Show me" beats on Milestones and the steady plan (nothing saved), the order amount beat.
+// Teen: name the garden → seed jar → a plant → rosella → where your money comes from → first task sent →
+// first lesson → finish.
 // Also: skip a step, pause with Escape and resume from Help, focus and screen-reader text,
 // no credits given by the tour, 320×568 and landscape, axe on a spotlight.
 import { chromium } from 'playwright'
@@ -11,6 +13,8 @@ import { demoCopy, signedIn, rpcAs } from './lib/session.mjs'
 
 const APP = process.env.APP ?? 'http://localhost:4173'
 const VIDEO = process.env.VIDEO
+const SHOTS = process.env.SHOTS // optional: pictures of the Stage 13 tour steps
+const shot = async (page, name) => { if (SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: `${SHOTS}/${name}.png` }) } }
 const W = Number(process.env.W ?? 390), H = Number(process.env.H ?? 844)
 let fails = 0
 const check = (ok, name, info = '') => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'} | ${name}${info && !ok ? `\n       ${info}` : ''}`) }
@@ -24,7 +28,7 @@ const errors = []
 const failed = []
 
 async function open(session, label, opts = {}) {
-  const ctx = await signedIn(b, session, { viewport: { width: opts.w ?? W, height: opts.h ?? H }, hasTouch: true, isMobile: (opts.w ?? W) < 900, reducedMotion: opts.reduced ? 'reduce' : 'no-preference', ...(VIDEO && !opts.noVideo ? { recordVideo: { dir: VIDEO, size: { width: opts.w ?? W, height: opts.h ?? H } } } : {}) })
+  const ctx = await signedIn(b, session, { viewport: { width: opts.w ?? W, height: opts.h ?? H }, ...(SHOTS ? { deviceScaleFactor: 2 } : {}), hasTouch: true, isMobile: (opts.w ?? W) < 900, reducedMotion: opts.reduced ? 'reduce' : 'no-preference', ...(VIDEO && !opts.noVideo ? { recordVideo: { dir: VIDEO, size: { width: opts.w ?? W, height: opts.h ?? H } } } : {}) })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`))
   page.on('response', (r) => { if (r.status() >= 400) failed.push(`${label}: ${r.status()} ${r.request().method()} ${r.url().replace(/[?#].*$/, '')}`) })
@@ -52,8 +56,8 @@ const allTexts = []
   allTexts.push(t)
   check(/nickname/.test(t) && /add-teen/.test(page.url()), `step 1 opens Add a teen with a spotlight: "${t}"`)
   check(await seen(page.locator('.tour-hole')) && await page.locator('.tour-hole').count() === 1, 'the rest of the screen is dimmed around the spotlight')
-  check(/Step 1 of 6/.test((await bubble(page).locator('.tour-count').textContent()) ?? ''), 'bubble shows "Step 1 of 6"')
-  check(/Tour\. Step 1 of 6/.test((await page.locator('.tour [role=status]').textContent()) ?? ''), 'screen readers hear the step')
+  check(/Step 1 of 7/.test((await bubble(page).locator('.tour-count').textContent()) ?? ''), 'bubble shows "Step 1 of 7"')
+  check(/Tour\. Step 1 of 7/.test((await page.locator('.tour [role=status]').textContent()) ?? ''), 'screen readers hear the step')
   const ax = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('#top-banner').analyze()
   check(ax.violations.length === 0, 'axe: no problems with a spotlight showing', ax.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 2).join(', ')}`).join(' | '))
   // The tip points at Nickname and leaves the page title and back link clear.
@@ -67,7 +71,7 @@ const allTexts = []
   await pause(page, 600)
   await page.getByRole('textbox', { name: 'Nickname' }).fill('E2E Sam')
   await page.getByRole('button', { name: '15', exact: true }).click()
-  check(await seen(page.locator('.tour-pill', { hasText: 'Step 1 of 6 · Show tip' }), 3000) && await page.locator('.tour-bubble').count() === 0, 'once the parent starts, the tip shrinks to a small "Show tip" pill')
+  check(await seen(page.locator('.tour-pill', { hasText: 'Step 1 of 7 · Show tip' }), 3000) && await page.locator('.tour-bubble').count() === 0, 'once the parent starts, the tip shrinks to a small "Show tip" pill')
   // The pill takes taps itself (not the page under it) and stays on one line.
   const pill = await page.evaluate(() => {
     const p = document.querySelector('.tour-pill'), show = p?.querySelector('.b'), x = p?.querySelector('.tour-x')
@@ -102,7 +106,13 @@ const allTexts = []
   check(/will see this instantly/.test(t), `after saving: "${t}"`)
   await pause(page, 800)
   await next(page)
-  // 3. Milestone
+  // 3. Milestone: "Show me" first (nothing saved), then the setting.
+  t = await waitText(page, /Show me/)
+  allTexts.push(t)
+  check(/milestones/.test(page.url()) && await seen(page.locator('[data-tour="milestone-show"]')), `step 3 starts with Show me on Milestones: "${t}"`)
+  await shot(page, 'tour-milestone-showme')
+  await pause(page, 600)
+  await page.locator('[data-tour="milestone-show"]').click()
   t = await waitText(page, /credits, you invest/)
   allTexts.push(t)
   check(/milestones/.test(page.url()) && /^Every \d+ credits, you invest \$\d+ of practice money\.$/.test(t), `step 3 on Milestones: "${t}"`)
@@ -130,9 +140,15 @@ const allTexts = []
   check(/Tap Buy/.test(t), `fund page: "${t}"`)
   await pause(page, 600)
   await page.locator('[data-tour="buy"]').click()
+  t = await waitText(page, /Type an amount/)
+  allTexts.push(t)
+  check(/order/.test(page.url()) && await seen(page.locator('[data-tour="order-amount"] .seedprev')), `order amount with the seed preview: "${t}"`)
+  await shot(page, 'tour-order-amount')
+  await pause(page, 600)
+  await next(page)
   t = await waitText(page, /confirm/)
   allTexts.push(t)
-  check(/order/.test(page.url()), `order: "${t}"`)
+  check(/Nothing is bought until you confirm/.test(t), `order: "${t}"`)
   await page.locator('[data-tour="order-next"]').click()
   const ack = page.locator('label.ack input[type=checkbox]')
   if (await ack.count()) await ack.check()
@@ -144,10 +160,24 @@ const allTexts = []
   await closeRewards(page)
   await pause(page, 900)
   await next(page)
-  // 6. The teen's garden
+  // 6. The steady plan: "Show me" (nothing saved), then where to turn it on.
+  const plan0 = JSON.stringify((await rpcAs(parent, 'invest_snapshot')).plans ?? [])
+  t = await waitText(page, /steady plan build up/)
+  allTexts.push(t)
+  check(/invest\/steady/.test(page.url()), `step 6 on the steady plan: "${t}"`)
+  await shot(page, 'tour-steady-showme')
+  await pause(page, 600)
+  await page.locator('[data-tour="steady-show"]').click()
+  t = await waitText(page, /Turn it on/, 20000)
+  allTexts.push(t)
+  check(/Nothing changes until you save/.test(t) && await seen(page.locator('[data-tour="steady-on"]')), `then: "${t}"`)
+  check(JSON.stringify((await rpcAs(parent, 'invest_snapshot')).plans ?? []) === plan0, 'Show me saved nothing (plans unchanged)')
+  await pause(page, 900)
+  await next(page)
+  // 7. The teen's garden
   t = await waitText(page, /seed jar/)
   allTexts.push(t)
-  check(/teen-view/.test(page.url()) && /seed jar/.test(t), `step 6 opens the teen's garden at the jar: "${t}"`)
+  check(/teen-view/.test(page.url()) && /seed jar/.test(t), `step 7 opens the teen's garden at the jar: "${t}"`)
   await pause(page, 900)
   await next(page)
   t = await waitText(page, /plant/)
@@ -195,8 +225,8 @@ const allTexts = []
     if (!slowGarden) return route.continue()
     const res = await route.fetch()
     await page.waitForTimeout(4000)
+    gardenAnsweredAt = Date.now() // before fulfilling: the app can draw the tip before fulfill() resolves here
     await route.fulfill({ response: res }).catch(() => {})
-    gardenAnsweredAt = Date.now()
   })
   const tapped = Date.now()
   await page.locator('#tour-again').click()
@@ -206,7 +236,7 @@ const allTexts = []
   check(gardenAnsweredAt > 0 && Date.now() - tapped >= 4000, 'with the garden held back 4 s, the first tip waits for it', `tip after ${Date.now() - tapped} ms`)
   allTexts.push(t)
   check(/name/.test(t), `teen step 1 spotlights the sign: "${t}"`)
-  check(await page.locator('.gate').count() > 0, 'the tip shows once the sign is on screen (it never points at nothing)')
+  check(await page.locator('.gate').first().waitFor({ state: 'attached', timeout: 3000 }).then(() => true, () => false), 'the tip shows once the sign is on screen (it never points at nothing)')
   const focused = await page.waitForFunction(() => document.activeElement?.classList.contains('gate'), null, { timeout: 4000 }).then(() => true, () => false)
   check(focused, 'focus moves to the sign (the control the tour waits for)')
   await pause(page, 700)
@@ -234,7 +264,7 @@ const allTexts = []
     await page.keyboard.press('Escape')
   } else await next(page)
   // 4. Rosella (if it's there)
-  t = await waitText(page, /rosella|Open Tasks/)
+  t = await waitText(page, /rosella|Your money comes from/)
   allTexts.push(t)
   if (/rosella/.test(t)) {
     check(true, `teen step 4: "${t}"`)
@@ -243,11 +273,18 @@ const allTexts = []
     await page.waitForTimeout(900)
     await pause(page, 600)
     await page.keyboard.press('Escape')
-    t = await waitText(page, /Open Tasks/)
   } else check(true, 'teen step 4: no rosella in this garden, so the step is left out')
-  // 5. First task
+  // 5. Where your money comes from
+  t = await waitText(page, /Your money comes from/)
   allTexts.push(t)
-  check(/Open Tasks/.test(t), `teen step 5 points at the Tasks tab: "${t}"`)
+  check(page.url().endsWith('/teen/money') && /^Your money comes from milestones you earn, the steady plan and extras from \S+\.$/.test(t) && await seen(page.locator('[data-tour="money-sources"]')), `teen step 5 shows the money split by source: "${t}"`)
+  await shot(page, 'tour-teen-money')
+  await pause(page, 900)
+  await next(page)
+  t = await waitText(page, /Open Tasks/)
+  // 6. First task
+  allTexts.push(t)
+  check(/Open Tasks/.test(t), `teen step 6 points at the Tasks tab: "${t}"`)
   await pause(page, 600)
   await page.locator('nav a[href="/teen/tasks"]').first().click()
   t = await waitText(page, /Mark done|No tasks yet/)
@@ -265,10 +302,10 @@ const allTexts = []
     await pause(page, 900)
     await next(page)
   } else { check(true, `no tasks to do: "${t}"`); await next(page) }
-  // 6. First lesson
+  // 7. First lesson
   t = await waitText(page, /key point/)
   allTexts.push(t)
-  check(/learn/.test(page.url()) && await seen(page.locator('[data-tour="lesson-card"]')), `teen step 6 opens the first lesson's key points: "${t}"`)
+  check(/learn/.test(page.url()) && await seen(page.locator('[data-tour="lesson-card"]')), `teen step 7 opens the first lesson's key points: "${t}"`)
   await pause(page, 900)
   await next(page)
   t = await waitText(page, /\+3 seeds/)
@@ -276,7 +313,7 @@ const allTexts = []
   check(/^Pass this lesson's quiz for \+3 seeds\.$/.test(t) && await seen(bubble(page).getByRole('button', { name: 'Start' })), `then: "${t}" with Start`)
   await pause(page, 900)
   await bubble(page).getByRole('button', { name: 'Later' }).click()
-  // 7. Finish
+  // 8. Finish
   t = await waitText(page, /garden is ready/)
   allTexts.push(t)
   check(/^Your garden is ready\. Come back when .+ approves your task\.$/.test(t) && /\/teen$/.test(page.url()), `finish in the garden: "${t}"`)

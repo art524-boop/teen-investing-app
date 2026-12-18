@@ -79,6 +79,8 @@ try {
   // no longer shown first). This test is not about the tour: pause it (resume it from Help).
   await pauseTour(p, 'parent', check)
   check(new URL(p.url()).pathname !== '/parent/intro', 'first sign-in goes to the tour, not the old intro cards', p.url())
+  // Stage 13: a brand-new family (no teen yet) meets the tour, not the PIN offer (that comes at a later full log-in).
+  check(!(await p.getByRole('heading', { name: 'Set a PIN for this phone' }).isVisible()), 'a brand-new family is not asked to set a parent PIN before the tour')
   if (new URL(p.url()).pathname !== '/parent') await p.goto(`${APP}/parent`)
   await p.getByRole('heading', { name: /^Welcome, Sam/ }).waitFor()
   check(await seen(p.locator('#setup-checklist')) && (await p.locator('.checklist li').count()) === 6, 'authenticator code accepted, parent lands on the 6-step checklist')
@@ -123,6 +125,11 @@ try {
   check(await seen(p.getByText("Zoe hasn't joined yet")), 'Home → Needs you says Zoe has not joined yet')
   await p.goto(`${APP}/parent/teens`)
   check(await seen(p.getByText('Not joined yet')), 'Your teens lists Zoe as not joined yet')
+  // Stage 13 loop 3: the PIN offer is decided once per log-in. Adding the first teen and then reloading
+  // (still within 10 minutes of the log-in) must not throw the full-screen offer up in the middle of things.
+  await p.reload(); await p.getByText('Not joined yet').waitFor({ timeout: 15000 }).catch(() => {})
+  await p.waitForTimeout(1500)
+  check(!(await p.getByRole('heading', { name: 'Set a PIN for this phone' }).isVisible()), 'after adding a teen and reloading, the PIN offer does not appear mid-session')
 
   // ---------------- teen phone
   await t.goto(APP)

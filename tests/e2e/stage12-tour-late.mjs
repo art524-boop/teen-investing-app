@@ -92,7 +92,7 @@ try {
   await p.getByRole('link', { name: '← Home' }).click()
   const started = await seen(p.getByRole('button', { name: X }), 15000)
   check(started, 'the tour starts once the parent is back on Home')
-  check(await seen(p.locator('.tour', { hasText: 'Step 1 of 6' })), 'it starts at step 1 (Add your teen)')
+  check(await seen(p.locator('.tour', { hasText: 'Step 1 of 7' })), 'it starts at step 1 (Add your teen)')
   await shot(p, 'late-2-tour-started')
 
   // ---------------- with unsaved input, the tour never changes screens by itself
@@ -112,7 +112,7 @@ try {
   await p.getByRole('button', { name: 'Back to the tour' }).click()
   await p.waitForURL(/\/parent\/tasks\/new$/, { timeout: 10000 }).catch(() => {})
   check(path(p) === '/parent/tasks/new', 'tapping "Back to the tour" opens the next step (Add a first task)', path(p))
-  check(await seen(p.locator('.tour', { hasText: 'Step 2 of 6' })), 'the tour shows step 2')
+  check(await seen(p.locator('.tour', { hasText: 'Step 2 of 7' })), 'the tour shows step 2')
   await shot(p, 'late-4-next-step')
   await p.getByRole('button', { name: X }).first().click()
   check(await p.locator('.tour-bubble, .tour-pill, .tour-hole').count() === 0, 'the tour can still be paused')

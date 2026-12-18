@@ -10,6 +10,7 @@ import { useGarden } from '../lib/gardenData'
 import { useTeenInvestments } from '../lib/teenInvest'
 import { liveChannel } from '../lib/supabase'
 import { teenLevel } from '../lib/stats'
+import { splitBySource } from '../lib/sources'
 import type { Cat, Fence, GWeather } from './art'
 import { REACTIONS, type GardenModel, type GNote, type GPlant, type GWaiting } from './model'
 export { REACTIONS }
@@ -76,21 +77,25 @@ export function useGardenModel(teen: TeenLite | undefined) {
     const fedFor = (category: string) => filled.flatMap((o) => {
       const amount = o.lines.filter((l) => cat[l.etf_code] === category).reduce((a, l) => a + Number(l.amount), 0)
       if (!amount) return []
-      const label = o.kind === 'milestone' ? `Milestone${o.milestone_level ? ` · Level ${o.milestone_level}` : ''}` : o.kind === 'steady' ? 'Steady plan' : 'Invest now'
+      // Stage 13: the same words as the Money tab's split by source.
+      const label = o.kind === 'milestone' ? `Earned by you${o.milestone_level ? ` · Level ${o.milestone_level}` : ''}` : o.kind === 'steady' ? 'Steady plan' : `Extra from ${fam.parentName || 'your parent'}`
       return [{ label, amount: Math.round(amount * 100) / 100, date: SYD_DATE.format(new Date(o.filled_at!)) }]
     })
     const plants: GPlant[] = S.plants.map((p) => {
       const fs = funds.filter((f) => f.category === p.category)
       const fed = fedFor(p.category)
+      const value = fs.length ? fs.reduce((a, f) => a + f.value, 0) : undefined
+      const px = (code: string) => funds.find((f) => f.code === code)?.price ?? inv.quotes[code]?.price ?? 0
       const learn = fs.find((f) => f.learn_module)?.learn_module
       const mod = learn ? fam.modules.find((m) => m.id === learn) : null
       return {
         category: p.category as Cat, title: p.title, steps: p.stage, since: p.since, deposits: p.deposits, etfs: p.etfs,
         fund: fs.length === 1 ? `${fs[0].code} ${fs[0].short_name}` : undefined,
-        value: fs.length ? fs.reduce((a, f) => a + f.value, 0) : undefined,
+        value,
         putIn: fs.length ? fs.reduce((a, f) => a + f.put_in, 0) : undefined,
         lesson: mod ? { id: mod.id, title: mod.title } : undefined,
         fed: fed.length ? fed : undefined,
+        fedBy: fed.length ? splitBySource(inv.orders, id, px, fam.parentName, { only: (code) => cat[code] === p.category, total: value }) : undefined,
       }
     })
     const waiting: GWaiting[] = inv.orders.filter((o) => o.teen_id === id && o.status === 'waiting').map((o) => {
@@ -130,7 +135,7 @@ export function useGardenModel(teen: TeenLite | undefined) {
       topic: fam.topics.find((t) => t.id === topic?.id)?.sort_order ?? 1,
       lessonTick: passed,
     } as GardenModel
-  }, [teen, g.snap, home, inv.etfs, inv.cats, inv.orders, inv.plans, ti.data, fam.modules, fam.topics, fam.progress, fam.parentName, lvDone, lvZ, lvPending, lvCredits, id, nextOpen])
+  }, [teen, g.snap, home, inv.etfs, inv.cats, inv.orders, inv.plans, inv.quotes, ti.data, fam.modules, fam.topics, fam.progress, fam.parentName, lvDone, lvZ, lvPending, lvCredits, id, nextOpen])
 
   // A level approved or an order filled shows up in the money data a moment before the garden's
   // plants are fetched again. Hold that change until the new plants arrive, so the planting

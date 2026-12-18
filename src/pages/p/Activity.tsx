@@ -143,8 +143,11 @@ export default function Activity() {
         </ul>
       )}
       {next && <button type="button" className="more-btn" disabled={busy} onClick={() => load(next)}>{busy ? 'Loading…' : 'Show more'}</button>}
-      <p className="hint">Every approval and money action is kept here. Nothing can be edited or deleted.</p>
-      <Disclaimer />
+      {/* Shown once the list is in, so it doesn't jump down when the rows arrive. */}
+      {(rows || error) && <>
+        <p className="hint">Every approval and money action is kept here. Nothing can be edited or deleted.</p>
+        <Disclaimer />
+      </>}
 
       <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? actName(open) : ''}>
         {open && <Details r={open} />}

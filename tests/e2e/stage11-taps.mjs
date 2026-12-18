@@ -3,6 +3,7 @@
 // copy for 5 minutes while every kind of garden event happens for real (credits into the jar,
 // a level approved and planted, a lesson passed, notes, an order waiting in the tray and then
 // leaving it) and the garden's own life runs (galahs, bees, butterflies, rain, fireflies at night).
+// Stage 13: the animals' reactions too (finch, owl, kookaburra, level visitors) and the visitors' idles.
 // Then, at each size, for every tappable thing on screen (garden items and every floating
 // control), document.elementFromPoint at its centre must be that thing, and a real tap there
 // must open it. Half the phones run at night (fireflies, possum) and half in rain.
@@ -60,7 +61,8 @@ check(true, `4 teen phones open on one private copy (${SIZES.map((z) => `${z.w}Ã
 check(await phones[0].page.locator('.gl-amb').count() === 1, 'rain, stars and fireflies share one canvas')
 
 // ---------------- 5 minutes of events
-const plan = ['credits', 'note', 'order', 'credits', 'lesson', 'cancelWaiting', 'note', 'levelUp', 'credits', 'order', 'note', 'cancelWaiting', 'credits', 'lesson', 'note']
+// Stage 13: approved tasks bring the finch, lessons the owl, the level the kookaburra and a visitor.
+const plan = ['credits', 'note', 'task', 'order', 'credits', 'lesson', 'cancelWaiting', 'note', 'levelUp', 'task', 'credits', 'order', 'note', 'cancelWaiting', 'credits', 'lesson', 'note']
 const t0 = Date.now(), end = t0 + MINUTES * 60_000
 const gap = (MINUTES * 60_000) / (plan.length + 1)
 const done = []
@@ -149,12 +151,15 @@ for (const p of phones) {
       // Measured again right now (closing a sheet hands focus back, which can scroll the garden).
       const r = await page.evaluate(({ sel, kind }) => {
         const el = document.querySelector(sel)
-        if (!el) return { gone: true }
+        // Gone, or hidden by design (a garden sign hides once its spot pans off screen; a tap can pan the garden).
+        if (!el || getComputedStyle(el).visibility === 'hidden') return { gone: true }
         const box = (kind === 'item' ? el.querySelector('.gi-hit') ?? el : el).getBoundingClientRect()
         const x = box.x + box.width / 2, y = box.y + box.height / 2
         if (x < 0 || x > innerWidth || y < 0 || y > innerHeight) return { gone: true }
         const hit = document.elementFromPoint(x, y)
-        return { x, y, cover: hit && (el === hit || el.contains(hit)) ? '' : (hit ? `${hit.tagName.toLowerCase()}.${String(hit.className).split(' ')[0]}` : 'nothing') }
+        // On a miss, say why: each element's stacking up to the garden layer (z-index, transform, opacity).
+        const why = (e) => { const r = []; for (; e && !e.classList?.contains('gl-items') && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); r.push(`${e.tagName.toLowerCase()}.${String(e.className?.baseVal ?? e.className).trim().split(/\s+/).slice(0, 3).join('.')}[z=${cs.zIndex}${cs.transform !== 'none' ? ' tf' : ''}${cs.opacity !== '1' ? ' op' : ''}${cs.pointerEvents === 'none' ? ' pe-none' : ''}]`) } return r.join('<') }
+        return { x, y, cover: hit && (el === hit || el.contains(hit)) ? '' : (hit ? `${hit.tagName.toLowerCase()}.${String(hit.className?.baseVal ?? hit.className).split(' ')[0]}${hit.closest('[data-k]') ? ` (in ${hit.closest('[data-k]').dataset.k})` : ''} [pad ${why(el.querySelector('.gi-hit') ?? el)} | hit ${why(hit)}]` : 'nothing') }
       }, t)
       if (r.gone) continue
       checked++
@@ -172,6 +177,9 @@ for (const p of phones) {
   }
   check(blocked.length === 0, `${label}: elementFromPoint finds every item and control at its centre (${checked} checks)`, blocked.join(' | '))
   check(dead.length === 0, `${label}: a tap at the centre opens every garden item`, dead.join(' | '))
+  // Stage 13 loop 3: an animal's drawing (wings, shadow) can be bigger than its tap pad, so it must never take taps.
+  const an = await page.evaluate(() => { const els = [...document.querySelectorAll('.gi.animal svg *')]; return { n: document.querySelectorAll('.gi.animal').length, tappable: els.filter((e) => getComputedStyle(e).pointerEvents !== 'none').length } })
+  check(an.n > 0 && an.tappable === 0, `${label}: animal drawings never take taps, only their pads (${an.n} animals)`, `${an.tappable} tappable shapes`)
   check(p.errors.length === 0, `${label}: no page errors in ${MINUTES} minutes`, p.errors.slice(0, 3).join(' | '))
 }
 

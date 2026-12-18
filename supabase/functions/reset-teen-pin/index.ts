@@ -3,11 +3,12 @@
 // teen out on every phone (so the old PIN and old sessions stop working), and
 // writes to audit_log.
 import {
-  HttpError, adminClient, audit, checkNewPin, json, pinPassword, requireParent, serve, teenInFamily,
+  HttpError, adminClient, audit, checkNewPin, json, pinPassword, requireParent, requirePinUnlocked, serve, teenInFamily,
 } from '../_shared/common.ts'
 
 serve(async (req, body) => {
   const parent = await requireParent(req)
+  await requirePinUnlocked(req, parent.id)
   const pin = checkNewPin(body.pin)
   const admin = adminClient()
   const teen = await teenInFamily(admin, body.teen_id, parent.familyId)

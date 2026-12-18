@@ -1,0 +1,166 @@
+/* Start screen, "For teens": the build-your-garden game. Garden colours from styles.css / rd.css.
+   Phone first; 44 px tap targets; Back, Next and Skip always on screen; reduced motion = still. */
+
+.gm { position: relative; display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; }
+.gm-dots { display: flex; justify-content: center; align-items: center; gap: 6px; height: 14px; }
+.gm-dots i { width: 9px; height: 9px; border-radius: 999px; background: #d9cfae; transition: width .2s, background .2s; }
+.gm-dots i.ok { background: #9fd0a6; }
+.gm-dots i.on { width: 24px; background: var(--leaf, #2f9a4f); }
+
+.gm-card { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--teen-line); border-radius: 24px; overflow: hidden; box-shadow: 0 5px 0 #efe4c4; }
+
+/* ---------- the picture */
+.gm-scene { position: relative; aspect-ratio: 360 / 200; overflow: hidden; background: linear-gradient(#9cd3ec, #e6f3f7 92%); flex: none; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.gm-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gm-cloud { position: absolute; left: 6%; top: 8%; width: 20%; max-width: 100px; opacity: .95; }
+.gm-cloud.c2 { left: 50%; top: 4%; width: 12%; opacity: .8; }
+.gm-sun-still { position: absolute; right: 4%; top: 6%; width: 13%; max-width: 64px; }
+.gm-piece { position: absolute; transform: translateX(-50%); pointer-events: none; }
+.gm-piece > svg, .gm-jar > svg, .gm-bed > svg, .gm-owl > svg, .gm-kooka > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.gm-sign { transform: none; }
+.gm-av { position: absolute; left: 29%; bottom: 10%; height: 25%; aspect-ratio: 1; border-radius: 999px; display: grid; place-items: center; font-size: clamp(18px, 7vw, 40px); box-shadow: 0 3px 0 #0000001a; animation: gm-bounce .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+.gm-bed { position: absolute; left: 54%; bottom: 4%; height: 17%; aspect-ratio: 124 / 44; transform: translateX(-50%); }
+.gm-plant { z-index: 1; animation: gm-sprout .6s ease-out both; transform-origin: 50% 100%; }
+.gm-s-finish .gm-plant, .gm-s-grow .gm-plant { animation-name: gm-grow; }
+.gm-vis { z-index: 2; animation: gm-arrive .8s ease-out both; }
+.gm-vis.v2 { animation: gm-arrive .8s ease-out both, gm-flutter 2.4s 0.8s ease-in-out infinite; }
+
+/* jar and count */
+.gm-jar { position: absolute; right: 3%; bottom: 7%; height: 40%; aspect-ratio: 82 / 98; display: flex; flex-direction: column; align-items: center; z-index: 1; }
+.gm-jar.full > svg { animation: gm-wobble 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.gm-count { font-size: 12px; font-weight: 700; color: #5a3a1e; background: #fffdf5; border: 1px solid #e3d3a8; border-radius: 999px; padding: 1px 7px; margin-top: -6px; white-space: nowrap; position: relative; }
+
+/* flying seeds */
+.gm-fly { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; pointer-events: none; z-index: 4; animation: gm-fly .7s cubic-bezier(.45, 0, .55, 1) both; }
+
+/* ---------- 2. chore bubbles float up */
+.gm-bubbles { position: absolute; left: 2%; right: 22%; top: 5%; bottom: 8%; display: flex; flex-direction: column; justify-content: space-around; align-items: flex-start; z-index: 2; }
+.gm-bubble { min-height: 44px; min-width: 44px; max-width: 100%; border: 0; padding: 0; background: none; font: inherit; cursor: pointer; border-radius: 999px; }
+/* The picture floats and bobs; the button itself stays put, so it is easy to tap. */
+.gm-bubble-in { display: flex; align-items: center; min-height: 44px; border: 2px solid #fff; border-radius: 999px; padding: 4px 14px; font-size: 14px; font-weight: 700; line-height: 1.15; text-align: left;
+  color: #1d4a3b; background: radial-gradient(circle at 30% 25%, #ffffffee, #d8f1fbdd 60%, #b5e2f5cc); box-shadow: 0 4px 12px #1d4a3b22, inset 0 -3px 0 #8fcde833;
+  animation: gm-rise .9s ease-out both, gm-bob 3s 1s ease-in-out infinite; }
+.gm-bubble.b1 { align-self: center; } .gm-bubble.b1 .gm-bubble-in { animation-delay: .15s, 1.2s; }
+.gm-bubble.b2 { align-self: flex-end; } .gm-bubble.b2 .gm-bubble-in { animation-delay: .3s, 1.4s; }
+.gm-bubble:hover .gm-bubble-in { background: radial-gradient(circle at 30% 25%, #fff, #e3f6fd 60%, #c3e8f7); }
+.gm-bubble.popped { cursor: default; }
+.gm-bubble.popped .gm-bubble-in { color: var(--up); background: #effaf2ee; border-color: #bfe0c6; box-shadow: none; animation: gm-popped .35s ease-out both; }
+.gm-tick { margin-right: 4px; }
+
+/* ---------- 3. the swipe card */
+.gm-swipe { position: absolute; left: 6%; right: 26%; top: 12%; bottom: 16%; display: flex; align-items: center; gap: 4px; background: #fff; border-radius: 18px; padding: 6px 8px; z-index: 2;
+  box-shadow: 0 6px 0 #0000000f, 0 8px 18px #1d4a3b22; touch-action: none; cursor: grab; transition: transform .15s ease-out; }
+.gm-swipe:active { cursor: grabbing; transition: none; }
+.gm-swipe p { flex: 1; margin: 0; text-align: center; font-size: clamp(15px, 4.6vw, 20px); font-weight: 700; line-height: 1.2; color: var(--ink); }
+.gm-swipe-l, .gm-swipe-r { flex: none; font-size: 18px; font-weight: 700; color: #b9a26c; }
+.gm-said { position: absolute; left: 6%; right: 26%; top: 18%; margin: 0; padding: 8px 12px; border-radius: 16px; font-size: 15px; font-weight: 700; line-height: 1.25; text-align: center; z-index: 2; background: #fff; box-shadow: 0 4px 0 #0000000f; animation: gm-in .3s ease-out both; }
+.gm-said.right { color: var(--up); }
+.gm-said.wrong { color: #6e5100; }
+.gm-owl { position: absolute; right: 3%; top: 2%; height: 34%; aspect-ratio: 40 / 44; z-index: 3; animation: gm-drop .6s ease-out both; }
+.gm-tf { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gm-tf .b { min-height: 44px; }
+
+/* ---------- 4. the seed and the bed */
+.gm-path { position: absolute; left: 40%; right: 12%; top: 26%; height: 44%; width: auto; pointer-events: none; }
+.gm-seed { position: absolute; right: 16%; top: 14%; width: 52px; height: 52px; border-radius: 999px; border: 2px dashed #c98f3c; background: #fff6dccc; display: grid; place-items: center; padding: 8px; cursor: grab; touch-action: none; z-index: 3;
+  animation: gm-ask 1.8s ease-in-out infinite; }
+.gm-seed svg { width: 100%; height: 100%; }
+.gm-seed:active { cursor: grabbing; animation: none; }
+.gm-kooka { position: absolute; left: 76%; bottom: 8%; height: 34%; aspect-ratio: 48 / 50; z-index: 2; animation: gm-drop .6s ease-out both; }
+.gm-kooka.laughing :is(.head) { animation: gm-laugh .22s .6s ease-in-out 8 alternate; transform-box: fill-box; transform-origin: 30% 90%; }
+
+/* ---------- 5. the sun across the sky */
+.gm-sky { position: absolute; left: 0; right: 0; top: 0; height: 62%; z-index: 3; }
+.gm-sun { position: absolute; width: 48px; height: 48px; margin: -4px 0 0 -24px; border-radius: 999px; cursor: grab; touch-action: none; transition: left .3s ease-out, top .3s ease-out; }
+.gm-sun svg { width: 100%; height: 100%; display: block; }
+.gm-sun::after { content: ""; position: absolute; inset: -2px; border-radius: 999px; border: 2px dashed #fff; opacity: .9; animation: gm-ask 1.8s ease-in-out infinite; }
+.gm-sun:active { cursor: grabbing; }
+.gm-eg { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); background: #fffdf5; border: 1px solid #e3d3a8; border-radius: 999px; padding: 2px 10px; font-size: 12.5px; font-weight: 700; color: #5a3a1e; white-space: nowrap; z-index: 4; pointer-events: none; }
+.gm-s-grow .gm-eg, .gm-s-finish .gm-eg { top: auto; bottom: 3%; left: 3%; transform: none; }
+.gm-year { position: absolute; right: 3%; bottom: 3%; background: #fff; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 700; color: var(--stage); z-index: 4; }
+.gm-years { display: flex; align-items: center; gap: 8px; }
+.gm-years-l { font-size: 14px; font-weight: 600; color: var(--muted); }
+.gm-yr { min-width: 56px; min-height: 44px; border-radius: 12px; border: 2px solid var(--teen-line); background: #fff; font: inherit; font-size: 17px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.gm-yr.on { border-color: var(--leaf, #2f9a4f); background: #effaf2; color: var(--up); }
+
+/* ---------- words and buttons */
+.gm-body { padding: 10px 14px 4px; display: flex; flex-direction: column; gap: 8px; }
+.gm-body h2 { font-size: 20px; line-height: 1.2; margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.gm-body h2:focus { outline: none; }
+.gm-body h2:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.gm-words { margin: 0; font-size: 15px; color: var(--muted); }
+.gm-animals { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 4px; }
+.gm-animal { height: 44px; min-width: 44px; border-radius: 14px; border: 2px solid transparent; font-size: 24px; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.gm-animal.on { border-color: var(--leaf, #2f9a4f); box-shadow: 0 0 0 2px #fff inset; }
+.gm-name { display: flex; align-items: center; gap: 10px; }
+.gm-name span { flex: none; font-size: 14px; font-weight: 600; color: var(--muted); }
+.gm-name input { flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--field); border-radius: 12px; padding: 0 12px; font: inherit; font-size: 16px; }
+.gm-code { min-height: 44px; }
+.gm-note { margin: 0; font-size: 14px; color: var(--up); font-weight: 600; overflow-wrap: anywhere; }
+
+.gm-foot { display: flex; align-items: center; gap: 6px; padding: 8px 10px 10px; scroll-margin-bottom: 84px; }
+.gm { scroll-margin-top: 40px; }
+.gm-foot .gm-main { flex: 1; min-height: 46px; padding: 2px 10px; line-height: 1.2; }
+.gm-foot .gm-main:disabled { opacity: .45; cursor: default; }
+.gm-foot .gm-main.go:not(.gm-share) { box-shadow: 0 0 0 3px #ffc83d; }
+.gm-back { padding: 0 10px 0 6px; gap: 2px; }
+.gm-skip { min-width: 56px; }
+
+/* ---------- short phones: a shorter picture so the whole step shows above the start buttons */
+@media (orientation: portrait) and (max-width: 699px) and (max-height: 760px) {
+  .gm-scene { aspect-ratio: 360 / 150; }
+  .gm-body { padding-top: 8px; gap: 6px; }
+  .gm-body h2 { font-size: 18px; }
+}
+@media (orientation: portrait) and (max-width: 699px) and (max-height: 620px) {
+  .gm-scene { aspect-ratio: 360 / 124; }
+  .gm { gap: 4px; }
+  .gm-body { padding: 6px 12px 2px; gap: 6px; }
+  .gm-foot { padding: 6px 8px 8px; }
+  .gm-bubble-in { font-size: 13px; padding: 3px 10px; }
+  .gm-swipe { top: 6%; bottom: 8%; }
+  /* Two rows of bubbles in the short picture. */
+  .gm-bubbles { flex-direction: row; flex-wrap: wrap; align-content: center; justify-content: flex-start; gap: 4px 6px; top: 3%; bottom: 3%; }
+  .gm-bubble.b1, .gm-bubble.b2 { align-self: auto; }
+}
+@media (max-width: 350px) {
+  /* A little wider than the parents' cards, so the six animals fit in one row. */
+  .gm-card { margin: 0 -10px; border-radius: 18px; }
+  .gm-body { padding-left: 10px; padding-right: 10px; }
+  .gm-back-t { display: none; }
+  .gm-back { padding: 0; min-width: 44px; }
+  .gm-animal { font-size: 22px; }
+}
+/* tablets */
+@media (min-width: 700px) and (min-height: 700px) {
+  .gm-body h2 { font-size: 22px; }
+  .gm-bubble-in { font-size: 16px; padding: 6px 18px; }
+}
+/* landscape phones: the picture beside the words and buttons */
+@media (orientation: landscape) and (max-height: 520px) {
+  .gm-card { display: grid; grid-template-columns: 50% 1fr; grid-template-rows: 1fr auto; }
+  .gm-scene { grid-row: 1 / span 2; aspect-ratio: auto; min-height: 200px; height: 100%; }
+  .gm-body { padding: 10px 14px 0; justify-content: center; }
+  .gm-foot { grid-column: 2; }
+}
+
+/* ---------- motion */
+@keyframes gm-bounce { 0% { transform: translateY(-60%) scale(.4); opacity: 0 } 60% { transform: translateY(6%) scale(1.08); opacity: 1 } 100% { transform: none } }
+@keyframes gm-rise { from { transform: translateY(70px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes gm-bob { 50% { transform: translateY(-4px) } }
+@keyframes gm-popped { 0% { transform: scale(1.12) } 100% { transform: none } }
+@keyframes gm-fly { 0% { transform: translate(0, 0) scale(.7); opacity: 0 } 12% { opacity: 1 } 50% { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5 - 40px)) scale(1.1) } 100% { transform: translate(var(--dx), var(--dy)) scale(.5); opacity: .7 } }
+@keyframes gm-wobble { 0%, 70%, 100% { transform: rotate(0) } 78% { transform: rotate(-4deg) } 86% { transform: rotate(4deg) } 94% { transform: rotate(-2deg) } }
+@keyframes gm-in { from { transform: scale(.9); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes gm-drop { from { transform: translateY(-120%); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes gm-ask { 50% { box-shadow: 0 0 0 7px #ffc83d55 } }
+@keyframes gm-sprout { from { transform: translateX(-50%) scale(0) } to { transform: translateX(-50%) scale(1) } }
+@keyframes gm-grow { from { transform: translateX(-50%) scale(.82) } to { transform: translateX(-50%) scale(1) } }
+@keyframes gm-arrive { from { transform: translate(-50%, 30%); opacity: 0 } to { transform: translateX(-50%); opacity: 1 } }
+@keyframes gm-flutter { 50% { transform: translate(-50%, -8px) } }
+@keyframes gm-laugh { from { transform: rotate(0) } to { transform: rotate(-14deg) } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gm *, .gm *::before, .gm *::after { animation: none !important; transition: none !important; }
+  .gm-fly { display: none; }
+}

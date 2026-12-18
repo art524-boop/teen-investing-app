@@ -109,6 +109,8 @@ export function Sheet(props: { open: boolean; onClose: () => void; title: string
   )
 }
 
+/** Loading placeholder (Stage 13 Part G): card-shaped blocks where the content will be, so the page
+ *  doesn't jump when it arrives. Screen readers hear the label. */
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
-  return <div className="spinner" role="status" aria-live="polite">{label}</div>
+  return <div className="spinner skel" role="status" aria-live="polite"><span className="sr-only">{label}</span><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /></div>
 }

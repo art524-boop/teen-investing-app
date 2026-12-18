@@ -8,6 +8,7 @@ import { useAuth } from '../lib/auth'
 import { useFamily } from '../lib/familyData'
 import { useInvest } from '../lib/investData'
 import { nextModule, teenLevel } from '../lib/stats'
+import { firstModule } from '../lib/learnOrder'
 import { Coin, Confetti, Icon, SeedPlanting, reducedMotion, useUi } from '../components/rd'
 import { track } from '../lib/track'
 import { loadServerTour, readTour, startTour, tourEvent, useTour, writeTour, type TourProg, type TourRole } from './store'
@@ -32,6 +33,7 @@ function useParentDone() {
     if (k === 'milestone') return inv.plans.some((p) => p.kind === 'milestone' && Object.keys(p.etf_split ?? {}).length > 0)
     if (k === 'money') return Object.values(inv.wallets).some((w) => w.free_cash + w.steady_cash > 0) || inv.orders.length > 0
     if (k === 'invest') return inv.orders.some((o) => o.status !== 'cancelled')
+    if (k === 'steady') return inv.plans.some((p) => p.kind === 'steady' && p.active)
     return false
   }, [fam, inv])
 }
@@ -87,7 +89,8 @@ export function TourHost({ role }: { role: TourRole }) {
     return {
       teen: teen?.nickname ?? 'Your teen', teenId: teen?.id ?? null, parent: fam.parentName || 'your parent',
       z: Math.round(Number(plan?.amount ?? 100)), nextLevel: (st?.done.length ?? 0) + 1,
-      moduleId: role === 'teen' && teen ? nextModule(teen, fam.topics, fam.modules, fam.progress)?.id ?? null : null,
+      // A teen who has passed every lesson still gets a lesson to look at (the first one), so the tip never points at nothing.
+      moduleId: role === 'teen' && teen ? (nextModule(teen, fam.topics, fam.modules, fam.progress) ?? firstModule(fam.topics, fam.modules))?.id ?? null : null,
       last, has: (sel: string) => !!pick(sel),
     }
   }, [teen, inv.plans, inv.milestones, fam.balances, fam.parentName, fam.topics, fam.modules, fam.progress, role, last])

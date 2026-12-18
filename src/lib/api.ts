@@ -1,4 +1,4 @@
-import { SUPABASE_KEY, SUPABASE_URL, supabase } from './supabase'
+import { SUPABASE_KEY, SUPABASE_URL, askPin, supabase } from './supabase'
 import { reportError } from './errors'
 
 export class ApiError extends Error {
@@ -29,6 +29,16 @@ export function deviceId(): string {
 
 /** Calls one of our Edge Functions. Errors come back as ApiError with a friendly message. */
 export async function callFn<T>(name: string, body: Record<string, unknown>): Promise<T> {
+  try {
+    return await callFnOnce<T>(name, body)
+  } catch (e) {
+    // Stage 13: a settings change when the parent PIN wasn't entered in the last 5 minutes.
+    if (e instanceof ApiError && e.code === 'pin_required' && await askPin()) return callFnOnce<T>(name, body)
+    throw e
+  }
+}
+
+async function callFnOnce<T>(name: string, body: Record<string, unknown>): Promise<T> {
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
   const headers: Record<string, string> = {

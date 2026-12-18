@@ -23,6 +23,10 @@
 .th-chips.insheet .th-chip { background: #fff; border: 1px solid var(--glass-line, #0001); box-shadow: none; flex: 1 1 auto; }
 .th-chip { min-height: 44px; min-width: 0; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 999px; background: var(--glass); box-shadow: 0 2px 8px #0002; color: var(--ink); text-decoration: none; font-size: 13.5px; font-weight: 600; flex: 0 1 auto; }
 .th-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Narrow phones: the lesson's name alone (screen readers still hear "Next lesson"), on up to two lines, so the longest name fits. */
+.th-chip.brief { padding-top: 3px; padding-bottom: 3px; }
+.th-chips.insheet .th-chip { padding-top: 3px; padding-bottom: 3px; }
+.th-chips.insheet .th-chip > span, .th-chip.brief > span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.15; font-size: 14px; overflow-wrap: anywhere; }
 .th-chip svg { flex: none; color: var(--pri); }
 .th-chip:first-child { flex-shrink: 0; }
 .th-btn:focus-visible, .th-av:focus-visible, .th-chip:focus-visible, .th-peek-btn:focus-visible { outline: 3px solid #fff; box-shadow: 0 0 0 6px var(--green-dk, #195a42); }

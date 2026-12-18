@@ -1,12 +1,19 @@
-/* Stage 12 start screen: four interactive story cards (Earn, Learn, Invest, Grow), then the buttons.
-   Garden colours from rd.css / styles.css. Phone first; 44 px tap targets; reduced motion = no flying. */
+/* Start screen: a "For parents" / "For teens" switch, four interactive cards for each, then the buttons.
+   Garden colours from rd.css / styles.css. Phone first; 44 px tap targets; reduced motion = still pictures. */
 
 .rd-app.s12 { background: linear-gradient(#eef8f0, var(--teen-bg) 260px); }
 .s12 > header { position: sticky; top: 0; z-index: 5; } /* the banner, as a landmark */
 .s12 .startmain { padding-top: 4px; padding-bottom: calc(env(safe-area-inset-bottom) + 28px); }
 .s12 .st-brand { margin: 8px 0 6px; }
 .st-h { font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; margin: 0; color: var(--stage); }
-.st-sub { font-size: 14.5px; color: var(--muted); margin: 4px 0 12px; line-height: 1.4; }
+.st-sub { font-size: 14.5px; color: var(--muted); margin: 4px 0 10px; line-height: 1.4; }
+
+/* ---------- the For parents / For teens switch (tabs) */
+.st-side { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #f6eed6; border-radius: 14px; padding: 4px; margin: 0 0 8px; }
+.st-side button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: #5a4a2a; cursor: pointer; padding: 4px 8px; }
+.st-side button:hover { background: #fffdf5a0; }
+.st-side button[aria-selected=true] { background: #fff; color: var(--stage); box-shadow: 0 1px 3px #0002; }
+.st-panel[hidden] { display: none; }
 
 /* ---------- carousel */
 .st-deck { position: relative; margin: 0 -16px; }
@@ -16,13 +23,14 @@
 .st-card { flex: 1; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--teen-line); border-radius: 24px; overflow: hidden; box-shadow: 0 5px 0 #efe4c4; }
 
 .st-scene { position: relative; aspect-ratio: 360 / 200; overflow: hidden; background: linear-gradient(#9cd3ec, #e6f3f7 92%); flex: 1 0 auto; }
-.st-scene-q { aspect-ratio: 360 / 120; }
 .st-scene-g { aspect-ratio: 360 / 210; }
 .st-sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.st-art { overflow: visible; } /* the lawn runs past the picture's edges on wide or short scenes */
+/* Cards that are not on screen keep still (nothing loops off screen). */
+.st-slide:not(.cur) * { animation-play-state: paused !important; }
 .st-sun { position: absolute; right: 5%; top: 7%; width: 14%; max-width: 64px; }
 .st-cloud { position: absolute; left: 6%; top: 9%; width: 22%; max-width: 100px; opacity: .95; }
 .st-cloud.c2 { left: 48%; top: 5%; width: 12%; opacity: .8; }
-.st-scene-q .st-cloud.c2 { left: 78%; }
 .st-body { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 6px; flex: none; }
 .st-body h2 { font-size: 20px; margin: 0; line-height: 1.2; color: var(--ink); }
 .st-body p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink); }
@@ -60,42 +68,63 @@
   100% { transform: translate(var(--dx), var(--dy)) scale(.45); opacity: .7 }
 }
 
-/* ---------- 1. Earn */
-.st-task { position: absolute; left: 5%; bottom: max(46%, 92px); width: 62%; min-height: 64px; display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 16px; padding: 8px 8px 8px 10px; box-shadow: 0 4px 0 #0000000f, 0 6px 16px #1d4a3b1a; }
-.st-task-ic { flex: none; display: grid; }
-.st-task-t { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.st-task-t b { font-size: 15px; line-height: 1.2; }
-.st-task-r { display: flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: #6e5100; }
-.st-mini-coin { width: 16px; height: 16px; }
-.st-tick { flex: none; width: 44px; height: 44px; border-radius: 999px; border: 2.5px solid var(--leaf); background: #f1faf2; color: var(--leaf); display: grid; place-items: center; cursor: pointer; padding: 0; animation: st-ask 2s ease-in-out infinite; }
-.st-tick svg { opacity: .35; }
-.st-tick:hover { background: #e3f4e6; }
-.st-tick.on { background: var(--leaf); color: #fff; animation: st-tickpop .35s ease-out; }
-.st-tick.on svg { opacity: 1; }
-@keyframes st-ask { 50% { box-shadow: 0 0 0 6px #2f9a4f2a } }
-@keyframes st-tickpop { 50% { transform: scale(1.18) } }
-.st-jar-earn { right: 6%; bottom: 5%; width: 24%; }
 
-/* ---------- 2. Learn */
-.st-book { position: absolute; left: 4%; bottom: 8%; width: 24%; }
-.st-q { position: absolute; left: 30%; right: 25%; bottom: max(30%, 36px); margin: 0; background: #fff; border-radius: 14px; padding: 6px 10px 8px; font-size: 17px; font-weight: 700; line-height: 1.25; color: var(--ink); box-shadow: 0 4px 0 #0000000f; text-align: center; }
-.st-q::after { content: ""; position: absolute; left: 14px; bottom: -7px; border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
-.st-q-n { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); }
-.st-jar-learn { right: 4%; bottom: 3%; width: 18%; }
-.st-opts { display: grid; gap: 6px; margin-top: 4px; }
-.st-opt { display: flex; align-items: center; gap: 10px; min-height: 46px; width: 100%; text-align: left; border: 2px solid var(--teen-line); background: #fff; border-radius: 14px; padding: 6px 10px; font-size: 14.5px; line-height: 1.25; cursor: pointer; color: var(--ink); }
-.st-opt:hover { border-color: #e3d3a8; background: #fffdf5; }
-.st-opt-k { flex: none; width: 26px; height: 26px; border-radius: 999px; background: var(--teen-soft); border: 1px solid var(--teen-line); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #6e5100; }
-.st-opt.right { border-color: var(--leaf); background: #effaf2; }
-.st-opt.right .st-opt-k { background: var(--leaf); border-color: var(--leaf); color: #fff; }
-.st-opt.no { border-color: #ead9b0; background: #fbf8ef; color: var(--muted); }
 
-/* ---------- 3. Invest */
-.st-jar-big { left: 7%; bottom: 6%; width: 27%; cursor: pointer; border-radius: 16px; min-height: 44px; }
-.st-jar-big:not(.used) .st-jar-svg { animation: st-wobble 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
-.st-jar-big:hover .st-count { background: #fff3cf; }
-.st-jar-big.used .st-count { background: #effaf2; border-color: #bfe0c6; color: var(--up); }
+/* ---------- parents 1. How it works (jar → path → bed, with a note along the top) */
+.st-note { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: 92%; background: #fff; border-radius: 999px; padding: 4px 12px 4px 4px; font-size: 13.5px; line-height: 1.25; color: var(--ink); box-shadow: 0 3px 0 #0000000f, 0 6px 14px #1d4a3b1a; white-space: nowrap; z-index: 2; }
+.st-note.ok { color: var(--up); }
+.st-note-av { flex: none; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; font-size: 17px; }
+.st-note-t { min-width: 0; }
+@media (orientation: landscape) and (max-height: 520px) { .st-note { white-space: normal; border-radius: 18px; width: max-content; max-width: 88%; } }
+.st-jar-how { left: 7%; bottom: 5%; width: 25%; }
+.st-jar-how.full .st-jar-svg { animation: st-wobble 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes st-wobble { 0%, 70%, 100% { transform: rotate(0) } 78% { transform: rotate(-4deg) } 86% { transform: rotate(4deg) } 94% { transform: rotate(-2deg) } }
+.st-steps { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 4px; }
+.st-steps li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 1.3; color: var(--muted); }
+.st-steps li.now { color: var(--ink); font-weight: 600; }
+.st-steps li.ok { color: var(--ink); }
+.st-step-n { flex: none; width: 22px; height: 22px; margin-top: -1px; border-radius: 999px; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--teen-soft); border: 1px solid var(--teen-line); color: #6e5100; }
+.st-steps li.now .st-step-n { background: var(--sun); border-color: #c99400; }
+.st-steps li.ok .st-step-n { background: var(--leaf); border-color: var(--leaf); color: #fff; }
+.st-act { align-self: flex-start; margin-top: 4px; }
+.st-act[aria-disabled=true] { opacity: .6; cursor: progress; }
+
+/* ---------- parents 2. Three ways to invest */
+.st-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #eef3f0; border-radius: 14px; padding: 4px; }
+.st-way { min-height: 44px; border: 0; border-radius: 10px; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #3c4c45; cursor: pointer; padding: 2px 4px; line-height: 1.15; }
+.st-way:hover { background: #fff8; }
+.st-way.on { background: #fff; color: var(--stage); box-shadow: 0 1px 3px #0002; }
+.st-way.seen:not(.on)::after { content: " ✓" / ""; color: var(--up); }
+.st-body .st-way-t { font-size: 14.5px; }
+.st-beat.ok { color: var(--up); }
+.st-w-new { transform-box: fill-box; transform-origin: 50% 100%; }
+.st-w-drop { animation: st-drop .55s ease-in both; }
+@keyframes st-drop { from { transform: translateY(-26px); opacity: 0 } 30% { opacity: 1 } to { transform: translateY(46px); opacity: 0 } }
+.st-w-pop { animation: st-wpop .45s cubic-bezier(.3, 1.5, .5, 1) both; transform-origin: 50% 50%; }
+@keyframes st-wpop { from { transform: scale(.2); opacity: 0 } }
+.st-w-grow { animation: st-wgrow .7s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes st-wgrow { from { transform: scale(.1); opacity: 0 } }
+.st-w-carry { animation: st-carry .75s cubic-bezier(.45, 0, .55, 1) both; }
+@keyframes st-carry { from { transform: translate(-140px, 4px) } 50% { transform: translate(-70px, -40px) } to { transform: translate(0, 0) } }
+
+/* ---------- parents 3. You stay in control */
+.st-scene-ctl { aspect-ratio: 360 / 130; }
+.st-profile { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -46%); width: min(84%, 320px); display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 18px; background: #fff; box-shadow: 0 4px 0 #0000000f, 0 6px 16px #1d4a3b1a; }
+.st-prof-av { flex: none; width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; font-size: 24px; }
+.st-prof-t { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; color: var(--muted); line-height: 1.3; }
+.st-prof-t b { font-size: 16px; color: var(--ink); }
+.st-prof-lock { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: #effaf2; }
+.st-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.st-facts li { position: relative; padding-left: 26px; font-size: 14.5px; line-height: 1.3; }
+.st-facts li::before { content: "✓"; position: absolute; left: 0; top: 0; width: 20px; height: 20px; border-radius: 999px; background: var(--leaf); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.st-h3 { font-size: 14px; margin: 6px 0 0; color: var(--ink); }
+.st-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.st-chips li { font-size: 13px; line-height: 1.2; padding: 4px 9px; border-radius: 999px; background: #effaf2; border: 1px solid #bfe0c6; color: var(--ink); }
+.st-chips.st-never li { background: #fbf8ef; border-color: #ead9b0; color: #5a4a2a; }
+.st-chips.st-never li span { color: #a8712e; font-weight: 700; }
+
+.st-body .st-gi { font-size: 12.5px; color: var(--muted); }
+.st-eg-tag { font-size: 11.5px; font-weight: 700; color: #6e5100; background: #fff3cf; border-radius: 999px; padding: 1px 7px; margin: 0 6px 0 -6px; }
 .st-path { position: absolute; left: 34%; right: 30%; bottom: 32%; height: 22%; max-height: 50px; overflow: visible; }
 .st-bed { position: absolute; right: 7%; bottom: 14%; width: 34%; aspect-ratio: 124 / 44; }
 .st-bed-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -113,7 +142,6 @@
 .st-legend b { font-size: 13px; }
 .st-legend span { color: var(--up); font-weight: 600; }
 .st-legend li.wait span { color: var(--muted); font-weight: 400; }
-.st-rule { font-weight: 600; }
 .st-range { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
 .st-range-l { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--muted); }
 .st-range-l output { font-weight: 700; color: var(--ink); }
@@ -145,22 +173,29 @@
   .st-deck { display: flex; flex-direction: column; }
   .st-nav { order: -1; padding: 0 16px 2px; }
   .st-scene, .st-scene-g { aspect-ratio: 360 / 132; flex: none; }
-  .st-scene-q { aspect-ratio: 360 / 92; flex: none; }
-  .st-task { bottom: 14%; min-height: 56px; padding: 6px 8px; }
-  .st-jar-earn { width: 17%; bottom: 6%; }
-  .st-jar-big { width: 19%; }
-  .st-q { bottom: 16%; }
-  .st-book { width: 20%; bottom: 10%; }
+  .st-scene.st-scene-how { aspect-ratio: 360 / 150; }
+  .st-jar-how { width: 14%; bottom: 4%; left: 6%; }
+  .st-note { top: 5%; left: 4%; transform: none; max-width: 92%; font-size: 12.5px; padding: 2px 10px 2px 2px; }
+  .st-note-av { width: 26px; height: 26px; font-size: 15px; }
+  .st-scene-ctl { aspect-ratio: 360 / 100; flex: none; }
+  .st-profile { padding: 5px 8px; }
+  .st-prof-av { width: 38px; height: 38px; font-size: 21px; }
+  .st-steps li { font-size: 13.5px; }
   .st-body { padding: 8px 14px 10px; gap: 4px; }
   .st-body h2 { font-size: 18px; }
   .st-body p { font-size: 14px; }
 }
-/* Very short phones (320×568): the subtitle is read out but not shown. */
+/* Very short phones (320×568): the slogan and subtitle are read out but not shown, so the cards get the room. */
 @media (orientation: portrait) and (max-width: 699px) and (max-height: 620px) {
-  .st-sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
-  .st-h { margin-bottom: 2px; }
-  .st-opt { min-height: 44px; padding: 4px 10px; font-size: 14px; }
-  .st-opts { gap: 4px; }
+  .st-sub, .st-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+  .s12 .st-brand { margin: 2px 0 4px; }
+  .st-side { padding: 3px; margin-bottom: 4px; }
+  .st-scene.st-scene-how { aspect-ratio: 360 / 118; }
+  .st-steps { gap: 2px; }
+  .st-steps li { line-height: 1.2; }
+  .st-body { padding-top: 6px; gap: 3px; }
+  .st-body h2 { font-size: 17px; }
+  .st-act { margin-top: 2px; }
   .st-btns { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); gap: 6px; }
   .st-btns .b { min-height: 44px; }
   .st-body p { font-size: 13.5px; line-height: 1.35; }
@@ -170,14 +205,9 @@
 @media (max-width: 350px) {
   .st-h { font-size: 21px; }
   .st-sub { font-size: 13.5px; }
-  .st-task { width: 66%; left: 3%; padding: 6px; gap: 6px; }
-  .st-task-ic { display: none; }
-  .st-task-t b { font-size: 14px; }
-  .st-scene-q { aspect-ratio: 360 / 150; }
-  .st-q { font-size: 15px; left: 25%; right: 23%; padding: 5px 8px 6px; }
-  .st-book { width: 20%; }
   .st-body { padding: 10px 12px 12px; }
   .st-next { min-width: 60px; padding: 0 10px; }
+  .st-way { font-size: 13px; }
 }
 
 /* ---------- tablets: a little bigger, still centred */
@@ -186,21 +216,36 @@
   .st-body h2 { font-size: 22px; }
 }
 
-/* ---------- landscape phones: scene beside the words; three buttons in a row */
+/* ---------- landscape phones: scene beside the words; the three buttons in a row along the bottom */
 @media (orientation: landscape) and (max-height: 520px) {
   .rd-app.s12 { max-width: 860px; }
-  .s12 .st-brand { margin: 6px 0 0; }
-  .st-h { font-size: 20px; }
-  .st-sub { margin-bottom: 6px; }
+  /* Name and slogan on one line, the subtitle read out only, so a whole card fits above the buttons. */
+  .st-top { display: flex; align-items: center; flex-wrap: wrap; gap: 0 14px; margin: 4px 0 6px; }
+  .s12 .st-brand { margin: 0; }
+  .s12 .st-h { font-size: 18px; }
+  .s12 .st-sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+  .st-side { flex: 1 1 300px; max-width: 420px; margin: 0 0 0 auto; }
+  .st-btns { position: sticky; bottom: 0; z-index: 5; margin: 8px -16px 0; padding: 6px 16px calc(6px + env(safe-area-inset-bottom)); gap: 8px;
+    background: #fff; box-shadow: 0 -1px 0 var(--line), 0 -8px 16px -8px #0000001f; }
+  .st-btns .b { min-height: 44px; }
+  .st-btns .st-demo { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0 6px; }
+  .st-btns .st-demo span { white-space: nowrap; font-size: 14px; }
+  .s12 .startmain { padding-bottom: 0; }
+  .s12 .st-links { padding-bottom: 12px; }
+  .st-profile { flex-direction: column; text-align: center; width: 70%; }
   .st-card { flex-direction: row; }
-  .st-scene, .st-scene-q, .st-scene-g { flex: none; width: 46%; aspect-ratio: auto; min-height: 220px; }
+  .st-scene, .st-scene-g, .st-scene-ctl { flex: none; width: 46%; aspect-ratio: auto; min-height: 200px; }
   .st-body { flex: 1 1 0; min-width: 0; padding: 10px 14px; justify-content: center; }
   .st-btns { grid-template-columns: repeat(3, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .st-fly { display: none; }
-  .st-pop, .st-tick, .st-tick.on, .st-jar-big .st-jar-svg, .st-jar-big:not(.used) .st-jar-svg, .st-seedling, .st-tag, .st-pl.grew, .st-next.go { animation: none !important; }
+  .st-pop, .st-jar-how .st-jar-svg, .st-seedling, .st-tag, .st-pl.grew, .st-next.go, .st-w-new { animation: none !important; }
   .st-dot i { transition: none; }
   .st-pop { transform: translateX(-50%); }
 }
+
+/* ---------- teens: the build-your-garden game (Stage 13b) loads in here; game.css has the rest */
+.st-game-wait { min-height: 320px; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; text-align: center; }
+.st-game-wait p { margin: 0; color: var(--muted); }

@@ -34,6 +34,14 @@ export function driver(parent, teen) {
       await rpcAs(parent, 'decide_shoutout', { p_id: s.id, p_decision: 'approve', p_credits: n })
       return `+${n} credits`
     },
+    /** Stage 13: the parent adds a task, the teen marks it done and the parent approves it. */
+    async task(credits = 4) {
+      const title = `Water the plants ${key().slice(-4)}`
+      const [t] = await restAs(parent, 'POST', 'tasks', { teen_id: await id(), title, category: 'Home', credits, repeats: 'none', proof_type: 'none' })
+      const [sub] = await restAs(teen, 'POST', 'task_submissions', { task_id: t.id, note: null })
+      await rpcAs(parent, 'decide_submission', { p_id: sub.id, p_decision: 'approve' })
+      return title
+    },
     /** A note from the parent: the wooden sign. */
     async note() {
       try { await rpcAs(parent, 'post_garden_note', { p_teen: await id(), p_body: `Nice work ${key().slice(-4)}` }) } catch (e) {
@@ -45,7 +53,8 @@ export function driver(parent, teen) {
     /** Invest now outside market hours: a pot waits in the tray. Returns the order id (or '' if it filled at once). */
     async order(amount = 50) {
       const s = await inv()
-      const etf = Object.keys(s.plans.find((p) => p.kind === 'milestone')?.etf_split ?? { EX07: 100 })[0]
+      // A copy's milestone plan can have an empty split (no plan saved yet); fall back to a listed fund.
+      const etf = Object.keys(s?.plans?.find((p) => p.kind === 'milestone')?.etf_split ?? {})[0] ?? 'EX07'
       await rpcAs(parent, 'add_practice_money', { p_teen: await id(), p_amount: amount, p_idempotency_key: key() })
       const r = await rpcAs(parent, 'invest_now', { p_teen: await id(), p_lines: [{ etf_code: etf, amount }], p_idempotency_key: key() })
       return r?.order_id ?? r?.id ?? r?.order?.id ?? ''

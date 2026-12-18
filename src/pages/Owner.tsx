@@ -6,6 +6,14 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { errorText, fmtDate } from '../lib/api'
 
+/** Start screen (Stage 13b): four parent cards, then the teen mini-game steps; the 0.8 card stays listed while it has counts. */
+const START_CARDS: [string, string][] = [
+  ['how', 'Parents: How it works'], ['ways', 'Parents: Three ways to invest'], ['control', 'Parents: You stay in control'], ['watch', 'Parents: Watch it grow'],
+  ['game-yours', 'Teen game: Make it yours'], ['game-earn', 'Teen game: Earn'], ['game-learn', 'Teen game: Learn'],
+  ['game-plant', 'Teen game: Plant'], ['game-grow', 'Teen game: Grow'], ['game-finish', 'Teen game: Finished'],
+  ['invest', 'Invest card (0.8)'],
+]
+
 interface Fb { id: number; screen: string | null; text: string; created_at: string; done_at: string | null; from: string; family_code: string | null }
 interface Err { id: number; message: string; screen: string | null; version: string | null; kind: string; created_at: string }
 interface Stats {
@@ -21,8 +29,8 @@ interface Funnel {
   first_task_hours: number | null; first_task_n: number; first_done_hours: number | null; first_done_n: number
   tours: Record<'parent' | 'teen', { active: number; finished: number; skipped: number }>
 }
-const PARENT_STEPS = ['teen', 'task', 'milestone', 'money', 'invest', 'visit']
-const TEEN_STEPS = ['name', 'jar', 'plant', 'rosella', 'task', 'lesson', 'done']
+const PARENT_STEPS = ['teen', 'task', 'milestone', 'money', 'invest', 'steady', 'visit']
+const TEEN_STEPS = ['name', 'jar', 'plant', 'rosella', 'money', 'task', 'lesson', 'done']
 const STEP_NAMES: Record<string, string> = { teen: 'Add your teen', task: 'First task', milestone: 'Milestone', money: 'Practice money', invest: 'Investment', visit: 'Teen view', name: 'Name the garden', jar: 'Seed jar', plant: 'A plant', rosella: 'Rosella', lesson: 'First lesson', done: 'Finish' }
 
 /** Stage 12: onboarding funnel, counts only. */
@@ -57,7 +65,9 @@ function FunnelView({ f }: { f: Funnel }) {
         <div><span>Teen tours done</span><b>{f.tours.teen.finished} / {f.tours.teen.finished + f.tours.teen.active + f.tours.teen.skipped}</b></div>
       </div>
       <p className="fine">Times are medians: sign-up to the parent's first own task ({f.first_task_n} families), and a teen joining to their first task marked done ({f.first_done_n} teens).</p>
-      {table('Start screen (visitors)', [['Start cards viewed', n('visitor', 'start_viewed')], ...['earn', 'learn', 'invest', 'grow'].map((k) => [`Card: ${k}`, n('visitor', 'start_card', k)] as [string, number]), ['All 4 cards tried', n('visitor', 'start_cards_done')]])}
+      {table('Start screen (visitors)', [['Start screen viewed', n('visitor', 'start_viewed')],
+        ...START_CARDS.map(([k, l]) => [l, n('visitor', 'start_card', k)] as [string, number]).filter(([l, v]) => v > 0 || !l.endsWith('(0.8)')),
+        ['Last card played (either side)', n('visitor', 'start_cards_done')]])}
       {table('Parents', [['Sign-up started', n('parent', 'signup_started') + n('visitor', 'signup_started')], ['Sign-up finished', n('parent', 'signup_finished') + n('visitor', 'signup_finished')], ['Authenticator set up', n('parent', 'twostep_done')], ...tourRows('parent', PARENT_STEPS)])}
       <p className="fine">Where parents left: {skips('parent', PARENT_STEPS)}.</p>
       {table('Teens', [['Join started', n('teen', 'join_started') + n('visitor', 'join_started')], ['Joined', n('teen', 'join_finished') + n('visitor', 'join_finished')], ...tourRows('teen', TEEN_STEPS)])}

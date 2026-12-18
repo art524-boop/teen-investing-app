@@ -3,6 +3,7 @@
 // lessons). Plant size comes only from deposits and time held, never from price, so the garden
 // never shrinks. Unlocks come from learning, badges and levels — never from spending.
 import type { Cat, Fence, GWeather, TimeOfDay } from './art'
+import type { SourcePart } from '../lib/sources'
 const HM = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
 export interface GPlant {
@@ -18,6 +19,8 @@ export interface GPlant {
   value?: number
   putIn?: number
   fed?: { label: string; amount: number; date: string }[]
+  /** Stage 13: the plant's value split by where the money came from (milestones, steady plan, extras). */
+  fedBy?: SourcePart[]
   lesson?: { id: string; title: string }
 }
 export interface GWaiting { id: string; category: Cat; title: string; amount: number; opensAt: number }

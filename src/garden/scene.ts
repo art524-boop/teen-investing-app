@@ -6,6 +6,7 @@
 // so nothing can ever sit on top of something you can tap.
 import * as A from './art'
 import * as M from './model'
+import { visitorsAt } from './visitors'
 
 export interface Rect { l: number; r: number; t: number; b: number }
 /** The tap pad of an item drawn w × h with its base at (x, y). Must match LiveGarden's item(). */
@@ -22,6 +23,8 @@ export interface Scene {
   plants: ScenePlant[]
   decor: { d: M.DecorDef; spot: (typeof M.SPOTS)[number] }[]
   creatures: SceneThing[]
+  /** Stage 13: the native animals that arrived with each level (id = the visitor's id). */
+  visitors: SceneThing[]
   butterflies: { x: number; y: number }[]
   locks: { b: (typeof M.BEDS)[number] }[]
   /** The gate (posts and rails; its name board is a 13 px overlay label so it reads at every size). */
@@ -42,6 +45,14 @@ const PERCH: Record<string, [number, number][]> = {
   lizard: [[186, 540], [250, 566], [300, 592], [150, 594]],
   echidna: [[520, 524], [486, 592], [580, 548]],
 }
+/** Where level visitors like to sit: along the fence top, on the open lawn, or by the pond. */
+const VISIT_AT: Record<'fence' | 'ground', [number, number][]> = {
+  // Fence spots away from the main bed's tall plants first, so a visitor isn't hidden behind a tree.
+  fence: [[180, FY], [540, FY], [250, FY], [470, FY], [575, FY], [130, FY], [430, FY], [300, FY], [380, FY]],
+  ground: [[250, 566], [175, 594], [560, 598], [40, 598], [330, 598], [590, 540], [200, 528], [410, 598]],
+}
+const FENCE_SCAN: [number, number][] = Array.from({ length: 28 }, (_, i) => [40 + i * 19, FY] as [number, number])
+const LAWN_SCAN: [number, number][] = [596, 572, 548, 524, 500, 476, 452, 428].flatMap((y) => Array.from({ length: 19 }, (_, i) => [30 + i * 30, y] as [number, number]))
 const FLUTTER: [number, number][] = [[236, 284], [512, 284], [336, 280], [436, 280], [170, 286], [580, 284]]
 
 export function buildScene(m: M.GardenModel, night: boolean, s: number): Scene {
@@ -99,13 +110,27 @@ export function buildScene(m: M.GardenModel, night: boolean, s: number): Scene {
     const at = (PERCH[c.id] ?? []).find(([x, y]) => free(x, y, art.w, art.h))
     if (at) { take(at[0], at[1], art.w, art.h); creatures.push({ id: c.id, name: c.name, x: at[0], y: at[1], w: art.w, h: art.h }) }
   }
+  // Level visitors (one per level reached). A visitor with no free spot waits off screen; the
+  // Garden visitors list in Me still shows it.
+  const visitors: SceneThing[] = []
+  const pond = decor.find((d) => d.d.id === 'pond')?.spot
+  for (const v of visitorsAt(m.level)) {
+    const art = A.VISITOR_SVG[v.id]
+    const cand: [number, number][] = v.where === 'pond' ? [...(pond ? [[pond.x + 62, pond.y + 6], [pond.x - 62, pond.y + 6]] as [number, number][] : []), ...VISIT_AT.ground] : [...VISIT_AT[v.where]]
+    // A busy garden (many decorations, a long tray tag) can fill the favourite spots: then any free
+    // bit of fence (for climbers and fliers), then any free bit of lawn, so an earned visitor shows.
+    if (v.where === 'fence') cand.push(...FENCE_SCAN)
+    cand.push(...LAWN_SCAN)
+    const at = cand.find(([x, y]) => x > 20 && x < M.W - 20 && free(x, y, art.w, art.h))
+    if (at) { take(at[0], at[1], art.w, art.h); visitors.push({ id: v.id, name: v.name, x: at[0], y: at[1], w: art.w, h: art.h }) }
+  }
   const butterflies: { x: number; y: number }[] = []
   const want = night ? 0 : M.butterflies(m)
   for (const [x, y] of FLUTTER) {
     if (butterflies.length >= want) break
     if (free(x, y, 26, 22)) { take(x, y, 26, 22); butterflies.push({ x, y }) }
   }
-  return { plants, decor, creatures, butterflies, locks, gate, stones, lights }
+  return { plants, decor, creatures, visitors, butterflies, locks, gate, stones, lights }
 }
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
@@ -115,7 +140,7 @@ const money = (n: number) => `$${MONEY.format(n)}`
 /** What the screen shows, in words (built from the same scene the garden draws, so it always matches). */
 export function describeScene(m: M.GardenModel, sc: Scene, time: A.TimeOfDay, marketOpen: boolean, arrives: (t: number) => string): string {
   const plants = sc.plants.map(({ p, vs }) => `${A.SPECIES[p.category].name.toLowerCase()} (${p.title}), ${A.STAGE_NAMES[vs].toLowerCase()}`)
-  const creatures = sc.creatures.map((c) => c.name.toLowerCase())
+  const creatures = [...sc.creatures, ...sc.visitors].map((c) => c.name.toLowerCase())
   if (sc.butterflies.length) creatures.push(sc.butterflies.length === 1 ? '1 butterfly' : `${sc.butterflies.length} butterflies`)
   const decor = sc.decor.map((d) => d.d.name.toLowerCase())
   if (sc.stones) decor.push('stepping stones')
@@ -128,7 +153,7 @@ export function describeScene(m: M.GardenModel, sc: Scene, time: A.TimeOfDay, ma
     creatures.length ? `Creatures: ${creatures.join(', ')}.` : '',
     decor.length ? `Decorations: ${decor.join(', ')}.` : '',
     m.pending ? `Seed jar full: Level ${m.level + 1} reached, waiting for ${m.parent} to approve.` : `Seed jar: ${m.credits} of ${m.z} seeds to Level ${m.level + 1}.`,
-    m.waiting.length ? `Seedling tray: ${m.waiting.map((w) => `${w.title} ${money(w.amount)}, ${marketOpen ? 'buying now' : `arrives ${arrives(w.opensAt)}`}`).join('; ')}.` : '',
+    m.waiting.length ? `Seedling tray: ${m.waiting.map((w) => `${w.title} ${money(w.amount)}, ${marketOpen ? 'planting now' : `ready to plant when the market opens ${arrives(w.opensAt)}`}`).join('; ')}.` : '',
     m.notes.length ? `A wooden sign with a note from ${m.parent}.` : '',
   ].filter(Boolean).join(' ')
 }

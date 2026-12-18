@@ -271,6 +271,73 @@ export const CREATURE_SVG: Record<string, { svg: string; w: number; h: number }>
   galah: { w: 40, h: 26, svg: '<g class="wing"><path d="M-4-12Q-14-30 4-24Z" fill="#a7a9ad"/></g><ellipse cx="0" cy="-10" rx="12" ry="6" fill="#e8869f"/><path d="M-12-10l-8-2 2 4Z" fill="#9a9ca0"/><circle cx="10" cy="-13" r="5" fill="#f3b8c6"/><path d="M14-13l4 1-4 1Z" fill="#e8dcc8"/><circle cx="11" cy="-14" r="1" fill="#1a1a1a"/>' },
 }
 
+/* ------------------------------------------------------------------ Stage 13: level visitors and reaction animals */
+// Each is drawn with its base at y = 0 (like the creatures above). Parts that move have a class:
+// .wing (flaps), .head (turns or laughs), .jaw (opens), .lid (blinks), .tail (wags). They move with
+// transform only, so the phone's graphics chip does the work.
+const sh = (rx: number) => `<ellipse cx="0" cy="0" rx="${rx}" ry="${f1(Math.max(1.6, rx * 0.18))}" fill="#173a1c" opacity=".18"/>`
+export const VISITOR_SVG: Record<string, { svg: string; w: number; h: number }> = {
+  wren: { w: 34, h: 38, svg: sh(8) +
+    '<path class="tail" d="M-5-11L-14-29Q-11-31-8-29L-1-13Z" fill="#26457f"/>' +
+    '<ellipse cx="0" cy="-11" rx="8.5" ry="6.6" fill="#d9cfbf"/><path d="M-7-12q5-7 13-4l-1 6q-6-3-12-2Z" fill="#6e5844"/>' +
+    '<path d="M-1-15q5-4 11-1l-2 3q-4-2-8 0Z" fill="#1b2236"/>' +
+    '<g class="head"><circle cx="5" cy="-20" r="5.6" fill="#2ea6ea"/><path d="M1.5-21.5h8" stroke="#1b2236" stroke-width="2.2" stroke-linecap="round"/><circle cx="6.4" cy="-21.4" r="1.2" fill="#0f0f0f"/><path d="M10.4-20.6l3.4 1-3.4 1Z" fill="#1b1b1b"/><path d="M2-25q3-2 6 0" stroke="#7fd0ff" stroke-width="1.4" fill="none"/></g>' +
+    '<path d="M-1-5v5M2-5v5" stroke="#4a3a2c" stroke-width="1.3"/>' },
+  lorikeet: { w: 34, h: 42, svg: sh(9) +
+    '<path class="tail" d="M-3-12L-10 6L-4 6L1-10Z" fill="#3f9b3a"/>' +
+    '<ellipse cx="1" cy="-17" rx="8.5" ry="11" fill="#43ad3e"/><path d="M-6-24q7-5 14 0q0 8-7 10q-7-2-7-10Z" fill="#f0741f"/><path d="M-4-22q5 3 10 0" stroke="#ffd23f" stroke-width="2.2" fill="none"/>' +
+    '<path d="M-5-12q6 4 12 0q-1 5-6 6q-5-1-6-6Z" fill="#2f5fbf"/>' +
+    '<g class="head"><circle cx="3" cy="-31" r="6.8" fill="#2f5fd0"/><circle cx="5" cy="-32.5" r="1.5" fill="#0f0f0f"/><circle cx="5" cy="-32.5" r="2.4" fill="none" stroke="#e8441f" stroke-width=".9"/><path d="M8.5-31q4.5 0 3.4 4.2l-3.6-1.4Z" fill="#e8441f"/><path d="M-1-37q4-2 7 0" stroke="#7fa6ff" stroke-width="1.4" fill="none"/></g>' +
+    '<path d="M-1-6v6M3-6v6" stroke="#5a4636" stroke-width="1.6"/>' },
+  wombat: { w: 64, h: 34, svg: sh(22) +
+    '<path d="M-24 0Q-27-26 2-27Q24-27 26-8Q26 0 18 0Z" fill="#7b6650"/><path d="M-18-18q14-8 30-4" stroke="#8f7a63" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '<g class="head"><ellipse cx="18" cy="-14" rx="10" ry="9" fill="#86705a"/><ellipse cx="13" cy="-23" rx="3.2" ry="4.2" fill="#6c5843"/><ellipse cx="13" cy="-22.5" rx="1.6" ry="2.4" fill="#b89a82"/><ellipse cx="26" cy="-13" rx="4.2" ry="3.4" fill="#2e2620"/><circle cx="19" cy="-17" r="1.5" fill="#111"/></g>' +
+    '<path d="M-16 0v-5M-6 0v-4M8 0v-4" stroke="#5c4a39" stroke-width="5" stroke-linecap="round"/>' },
+  koala: { w: 44, h: 50, svg: sh(13) +
+    '<ellipse cx="0" cy="-14" rx="13" ry="14" fill="#9aa1a8"/><ellipse cx="0" cy="-11" rx="8" ry="9" fill="#e9e6e1"/>' +
+    '<path d="M-12-6q-2 6 4 6h4M12-6q2 6-4 6h-4" fill="#8b9299"/>' +
+    '<g class="head"><circle cx="-11" cy="-37" r="7" fill="#9aa1a8"/><circle cx="11" cy="-37" r="7" fill="#9aa1a8"/><circle cx="-11" cy="-37" r="4.4" fill="#f1eeea"/><circle cx="11" cy="-37" r="4.4" fill="#f1eeea"/>' +
+    '<circle cx="0" cy="-32" r="11" fill="#a3aab1"/><ellipse cx="0" cy="-30" rx="4" ry="5.4" fill="#2e2b2a"/><circle cx="-5.4" cy="-35" r="1.5" fill="#111"/><circle cx="5.4" cy="-35" r="1.5" fill="#111"/><g class="lid" style="transform:scaleY(0)"><rect x="-7.2" y="-37" width="3.6" height="3.6" rx="1.8" fill="#a3aab1"/><rect x="3.6" y="-37" width="3.6" height="3.6" rx="1.8" fill="#a3aab1"/></g></g>' },
+  glider: { w: 48, h: 42, svg: sh(10) +
+    '<path class="tail" d="M-6-8Q-22-6-20 6Q-17 3-15 4Q-16-2-4-4Z" fill="#6f6f78"/>' +
+    '<ellipse cx="2" cy="-11" rx="10" ry="9" fill="#a9a8b2"/><ellipse cx="4" cy="-8" rx="5.6" ry="6" fill="#f0ece4"/><path d="M-6-17q6-6 14-2" stroke="#3a3a44" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
+    '<g class="head"><path d="M3-30l-3-7 5 4ZM12-30l3-7-5 4Z" fill="#a9a8b2"/><circle cx="7.5" cy="-24" r="8" fill="#b5b4be"/><path d="M7.5-32v8" stroke="#3a3a44" stroke-width="2.2"/><circle cx="4" cy="-24.5" r="2.6" fill="#111"/><circle cx="11" cy="-24.5" r="2.6" fill="#111"/><circle cx="4.8" cy="-25.4" r=".8" fill="#fff"/><circle cx="11.8" cy="-25.4" r=".8" fill="#fff"/><circle cx="7.5" cy="-19.5" r="1.3" fill="#e5a0a8"/></g>' },
+  platypus: { w: 66, h: 24, svg: '<ellipse cx="0" cy="-2" rx="31" ry="5.5" fill="#4ea8cf" opacity=".85"/><ellipse class="ripple" cx="-4" cy="-2" rx="22" ry="3.4" fill="#8fd0ea"/>' +
+    '<path class="tail" d="M-14-7Q-28-10-30-3Q-24 0-14-3Z" fill="#5a3f2c"/>' +
+    '<path d="M-16-4Q-16-15 2-15Q18-15 18-5Q10-2 0-2Q-12-2-16-4Z" fill="#7a573d"/><path d="M-10-12q10-4 22 0" stroke="#8d6a4f" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+    '<g class="head"><path d="M16-10q8-2 15 1q1 4-5 4q-6 0-10-1Z" fill="#3b3330"/><circle cx="14" cy="-10.5" r="1.3" fill="#111"/></g>' },
+  frogmouth: { w: 32, h: 54, svg: sh(8) +
+    '<path class="tail" d="M-3-6L-6 6L2 6L3-6Z" fill="#7c7468"/>' +
+    '<path d="M-9-6Q-12-30 0-38Q11-30 9-6Q0-2-9-6Z" fill="#9b948a"/>' + [[-4, -26], [3, -22], [-5, -16], [4, -13], [-1, -9], [5, -30]].map(([x, y]) => `<path d="M${x}${y}l1.5 5" stroke="#5d564d" stroke-width="1.3" stroke-linecap="round"/>`).join('') +
+    '<g class="head"><path d="M-9-36Q-10-46 0-46Q10-46 9-36Q0-32-9-36Z" fill="#a8a196"/><path d="M-7-36q7 3 14 0q-2 4-7 4q-5 0-7-4Z" fill="#6b645a"/><circle cx="-4.4" cy="-40" r="2.6" fill="#f2b632"/><circle cx="4.4" cy="-40" r="2.6" fill="#f2b632"/><circle cx="-4.4" cy="-40" r="1.1" fill="#111"/><circle cx="4.4" cy="-40" r="1.1" fill="#111"/><g class="lid" style="transform:scaleY(0)"><rect x="-7.2" y="-42.8" width="5.6" height="5.6" rx="2.8" fill="#a8a196"/><rect x="1.6" y="-42.8" width="5.6" height="5.6" rx="2.8" fill="#a8a196"/></g></g>' },
+  wallaby: { w: 48, h: 58, svg: sh(15) +
+    '<path class="tail" d="M-6-6Q-22-2-24 0L-24-3Q-16-8-8-12Z" fill="#8a6b4f"/>' +
+    '<path d="M-10 0Q-14-20-4-30Q8-36 10-24Q12-10 6 0Z" fill="#a6835f"/><path d="M-2-24q8-2 9 10q-2 8-7 8Q-4-14-2-24Z" fill="#e6d3b8"/>' +
+    '<path d="M-2 0h14q2-2 0-4h-10Z" fill="#7d6047"/><path d="M4-22q4 4 2 8" stroke="#7d6047" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
+    '<g class="head"><path d="M0-42l-3-12 6 8ZM6-42l2-12 3 10Z" fill="#9b7957"/><ellipse cx="5" cy="-39" rx="7" ry="6.5" fill="#a6835f"/><path d="M8-40q8 0 10 4q-4 3-10 1Z" fill="#a6835f"/><circle cx="17.6" cy="-37.6" r="1.4" fill="#2a2018"/><circle cx="6" cy="-41" r="1.3" fill="#111"/></g>' },
+}
+
+/** Reaction animals (they visit and leave). */
+export const REACT_SVG: Record<string, { svg: string; w: number; h: number; vb: string }> = {
+  // A red-browed finch in flight, carrying a seed in its beak.
+  finch: { w: 34, h: 24, vb: '-17 -20 34 24', svg:
+    '<path d="M-6-8l-9-2 2 5Z" fill="#4a4a3c"/><path d="M-10-7l-3-1v3Z" fill="#d8342c"/>' +
+    '<ellipse cx="0" cy="-8" rx="8" ry="5" fill="#9aa06a"/><ellipse cx="1" cy="-6" rx="6" ry="3" fill="#d9d6c6"/>' +
+    '<circle cx="7" cy="-11" r="4.2" fill="#8b9160"/><path d="M4.4-12.6q3-1.6 6 .4" stroke="#d8342c" stroke-width="1.6" fill="none"/><circle cx="8" cy="-11.6" r=".9" fill="#111"/><path d="M10.8-11.2l3 1-3 1Z" fill="#d8342c"/>' +
+    '<ellipse cx="15" cy="-9" rx="2.4" ry="1.7" fill="#c98f3c" transform="rotate(-20 15 -9)"/>' +
+    '<g class="wing"><path d="M-3-10Q0-22 6-12Z" fill="#7d8355"/></g>' },
+  // A southern boobook (a small owl), flying in with its wings spread, then perched.
+  owl: { w: 40, h: 44, vb: '-20 -42 40 44', svg: sh(9) +
+    '<g class="wing"><path d="M-8-24Q-20-28-19-14Q-12-14-7-16Z" fill="#7a5a3c"/><path d="M8-24Q20-28 19-14Q12-14 7-16Z" fill="#7a5a3c"/></g>' +
+    '<ellipse cx="0" cy="-16" rx="10" ry="13" fill="#8b6845"/><path d="M-6-20q6 3 12 0q-1 12-6 13q-5-1-6-13Z" fill="#e3d2b6"/>' + [[-3, -16], [2, -14], [-1, -11], [3, -9]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="1.4" ry="2" fill="#a07a52"/>`).join('') +
+    '<g class="head"><ellipse cx="0" cy="-32" rx="10" ry="9" fill="#8b6845"/><circle cx="-4" cy="-32" r="4" fill="#efe3cc"/><circle cx="4" cy="-32" r="4" fill="#efe3cc"/><circle cx="-4" cy="-32" r="2.6" fill="#f2c02e"/><circle cx="4" cy="-32" r="2.6" fill="#f2c02e"/><circle cx="-4" cy="-32" r="1.2" fill="#111"/><circle cx="4" cy="-32" r="1.2" fill="#111"/><path d="M-1.4-29h2.8l-1.4 3Z" fill="#3d3022"/><g class="lid" style="transform:scaleY(0)"><rect x="-6.8" y="-35" width="5.6" height="5.6" rx="2.8" fill="#8b6845"/><rect x="1.2" y="-35" width="5.6" height="5.6" rx="2.8" fill="#8b6845"/></g></g>' +
+    '<path d="M-3-3v3M3-3v3" stroke="#d9b46a" stroke-width="1.8" stroke-linecap="round"/>' },
+  // The kookaburra again, with a head and a lower beak that move when it laughs.
+  kooka: { w: 48, h: 50, vb: '-24 -48 48 50', svg: '<ellipse cx="0" cy="0" rx="12" ry="2.5" fill="#173a1c" opacity=".18"/><path d="M-8-16L-17 4L-11 4Z" fill="#7a5638"/><path d="M-9-12l-5 13" stroke="#5a3e2a" stroke-width="1.4"/><ellipse cx="0" cy="-20" rx="11" ry="13" fill="#efe6d4"/><path d="M-10-24q2 14 10 14q-8-2-8-16Z" fill="#8a6342"/><path d="M-9-18q3 6 7 6" stroke="#5aa0d6" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '<g class="head"><circle cx="2" cy="-35" r="9" fill="#f4ecdc"/><path d="M-6-38q8-6 14 0q-6-3-14 2Z" fill="#7a5638"/><path d="M-2-35q5-1 9 1" stroke="#6b4a30" stroke-width="2.4" stroke-linecap="round"/><circle cx="3" cy="-36" r="1.6" fill="#1a1a1a"/><path class="jaw" d="M8-32l11 1-11 2Z" fill="#d9cdb0"/><path d="M8-34l12 3-12 0Z" fill="#3b3b3b"/></g>' +
+    '<path d="M-2-8v8M4-8v8" stroke="#5a4636" stroke-width="1.8"/>' },
+}
+
 /* ------------------------------------------------------------------ decorations */
 
 const wood = '#a8714a', woodDk = '#7c5034', woodLt = '#c98f62'

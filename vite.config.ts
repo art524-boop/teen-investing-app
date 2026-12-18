@@ -33,6 +33,7 @@ export default defineConfig(({ command }) => ({
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
       // Splash screens are fetched by iOS when the app is added to the home screen, not precached.
       manifest: {
+        id: '/',
         name: 'Teen Investing (practice)',
         short_name: 'Teen Invest',
         description: 'A family investing app for teens — practice money only.',
@@ -40,7 +41,6 @@ export default defineConfig(({ command }) => ({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        orientation: 'portrait',
         background_color: '#fffdf5',
         theme_color: '#1d4a3b',
         icons: [
@@ -56,6 +56,8 @@ export default defineConfig(({ command }) => ({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/\.netlify\//],
         runtimeCaching: [],
+        // Stage 13: web push (show a notification, open its screen when tapped).
+        importScripts: ['/push-sw.js'],
         // A new version takes over as soon as it has downloaded.
         skipWaiting: true,
         clientsClaim: true,

@@ -203,13 +203,36 @@ function applyChange(s: State, table: Table, p: RealtimePostgresChangesPayload<R
 
 export const PROOF_LABEL: Record<Proof, string> = { none: 'No proof', note: 'Note', 'check-in': 'Parent check-in' }
 
+// Stage 13 Part G: a few family basics are kept on this phone (names, demo or not, the teens'
+// nicknames and avatars) so the banner, greeting and Account show the right thing at once instead of
+// "Hi there", "Add a teen" or the wrong banner while loading. Cleared when anyone signs out.
+const BASICS = 'famBasics:'
+type Basics = Pick<State, 'familyName' | 'isDemo' | 'parentName' | 'teens'>
+function readBasics(userId: string): Partial<Basics> {
+  if (!userId) return {}
+  try { return JSON.parse(localStorage.getItem(BASICS + userId) ?? '{}') as Partial<Basics> } catch { return {} }
+}
+function saveBasics(userId: string, b: Basics) {
+  try { localStorage.setItem(BASICS + userId, JSON.stringify(b)) } catch { /* storage blocked: fine */ }
+}
+export function clearFamilyBasics() {
+  try { Object.keys(localStorage).filter((k) => k.startsWith(BASICS)).forEach((k) => localStorage.removeItem(k)) } catch { /* */ }
+}
+supabase.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') clearFamilyBasics() })
+
 /** Loads everything Stage 2 needs for the signed-in family and keeps it live. */
 export function FamilyDataProvider({ children }: { children: ReactNode }) {
   const { session, role, familyId } = useAuth()
   const userId = session?.user.id ?? ''
-  const [state, setState] = useState<State>({
-    loading: true, error: '', familyName: '', isDemo: false, parentName: '', teens: [], tasks: [], submissions: [],
-    ideas: [], shoutouts: [], ledger: [], balances: {}, topics: [], modules: [], progress: [], autoModuleCredit: true, generalInfoAckAt: null,
+  const [state, setState] = useState<State>(() => {
+    const b = readBasics(userId)
+    return {
+      loading: true, error: '', familyName: b.familyName ?? '', parentName: b.parentName ?? '', teens: Array.isArray(b.teens) ? b.teens : [],
+      // A demo parent's sign-in address ends in demo.invalid, so the banner is right from the start.
+      isDemo: b.isDemo ?? !!session?.user.email?.endsWith('@demo.invalid'),
+      tasks: [], submissions: [],
+      ideas: [], shoutouts: [], ledger: [], balances: {}, topics: [], modules: [], progress: [], autoModuleCredit: true, generalInfoAckAt: null,
+    }
   })
   const seenKey = `seenDecisions:${userId}`
   // First time on this phone: only the past week counts as "new", not every decision ever made.
@@ -248,6 +271,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
         return
       }
       const d = snap.data as Snapshot
+      saveBasics(userId, { familyName: d.family?.family_name ?? '', isDemo: !!flags?.is_demo, parentName: d.family?.parent_name ?? 'your parent', teens: d.teens })
       setState({
         loading: false,
         error: '',

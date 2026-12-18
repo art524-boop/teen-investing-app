@@ -46,6 +46,13 @@ The design reference is `reference/prototype-v6.html` (a single-file prototype).
 families, parents, teens, invites, tasks, task_submissions, task_ideas, shoutouts, credit_ledger, module_attempts, module_progress, milestones, plans, wallets, orders, order_lines, etfs, prices, audit_log, feedback.
 Field lists are in `docs/scope.md`. Holdings are calculated from order_lines. Module questions and the made-up ETF list are seeded from the v6 code.
 
+## Engagement policy (permanent)
+- No streaks, no leaderboards, no prize draws, no rewards tied to prices or to the number of orders.
+- Celebrate effort, learning, milestones and holding over time. Never celebrate selling or trading often.
+- No copy that pushes parents to buy more (no "buy for birthdays", no "invest more now" nudges).
+- The parent chooses the funds. Teens don't pick funds.
+- Every task earns credits (no unpaid task type).
+
 ## Privacy
 - Teen data: nickname, age band (13–17), avatar, username, PIN only. No email, phone, date of birth, photos or location.
 - Parent consent is ticked when a teen is added and saved with the date.
@@ -60,3 +67,5 @@ Field lists are in `docs/scope.md`. Holdings are calculated from order_lines. Mo
 5. Garden, Journey, Home portfolio
 6. Audit log screen, delete-data, privacy pages, feedback, PWA polish
 7. Teens see their investments
+8–12. Polish, living garden, onboarding (see git history)
+13. Engagement, clarity and polish: order flow, garden animals, three ways explained, start screen, push, approve all, trusted tasks, weekly summary, parent PIN

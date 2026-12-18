@@ -480,7 +480,11 @@
     "reset-teen-pin": { "verify_jwt": false },
     "teen-join": { "verify_jwt": false },
     "teen-login": { "verify_jwt": false },
-    "parent-reset": { "verify_jwt": false }
+    "parent-reset": { "verify_jwt": false },
+    "parent-pin": { "verify_jwt": false },
+    "push-dispatch": { "verify_jwt": false },
+    "demo-login": { "verify_jwt": false },
+    "delete-family": { "verify_jwt": false }
   },
 
   // Experimental features may be deprecated any time

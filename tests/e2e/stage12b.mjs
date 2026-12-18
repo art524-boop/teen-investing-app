@@ -277,6 +277,10 @@ const T = snap.teens[0]
   check((await text(chip)) === `Wallet ${fmt(free0)}`, `Home: wallet chip "Wallet ${fmt(free0)}"`, await text(chip))
   const pos = await p.evaluate(() => { const c = document.querySelector('#wallet-chip')?.getBoundingClientRect(), n = document.querySelector('.teenbar b')?.getBoundingClientRect(), h = document.querySelector('.hero')?.getBoundingClientRect(); return { beside: !!c && !!n && Math.abs((c.top + c.bottom) / 2 - (n.top + n.bottom) / 2) < 40, above: !!c && !!h && c.bottom <= h.top, tall: c?.height ?? 0 } })
   check(pos.beside && pos.above && pos.tall >= 44, 'Home: the chip is at the top, beside the teen\'s name, 44px tall', JSON.stringify(pos))
+  // Stage 13 loop 3: the level line has its own line under the name, so a long one ("Level 12 reached ·
+  // waiting for approval") never gets squeezed beside the chip into a column broken mid-word.
+  const bar = await p.evaluate(() => { const b = document.querySelector('.teenbar')?.getBoundingClientRect(), l = document.querySelector('.teenbar .tb-level')?.getBoundingClientRect(); return { bar: Math.round(b?.height ?? 0), line: Math.round(l?.height ?? 0), w: Math.round(l?.width ?? 0) } })
+  check(bar.bar > 0 && bar.bar <= 110 && bar.line <= 42 && bar.w >= 200, 'Home: the teen bar stays compact; the level line is full width, at most two lines', JSON.stringify(bar))
   check(/Practice wallet/.test((await chip.getAttribute('aria-label')) ?? ''), 'Home: the chip has a screen-reader label')
   await shot(p, 'home-wallet-chip')
   await chip.click()
@@ -321,7 +325,7 @@ const T = snap.teens[0]
   const groups = await p.locator('.me-gh').allInnerTexts()
   check(groups.join('|') === 'My progress|My garden|Account|Help', `groups: ${groups.join(', ')}`)
   const rows = (await p.locator('.me-groups li').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim())
-  const want = ['Levels and perks', 'Badges', 'Credits history', 'Garden name', 'Decorations', 'Garden sounds', 'Username', 'Privacy', 'Log out', 'Take the tour again', 'Help', 'Send feedback']
+  const want = ['Levels and perks', 'Badges', 'Credits history', 'Garden name', 'Garden visitors', 'Decorations', 'Garden sounds', 'Username', 'Privacy', 'Log out', 'Take the tour again', 'Help', 'Send feedback']
   check(want.every((w, i) => rows[i]?.startsWith(w)), `rows in order: ${rows.join(' | ')}`)
   check((await text(p.locator('#me-username'))).includes(T.username) && /Forgot PIN\? Ask your parent/.test(await text(p.locator('#me-username'))), 'Account: shows the username and "Forgot PIN? Ask your parent"')
   check(await seen(p.getByRole('switch', { name: 'Garden sounds' })), 'My garden: "Garden sounds" switch')

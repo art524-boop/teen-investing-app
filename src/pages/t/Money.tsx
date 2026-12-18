@@ -15,10 +15,22 @@ import { feeWords, RISK_WORDS, sourceText, useTeenInvestments } from '../../lib/
 import { auDate, heldFor, plural, sydDay } from '../../lib/stats'
 import { Disclaimer, Empty, Flow, Icon, Info, MixBar, PlantArt, RangeChips, TimeChart, useBack, useMore, type Range } from '../../components/rd'
 import { FirstTip } from '../../components/FirstTip'
+import { SourceSplit } from '../../components/SourceSplit'
+import { splitBySource } from '../../lib/sources'
 import { TShell, useMe } from './common'
 
 const rangeWords: Record<Range, string> = { '1M': 'the last month', '6M': 'the last 6 months', '1Y': 'the last year', All: 'all time' }
 const SERIES = [{ key: 'value', label: 'Value', colour: '#237a3c', fill: '#2f9a4f18' }, { key: 'put_in', label: 'Put in', colour: '#8a9a93', dash: true, step: true }]
+
+/** The chart's place while it loads: the chart's own box and legend line, so nothing moves. */
+function ChartLoading() {
+  return (
+    <div className="tchart-wrap" id="money-chart-loading" aria-hidden="true">
+      <div className="tchart skel" style={{ height: 170 }} />
+      <ul className="legend" style={{ minHeight: '1.5em' }}><li><span className="skel in" style={{ width: 120 }} /></li></ul>
+    </div>
+  )
+}
 
 export default function Money() {
   const me = useMe()
@@ -40,25 +52,42 @@ export default function Money() {
   const steady = inv.plans.find((p) => p.teen_id === teenId && p.kind === 'steady')
   const waiting = inv.orders.filter((o) => o.teen_id === teenId && o.status === 'waiting')
   const pts = hist ?? []
+  // Stage 13: the total split by where it came from (milestones, steady plan, extras from the parent).
+  const parts = useMemo(() => {
+    const px = (code: string) => inv.holdings.find((h) => h.teen_id === teenId && h.etf_code === code)?.price ?? inv.quotes[code]?.price ?? 0
+    return splitBySource(inv.orders, teenId, px, fam.parentName, { total: pf.value })
+  }, [inv.orders, inv.holdings, inv.quotes, teenId, fam.parentName, pf.value])
   // Until the numbers arrive, grey placeholders — never "No funds yet" or $0.00 for a moment.
   const fundsLoading = !ti.data && !ti.error
   const totalLoading = inv.loading
   return (
     <TShell title="Money">
+      {/* Stage 13: at the top from the first paint, so it never pushes the numbers down later. */}
+      <FirstTip id="money" inline target="#money-total" text="Every dollar invested for you is here, and where it came from." />
       <section className="card" aria-labelledby="m-total" aria-busy={totalLoading}>
         <div className="lbl" id="m-total">Your practice investments</div>
-        {totalLoading ? <div className="skel-block" role="status"><span className="sr-only">Loading your money…</span><span className="skel" style={{ width: '55%', height: 34 }} /><span className="skel" style={{ width: '70%' }} /><span className="skel" style={{ width: '40%' }} /><span className="skel" style={{ width: '100%', height: 120, marginTop: 6 }} /></div> : <>
-        <div className="big" id="money-total">{money(pf.value)}</div>
-        <div className={pf.growth >= 0 ? 'up' : 'down'}>{signed(pf.growth)} ({pctText(pf.pct)}) <span className="muted" style={{ fontWeight: 400 }}>Growth since start</span></div>
-        <div className="muted small">Put in {money(pf.put)}</div>
+        {/* Stage 13: the placeholders take the same lines and heights as the numbers, so nothing
+            below moves when they arrive (the chart, range buttons and mix bar keep their places). */}
+        {totalLoading ? <>
+          <span className="sr-only" role="status">Loading your money…</span>
+          <div className="big" aria-hidden="true"><span className="skel in" style={{ width: 150 }} /></div>
+          <div aria-hidden="true"><span className="skel in" style={{ width: 210 }} /></div>
+          <div className="muted small" aria-hidden="true"><span className="skel in" style={{ width: 110 }} /></div>
+        </> : <>
+          <div className="big" id="money-total">{money(pf.value)}</div>
+          <div className={pf.growth >= 0 ? 'up' : 'down'}>{signed(pf.growth)} ({pctText(pf.pct)}) <span className="muted" style={{ fontWeight: 400 }}>Growth since start</span></div>
+          <div className="muted small">Put in {money(pf.put)}</div>
+        </>}
         {pts.length > 1
           ? <TimeChart data={pts} series={SERIES} summary={`Value over ${rangeWords[range]}: ${money(pts[0].value)} to ${money(pts[pts.length - 1].value)}, with ${money(pts[pts.length - 1].put_in)} put in.`} />
-          : <p className="hint">The chart starts with your first investment.</p>}
+          : !hist || totalLoading ? <ChartLoading /> : <p className="hint">The chart starts with your first investment.</p>}
         <RangeChips value={range} onChange={setRange} />
-        {cats.length > 0 && <div style={{ marginTop: 12 }}><MixBar parts={cats} /></div>}
-        </>}
+        {cats.length > 0 ? <div style={{ marginTop: 12 }}><MixBar parts={cats} /></div>
+          : (totalLoading || fundsLoading) && (totalLoading || fam.loading || pf.holdings.length > 0 || pf.put > 0) && <div style={{ marginTop: 12, height: 62, overflow: 'hidden' }} aria-hidden="true" id="money-mix-loading"><span className="skel" style={{ height: 14, borderRadius: 999 }} /><span className="skel in" style={{ width: 200, marginTop: 10 }} /><br /><span className="skel in" style={{ width: 140 }} /></div>}
       </section>
-      {ti.data && <FirstTip id="money" target="#money-total" text={funds.length ? 'This is your practice money, invested for you. Tap a fund to see more.' : 'Your practice money total. It starts growing with your first milestone.'} />}
+      {totalLoading || fam.loading
+        ? <SourceSplit parts={[]} loading id="money-sources-loading" />
+        : <SourceSplit parts={parts} />}
 
       {waiting.length > 0 && <p className="hint" id="money-waiting">{plural(waiting.length, 'order')} on {waiting.length === 1 ? 'its' : 'their'} way · {money(waiting.reduce((a, o) => a + Number(o.amount), 0))} waiting for the market</p>}
 
@@ -66,7 +95,15 @@ export default function Money() {
       {fundsLoading ? (
         <div className="plantcards" aria-busy="true" id="funds-loading">
           <span className="sr-only" role="status">Loading your funds…</span>
-          {[0, 1].map((k) => <div key={k} className="plantcard skel-card" aria-hidden="true"><span className="skel" style={{ width: 64, height: 64, borderRadius: 16 }} /><span className="skel" style={{ width: '70%' }} /><span className="skel" style={{ width: '45%' }} /><span className="skel" style={{ width: '55%', height: 18 }} /></div>)}
+          {Array.from({ length: totalLoading ? 2 : Math.min(6, Math.max(1, new Set(pf.holdings.map((h) => h.etf_code)).size)) }, (_, k) => (
+            <div key={k} className="plantcard skel-card" aria-hidden="true" style={{ gap: 6 }}>
+              <span className="skel" style={{ width: 64, height: 64, borderRadius: 16 }} />
+              <b><span className="skel in" style={{ width: 96 }} /></b>
+              <span className="muted small"><span className="skel in" style={{ width: 70 }} /></span>
+              <span className="pv"><span className="skel in" style={{ width: 80 }} /></span>
+              <span className="small"><span className="skel in" style={{ width: 50 }} /></span>
+            </div>
+          ))}
         </div>
       ) : funds.length ? <>
         <div className="plantcards">
@@ -85,12 +122,14 @@ export default function Money() {
 
       <div className="split2">
         <div className="card mini" aria-busy={totalLoading}><div className="lbl">Wallet</div>{totalLoading
-          ? <><span className="skel" style={{ width: '60%', height: 22 }} /><span className="skel" style={{ width: '85%' }} /></>
+          ? <><b><span className="skel in" style={{ width: 90 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
           : <><b>{money(w?.free_cash ?? 0)}</b><span className="muted small">ready for {fam.parentName} to invest</span></>}</div>
         <div className="card mini" aria-busy={totalLoading}><div className="lbl">Steady plan</div>{totalLoading
-          ? <><span className="skel" style={{ width: '45%', height: 22 }} /><span className="skel" style={{ width: '75%' }} /></>
+          ? <><b><span className="skel in" style={{ width: 80 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
           : steady?.active
           ? <><b>{money(Number(steady.amount))}</b><span className="muted small">{FREQ[steady.frequency ?? 'fortnightly'].toLowerCase()}{steady.next_due ? ` · next ${sydDate(steady.next_due)}` : ''}{(w?.steady_cash ?? 0) > 0 ? ` · ${money(w?.steady_cash ?? 0)} saved` : ''}</span></>
+          : (w?.steady_cash ?? 0) > 0
+          ? <><b>Paused</b><span className="muted small" id="steady-paused-teen">{money(w?.steady_cash ?? 0)} saved stays in the plan until it’s back on</span></>
           : <><b>Off</b><span className="muted small">{fam.parentName} can start one</span></>}</div>
       </div>
 
@@ -198,7 +237,8 @@ export function TeenActivity() {
         </ul>
       )}
       {next && <button type="button" className="more-btn" disabled={busy} onClick={() => load(next)}>{busy ? 'Loading…' : 'Show more'}</button>}
-      <Disclaimer />
+      {/* Shown with the list, not under "Loading…", so the list arriving doesn't push it down the screen. */}
+      {(rows || error) && <Disclaimer />}
     </Flow>
   )
 }

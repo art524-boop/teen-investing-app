@@ -4,7 +4,8 @@ import { Link } from '../../lib/router'
 import { useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { teenLevel, type LevelState } from '../../lib/stats'
-import { Avatar, Shell } from '../../components/rd'
+import { Avatar, Banner, Shell } from '../../components/rd'
+import { Spinner } from '../../components/ui'
 
 export function TShell({ title, children, sub }: { title: string; children: ReactNode; sub?: ReactNode }) {
   const fam = useFamily()
@@ -33,4 +34,14 @@ export const cap = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 /** Tasks ready to do (the Tasks tab badge and the garden chip show the same number). */
 export function useReady(teenId: string): number {
   return useFamily().tasks.filter((t) => t.teen_id === teenId && t.status === 'open').length
+}
+
+/** Stage 13 Part G: shown while the teen's own details load, instead of a blank screen. */
+export function TeenLoading() {
+  return (
+    <div className="rd-app teen">
+      <Banner />
+      <main className="rd-main" id="main"><Spinner /></main>
+    </div>
+  )
 }
