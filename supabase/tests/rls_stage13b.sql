@@ -16,7 +16,8 @@ begin
      where u.email ilike 'e2e-parent-%@example.com' and t.username is not null limit 1;
     select p.id, p.family_id into pb, fb from public.parents p join auth.users u on u.id = p.id
      where u.email ilike 'e2e-parent-%@example.com' and p.family_id <> fa
-       and not exists (select 1 from public.parent_pins x where x.parent_id = p.id and x.disabled_at is null) limit 1;
+       and not exists (select 1 from public.parent_pins x where x.parent_id = p.id)
+       and exists (select 1 from public.teens te where te.family_id = p.family_id) limit 1;
     if pa is null or pb is null then raise exception 'needs two made-up test families'; end if;
     cl_pa := jsonb_build_object('sub', pa, 'role', 'authenticated', 'aal', 'aal2', 'session_id', gen_random_uuid(), 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fa),
                                 'amr', jsonb_build_array(jsonb_build_object('method', 'totp', 'timestamp', old)));
@@ -47,6 +48,14 @@ begin
       begin perform hooks.pre_request(); r := r || ('FAIL | …also for ' || e);
       exception when others then r := r || ((case when sqlstate = '42501' then 'PASS' else 'FAIL' end) || ' | …also for ' || e); end;
     end loop;
+    update public.parent_pins set disabled_at = now() where parent_id = pa;
+    perform set_config('request.path', '/rpc/approve_all', true);
+    begin perform hooks.pre_request(); r := r || text 'FAIL | a PIN switched off after wrong tries still counts: a broken check is refused';
+    exception when others then
+      get stacked diagnostics e = pg_exception_hint;
+      r := r || ((case when e = 'pin_check_failed' then 'PASS' else 'FAIL' end) || ' | a PIN switched off after wrong tries still counts: a broken check is refused');
+    end;
+    update public.parent_pins set disabled_at = null where parent_id = pa;
     perform set_config('request.path', '/rpc/family_snapshot', true);
     begin perform hooks.pre_request(); r := r || text 'PASS | …but reading (family_snapshot) still works';
     exception when others then r := r || text 'FAIL | …but reading (family_snapshot) still works'; end;
@@ -128,7 +137,8 @@ begin
       insert into public.tasks (teen_id, title, category, credits, repeats, proof_type)
         select te.id, 'Rollback S13b task B', 'Home', 5, 'weekly', 'none' from public.teens te where te.family_id = fb limit 1 returning id into tk;
     end if;
-    if tk is not null then
+    if tk is null then r := r || text 'FAIL | a parent without a PIN changes credits as before (no task to try)';
+    else
       perform set_config('request.jwt.claims', cl_pb::text, true);
       execute 'set local role authenticated';
       begin

@@ -2,7 +2,7 @@
 // tests can run it. Fails closed for a parent who HAS a PIN; parents without one are never blocked.
 //
 //   state     parent_pin_state() as the caller, or null if that call failed
-//   fallback  "does this parent have an active PIN?" read with the service key, used only when state
+//   fallback  "does this parent have a PIN (on, or switched off after wrong tries)?" read with the service key, used only when state
 //             is null; null if that read failed too (we can't tell, so the request goes ahead — the
 //             same rule as the database's own check)
 export type PinState = { any_pin?: boolean; unlocked?: boolean; check_failed?: boolean }

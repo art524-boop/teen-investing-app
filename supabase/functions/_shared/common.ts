@@ -109,7 +109,7 @@ export async function requirePinUnlocked(req: Request, parentId?: string): Promi
   }
   let fallback: boolean | null = null
   if (!state && parentId) {
-    const { data, error } = await adminClient().from('parent_pins').select('parent_id').eq('parent_id', parentId).is('disabled_at', null).limit(1)
+    const { data, error } = await adminClient().from('parent_pins').select('parent_id').eq('parent_id', parentId).limit(1)
     if (error) console.error('pin check: PIN lookup failed; request allowed')
     else fallback = (data?.length ?? 0) > 0
   }
