@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ComponentType, type ReactNode, type Ref } from 'react'
 import { Link, Navigate } from '../lib/router'
 import { Banner, Icon, reducedMotion, useTitle } from '../components/rd'
 import { Spinner } from '../components/ui'
@@ -6,11 +6,25 @@ import { lastSide, useAuth } from '../lib/auth'
 import { track } from '../lib/track'
 import { GENERAL_INFO } from '../lib/glossary'
 import { AVATARS } from '../lib/avatars'
-import { CAN_SVG, POT_SVG, SPECIES, STAGE_NAMES, bedSVG, jarSVG, plantBox, plantSVG, SEED_SVG, type Cat } from '../garden/art'
+import { CAN_SVG, POT_SVG, SPECIES, STAGE_NAMES, bedSVG, jarSVG, plantSVG, SEED_SVG, type Cat } from '../garden/art'
 import './start.css'
 
-/** Start screen (Stage 13): a "For parents" / "For teens" switch, four interactive cards for each,
- *  then the parent / teen / demo buttons. Nothing is signed in or saved (only which side is shown,
+/** The teens' game is only loaded once "For teens" is chosen. If it can't load (offline before
+ *  the app has been saved on this phone), a short note and "Try again" show instead. */
+type GameProps = { shown: boolean; onExit: () => void; onFinished: () => void }
+function gameLoader(retry: () => void) {
+  return lazy<ComponentType<GameProps>>(() => import('./start/Game').catch(() => ({
+    default: (() => (
+      <div className="st-game-wait" role="status">
+        <p>The game needs the internet the first time.</p>
+        <button type="button" className="b sm" onClick={retry}>Try again</button>
+      </div>
+    )),
+  })))
+}
+
+/** Start screen (Stage 13): a "For parents" / "For teens" switch, four interactive cards for parents
+ *  and a one-minute "build your garden" game for teens (Stage 13b), then the parent / teen / demo buttons. Nothing is signed in or saved (only which side is shown,
  *  for this visit); it works offline. */
 export default function Start() {
   const { loading, session, role, aal } = useAuth()
@@ -29,6 +43,9 @@ type Side = 'parents' | 'teens'
 const SIDES: { v: Side; label: string }[] = [{ v: 'parents', label: 'For parents' }, { v: 'teens', label: 'For teens' }]
 const SIDE_KEY = 'start-side'
 function readSide(): Side {
+  // A link can choose the side: ?for=parents (the teen game's "Ask my parent" link) or ?for=teens.
+  const q = new URLSearchParams(window.location.search).get('for')
+  if (q === 'parents' || q === 'teens') { saveSide(q); return q }
   try { return sessionStorage.getItem(SIDE_KEY) === 'teens' ? 'teens' : 'parents' } catch { return 'parents' }
 }
 function saveSide(s: Side) {
@@ -42,14 +59,8 @@ const DECKS = {
     { key: 'control', name: 'You stay in control' },
     { key: 'watch', name: 'Watch it grow' },
   ],
-  teens: [
-    { key: 'earn', name: 'Earn' },
-    { key: 'learn', name: 'Learn' },
-    { key: 'garden', name: 'Your garden' },
-    { key: 'grow', name: 'Grow' },
-  ],
 } as const
-type Key = (typeof DECKS)[Side][number]['key']
+type Key = (typeof DECKS)['parents'][number]['key']
 
 function StartScreen() {
   const last = lastSide()
@@ -60,6 +71,8 @@ function StartScreen() {
   const [say, setSay] = useState('')
   const allDone = useRef(false)
   const tabs = useRef<Record<Side, HTMLButtonElement | null>>({ parents: null, teens: null })
+  const [tries, setTries] = useState(0)
+  const Game = useMemo(() => gameLoader(() => setTries((t) => t + 1)), [tries])
   useEffect(() => {
     if (counted.current) return
     counted.current = true
@@ -71,7 +84,7 @@ function StartScreen() {
     setSide(s)
     setBuilt((b) => (b[s] ? b : { ...b, [s]: true }))
     saveSide(s)
-    setSay(`Showing the cards ${s === 'parents' ? 'for parents' : 'for teens'}. Card 1 of 4.`)
+    setSay(s === 'parents' ? 'Showing the cards for parents. Card 1 of 4.' : 'Showing the garden game for teens. Step 1 of 6: Make it yours.')
   }
   // Tabs pattern: arrow keys move between the two tabs (and show them), Home and End too.
   const onKey = (e: KeyboardEvent) => {
@@ -107,7 +120,9 @@ function StartScreen() {
         </div>
         {SIDES.map((s) => (
           <div key={s.v} id={`st-panel-${s.v}`} role="tabpanel" aria-labelledby={`st-tab-${s.v}`} className="st-panel" hidden={side !== s.v}>
-            {built[s.v] && <Story side={s.v} shown={side === s.v} say={setSay} onFinished={finished} />}
+            {built[s.v] && (s.v === 'parents'
+              ? <Story shown={side === s.v} say={setSay} onFinished={finished} />
+              : <Suspense fallback={<div className="st-game-wait"><Spinner /></div>}><Game shown={side === s.v} onExit={() => choose('parents', true)} onFinished={finished} /></Suspense>)}
           </div>
         ))}
         <p className="sr-only st-say" aria-live="polite" aria-atomic="true">{say}</p>
@@ -145,13 +160,13 @@ function flight(scene: HTMLElement | null, from: HTMLElement | null, to: HTMLEle
 
 interface CardProps { shown: boolean; done: boolean; onDone: (msg: string) => void; say: (m: string) => void }
 
-function Story({ side, shown, say, onFinished }: { side: Side; shown: boolean; say: (m: string) => void; onFinished: () => void }) {
+function Story({ shown, say, onFinished }: { shown: boolean; say: (m: string) => void; onFinished: () => void }) {
+  const side = 'parents'
   const cards = DECKS[side]
   const n = cards.length
   const track_ = useRef<HTMLDivElement>(null)
   const [idx, setIdx] = useState(0)
   const [done, setDone] = useState<Partial<Record<Key, boolean>>>({})
-  const [seeds, setSeeds] = useState(0)
   const seen = useRef(new Set<string>())
 
   // Count each card the first time it is shown.
@@ -217,7 +232,7 @@ function Story({ side, shown, say, onFinished }: { side: Side; shown: boolean; s
   const props = (k: Key, i: number): CardProps => ({ shown: shown && i === idx, done: !!done[k], onDone: onDone[k], say })
 
   return (
-    <section className="st-deck" data-side={side} aria-roledescription="carousel" aria-label={side === 'parents' ? 'How Teen Invest works, for parents' : 'How Teen Invest works, for teens'}>
+    <section className="st-deck" data-side={side} aria-roledescription="carousel" aria-label="How Teen Invest works, for parents">
       <div className="st-track" ref={track_}>
         {cards.map((c, i) => (
           <div key={c.key} className={`st-slide${i === idx ? ' cur' : ''}`} role="group" aria-roledescription="card" aria-label={`Card ${i + 1} of ${n}: ${c.name}`} data-card={c.key} inert={i !== idx}>
@@ -225,10 +240,6 @@ function Story({ side, shown, say, onFinished }: { side: Side; shown: boolean; s
             {c.key === 'ways' && <WaysCard {...props(c.key, i)} />}
             {c.key === 'control' && <ControlCard {...props(c.key, i)} />}
             {c.key === 'watch' && <GrowCard {...props(c.key, i)} forParents />}
-            {c.key === 'earn' && <EarnCard {...props(c.key, i)} seeds={seeds} onEarn={() => setSeeds((s) => s + 10)} />}
-            {c.key === 'learn' && <LearnCard {...props(c.key, i)} seeds={seeds} onEarn={() => setSeeds((s) => s + 3)} />}
-            {c.key === 'garden' && <GardenCard {...props(c.key, i)} />}
-            {c.key === 'grow' && <GrowCard {...props(c.key, i)} />}
           </div>
         ))}
       </div>
@@ -345,7 +356,7 @@ function HowCard({ done, onDone, say }: CardProps) {
     else { setPhase(0); setPop(false); say('From the start: your teen has ticked off a task.') }
   }
   const now = [2, 3, 4, 4, 5][phase] // the step happening now (5: all done)
-  const msg = [<><b>Alex</b> ticked off “Mow the lawn”</>, <><b>Approved:</b> +10 credits</>, <><b>Jar full:</b> milestone reached</>, <><b>Approved:</b> $100 milestone</>, <><b>$100 invested</b> · practice money</>][phase]
+  const msg = [<><b>Jamie</b> ticked off “Mow the lawn”</>, <><b>Approved:</b> +10 credits</>, <><b>Jar full:</b> milestone reached</>, <><b>Approved:</b> $100 milestone</>, <><b>$100 invested</b> · practice money</>][phase]
   const label = phase <= 1 ? 'Approve “Mow the lawn”' : phase <= 3 ? 'Approve the $100 milestone' : 'See it again'
   return (
     <div className="st-card">
@@ -498,7 +509,7 @@ function ControlCard({ shown, done, onDone }: CardProps) {
         <Sky />
         <div className="st-profile" aria-hidden="true">
           <span className="st-prof-av" style={{ background: KANGAROO.bg }}>{KANGAROO.emoji}</span>
-          <span className="st-prof-t"><b>Alex</b><span>Age 14 · @alex_k</span></span>
+          <span className="st-prof-t"><b>Jamie</b><span>Age 14 · @jamie_k</span></span>
           <span className="st-prof-lock"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="#2f9a4f" /><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" fill="none" stroke="#2f9a4f" strokeWidth="2.2" /></svg></span>
         </div>
       </div>
@@ -516,159 +527,6 @@ function ControlCard({ shown, done, onDone }: CardProps) {
         <ul className="st-chips st-never" aria-labelledby="st-never">
           {NEVER.map((k) => <li key={k}><span aria-hidden="true">✕ </span>{k}</li>)}
         </ul>
-      </Body>
-    </div>
-  )
-}
-
-/* ================================================================== teen cards */
-
-/* ------------------------------------------------------------------ T1. Earn */
-
-function EarnCard({ seeds, done, onDone, onEarn }: CardProps & { seeds: number; onEarn: () => void }) {
-  const scene = useRef<HTMLDivElement>(null)
-  const tick = useRef<HTMLButtonElement>(null)
-  const jar = useRef<HTMLDivElement>(null)
-  const later = useLater()
-  const [ticked, setTicked] = useState(done)
-  const [fly, setFly] = useState<Flight | null>(null)
-  const [pop, setPop] = useState(false)
-  const tap = () => {
-    if (ticked) return
-    setTicked(true)
-    const land = () => { setFly(null); onEarn(); onDone('Task done: plus 10 credits in your seed jar. Next card: Learn.'); setPop(true); later(() => setPop(false), 1600) }
-    const f = flight(scene.current, tick.current, jar.current)
-    if (!f) return land()
-    setFly(f)
-    later(land, 850)
-  }
-  return (
-    <div className="st-card">
-      <div className="st-scene" ref={scene}>
-        <Sky />
-        <div className="st-task">
-          <span className="st-task-ic" aria-hidden="true"><svg viewBox="0 0 32 32" width="30" height="30"><circle cx="16" cy="16" r="15" fill="#e6f5e2" /><path d="M6 22h20" stroke="#4f8f3a" strokeWidth="2.4" strokeLinecap="round" /><path d="M9 22l1.5-6M13 22l.5-7M17 22l-.5-6M21 22l1-7M24 22l1-5" stroke="#6cbf5a" strokeWidth="2" strokeLinecap="round" /></svg></span>
-          <span className="st-task-t"><b>Mow the lawn</b><span className="st-task-r"><Coin className="st-mini-coin" />+10 credits</span></span>
-          <button type="button" ref={tick} className={`st-tick${ticked ? ' on' : ''}`} onClick={tap} aria-pressed={ticked} aria-label={ticked ? 'Mow the lawn: done' : 'Mark “Mow the lawn” done'}>
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </button>
-        </div>
-        <div className="st-jar st-jar-earn" ref={jar}>
-          <Jar id="earn" fill={seeds / 100} />
-          <span className="st-count">{seeds} seeds</span>
-          <Pop text="+10" show={pop} />
-        </div>
-        <Coins fly={fly} />
-      </div>
-      <Body title="Earn">
-        <p>Do a task at home. Your parent approves it and you earn credits — seeds for your jar.</p>
-        <Status done={done}>{done ? '+10 credits! Every credit is a seed in your jar.' : 'Try it: tap the tick.'}</Status>
-      </Body>
-    </div>
-  )
-}
-
-/* ------------------------------------------------------------------ T2. Learn */
-
-const ANSWERS = [
-  { t: 'A savings account at a bank', ok: false, why: 'an ETF isn’t a bank account. It’s a basket of many companies’ shares.' },
-  { t: 'A basket of many companies’ shares you buy in one go', ok: true, why: '' },
-  { t: 'A share in just one company', ok: false, why: 'one company’s share is just one company. An ETF holds lots of companies at once.' },
-]
-
-function LearnCard({ seeds, done, onDone, onEarn, say }: CardProps & { seeds: number; onEarn: () => void }) {
-  const later = useLater()
-  const [tried, setTried] = useState<number[]>([])
-  const [wrong, setWrong] = useState<number | null>(null)
-  const [pop, setPop] = useState(false)
-  const pick = (i: number) => {
-    if (done) return
-    const a = ANSWERS[i]
-    setTried((t) => (t.includes(i) ? t : [...t, i]))
-    if (a.ok) { setWrong(null); onEarn(); onDone('Correct! Plus 3 seeds. Next card: Your garden.'); setPop(true); later(() => setPop(false), 1600) }
-    else { setWrong(i); say(`Not quite — ${a.why} Try again.`) }
-  }
-  return (
-    <div className="st-card">
-      <div className="st-scene st-scene-q">
-        <Sky h={120} sun={false} />
-        <div className="st-book" aria-hidden="true"><svg viewBox="0 0 120 80" width="100%"><path d="M0 8Q30 -2 60 8V72Q30 62 0 72Z" fill="#fff" stroke="#c8d6cf" /><path d="M60 8Q90 -2 120 8V72Q90 62 60 72Z" fill="#fffdf5" stroke="#c8d6cf" />{[0, 1, 2, 3].map((k) => <g key={k}><rect x="10" y={20 + k * 11} width="40" height="4" rx="2" fill="#dfe8e2" /><rect x="70" y={20 + k * 11} width={40 - (k % 2) * 12} height="4" rx="2" fill="#efe4c4" /></g>)}</svg></div>
-        <p className="st-q" id="st-q"><span className="st-q-n">Question 1 of 10</span>What is an ETF?</p>
-        <div className="st-jar st-jar-learn">
-          <Jar id="learn" fill={seeds / 100} />
-          <span className="st-count">{seeds} seeds</span>
-          <Pop text="+3" show={pop} />
-        </div>
-      </div>
-      <Body title="Learn">
-        <p>Pass a 10-question quiz to earn 3 credits.</p>
-        <div className="st-opts" role="group" aria-labelledby="st-q">
-          {ANSWERS.map((a, i) => {
-            const right = done && a.ok, no = tried.includes(i) && !a.ok
-            return (
-              <button key={i} type="button" className={`st-opt${right ? ' right' : ''}${no ? ' no' : ''}`} onClick={() => pick(i)}>
-                <span className="st-opt-k" aria-hidden="true">{right ? '✓' : no ? '✕' : String.fromCharCode(65 + i)}</span>
-                <span>{a.t}{right && <span className="sr-only"> (correct)</span>}{no && <span className="sr-only"> (not quite)</span>}</span>
-              </button>
-            )
-          })}
-        </div>
-        {done
-          ? <p className="st-do ok st-fb"><b>Correct! +3 seeds.</b> One ETF lets you own a little of lots of companies.</p>
-          : wrong !== null
-            ? <p className="st-do st-fb st-not"><b>Not quite —</b> {ANSWERS[wrong].why} Try again: “Not yet” never costs anything.</p>
-            : <p className="st-do">Pick an answer.</p>}
-      </Body>
-    </div>
-  )
-}
-
-/* ------------------------------------------------------------------ T3. Your garden */
-
-/** Four plants and the kind of fund each one stands for (v6 FCAT, in plain words). x = centre in a 360-wide picture. */
-const GARDEN: { c: Cat; x: number; kind: string; what: string }[] = [
-  { c: 'gl', x: 64, kind: 'Global shares', what: 'Small pieces of lots of companies around the world, not just in Australia.' },
-  { c: 'au', x: 160, kind: 'Australian shares', what: 'Small pieces of lots of Australian companies.' },
-  { c: 'pr', x: 240, kind: 'Property', what: 'Companies that own buildings like shopping centres, offices and warehouses.' },
-  { c: 'bo', x: 314, kind: 'Bonds', what: 'Loans to governments and companies that pay interest. Usually steadier than shares.' },
-]
-const PLANT_K = 0.6, PLANT_STAGE = 2, GARDEN_G = 186
-
-function GardenCard({ done, onDone, say }: CardProps) {
-  const [sel, setSel] = useState<Cat | null>(null)
-  const plants = useMemo(() => GARDEN.map((p) => {
-    const b = plantBox(p.c, PLANT_STAGE)
-    return { ...p, b, svg: plantSVG(p.c, PLANT_STAGE) }
-  }), [])
-  const pick = (p: (typeof GARDEN)[number]) => {
-    setSel(p.c)
-    const msg = `${SPECIES[p.c].name}: ${p.kind}. ${p.what}`
-    if (!done) onDone(`${msg} Tap the others too. Next card: Grow.`)
-    else say(msg)
-  }
-  const cur = GARDEN.find((p) => p.c === sel)
-  return (
-    <div className="st-card">
-      <div className="st-scene st-scene-gd">
-        <Sky />
-        <svg className="st-sky st-art" viewBox="0 0 360 200" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: lawn(GARDEN_G - 10) }} />
-        <div className="st-plants" role="group" aria-label="Plants: tap one to see what it is">
-          {plants.map((p) => (
-            <button key={p.c} type="button" className={`st-plant${sel === p.c ? ' on' : ''}`} aria-pressed={sel === p.c} onClick={() => pick(p)}
-              style={{ left: `${(p.x / 360) * 100}%`, bottom: `${((200 - GARDEN_G - 4) / 200) * 100}%`, height: `${((p.b.h + 8) * PLANT_K / 200) * 100}%`, aspectRatio: `${p.b.w} / ${p.b.h + 8}` }}>
-              <svg viewBox={`${-p.b.w / 2} ${-p.b.h} ${p.b.w} ${p.b.h + 8}`} aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: p.svg }} />
-              <span className="sr-only">{SPECIES[p.c].name}</span>
-            </button>
-          ))}
-        </div>
-        {cur && <span key={cur.c} className="st-plant-tag" aria-hidden="true"><b>{SPECIES[cur.c].name}</b> · {cur.kind}</span>}
-      </div>
-      <Body title="Your garden">
-        <p>Each plant stands for a kind of fund your parent invests in for you. Your parent chooses the funds.</p>
-        {cur
-          ? <p className="st-fb st-plant-info"><b>{SPECIES[cur.c].name}: {cur.kind}.</b> {cur.what}</p>
-          : <Status done={false}>Try it: tap a plant.</Status>}
-        <p className="st-gi">{GENERAL_INFO}</p>
       </Body>
     </div>
   )

@@ -23,7 +23,6 @@
 .st-card { flex: 1; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--teen-line); border-radius: 24px; overflow: hidden; box-shadow: 0 5px 0 #efe4c4; }
 
 .st-scene { position: relative; aspect-ratio: 360 / 200; overflow: hidden; background: linear-gradient(#9cd3ec, #e6f3f7 92%); flex: 1 0 auto; }
-.st-scene-q { aspect-ratio: 360 / 120; }
 .st-scene-g { aspect-ratio: 360 / 210; }
 .st-sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .st-art { overflow: visible; } /* the lawn runs past the picture's edges on wide or short scenes */
@@ -32,7 +31,6 @@
 .st-sun { position: absolute; right: 5%; top: 7%; width: 14%; max-width: 64px; }
 .st-cloud { position: absolute; left: 6%; top: 9%; width: 22%; max-width: 100px; opacity: .95; }
 .st-cloud.c2 { left: 48%; top: 5%; width: 12%; opacity: .8; }
-.st-scene-q .st-cloud.c2 { left: 78%; }
 .st-body { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 6px; flex: none; }
 .st-body h2 { font-size: 20px; margin: 0; line-height: 1.2; color: var(--ink); }
 .st-body p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink); }
@@ -70,35 +68,7 @@
   100% { transform: translate(var(--dx), var(--dy)) scale(.45); opacity: .7 }
 }
 
-/* ---------- 1. Earn */
-.st-task { position: absolute; left: 5%; bottom: max(46%, 92px); width: 62%; min-height: 64px; display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 16px; padding: 8px 8px 8px 10px; box-shadow: 0 4px 0 #0000000f, 0 6px 16px #1d4a3b1a; }
-.st-task-ic { flex: none; display: grid; }
-.st-task-t { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.st-task-t b { font-size: 15px; line-height: 1.2; }
-.st-task-r { display: flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: #6e5100; }
-.st-mini-coin { width: 16px; height: 16px; }
-.st-tick { flex: none; width: 44px; height: 44px; border-radius: 999px; border: 2.5px solid var(--leaf); background: #f1faf2; color: var(--leaf); display: grid; place-items: center; cursor: pointer; padding: 0; animation: st-ask 2s ease-in-out infinite; }
-.st-tick svg { opacity: .35; }
-.st-tick:hover { background: #e3f4e6; }
-.st-tick.on { background: var(--leaf); color: #fff; animation: st-tickpop .35s ease-out; }
-.st-tick.on svg { opacity: 1; }
-@keyframes st-ask { 50% { box-shadow: 0 0 0 6px #2f9a4f2a } }
-@keyframes st-tickpop { 50% { transform: scale(1.18) } }
-.st-jar-earn { right: 6%; bottom: 5%; width: 24%; }
 
-/* ---------- 2. Learn */
-.st-book { position: absolute; left: 4%; bottom: 8%; width: 24%; }
-.st-q { position: absolute; left: 30%; right: 25%; bottom: max(30%, 36px); margin: 0; background: #fff; border-radius: 14px; padding: 6px 10px 8px; font-size: 17px; font-weight: 700; line-height: 1.25; color: var(--ink); box-shadow: 0 4px 0 #0000000f; text-align: center; }
-.st-q::after { content: ""; position: absolute; left: 14px; bottom: -7px; border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
-.st-q-n { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); }
-.st-jar-learn { right: 4%; bottom: 3%; width: 18%; }
-.st-opts { display: grid; gap: 6px; margin-top: 4px; }
-.st-opt { display: flex; align-items: center; gap: 10px; min-height: 46px; width: 100%; text-align: left; border: 2px solid var(--teen-line); background: #fff; border-radius: 14px; padding: 6px 10px; font-size: 14.5px; line-height: 1.25; cursor: pointer; color: var(--ink); }
-.st-opt:hover { border-color: #e3d3a8; background: #fffdf5; }
-.st-opt-k { flex: none; width: 26px; height: 26px; border-radius: 999px; background: var(--teen-soft); border: 1px solid var(--teen-line); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #6e5100; }
-.st-opt.right { border-color: var(--leaf); background: #effaf2; }
-.st-opt.right .st-opt-k { background: var(--leaf); border-color: var(--leaf); color: #fff; }
-.st-opt.no { border-color: #ead9b0; background: #fbf8ef; color: var(--muted); }
 
 /* ---------- parents 1. How it works (jar → path → bed, with a note along the top) */
 .st-note { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: 92%; background: #fff; border-radius: 999px; padding: 4px 12px 4px 4px; font-size: 13.5px; line-height: 1.25; color: var(--ink); box-shadow: 0 3px 0 #0000000f, 0 6px 14px #1d4a3b1a; white-space: nowrap; z-index: 2; }
@@ -153,20 +123,6 @@
 .st-chips.st-never li { background: #fbf8ef; border-color: #ead9b0; color: #5a4a2a; }
 .st-chips.st-never li span { color: #a8712e; font-weight: 700; }
 
-/* ---------- teens 3. Your garden: tap a plant */
-.st-plants { position: absolute; inset: 0; }
-.st-plant { position: absolute; transform: translateX(-50%); min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 14px; transform-origin: 50% 100%; }
-.st-plant svg { width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }
-.st-plant:hover svg, .st-plant.on svg { filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 2px #ffe486); }
-.st-plant.on::after { content: ""; position: absolute; left: 50%; bottom: -4px; width: 60%; height: 6px; transform: translateX(-50%); border-radius: 999px; background: var(--sun); }
-/* A gentle sway on the picture only: the button itself stays still, so it is easy to tap. */
-.st-plant:not(.on) svg { animation: st-sway 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
-.st-plant:nth-child(2) svg { animation-delay: -.8s; } .st-plant:nth-child(3) svg { animation-delay: -1.6s; } .st-plant:nth-child(4) svg { animation-delay: -2.4s; }
-@keyframes st-sway { 50% { transform: rotate(1.6deg) } }
-.st-body .st-plant-info { margin-top: 0; }
-/* The chosen plant's name over it, so the answer shows in the picture too (small phones). */
-.st-plant-tag { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); max-width: calc(100% - 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; line-height: 1.2; color: var(--ink); background: #fff; border-radius: 999px; padding: 4px 10px; box-shadow: 0 3px 0 #0000000f, 0 4px 10px #1d4a3b22; pointer-events: none; animation: st-tagin .3s both; z-index: 2; }
-@keyframes st-tagin { from { opacity: 0; transform: translate(-50%, 6px) } }
 .st-body .st-gi { font-size: 12.5px; color: var(--muted); }
 .st-eg-tag { font-size: 11.5px; font-weight: 700; color: #6e5100; background: #fff3cf; border-radius: 999px; padding: 1px 7px; margin: 0 6px 0 -6px; }
 .st-path { position: absolute; left: 34%; right: 30%; bottom: 32%; height: 22%; max-height: 50px; overflow: visible; }
@@ -186,7 +142,6 @@
 .st-legend b { font-size: 13px; }
 .st-legend span { color: var(--up); font-weight: 600; }
 .st-legend li.wait span { color: var(--muted); font-weight: 400; }
-.st-rule { font-weight: 600; }
 .st-range { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
 .st-range-l { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--muted); }
 .st-range-l output { font-weight: 700; color: var(--ink); }
@@ -218,9 +173,6 @@
   .st-deck { display: flex; flex-direction: column; }
   .st-nav { order: -1; padding: 0 16px 2px; }
   .st-scene, .st-scene-g { aspect-ratio: 360 / 132; flex: none; }
-  .st-scene-q { aspect-ratio: 360 / 92; flex: none; }
-  .st-task { bottom: 14%; min-height: 56px; padding: 6px 8px; }
-  .st-jar-earn { width: 17%; bottom: 6%; }
   .st-scene.st-scene-how { aspect-ratio: 360 / 150; }
   .st-jar-how { width: 14%; bottom: 4%; left: 6%; }
   .st-note { top: 5%; left: 4%; transform: none; max-width: 92%; font-size: 12.5px; padding: 2px 10px 2px 2px; }
@@ -229,8 +181,6 @@
   .st-profile { padding: 5px 8px; }
   .st-prof-av { width: 38px; height: 38px; font-size: 21px; }
   .st-steps li { font-size: 13.5px; }
-  .st-q { bottom: 16%; }
-  .st-book { width: 20%; bottom: 10%; }
   .st-body { padding: 8px 14px 10px; gap: 4px; }
   .st-body h2 { font-size: 18px; }
   .st-body p { font-size: 14px; }
@@ -246,8 +196,6 @@
   .st-body { padding-top: 6px; gap: 3px; }
   .st-body h2 { font-size: 17px; }
   .st-act { margin-top: 2px; }
-  .st-opt { min-height: 44px; padding: 4px 10px; font-size: 14px; }
-  .st-opts { gap: 4px; }
   .st-btns { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); gap: 6px; }
   .st-btns .b { min-height: 44px; }
   .st-body p { font-size: 13.5px; line-height: 1.35; }
@@ -257,12 +205,6 @@
 @media (max-width: 350px) {
   .st-h { font-size: 21px; }
   .st-sub { font-size: 13.5px; }
-  .st-task { width: 66%; left: 3%; padding: 6px; gap: 6px; }
-  .st-task-ic { display: none; }
-  .st-task-t b { font-size: 14px; }
-  .st-scene-q { aspect-ratio: 360 / 150; }
-  .st-q { font-size: 15px; left: 25%; right: 23%; padding: 5px 8px 6px; }
-  .st-book { width: 20%; }
   .st-body { padding: 10px 12px 12px; }
   .st-next { min-width: 60px; padding: 0 10px; }
   .st-way { font-size: 13px; }
@@ -292,14 +234,18 @@
   .s12 .st-links { padding-bottom: 12px; }
   .st-profile { flex-direction: column; text-align: center; width: 70%; }
   .st-card { flex-direction: row; }
-  .st-scene, .st-scene-q, .st-scene-g, .st-scene-ctl { flex: none; width: 46%; aspect-ratio: auto; min-height: 200px; }
+  .st-scene, .st-scene-g, .st-scene-ctl { flex: none; width: 46%; aspect-ratio: auto; min-height: 200px; }
   .st-body { flex: 1 1 0; min-width: 0; padding: 10px 14px; justify-content: center; }
   .st-btns { grid-template-columns: repeat(3, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .st-fly { display: none; }
-  .st-pop, .st-tick, .st-tick.on, .st-jar-how .st-jar-svg, .st-seedling, .st-tag, .st-pl.grew, .st-next.go, .st-w-new, .st-plant svg, .st-plant-tag { animation: none !important; }
+  .st-pop, .st-jar-how .st-jar-svg, .st-seedling, .st-tag, .st-pl.grew, .st-next.go, .st-w-new { animation: none !important; }
   .st-dot i { transition: none; }
   .st-pop { transform: translateX(-50%); }
 }
+
+/* ---------- teens: the build-your-garden game (Stage 13b) loads in here; game.css has the rest */
+.st-game-wait { min-height: 320px; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; text-align: center; }
+.st-game-wait p { margin: 0; color: var(--muted); }
