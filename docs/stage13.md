@@ -75,3 +75,14 @@ in this stage is **additive and switched off for the live app** until "go live":
 
 ## Decisions made without asking (and why)
 See the "Decisions" section of the PR and the morning report. Each one fits CLAUDE.md and the stage 13 rules.
+
+## Stage 13b: fixes and the teen mini-game (v0.9.1)
+
+1. **Parent PIN check fails closed.** One shared database gate (`private.pin_gate`, migrations 043 and 044) is used by the request hook and by the new tasks trigger. For a parent who has a PIN (on, or switched off after 5 wrong tries), an error in the unlock check refuses the request with "Something went wrong. Try again." (hint `pin_check_failed`). Parents without a PIN, teens and server jobs are never affected: if we can't even tell whether a PIN exists, the request goes ahead, as before. The three Edge Functions that need the PIN use the same rule (`_shared/pinDecision.ts`). The phone logs `pin check failed: <path>` with no ids or personal data; the database logs a warning with the error text only.
+2. **Trusted tasks behind the PIN.** "Trust this task" (`set_task_trusted`) and changing a task's credits need the PIN, enforced by the hook and by a `BEFORE UPDATE OF credits, trusted` trigger on `tasks`, so a direct table write can't skip it. Renaming or changing the due date doesn't need the PIN.
+3. **Start screen wording.** The parent cards now say "Jamie ticked off 'Mow the lawn'" (Jamie is the teen).
+4. **Paused steady plan.** The parent's steady plan screen and the teen's Money card say the money saved so far stays in the plan until it's turned back on.
+5. **Test password.** The made-up test password was replaced for every `e2e-…@example.com` test parent. It lives only in a private scratch file and is never printed.
+6. **Teen mini-game.** "For teens" on the start page is now a 60-second "build your garden" game (`src/pages/start/`): make it yours, earn, learn, plant, grow, finish. Taps work everywhere (dragging is optional), every step has screen-reader labels, reduced motion shows still images, sounds play only after a tap, and the first name never leaves the phone.
+
+Tests: `supabase/tests/rls_stage13b.sql` (22 checks), `tests/unit/stage13b.test.mjs`, new checks in `stage13-api`, `stage13-ui` and `stage13-three-ways`, and `tests/e2e/stage13b-game.mjs`.
