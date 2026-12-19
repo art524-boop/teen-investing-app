@@ -132,7 +132,7 @@ function StartScreen() {
           <Link className="b ghost wide st-demo" to="/demo"><span>Try the demo family</span><small>your own private copy</small></Link>
         </div>
         <p className="start-links st-links">
-          <Link to="/privacy">Privacy policy</Link> · <Link to="/privacy/teen">Teen privacy guide</Link> · <Link to="/legal">Legal documents</Link><br />
+          <Link to="/legal/privacy">Privacy policy</Link> · <Link to="/legal/teen_guide">Teen guide</Link> · <Link to="/legal">Legal documents</Link><br />
           General information only, not financial advice.
         </p>
       </main>
@@ -408,7 +408,7 @@ const WAYS: { v: Way; label: string; text: string; beats: string[]; told: string
   },
   {
     v: 'now', label: 'Invest now',
-    text: 'Invest free wallet cash in a fund you choose, whenever you like (at least $50 a fund). Outside market hours it waits for the next open.',
+    text: 'Invest cash from the cash account in a fund you choose, whenever you like (at least $50 a fund). Outside market hours it waits for the next open.',
     beats: ['You choose a fund and amount', 'Buying at the market price', '$50 invested, once'],
     told: 'Invest now: you choose a fund and an amount, and it is invested once. A plant grows.',
   },
@@ -498,7 +498,7 @@ function WaysCard({ shown, done, onDone, say }: CardProps) {
 /* ------------------------------------------------------------------ P3. You stay in control */
 
 const COLLECT = ['Nickname', 'Age band', 'Avatar', 'Username']
-const NEVER = ['Teen email', 'Phone', 'Birth date', 'Photos', 'Location']
+const FROM_PARENT = ['Legal name', 'Date of birth', 'Tax file number: given or not']
 
 function ControlCard({ shown, done, onDone }: CardProps) {
   // Reading it is the whole card: it counts as done once shown (quietly).
@@ -519,14 +519,15 @@ function ControlCard({ shown, done, onDone }: CardProps) {
           <li>A PIN locks the parent side on your phone.</li>
           <li>Your teen sees every dollar, but never your bank, tax or legal details.</li>
         </ul>
-        <h3 className="st-h3" id="st-collect">What we collect about your teen</h3>
+        <h3 className="st-h3" id="st-collect">What your teen's app keeps</h3>
         <ul className="st-chips" aria-labelledby="st-collect">
           {COLLECT.map((k) => <li key={k}>{k}</li>)}
         </ul>
-        <h3 className="st-h3" id="st-never">What we never collect</h3>
-        <ul className="st-chips st-never" aria-labelledby="st-never">
-          {NEVER.map((k) => <li key={k}><span aria-hidden="true">✕ </span>{k}</li>)}
+        <h3 className="st-h3" id="st-parent">What you add when you open their account</h3>
+        <ul className="st-chips st-never" aria-labelledby="st-parent">
+          {FROM_PARENT.map((k) => <li key={k}>{k}</li>)}
         </ul>
+        <p className="st-fine" style={{ fontSize: 13, margin: "6px 0 0" }}>The law asks for these to open an investment account. Your teen never sees them. The privacy policy lists everything we collect.</p>
       </Body>
     </div>
   )

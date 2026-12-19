@@ -116,7 +116,8 @@ export default function Me() {
           <ul className="rows card me-rows">
             <li className="row-static" id="me-username"><span className="grow"><span className="muted small">Username</span><b className="one">{me.username}</b><span className="muted small">Forgot PIN? Ask your parent</span></span></li>
             {!fam.isDemo && <Row to="/teen/me/notifications" id="row-notifications">Notifications</Row>}
-            <Row to="/privacy/teen">Privacy</Row>
+            <Row to="/teen/me/own-name" id="row-own-name">When I turn 18</Row>
+            <Row to="/legal/teen_guide">Privacy and notifications</Row>
             <li><button type="button" className="row-link" id="me-logout" onClick={() => void signOut('/teen/login')}><span className="grow">Log out</span></button></li>
           </ul>
         </section>
@@ -294,6 +295,26 @@ export function MeGardenName() {
         <p className="hint" id="gname-hint">2 to 24 characters. Only your family sees it.</p>
         <button type="submit" className="b pri wide" disabled={!ok || busy}>{busy ? 'Saving…' : 'Save name'}</button>
       </form>
+    </Flow>
+  )
+}
+
+/** Stage 14: "Move this account into your name". The teen's side: what happens at 18. No legal,
+ *  tax or bank details are shown here. */
+export function MeOwnName() {
+  const me = useMe()
+  const back = useBack('/teen/me')
+  const at18 = (me?.age_band ?? 0) >= 18
+  return (
+    <Flow side="teen" title="Move this account into your name" onBack={back}>
+      <p>Right now your parent holds your investments for you. When you turn 18, they can move into your own name, and they're all yours.</p>
+      <ol>
+        <li>You check who you are, with your own ID.</li>
+        <li>You read and accept the account documents yourself.</li>
+        <li>Your investments move across. Nothing is sold.</li>
+      </ol>
+      <button type="button" className="b pri wide" id="own-name-start" disabled={!at18}>Start moving my account</button>
+      <p className="hint center">{at18 ? 'Ask your parent to start it with you.' : 'This opens on your 18th birthday. We’ll remind you and your parent.'}</p>
     </Flow>
   )
 }

@@ -1,5 +1,5 @@
 // Stage 10 checks on the demo family at 375 px wide (replaces stage8-ui.mjs): every main parent
-// and teen screen opens without errors or sideways scrolling, says "Practice money", uses the one
+// and teen screen opens without errors or sideways scrolling, shows the general-information note on money screens, uses the one
 // level line, singular words ("1 fund", never "1 funds"), the short segment labels, the same chart
 // ranges and legend words, the fund page's "1 month" equals the fund list, "Show more" on long
 // lists, and the old routes still land on the new screens. Nothing is bought or changed.
@@ -47,7 +47,7 @@ async function screen(page, path, { money = false } = {}) {
     small: [...document.querySelectorAll('main button, main a, nav a')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && b.height < 40 && getComputedStyle(e).display !== 'inline' }).map((e) => (e.textContent ?? '').trim().slice(0, 20)),
   }))
   check(r.over <= 0, `${path}: no sideways scrolling at 375 px`, `${r.over}px wider`)
-  if (money) check(/Practice money/i.test(r.text), `${path}: says "Practice money"`)
+  if (money) check(!/Practice money|made-up/i.test(r.text), `${path}: no "practice money" or "made-up" wording`)
   check(!OLD_LEVEL.test(r.text), `${path}: one level line (no old "N of M credits to Level" wording)`, OLD_LEVEL.exec(r.text)?.[0])
   check(!PLURAL.test(r.text), `${path}: singular words`, PLURAL.exec(r.text)?.[0])
   check(r.small.length === 0, `${path}: tap targets at least 40 px tall`, r.small.slice(0, 4).join(' | '))

@@ -113,7 +113,7 @@ const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, ful
   check(await page.getByText('Step 3 of 3', { exact: true }).isVisible(), 'step 3: "Step 3 of 3"')
   check(await stepNames(page) === 'Step 3 of 3: Secure your account', 'step names: "Step 3 of 3: Secure your account"')
   check(await focusedIsHeading(page, 'Secure your account'), 'focus moves to the "Secure your account" heading')
-  check(await page.getByText('At least 10 characters. Your password protects your family\'s practice account.').isVisible(), 'why-we-ask: Password')
+  check(await page.getByText('At least 10 characters. Your password protects your family\'s account.').isVisible(), 'why-we-ask: Password')
   check(await page.getByRole('button', { name: 'Create account' }).isVisible(), 'Create account button on step 3')
   check(await page.locator('ol.su-steps li.done').count() === 2, 'steps 1 and 2 shown as done')
   await shot(page, 'signup-3')

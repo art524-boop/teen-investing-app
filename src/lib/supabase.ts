@@ -79,7 +79,7 @@ async function waitForPinHandler(ms: number): Promise<(() => Promise<boolean>) |
 
 // Stage 13 Part E: after a change that can notify someone, wake the push sender (it also runs
 // every minute on the server, so this only makes it quicker).
-const PUSHY = /\/rest\/v1\/(rpc\/(decide_submission|decide_shoutout|decide_module_credit|decide_idea|approve_milestone|approve_all|invest_now|add_practice_money|request_deposit|submit_quiz)|task_submissions|task_ideas|shoutouts)(\?|$)/
+const PUSHY = /\/rest\/v1\/(rpc\/(decide_submission|decide_shoutout|decide_module_credit|decide_idea|approve_milestone|approve_all|invest_now|request_deposit|submit_quiz)|task_submissions|task_ideas|shoutouts)(\?|$)/
 let nudgeTimer: number | undefined
 function nudgePush() {
   window.clearTimeout(nudgeTimer)

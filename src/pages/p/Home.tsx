@@ -12,6 +12,7 @@ import { Spinner } from '../../components/ui'
 import { useTour } from '../../tour/store'
 import { useStartTour } from '../../tour/Tour'
 import { TOURS } from '../../tour/tours'
+import { useAccount } from '../../lib/account'
 import { AddMoneySheet, PShell, TeenBar, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
 
 /* ------------------------------------------------------------------ getting started (until done) */
@@ -57,6 +58,7 @@ function ChecklistHome({ c, onHide }: { c: ReturnType<typeof useChecklist>; onHi
         <div className="row"><h2 id="setup-h" className="h3" style={{ margin: 0 }}>{c.n} of {N} done</h2><span className="muted">About 5 minutes</span></div>
         <div className="bar" role="progressbar" aria-label="Getting started" aria-valuemin={0} aria-valuemax={N} aria-valuenow={c.n}><span style={{ width: `${(c.n / N) * 100}%` }} /></div>
       </section>
+      <FinishCard />
       <ol className="checklist">
         {c.steps.map((s, i) => (
           <li key={s.k} className={s.done ? 'done' : next?.k === s.k ? 'next' : ''}>
@@ -69,6 +71,24 @@ function ChecklistHome({ c, onHide }: { c: ReturnType<typeof useChecklist>; onHi
       <p className="hint">“Show me” walks you through each step on the real screens. Home shows your teen's investments once these are done; you can take the tour again any time from Help.</p>
       {fam.teens.length > 0 && <button type="button" className="more-btn" onClick={onHide}>Skip the list and show Home</button>}
     </PShell>
+  )
+}
+
+/* ------------------------------------------------------------------ Stage 14: finish setting up */
+
+/** Shown until account opening is complete (families from before Stage 14 included). It changes
+ *  nothing else: tasks, learning and investing keep working while it's showing. */
+function FinishCard() {
+  const fam = useFamily()
+  const { acct } = useAccount()
+  if (!acct || acct.demo || acct.complete || !fam.teens.length) return null
+  const started = !acct.missing.includes('you')
+  return (
+    <section className="card gold" id="finish-card" aria-labelledby="finish-h">
+      <h2 id="finish-h" className="h3" style={{ marginTop: 0 }}>Finish setting up your account</h2>
+      <p className="muted" style={{ margin: '4px 0 10px' }}>{started ? 'A few steps are left' : 'Add your details and your teen’s'} so money can move in and out of {fam.teens.length === 1 ? `${fam.teens[0].nickname}'s account` : 'your teens’ accounts'}. It takes about 5 minutes.</p>
+      <Link className="b pri wide" to="/parent/open" id="finish-go">{started ? 'Continue' : 'Start'}</Link>
+    </section>
   )
 }
 
@@ -114,6 +134,7 @@ function HomeBody({ teen }: { teen: TeenLite }) {
   return (
     <PShell title={`Hi ${fam.parentName || 'there'}`}>
       <TeenBar teen={teen} wallet />
+      <FinishCard />
       <Link className="hero" to="/parent/invest">
         <div className="lbl">{teen.nickname}'s investments</div>
         <div className="hero-row">

@@ -79,7 +79,7 @@ function FunnelView({ f }: { f: Funnel }) {
 /** Owner only (app_metadata.role = 'owner', set by SQL, with the authenticator): feedback, usage, errors. */
 export default function Owner() {
   const { loading, session, role, signOut } = useAuth()
-  const [tab, setTab] = useState<'feedback' | 'usage' | 'onboarding' | 'errors'>('feedback')
+  const [tab, setTab] = useState<'feedback' | 'usage' | 'onboarding' | 'errors' | 'families' | 'invite codes'>('feedback')
   const [funnel, setFunnel] = useState<Funnel | null>(null)
   const [funnelErr, setFunnelErr] = useState('')
   const [fb, setFb] = useState<Fb[] | null>(null)
@@ -109,9 +109,9 @@ export default function Owner() {
   return (
     <Layout side="neutral" title="Owner">
       <div className="row"><h1>Owner</h1><button type="button" className="btn sm" onClick={() => signOut('/')}>Log out</button></div>
-      <p className="lead" style={{ marginTop: 0 }}>Feedback, usage numbers and app errors. Counted in our own database; no third-party analytics. The demo family is left out of the numbers.</p>
+      <p className="lead" style={{ marginTop: 0 }}>Feedback, usage numbers, app errors, families' account checks and sign-up invite codes. Counted in our own database; no third-party analytics. The demo family is left out of the numbers.</p>
       <div className="seg" role="group" aria-label="Owner sections">
-        {(['feedback', 'usage', 'onboarding', 'errors'] as const).map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
+        {(['feedback', 'usage', 'onboarding', 'errors', 'families', 'invite codes'] as const).map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
       </div>
       {error && <p className="err" role="alert">{error}</p>}
       {!fb && !error && <Spinner />}
@@ -156,6 +156,9 @@ export default function Owner() {
 
       {tab === 'onboarding' && (funnel ? <FunnelView f={funnel} /> : funnelErr ? <p className="fine">{funnelErr}</p> : <Spinner />)}
 
+      {tab === 'families' && <OwnerFamilies />}
+      {tab === 'invite codes' && <OwnerCodes />}
+
       {tab === 'errors' && errs && (
         <>
           <p className="fine">{stats?.errors_total ?? errs.length} in total. Messages have emails, ids and long numbers blanked out.</p>
@@ -169,5 +172,103 @@ export default function Owner() {
         </>
       )}
     </Layout>
+  )
+}
+
+/* ------------------------------------------------------------------ Stage 14: families and invite codes */
+
+interface Fam { id: string; code: string; name: string; created_at: string; teens: number; details: boolean; missing: string[]; identity: string; identity_method: string | null; identity_at: string | null }
+const ID_TEXT: Record<string, string> = { not_started: 'Not started', pending: 'Pending', verified: 'Verified', needs_more_info: 'Needs more info', failed: 'Failed' }
+
+/** Real families (test and demo families left out) and their account-opening state. "Mark as
+ *  verified (manual)" is recorded in the audit log with who and when. */
+function OwnerFamilies() {
+  const [list, setList] = useState<Fam[] | null>(null)
+  const [error, setError] = useState('')
+  const [asking, setAsking] = useState<Fam | null>(null)
+  const [busy, setBusy] = useState(false)
+  const load = useCallback(async () => {
+    const { data, error: e } = await supabase.rpc('owner_families')
+    if (e) setError(errorText(e)); else setList(data as Fam[])
+  }, [])
+  useEffect(() => { void load() }, [load])
+  const mark = async (f: Fam) => {
+    setBusy(true); setError('')
+    const { error: e } = await supabase.rpc('owner_mark_verified', { p_family: f.id })
+    setBusy(false); setAsking(null)
+    if (e) setError(errorText(e)); else await load()
+  }
+  return (
+    <>
+      <p className="fine">Families other than test and demo families. Test families are verified automatically; every other family stays pending until you check it.</p>
+      {error && <p className="err" role="alert">{error}</p>}
+      {!list && !error && <Spinner />}
+      {list?.length === 0 && <p className="fine">No families yet.</p>}
+      {list?.map((f) => (
+        <div className="card" key={f.id} id={`fam-${f.code}`}>
+          <div className="row al"><b style={{ fontWeight: 600 }}>{f.name}</b><span className={`chip ${f.identity === 'verified' ? '' : 'wait'}`}>{ID_TEXT[f.identity] ?? f.identity}</span></div>
+          <div className="lbl">Family code <span style={{ fontFamily: 'ui-monospace, monospace' }}>{f.code}</span> · {f.teens} {f.teens === 1 ? 'teen' : 'teens'} · joined {fmtDate(f.created_at)}</div>
+          <div className="lbl">{f.missing.length ? `Still to do: ${f.missing.join(', ')}` : 'Account opening complete'}{f.identity_method === 'owner_manual' && f.identity_at ? ` · verified by you ${fmtDate(f.identity_at)}` : ''}</div>
+          {f.identity !== 'verified' && (asking?.id === f.id
+            ? <div className="row gap" style={{ marginTop: 8 }}><span className="fine">Mark {f.name} as verified?</span><button type="button" className="btn sm pri" disabled={busy} onClick={() => void mark(f)}>Yes, verify</button><button type="button" className="btn sm" onClick={() => setAsking(null)}>No</button></div>
+            : <button type="button" className="btn sm" style={{ marginTop: 8 }} onClick={() => setAsking(f)}>Mark as verified (manual)</button>)}
+        </div>
+      ))}
+    </>
+  )
+}
+
+interface Code { id: string; hint: string; max_uses: number; uses: number; expires_at: string; note: string | null; created_at: string; disabled_at: string | null; status: string }
+
+/** Sign-up invite codes: 8 characters, one family each by default, 30 days. A new code is shown
+ *  once; only its last 2 characters are kept to tell codes apart. */
+function OwnerCodes() {
+  const [list, setList] = useState<Code[] | null>(null)
+  const [error, setError] = useState('')
+  const [note, setNote] = useState('')
+  const [uses, setUses] = useState('1')
+  const [days, setDays] = useState('30')
+  const [made, setMade] = useState<{ code: string; expires_at: string; max_uses: number } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const load = useCallback(async () => {
+    const { data, error: e } = await supabase.rpc('owner_signup_codes')
+    if (e) setError(errorText(e)); else setList(data as Code[])
+  }, [])
+  useEffect(() => { void load() }, [load])
+  const create = async () => {
+    setBusy(true); setError(''); setMade(null)
+    const { data, error: e } = await supabase.rpc('owner_create_signup_code', { p_max_uses: Number(uses) || 1, p_days: Number(days) || 30, p_note: note.trim() || null })
+    setBusy(false)
+    if (e) return setError(errorText(e))
+    setMade(data as { code: string; expires_at: string; max_uses: number }); setNote('')
+    await load()
+  }
+  const off = async (id: string) => {
+    const { error: e } = await supabase.rpc('owner_disable_signup_code', { p_id: id })
+    if (e) setError(errorText(e)); else await load()
+  }
+  return (
+    <>
+      <div className="card">
+        <b>New invite code</b>
+        <label className="fld"><span>Note (who it's for; optional)</span><input value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} /></label>
+        <div className="row gap">
+          <label className="fld"><span>Families</span><input inputMode="numeric" value={uses} onChange={(e) => setUses(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
+          <label className="fld"><span>Days</span><input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
+        </div>
+        <button type="button" className="btn pri" disabled={busy} onClick={() => void create()}>{busy ? 'Making…' : 'Make a code'}</button>
+        {made && <p className="okbox" role="status" id="new-code">Code: <b style={{ fontFamily: 'ui-monospace, monospace', fontSize: 20, letterSpacing: 2 }}>{made.code}</b><br />For {made.max_uses} {made.max_uses === 1 ? 'family' : 'families'}, until {fmtDate(made.expires_at)}. Copy it now: it isn't shown again.</p>}
+      </div>
+      {error && <p className="err" role="alert">{error}</p>}
+      {!list && !error && <Spinner />}
+      {list?.length === 0 && <p className="fine">No codes yet.</p>}
+      {list?.map((c) => (
+        <div className="act" key={c.id}>
+          <div className="row al"><b style={{ fontWeight: 600 }}>…{c.hint}{c.note ? ` · ${c.note}` : ''}</b><span className={`chip ${c.status === 'open' ? '' : 'wait'}`}>{c.status}</span></div>
+          <div className="lbl">{c.uses} of {c.max_uses} used · expires {fmtDate(c.expires_at)}</div>
+          {c.status === 'open' && <button type="button" className="btn sm" onClick={() => void off(c.id)}>Turn off</button>}
+        </div>
+      ))}
+    </>
   )
 }

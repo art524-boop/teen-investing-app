@@ -255,7 +255,7 @@ if (PIN_ON) {
   if (shown) {
     check(true, 'parent Home shows "Your week" with a conversation starter')
     check(await seen(card.getByText('Robin: +12 credits')), 'the summary shows each teen\'s week')
-    check(await seen(card.getByText('Practice money.')), 'planted amounts are marked as practice money')
+    check(await card.getByText(/practice money/i).count() === 0, 'weekly card: no "practice money" wording')
     await card.scrollIntoViewIfNeeded()
     await shot(p, 'weekly-card')
     await card.getByRole('button', { name: 'Got it' }).click()

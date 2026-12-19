@@ -121,7 +121,7 @@ export default function Money() {
       </> : <Empty icon="🌱" title="No funds yet" text={`Funds are where your money grows. Your first one arrives with your first milestone, when ${fam.parentName} invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
 
       <div className="split2">
-        <div className="card mini" aria-busy={totalLoading}><div className="lbl">Wallet</div>{totalLoading
+        <div className="card mini" aria-busy={totalLoading}><div className="lbl">Cash</div>{totalLoading
           ? <><b><span className="skel in" style={{ width: 90 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
           : <><b>{money(w?.free_cash ?? 0)}</b><span className="muted small">ready for {fam.parentName} to invest</span></>}</div>
         <div className="card mini" aria-busy={totalLoading}><div className="lbl">Steady plan</div>{totalLoading

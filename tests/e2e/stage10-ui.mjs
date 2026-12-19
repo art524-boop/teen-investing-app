@@ -5,7 +5,7 @@
 // "Not yet" with a reason (live on the teen phone) → try again → approve with a toast, the teen
 // reward overlay announced to screen readers and faded (not moved) under reduced motion, a task
 // idea and a shout-out, a quiz passed with v6 answers (+3 credits, ring, confetti behind the
-// words), practice money and two orders (ack tick once, no back arrow on success, "2 orders on
+// words), add money and two orders (ack tick once, no back arrow on success, "2 orders on
 // their way" on the teen garden), a milestone approved end to end, Activity (20 rows, no account
 // rows under All), "This week" = "Your week", one level line, start_quiz never sends answers,
 // and axe checks on the main screens.
@@ -308,16 +308,16 @@ try {
   }
   await closeRewards()
 
-  // ---------------- practice money, two orders (ack once, no back arrow on success)
+  // ---------------- add money, two orders (ack once, no back arrow on success)
   await p.goto(`${APP}/parent/invest?add=1`)
   const pad = p.getByRole('group', { name: 'Keypad' })
   for (const k of ['5', '0', '0']) await pad.getByRole('button', { name: k, exact: true }).click()
-  check(await seen(p.getByText(/Wallet after: \$/)), 'Add money: live "Wallet after"')
+  check(await seen(p.getByText(/Cash account now \$/)), 'Add money: live "Cash account now"')
   await p.getByRole('button', { name: 'Add $500.00' }).click()
-  check(await toast(p, '$500.00 practice money added'), 'practice money added ($500)')
+  check(await toast(p, '$500.00 added'), 'money added ($500)')
   check(await seen(p.getByRole('button', { name: 'Invest it now' })), 'Add money: coin-drop confirmation offers "Invest it now"')
   await p.getByRole('button', { name: 'Done' }).click()
-  check(await seen(p.locator('#top-banner', { hasText: 'Practice money' })), 'Invest says "Practice money"')
+  check(await p.getByText(/practice money/i).count() === 0, 'Invest: no "practice money" wording')
   await shot(p, 'p03-invest')
   await axe(p, 'parent Invest')
   const placeOrder = async (amount, first) => {
@@ -360,7 +360,7 @@ try {
   await p.locator('#this-week, #setup-checklist').first().waitFor()
   if (await p.locator('#setup-checklist').isVisible()) {
     const ticked = await p.locator('.checklist li.done b').allInnerTexts()
-    check(['Add your teen', 'Add a first task', 'Add practice money', 'Try an investment'].every((x) => ticked.includes(x)), 'checklist: teen, first task, money and first investment ticked', ticked.join(' | '))
+    check(['Add your teen', 'Add a first task', 'Add money', 'Try an investment'].every((x) => ticked.includes(x)), 'checklist: teen, first task, money and first investment ticked', ticked.join(' | '))
     await p.getByRole('button', { name: 'Skip the list and show Home' }).click()
   }
   await p.locator('#this-week').waitFor()
@@ -436,7 +436,7 @@ try {
   // ---------------- teen Money
   await tTab('Money')
   await t.locator('#money-total').waitFor()
-  check(await seen(t.locator('#top-banner', { hasText: 'Practice money' })), 'teen Money says "Practice money"')
+  check(await t.getByText(/practice money/i).count() === 0, 'teen Money: no "practice money" wording')
   check(await seen(t.getByText('Growth since start')), 'teen Money: "Growth since start"')
   const chips = (await t.getByRole('group', { name: /range/i }).getByRole('button').allInnerTexts().catch(() => [])).map((s) => s.trim())
   check(chips.join(' ') === '1M 6M 1Y All', `chart ranges: ${chips.join(' · ')}`)

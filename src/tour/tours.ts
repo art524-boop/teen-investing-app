@@ -59,7 +59,7 @@ const PARENT: Step[] = [
   {
     key: 'money', title: 'Add money', beats: [
       { path: '/parent/invest?add=1', on: /^\/parent\/invest$/, target: '[data-tour="keypad"]', text: 'Type any amount, then add it.', wait: 'money-added' },
-      { on: /^\/parent\/invest$/, target: '[data-tour="money-done"]', text: 'Coins in the wallet. Now you can try an investment.', wait: 'next', reward: 'coin' },
+      { on: /^\/parent\/invest$/, target: '[data-tour="money-done"]', text: 'Money on its way to the cash account. Now you can try an investment.', wait: 'next', reward: 'coin' },
     ],
   },
   {

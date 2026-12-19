@@ -11,7 +11,7 @@ for (const [w, h, r] of SIZES) {
   await p.setContent(`<html><body style="margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fffdf5;font-family:system-ui,sans-serif">
     <div style="width:120px;height:120px">${svg.replace('<svg', '<svg width="120" height="120"')}</div>
     <div style="margin-top:18px;font-size:20px;font-weight:600;color:#1d4a3b">Teen Invest</div>
-    <div style="margin-top:6px;font-size:14px;color:#5b6b64">Practice money only</div></body></html>`)
+    <div style="margin-top:6px;font-size:14px;color:#5b6b64">A family investing app</div></body></html>`)
   const name = `splash-${w * r}x${h * r}.png`
   await p.screenshot({ path: `public/splash/${name}` })
   links.push(`    <link rel="apple-touch-startup-image" href="/splash/${name}" media="(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${r}) and (orientation: portrait)" />`)
