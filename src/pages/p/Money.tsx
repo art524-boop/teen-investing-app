@@ -312,7 +312,7 @@ export function StatementView({ type }: { type: DocData['type'] }) {
       {out && (
         <div className="card statement" id="statement">
           {out.lines.map((l, i) => l.rule ? <hr key={i} /> : (
-            <div key={i} className={`st-line ${l.bold ? 'b' : ''} ${l.muted ? 'muted' : ''}`} style={{ fontSize: l.size && l.size > 11 ? (l.size >= 18 ? 20 : 16) : undefined, marginTop: l.gap ? l.gap : undefined }}>
+            <div key={i} className={`st-line ${l.bold ? 'st-bold' : ''} ${l.muted ? 'muted' : ''}`} style={{ fontSize: l.size && l.size > 11 ? (l.size >= 18 ? 20 : 16) : undefined, marginTop: l.gap ? l.gap : undefined }}>
               <span>{l.text}</span>{l.right && <span className="num">{l.right}</span>}
             </div>
           ))}

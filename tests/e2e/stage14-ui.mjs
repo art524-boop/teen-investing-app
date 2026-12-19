@@ -7,8 +7,10 @@
 //
 // Needs one confirmed, never-used made-up parent (@example.com) and APP (the built app),
 // E2E_PASSWORD, E2E_PARENT_A, S14_CODE_UI (an open invite code). SHOTS=<dir> saves screenshots.
-// FILL=<order id>: skip the rest and only open that order's trade confirmation (after the test
-// order has been filled by the market or by hand in the database for the made-up family).
+// FILL_WAIT=<file>: outside market hours the test order waits. With FILL_WAIT set, the test writes
+// the order id to <file>.id and waits (up to 5 minutes) for <file> to appear, which you create once
+// the order has been filled by hand in the database for the made-up family; it then checks the
+// trade confirmation and its PDF.
 // Never prints PINs, tokens, passwords or codes.
 import fs from 'node:fs'
 import { chromium } from 'playwright'
@@ -72,12 +74,12 @@ const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, has
   await p.goto(`${APP}/parent/signup`)
   check(await seen(p.getByRole('heading', { name: 'Your invite code' })), 'sign-up starts with "Your invite code"')
   await noPractice(p, 'sign-up')
-  await p.getByLabel('Invite code').fill('ABCD2345')
+  await p.getByRole('textbox', { name: 'Invite code' }).fill('ABCD2345')
   await p.getByRole('button', { name: 'Next' }).click()
   check(await seen(p.getByText("That invite code didn't work. Check it and try again.")), 'a wrong code: one plain message')
   await shot(p, 'signup-1-invite-code-wrong')
-  await p.getByLabel('Invite code').fill(CODE.toLowerCase())
-  check((await p.getByLabel('Invite code').inputValue()) === CODE, 'the code is shown in capitals as it is typed')
+  await p.getByRole('textbox', { name: 'Invite code' }).fill(CODE.toLowerCase())
+  check((await p.getByRole('textbox', { name: 'Invite code' }).inputValue()) === CODE, 'the code is shown in capitals as it is typed')
   await shot(p, 'signup-1-invite-code')
   await p.getByRole('button', { name: 'Next' }).click()
   check(await seen(p.getByRole('heading', { name: 'Create your family account' }), 15000), 'a good code moves on to step 2 of 4')
@@ -181,7 +183,7 @@ await p.goto(`${APP}/parent/invest/money`)
 await later()
 check(await seen(p.locator('#cash-card'), 15000), 'Money in and out: cash account card')
 await p.locator('#money-add').click()
-const add = p.getByRole('dialog', { name: 'Add money' })
+const add = p.locator('dialog', { has: p.locator('#addmoney-go, #deposit-result') }) // the title changes once a payment is made
 check(await seen(add.getByRole('radio', { name: 'PayTo' })) && await seen(add.getByRole('radio', { name: 'Bank transfer' })), 'Add money: PayTo or bank transfer')
 for (const k of ['2', '5', '0']) await add.getByRole('button', { name: k, exact: true }).click()
 await shot(p, 'money-1-add-payto')
@@ -213,6 +215,7 @@ await shot(p, 'money-4-bank-transfer-requested')
 await add.getByRole('button', { name: 'Done' }).click()
 // a declined payment (made-up families: an amount ending in 13 cents)
 await p.locator('#money-add').click()
+await add.getByRole('radio', { name: 'PayTo' }).click()
 for (const k of ['1', '0', '.', '1', '3']) await add.getByRole('button', { name: k === '.' ? 'Decimal point' : k, exact: true }).click()
 await add.locator('#addmoney-go').click()
 check(await seen(p.locator('#deposit-status', { hasText: 'Failed' }), 15000), 'a declined payment: Failed, nothing added')
@@ -228,7 +231,8 @@ await wd.locator('#withdraw-go').click()
 check(await seen(p.locator('#withdraw-result', { hasText: 'Requested' }), 15000), 'withdraw $40: Requested')
 await shot(p, 'money-7-withdraw-requested')
 await p.getByRole('dialog', { name: 'Withdrawal requested' }).getByRole('button', { name: 'Done' }).click()
-check(await seen(p.locator('#money-moves li'), 10000) && (await p.locator('#money-moves li').count()) >= 4, 'Money in and out lists every payment with its state')
+await p.waitForFunction(() => document.querySelectorAll('#money-moves li').length >= 4, null, { timeout: 15000 }).catch(() => {})
+check((await p.locator('#money-moves li').count()) >= 4, 'Money in and out lists every payment with its state')
 await shot(p, 'money-8-list', true)
 await noPractice(p, 'Money in and out')
 // wait for the payments job to finish the bank transfer and withdrawal
@@ -243,7 +247,11 @@ await shot(p, 'money-9-list-settled', true)
 
 // ---- Home cash chip
 await p.goto(`${APP}/parent`)
+// a new family starts on the getting-started list; skip it to see the usual Home
+const skip = p.getByRole('button', { name: 'Skip the list and show Home' })
+if (await seen(skip, 8000)) await skip.click()
 check(await seen(p.locator('#wallet-chip', { hasText: 'Cash' }), 15000), 'Home: the chip says Cash')
+await shot(p, 'home-cash-chip')
 
 // ---- an order (waits outside market hours) with the $0 fee line
 await p.goto(`${APP}/parent/invest/etf/EX07`)
@@ -262,7 +270,24 @@ if (await tick.isVisible().catch(() => false)) await tick.check()
 await p.getByRole('button', { name: /^Confirm/ }).click()
 await sleep(3000)
 const { data: ord } = await pc.from('orders').select('id,status').eq('teen_id', teenId).order('placed_at', { ascending: false }).limit(1)
-console.log(`NOTE | test order ${ord?.[0]?.id ?? '?'} is ${ord?.[0]?.status ?? '?'} (fill it for the made-up family, then run with FILL=<id>)`)
+const orderId = ord?.[0]?.id
+console.log(`NOTE | test order ${orderId ?? '?'} is ${ord?.[0]?.status ?? '?'}`)
+const FILL_WAIT = process.env.FILL_WAIT
+if (orderId && (ord[0].status === 'filled' || FILL_WAIT)) {
+  if (ord[0].status !== 'filled') {
+    fs.writeFileSync(`${FILL_WAIT}.id`, orderId)
+    for (let i = 0; i < 150 && !fs.existsSync(FILL_WAIT); i++) await sleep(2000)
+  }
+  await p.goto(`${APP}/parent/statements/confirmation/${orderId}`)
+  check(await seen(p.locator('#statement', { hasText: 'Trade confirmation' }), 15000), 'trade confirmation opens')
+  check(await seen(p.locator('#statement', { hasText: 'Alex Smith ATF Jamie Smith' })) && await seen(p.locator('#statement', { hasText: /Brokerage|Fee/ })), 'trade confirmation: account name and fee line')
+  await shot(p, 'trade-confirmation', true)
+  const [dl0] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }).catch(() => null), p.locator('#pdf-download').click()])
+  const path0 = dl0 ? await dl0.path() : null
+  const pdf0 = path0 ? fs.readFileSync(path0) : Buffer.alloc(0)
+  check(pdf0.subarray(0, 5).toString() === '%PDF-', `trade confirmation: Download PDF (${pdf0.length} bytes)`)
+  if (SHOTS && path0) fs.copyFileSync(path0, `${SHOTS}/trade-confirmation.pdf`)
+}
 
 // ---- statements
 await p.goto(`${APP}/parent/statements`)
@@ -303,7 +328,8 @@ check(/date of birth/i.test(priv) && /tax file number/i.test(priv) && /BSB/i.tes
 await p.goto(`${APP}/legal/teen_guide`)
 check(/notification/i.test(await p.locator('article').innerText()), 'teen guide: covers push notifications')
 await p.goto(`${APP}/privacy`)
-check(/\/legal\/privacy$/.test(new URL(p.url()).pathname), 'old /privacy address opens the privacy policy')
+await p.waitForURL(/\/legal\/privacy$/, { timeout: 10000 }).catch(() => {})
+check(/\/legal\/privacy$/.test(new globalThis.URL(p.url()).pathname), 'old /privacy address opens the privacy policy')
 check(errors.length === 0, 'no page errors', errors.join(' | '))
 await ctx.close()
 
