@@ -26,6 +26,9 @@ The design reference is `reference/prototype-v6.html` (a single-file prototype).
 - Accessibility: 44px tap targets, visible focus, labels on every input, reduced-motion support, works with a screen reader.
 - Every money screen says "Practice money". Wherever an ETF is named, show a short general-information note.
 
+## Autopilot
+Autopilot: on. The Non-negotiable fixer may merge code-only fixes that pass every gate, including the change auditor's Pass. The change auditor may revert only code-only autopilot merges. Stage work, database changes, settings, secrets, legal documents and spending still need Yesh. When real money starts, money and security fixes go back to needing Yesh's approval.
+
 ## Users and logins (one app, two logins)
 - **Parent:** email + password, plus two-step verification with an authenticator app (Supabase MFA, TOTP). SMS codes come later; they cost money.
 - **Teen:** no email. Joins once with a parent's invite code, then logs in with a username + 6-digit PIN.
