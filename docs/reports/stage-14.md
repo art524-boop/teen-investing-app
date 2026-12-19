@@ -172,6 +172,7 @@ on legislation.gov.au, Privacy Act 1988, Schedule 1, APP 1.4):
 > about you or your teen, and ask us to correct it, by emailing [contact email]. Most details can
 > also be updated in the app under Money → Investment account. We'll reply within 30 days. If we
 > can't give access or make a correction, we'll tell you why in writing and how to complain.
+> We'll check who you are before giving access or making changes.
 >
 > **Complaints about privacy.** If you think we've mishandled your personal information, email
 > [contact email]. We'll confirm we have your complaint within [5] business days and aim to
@@ -182,6 +183,12 @@ on legislation.gov.au, Privacy Act 1988, Schedule 1, APP 1.4):
 > services we use may store or handle limited information outside Australia: [the app hosting
 > service, United States; notification services run by Apple, Google or Mozilla, United States;
 > others the lawyer adds]. [Licensee name] remains responsible for that information.
+
+This is a draft for the lawyer only; the published privacy policy is unchanged. The same gap is in
+the live `/privacy` page (`src/pages/Privacy.tsx` on main), so both need the agreed wording. Notes
+for the lawyer: the nightly check's version adds "we'll check who you are" before giving access,
+and the OAIC guidelines (APP 1, para 1.33) allow general regions or a linked list where naming each
+country isn't practicable. The nightly check confirmed this gap against OAIC APP guidelines para 1.15.
 
 ## Database changes (all applied, all additive)
 
