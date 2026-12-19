@@ -32,6 +32,9 @@ From the handover of 19 Dec 2026. These decisions win over `CLAUDE.md` and older
 - Secrets (TEEN_PIN_SECRET, PARENT_PIN_SECRET) are set only by Yesh in Supabase. Never generated, printed or logged by Claude.
 - Password minimum 10 characters (Yesh to set in Supabase).
 
+## Autopilot
+Autopilot: on. The Non-negotiable fixer may merge code-only fixes that pass every gate, including the change auditor's Pass. The change auditor may revert only code-only autopilot merges. Stage work, database changes, settings, secrets, legal documents and spending still need Yesh. When real money starts, money and security fixes go back to needing Yesh's approval.
+
 ## Left as is (cost money)
 - Netlify "Powered by Netlify" badge stays (removal needs a paid plan).
 - No bigger Supabase compute size.
