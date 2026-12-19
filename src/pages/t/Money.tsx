@@ -134,6 +134,7 @@ export default function Money() {
       </div>
 
       <Link className="row-link card" to="/teen/money/activity" id="money-activity"><span className="grow"><b>Activity</b><span className="muted one">Every order, deposit and milestone</span></span><span className="muted">See all</span><Icon n="chev" size={18} /></Link>
+      <Link className="row-link card" style={{ marginTop: 12 }} to="/teen/me/own-name" id="row-own-name"><span className="grow"><b>When I turn 18</b><span className="muted one">Move this account into your name</span></span><Icon n="chev" size={18} /></Link>
       <Disclaimer />
     </TShell>
   )

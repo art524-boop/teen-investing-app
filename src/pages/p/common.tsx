@@ -156,7 +156,7 @@ export function WalletChip({ teen }: { teen: TeenLite }) {
   const waiting = inv.orders.filter((o) => o.teen_id === teen.id && o.status === 'waiting').reduce((a, o) => a + o.amount, 0)
   return (
     <>
-      <button type="button" className="walletchip sm" id="wallet-chip" onClick={() => setOpen(true)} aria-label={`Cash account: ${money(free)} free. Open the cash account`}>
+      <button type="button" className="walletchip sm" id="wallet-chip" onClick={() => setOpen(true)} aria-label={`Cash ${money(free)}, free to invest. Open the cash account`}>
         <Icon n="wallet" size={16} /><span aria-hidden="true">Cash <b>{inv.loading && !w ? '…' : money(free)}</b></span>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Cash account">

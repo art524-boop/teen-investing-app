@@ -116,7 +116,6 @@ export default function Me() {
           <ul className="rows card me-rows">
             <li className="row-static" id="me-username"><span className="grow"><span className="muted small">Username</span><b className="one">{me.username}</b><span className="muted small">Forgot PIN? Ask your parent</span></span></li>
             {!fam.isDemo && <Row to="/teen/me/notifications" id="row-notifications">Notifications</Row>}
-            <Row to="/teen/me/own-name" id="row-own-name">When I turn 18</Row>
             <Row to="/legal/teen_guide">Privacy and notifications</Row>
             <li><button type="button" className="row-link" id="me-logout" onClick={() => void signOut('/teen/login')}><span className="grow">Log out</span></button></li>
           </ul>

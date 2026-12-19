@@ -135,15 +135,17 @@ const axe = async (page, what) => {
   await W.getByRole('button', { name: 'Invest now' }).click()
   check(/You choose a fund and amount/.test(await beat() ?? ''), 'Ways: tapping the shown way again plays it again')
 
-  // You stay in control: plain facts, what we collect and never collect.
+  // You stay in control: plain facts, what the app keeps and what the parent adds.
   await next(page)
   check(await current(page, 'control'), 'Next → card 3 (You stay in control) in view')
   const C = card(page, 3, 'You stay in control')
   for (const f of ['You approve every task and every dollar.', 'A PIN locks the parent side on your phone.', 'Your teen sees every dollar, but never your bank, tax or legal details.']) check(await C.getByText(f).isVisible(), `Control: "${f}"`)
   const collect = (await C.getByRole('list', { name: "What your teen's app keeps" }).locator('li').allTextContents()).map((t) => t.trim())
   check(collect.join() === 'Nickname,Age band,Avatar,Username', `Control: what we collect: ${collect.join(', ')}`)
-  const never = (await C.getByRole('list', { name: 'What we never collect' }).locator('li').allTextContents()).map((t) => t.replace('✕', '').trim())
-  check(never.join() === 'Teen email,Phone,Birth date,Photos,Location', `Control: what we never collect: ${never.join(', ')}`)
+  // Stage 14: no "never collect" list; it says what the parent adds to open the account instead.
+  const fromParent = (await C.getByRole('list', { name: 'What you add when you open their account' }).locator('li').allTextContents()).map((t) => t.trim())
+  check(fromParent.join() === 'Legal name,Date of birth,Tax file number: given or not', `Control: what the parent adds: ${fromParent.join(', ')}`)
+  check(await C.getByText(/never collect/i).count() === 0, 'Control: no "never collect" claim')
 
   // Watch it grow: the month slider, labelled as an example, with the general-information note.
   await next(page)

@@ -17,6 +17,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { createHmac } from 'node:crypto'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { pauseTour } from './lib/tour.mjs'
+import { openAccount } from './lib/account.mjs'
 
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
 const PW = process.env.E2E_PASSWORD
@@ -126,7 +127,8 @@ try {
   await p.getByLabel('Password').fill(PW)
   await p.getByRole('button', { name: 'Log in' }).click()
   await p.getByRole('heading', { name: 'Set up two-step verification' }).waitFor()
-  await p.getByLabel(/6-digit code/).fill(totp((await p.locator('.secret').textContent()).trim()))
+  const secret = (await p.locator('.secret').textContent()).trim()
+  await p.getByLabel(/6-digit code/).fill(totp(secret))
   await p.getByRole('button', { name: 'Continue' }).click()
   // Stage 12: a family with no teens gets the guided tour; pause it (resume it from Help).
   await pauseTour(p, 'parent', check)
@@ -309,10 +311,24 @@ try {
   await closeRewards()
 
   // ---------------- add money, two orders (ack once, no back arrow on success)
+  // Stage 14: money clears once the investment account is open (verified straight away for made-up families).
+  const opened = await openAccount({ email: EMAIL, password: PW, secret, totp })
+  check(opened.complete === true && opened.identity === 'verified', 'investment account opened for the made-up family (Stage 14)')
   await p.goto(`${APP}/parent/invest?add=1`)
   const pad = p.getByRole('group', { name: 'Keypad' })
   for (const k of ['5', '0', '0']) await pad.getByRole('button', { name: k, exact: true }).click()
   check(await seen(p.getByText(/Cash account now \$/)), 'Add money: live "Cash account now"')
+  // Stage 14: PayTo needs the parent's bank account once (account name, BSB, last 3 digits kept).
+  const needBank = p.getByRole('button', { name: 'Add your bank account' })
+  if (await needBank.isVisible().catch(() => false)) {
+    await needBank.click()
+    const bank = p.getByRole('dialog', { name: 'Add your bank account' })
+    await bank.getByLabel('Account name').fill('Sam Tester')
+    await bank.getByLabel('BSB').fill('062000')
+    await bank.getByLabel('Account number').fill('12345678')
+    await bank.locator('#bank-save').click()
+    await bank.waitFor({ state: 'hidden', timeout: 15000 })
+  }
   await p.getByRole('button', { name: 'Add $500.00' }).click()
   check(await toast(p, '$500.00 added'), 'money added ($500)')
   check(await seen(p.getByRole('button', { name: 'Invest it now' })), 'Add money: coin-drop confirmation offers "Invest it now"')

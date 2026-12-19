@@ -1,96 +1,140 @@
 # Stage 14 report: build the real version
 
-Status: **plan, waiting for Yesh's "go"**. Nothing is built or applied to the database yet.
-Prompt: `docs/stages/stage-14.md`. Rules: `CLAUDE.md`, `docs/decisions.md`, `docs/handoff.md`.
+Status: **built and tested on the preview. Not merged.** Waiting for Yesh's "go live".
+Preview: https://deploy-preview-21--teeninvest8.netlify.app (PR 21, app version 0.10.0).
+Prompt: `docs/stages/stage-14.md`, plus Yesh's six additions with "go" (19 December 2026).
 
-## Needs Yesh (so far)
-- **"go" on this plan** (or changes to it).
-- At "go live" only: turn on invite-code-only sign-up (one setting flip, part 7 below), so the live
-  app keeps working until then.
-- Still open from before (dashboard): Supabase Auth minimum password length 10.
+## Needs Yesh
 
-## Ground rules for this stage
-- One database is shared by the live site and every preview. Every database change is additive
-  (new tables, new columns with defaults, new functions). Nothing the live app calls is removed or
-  changed in a way it would notice. Old functions such as `add_practice_money` stay until after go-live.
-- Edge Functions are shared too: only new functions, or backward-compatible changes.
-- No real payment, identity, bank or broker provider. No spending. No made-up licence numbers or
-  licensee names. Placeholder bank details are non-routable (BSB `000-000`).
-- Tests use made-up `@example.com` parents only, with a fresh random password I never print.
+1. **Your own family, verified by hand:** after go-live, Owner screen → Families → "Mark as
+   verified (manual)" on your family. Every real family stays "pending" until then; test families
+   (made-up `@example.com` parents and the demo) are verified by the stub straight away.
+2. **Go-live steps (I do these when you say "go live"; listed so you can see them):**
+   1. Merge PR 21 so the live site runs 0.10.0.
+   2. Apply `supabase/golive/stage14_golive.sql`. It turns on `signup_requires_code` (invite-code
+      sign-up only) and `deposits_only` (money arrives only through deposits; the steady plan's
+      top-ups wait for a verified account), and locks `add_practice_money` (it refuses every call
+      with "Please update the app", and nobody signed in can call it). Kept, not dropped.
+   3. Check and confirm in the go-live note: both settings read 1, and
+      `has_function_privilege('authenticated', 'public.add_practice_money(...)', 'execute')` is false.
+3. **Placeholders that need real details (lawyer or licensee):** licensee name, AFSL number, AFCA
+   membership and complaints contact, PI insurance line, contact email, and the bracketed lines in
+   the FSG, terms, privacy policy and general advice warning. Fund PDS and TMD links point to
+   marked placeholder pages. Bank transfer details are non-routable (BSB 000-000).
+4. **Still open from before (Supabase dashboard):** minimum password length 10; "leaked password
+   protection" is off (the security advisor flags it).
+5. **Owner sign-in:** your owner account has no authenticator set up, so the owner tools check the
+   owner role but can't also ask for an authenticator code. Setting one up in the app would let
+   the owner screen require it.
 
-## Plan
+## What was built
 
-### 1. Remove the practice framing (part A)
-- Sweep every screen, tour, glossary entry, help page, push text, notice and test (about 35 files
-  today) for "practice money", "not real money", "made-up price", "pretend", "beta", "pre-launch".
-- "Practice wallet" becomes **"Cash account"**; amounts show plainly in dollars.
-- Keep "General information, not advice" wherever funds are shown.
-- Every wording change listed, old and new, in this report.
+**A. Real wording.** Every "practice money", "not real money", "made-up price", "pretend",
+"beta" and "pre-launch" line is gone from the app, its tours, glossary, help, push text, page
+titles and tests. The practice wallet is now the **cash account**. "General information, not
+advice" stays everywhere a fund is shown. Full list, old and new:
+[stage-14-wording.md](stage-14-wording.md) (152 lines).
 
-### 2. Account opening: parent as trustee (part B)
-New tables (RLS on, readable only by that parent and the server, writes only through server functions):
-- `parent_legal`: legal name, date of birth, residential address, mobile, tax residency.
-- `teen_legal`: teen's legal first and last name, date of birth, relationship to the parent.
-  Account name built as "Alex Smith ATF Jamie Smith".
-- `identity_checks`: provider (`stub`), status `pending | verified | needs_more_info | failed`,
-  reason, dates. The stub verifies only made-up test families (`@example.com` parents); real
-  families stay "pending".
-- `tfn_choice` column: "provided / not provided" only. No tax file number is ever stored.
-- `legal_documents` (versioned: Financial Services Guide, terms, privacy policy, general advice
-  warning) and `document_acceptances` (who, which version, when). No licence numbers or licensee
-  names: the pages say plainly where licence details will go.
-- Screens: a step-by-step "Open your account" flow (You, Address, Tax, Your teen, TFN, Documents,
-  Done), PIN-gated like other money settings, and an account details page under Account.
-- Existing families see a "Finish setting up your account" card on Home until they finish.
-  Nothing else changes for them meanwhile.
+**B. Account opening (parent as trustee).** Home shows "Finish setting up your account" until it's
+done; nothing else changes for existing families. Seven steps: About you (legal name, date of
+birth, mobile), Address (no PO boxes), Tax residency, Your teen (legal name, date of birth,
+relationship; shows "Alex Smith ATF Jamie Smith" as you type), Tax file number (only "provided" or
+"not provided" is stored, never a number), Documents (FSG, terms, privacy policy, general advice
+warning: versioned, acceptance recorded with version and date), Check and submit. If the parent
+has no PIN yet, the app asks for the authenticator code instead (server-enforced). Identity stub
+states: verified, needs more information, failed, pending.
 
-### 3. Money flows, all stubbed (part C)
-- **Add money** by bank transfer or PayTo: `deposits` table with `requested, pending, cleared,
-  failed`. Shows placeholder transfer details no bank can accept. A stub provider (server job)
-  moves requests along; it clears only for verified accounts, and test families can trigger a
-  "failed" result with a test amount, as real payment sandboxes do. Cleared money lands in the
-  cash account. The Add-money sheet (keypad, no presets) stays, with a method choice.
-- **Withdraw**: `nominated_accounts` stores only account name, BSB and last 3 digits;
-  `withdrawals` with `requested, pending, paid, failed`. Money leaves the cash account on request
-  and comes back if it fails.
-- **Orders** go through a stub broker interface on the server (`private.broker_*`), with exactly
-  today's rules (market hours, minimum $50, waiting orders, milestone orders can't be cancelled).
-- **Fees**: `fee_settings` table, $0 today, shown as a fee line on the order review and on
-  confirmations.
-- **Documents**: trade confirmations (each filled order), monthly statements and an annual tax
-  summary (Australian financial year, July to June). Each is a screen and a "Download PDF" button.
-  The PDF is made in the browser by a small built-in writer (no new library, nothing sent anywhere).
-- **PDS and TMD** links on each fund, pointing to clearly marked placeholder documents.
-- **Prices**: same fund list and daily price job behind `priceSource`; only the "made-up" wording goes.
+**C. Money in and out (stub providers).**
+- Add money by **PayTo** (needs the bank account once; clears straight away for a verified
+  account) or **bank transfer** (shows where to send it with a reference; requested → pending →
+  cleared by the payments job every minute). Unverified accounts stay pending. A failed payment
+  adds nothing.
+- **Withdraw** to the nominated account. Only account name, BSB and the last 3 digits are stored
+  (the full number never leaves the phone). Requested → paid; a failure refunds.
+- **Orders** through a stub broker, same rules as before. **Fee line** from `fee_settings` ($0 now)
+  on the order review and on confirmations.
+- **Trade confirmations, monthly statements, annual tax summaries**: screens plus "Download PDF"
+  (made in the browser, nothing sent anywhere).
+- **PDS and TMD** links on each fund. The price job is unchanged apart from wording.
 
-### 4. Teen side (part D)
-- Username and PIN only. Teens can't read any legal, identity, tax or bank table (RLS-tested) and
-  no teen screen shows them.
-- New "Move this account into your name" page on Me: explains what happens at 18, with a
-  placeholder "Start" that says it isn't available yet.
+**D. Teen side.** Username and PIN only. Teens can't read any legal, identity, tax or bank row
+(tested). "When I turn 18" on the teen's Money screen opens "Move this account into your name"
+(placeholder; the button opens at 18).
 
-### 5. Privacy and data (part E)
-- Rewrite the privacy policy and the teen guide for the real product: what we collect now (legal,
-  identity, bank account name/BSB/last 3, push subscriptions and that pushes pass through
-  Apple/Google/Mozilla), why, how long, who sees it. Remove "we never collect" claims.
-- Delete-family removes every new table's rows too (foreign keys with cascade, plus a check).
-- New `supabase/tests/rls_stage14.sql`: family A can't read family B's legal, identity, deposit,
-  withdrawal, nominated-account or acceptance rows; teens can't read or write any of them;
-  nobody signed in can write them directly.
+**E. Privacy.** New privacy policy and teen guide (version 2 of each removes the "we don't / never
+collect" lines; version 1 is kept, since published versions are never edited). They cover legal
+details, TFN choice, bank details, push notifications (through Apple, Google or Mozilla), where
+data is stored and who can see it. Legal tables are readable only by that family's parent and the
+server. "Delete our family's data" removes them.
 
-### 6. Access (part F)
-- Sign-up needs an invite code: new `signup_codes` (stored hashed; uses left; expiry), made on the
-  Owner screen. The sign-up form gets an "Invite code" field; the server checks and uses up the
-  code when the account is created.
-- The server check sits behind one setting (`signup_requires_code`), off while the live site still
-  runs the old version, turned on at go-live. The preview is tested with it on for test sign-ups.
-- Remove "beta" and "pre-launch" wording.
+**F. Invite-only sign-up.** Step 1 of sign-up is the invite code: 8 characters, one family each by
+default, 30-day expiry, made on Owner → Invite codes (shown once, stored hashed). Every wrong code
+gets the same message; 5 wrong codes block a device and 10 block a network for 15 minutes. The
+server check turns on at go-live (setting above).
 
-### 7. Tests and report
-- Update every e2e suite that checks the old wording; new suites `stage14-api.mjs` (account
-  opening, identity states, deposits, withdrawals, fees, documents, RLS-style checks through the
-  API) and `stage14-ui.mjs` (flows, accessibility scan with axe, screenshots).
-- Run every database, unit and browser suite one at a time; results suite by suite here.
-- Screenshots: account opening, add money and withdraw states, trade confirmation, monthly
-  statement, tax summary, invite-code screen.
-- Version 0.10.0. Update `docs/handoff.md` at the end.
+**Owner tools.** Owner → Families: real families with their identity state and "Mark as verified
+(manual)" (asks to confirm, recorded in the audit log with who, when and the state before). Test
+families can't be hand-verified. Owner → Invite codes: create, list, turn off.
+
+## Database changes (all applied, all additive)
+
+| Migration | What |
+|---|---|
+| 048 accounts | `parent_legal`, `teen_legal`, `identity_checks`, `legal_documents`, `document_acceptances`, `nominated_accounts`, `deposits`, `withdrawals`, `fee_settings`, `signup_codes`, settings (off) |
+| 049 account opening | account state, save steps, TFN choice, accept documents, submit, identity stub |
+| 050 money | deposits, withdrawals, payments job (every minute), stub broker, fee line, statements, tax summary, confirmations |
+| 051 owner and invites | owner families and manual verify, invite codes, sign-up trigger, wrong-code limits |
+| 052 legal documents | version 1 of the FSG, terms, privacy policy, advice warning, teen guide |
+| 053 privacy v2 | version 2 of the privacy policy and teen guide without "never collect" claims |
+
+Edge Function `signup-code` (new). Nothing the live 0.9.1 app uses was removed or changed.
+
+## Test results
+
+| Suite | Result |
+|---|---|
+| `supabase/tests/rls_stage14.sql` (database, rolls back) | all pass: 62 + 12 + 8 checks and delete-family, run in four parts while fixing the test |
+| `stage14-api.mjs` | 28 / 28 |
+| `stage14-ui.mjs` (with screenshots) | 73 / 73 |
+| `stage13-api.mjs` | 62 / 62 |
+| `stage13-ui.mjs` | 48 / 48 (one earlier run had 47 / 48: a credits check read the database a moment too early; passed on rerun with no change) |
+| `stage13-order.mjs` | 91 / 91 |
+| `stage13-three-ways.mjs` | 53 / 53 |
+| `stage13-garden.mjs` | all pass |
+| `stage12-signup.mjs` (updated for the invite step) | all pass |
+| `stage12-start.mjs` (updated: no "never collect" list) | all pass |
+| `stage12-tours.mjs` | all pass |
+| `stage11-home.mjs` | all pass |
+| `stage10-ui.mjs` (now opens the account before adding money) | 100 / 100 |
+| `stage1-ui.mjs` | 33 / 33 |
+| Unit tests | pass |
+| Type check, build, lint | pass (lint warnings are older ones in test files) |
+
+Fixed along the way: radio buttons in the opening flow were stretched full width; bold statement
+lines picked up button styling; the cash chip's screen-reader name didn't start with its visible
+text; "When I turn 18" moved from Me to the teen's Money screen so Me still fits one screen.
+
+Security advisor: no new kinds of finding. Server functions are SECURITY DEFINER with their own
+role and family checks (as before); `signup_codes` has no policies on purpose (owner functions only).
+
+## Screenshots
+
+All in [stage-14-screens/](stage-14-screens/), taken at 390×844 with made-up families.
+
+- Invite code: `signup-1-invite-code.png`, `signup-1-invite-code-wrong.png`
+- Account opening: `home-finish-card.png`, `open-1-you.png` … `open-7-check.png`, `open-6-fsg.png`, `open-8-result.png`, `investment-account.png`
+- Add money and withdraw: `money-1-add-payto.png`, `money-2-bank-account.png`, `money-3-payto-cleared.png`, `money-4-bank-transfer-requested.png`, `money-5-payto-failed.png`, `money-6-withdraw.png`, `money-7-withdraw-requested.png`, `money-8-list.png`, `money-9-list-settled.png`
+- Orders: `order-review-fee.png`, `trade-confirmation.png` (+ `.pdf`), `fund-pds.png`
+- Statements: `statements-list.png`, `statement-monthly.png` (+ `.pdf`), `statement-tax-summary.png`, `tax-summary.pdf`
+- Teen: `teen-own-name.png`
+
+## Skipped or limited
+
+- The login service refuses `@example.com` addresses at sign-up, so creating an account with a
+  real invite code is tested in the database test (the code is used up, the ticket is removed);
+  the browser test answers the final sign-up call itself.
+- `stage10-demo.mjs` (reads the shared demo family) and `stage12b.mjs` (password-reset emails)
+  weren't run: the first would touch the shared demo family, the second needs a mailbox.
+- Market-hours fills were done by hand in the database for the made-up test families (outside
+  market hours), to get the trade confirmation.
+- Test invite codes were turned off after testing. Test parents are made-up `@example.com` ones.
