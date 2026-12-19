@@ -34,9 +34,9 @@ export default defineConfig(({ command }) => ({
       // Splash screens are fetched by iOS when the app is added to the home screen, not precached.
       manifest: {
         id: '/',
-        name: 'Teen Investing (practice)',
+        name: 'Teen Investing',
         short_name: 'Teen Invest',
-        description: 'A family investing app for teens — practice money only.',
+        description: 'A family investing app for Australian teens and their parents.',
         lang: 'en-AU',
         start_url: '/',
         scope: '/',

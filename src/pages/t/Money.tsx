@@ -65,7 +65,7 @@ export default function Money() {
       {/* Stage 13: at the top from the first paint, so it never pushes the numbers down later. */}
       <FirstTip id="money" inline target="#money-total" text="Every dollar invested for you is here, and where it came from." />
       <section className="card" aria-labelledby="m-total" aria-busy={totalLoading}>
-        <div className="lbl" id="m-total">Your practice investments</div>
+        <div className="lbl" id="m-total">Your investments</div>
         {/* Stage 13: the placeholders take the same lines and heights as the numbers, so nothing
             below moves when they arrive (the chart, range buttons and mix bar keep their places). */}
         {totalLoading ? <>
@@ -91,7 +91,7 @@ export default function Money() {
 
       {waiting.length > 0 && <p className="hint" id="money-waiting">{plural(waiting.length, 'order')} on {waiting.length === 1 ? 'its' : 'their'} way · {money(waiting.reduce((a, o) => a + Number(o.amount), 0))} waiting for the market</p>}
 
-      <h2 className="sec">Your funds <Info title="Where your money comes from" terms={['credits', 'milestone', 'steady', 'etf']}><p>{fam.parentName} invests practice money for you. Each milestone you reach adds money to your funds, and a steady plan can add more on a schedule.</p><p>You can always see every dollar here. Only {fam.parentName} can buy or change things.</p></Info></h2>
+      <h2 className="sec">Your funds <Info title="Where your money comes from" terms={['credits', 'milestone', 'steady', 'etf']}><p>{fam.parentName} invests for you. Each milestone you reach adds money to your funds, and a steady plan can add more on a schedule.</p><p>You can always see every dollar here. Only {fam.parentName} can buy or change things.</p></Info></h2>
       {fundsLoading ? (
         <div className="plantcards" aria-busy="true" id="funds-loading">
           <span className="sr-only" role="status">Loading your funds…</span>
@@ -118,7 +118,7 @@ export default function Money() {
           ))}
         </div>
         {more}
-      </> : <Empty icon="🌱" title="No funds yet" text={`Funds are where your practice money grows. Your first one arrives with your first milestone, when ${fam.parentName} invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
+      </> : <Empty icon="🌱" title="No funds yet" text={`Funds are where your money grows. Your first one arrives with your first milestone, when ${fam.parentName} invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
 
       <div className="split2">
         <div className="card mini" aria-busy={totalLoading}><div className="lbl">Wallet</div>{totalLoading
@@ -190,7 +190,7 @@ export function TeenFund() {
           <div className="wide"><span>Yearly fee</span><b className="norm">{feeWords(f.fee)}</b></div>
         </div>
         {mod && <Link className="row-link card" style={{ marginTop: 12 }} to={`/teen/learn/m/${mod.id}`}><span className="ri"><Icon n="learn" size={20} /></span><span className="grow"><b>Lesson: {mod.title}</b><span className="muted one">{modOpen ? 'Learn how funds like this work' : 'Read the key points now'}</span></span><Icon n="chev" size={18} /></Link>}
-        <p className="hint">Made-up price for {auDate(f.price_date)}: {money(f.price)} a unit. One price per trading day. Past performance is not a reliable indicator of future performance.</p>
+        <p className="hint">Price for {auDate(f.price_date)}: {money(f.price)} a unit. One price per trading day. Past performance is not a reliable indicator of future performance.</p>
       </>}
       <Disclaimer />
     </Flow>

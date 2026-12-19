@@ -1,10 +1,10 @@
-// Stage 13 (Part A): "What's inside" each made-up fund, in plain words, plus the small helpers the
+// Stage 13 (Part A): "What's inside" each fund, in plain words, plus the small helpers the
 // order flow uses (seed preview stage, "when it buys" words, about how many units).
 //
-// The funds are made up for practice, and the database has no holdings for them, so this table
-// is a plausible general example per fund (kept on the phone, keyed by ETF code). It never names a
-// real company: the biggest parts are described ("A large bank"), not named. Screens that show it
-// say it is a made-up example and general information only.
+// The database has no holdings data for the funds yet (until a data provider is chosen), so this
+// table is a plausible general example per fund (kept on the phone, keyed by ETF code). It never
+// names a real company: the biggest parts are described ("A large bank"), not named. Screens that
+// show it say it is a general example, not the exact holdings, and general information only.
 
 export interface Inside {
   /** About how many things the fund holds. */

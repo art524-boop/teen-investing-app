@@ -147,7 +147,7 @@ export default function ParentSignUp() {
         {step === 3 && (
           <>
             <input type="email" autoComplete="username" value={email} readOnly hidden />
-            <Field label="Password" hint="At least 10 characters. Your password protects your family's practice account." error={errs.password}>
+            <Field label="Password" hint="At least 10 characters. Your password protects your family's account." error={errs.password}>
               {({ id, describedBy, invalid }) => (
                 <input ref={refs.password} id={id} type="password" autoComplete="new-password" value={password} aria-describedby={describedBy}
                   aria-invalid={invalid || undefined} onChange={(e) => { setPassword(e.target.value); fix('password') }} required />

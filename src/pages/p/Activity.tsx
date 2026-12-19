@@ -168,7 +168,7 @@ function Details({ r }: { r: Row }) {
         <div><span>When</span><b>{when(r.at)}</b></div>
         <div><span>Who</span><b>{r.who}</b></div>
         {r.teen && <div><span>Teen</span><b>{r.teen}</b></div>}
-        {r.amount && <div><span>Amount</span><b>{r.amount}{r.kind === 'money' && r.amount.startsWith('$') ? ' practice money' : ''}</b></div>}
+        {r.amount && <div><span>Amount</span><b>{r.amount}</b></div>}
         {r.status && <div><span>Status</span><b>{r.status}</b></div>}
         {r.sub && !d.lines && <div className="wide"><span>Details</span><b className="norm">{r.sub}</b></div>}
       </div>
@@ -186,7 +186,7 @@ function Details({ r }: { r: Row }) {
             {d.cancelled_at && <div><span>Cancelled</span><b>{when(d.cancelled_at)}</b></div>}
             {!d.filled_at && !d.cancelled_at && <div><span>Next</span><b>Waiting for the market to open</b></div>}
           </div>
-          <p className="hint">These funds and prices are made up for practice. General information, not advice.</p>
+          <p className="hint">General information, not advice.</p>
         </>
       )}
     </>

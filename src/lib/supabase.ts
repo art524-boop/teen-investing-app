@@ -67,6 +67,10 @@ let pinHandler: (() => Promise<boolean>) | null = null
 export function onPinRequired(fn: (() => Promise<boolean>) | null) { pinHandler = fn }
 /** Ask for the PIN (Edge Function calls use this too). False when nobody can ask. */
 export const askPin = async () => { const ask = await waitForPinHandler(4000); return ask ? ask() : false }
+// Stage 14: account opening needs a recent unlock. A parent without a PIN is asked for their
+// authenticator code instead (hint "totp_required"); the call is sent again once it's verified.
+let totpHandler: (() => Promise<boolean>) | null = null
+export function onTotpRequired(fn: (() => Promise<boolean>) | null) { totpHandler = fn }
 /** The PIN handler, waiting up to `ms` for the parent area to register it (null if it never does). */
 async function waitForPinHandler(ms: number): Promise<(() => Promise<boolean>) | null> {
   for (let waited = 0; !pinHandler && waited < ms; waited += 100) await new Promise((r) => setTimeout(r, 100))
@@ -75,7 +79,7 @@ async function waitForPinHandler(ms: number): Promise<(() => Promise<boolean>) |
 
 // Stage 13 Part E: after a change that can notify someone, wake the push sender (it also runs
 // every minute on the server, so this only makes it quicker).
-const PUSHY = /\/rest\/v1\/(rpc\/(decide_submission|decide_shoutout|decide_module_credit|decide_idea|approve_milestone|approve_all|invest_now|add_practice_money|submit_quiz)|task_submissions|task_ideas|shoutouts)(\?|$)/
+const PUSHY = /\/rest\/v1\/(rpc\/(decide_submission|decide_shoutout|decide_module_credit|decide_idea|approve_milestone|approve_all|invest_now|add_practice_money|request_deposit|submit_quiz)|task_submissions|task_ideas|shoutouts)(\?|$)/
 let nudgeTimer: number | undefined
 function nudgePush() {
   window.clearTimeout(nudgeTimer)
@@ -100,7 +104,11 @@ const authFetch: typeof fetch = async (input, init) => {
   markStep(`${name} ${res.status}`)
   if (res.status === 403) {
     const body = await res.clone().json().catch(() => null) as { hint?: string } | null
-    if (body?.hint === 'pin_required') {
+    if (body?.hint === 'totp_required') {
+      for (let waited = 0; !totpHandler && waited < 4000; waited += 100) await new Promise((r) => setTimeout(r, 100))
+      if (totpHandler && await totpHandler()) res = await send()
+    }
+    else if (body?.hint === 'pin_required') {
       // Tapped in the first moment after the page opened: the parent area may still be loading the PIN
       // status, so give it a few seconds to be ready to ask rather than showing the raw refusal.
       const ask = await waitForPinHandler(4000)

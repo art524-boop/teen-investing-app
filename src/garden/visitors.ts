@@ -61,7 +61,7 @@ export const MONEY_FACTS: string[] = [
   'Companies offer shares to raise money to grow.',
   'Small amounts added often can grow into big amounts over many years.',
   'Scammers often try to rush you. Taking your time is a good defence.',
-  'Everything in this app is practice money, so you can learn without risking real dollars.',
+  'Prices go up and down. Your garden never shrinks, but the dollar values always show the real number.',
 ]
 
 const factsKey = (who: string) => `garden-facts:${who}`

@@ -36,7 +36,7 @@ function useChecklist() {
     { k: 'teen', t: 'Add your teen', d: 'Nickname, avatar and an invite code — no email needed', to: '/parent/add-teen', done: fam.teens.length > 0 },
     { k: 'task', t: 'Add a first task', d: 'Templates make it quick', to: '/parent/tasks/new', done: own >= 1 || approved >= 1 },
     { k: 'milestone', t: 'Set the milestone', d: 'How much each level invests (from $100)', to: '/parent/invest/milestones', done: inv.plans.some((p) => p.kind === 'milestone' && Object.keys(p.etf_split ?? {}).length > 0) },
-    { k: 'money', t: 'Add practice money', d: 'Fill the practice wallet', to: '/parent/invest?add=1', done: Object.values(inv.wallets).some((w) => w.free_cash + w.steady_cash > 0) || inv.orders.length > 0 },
+    { k: 'money', t: 'Add money', d: 'By PayTo or bank transfer', to: '/parent/invest?add=1', done: Object.values(inv.wallets).some((w) => w.free_cash + w.steady_cash > 0) || inv.orders.length > 0 },
     { k: 'invest', t: 'Try an investment', d: 'Pick a fund and plant the first seed', to: '/parent/invest/funds', done: inv.orders.some((o) => o.status !== 'cancelled') },
     { k: 'visit', t: 'See what your teen sees', d: `Visit ${teenName}'s garden`, to: fam.teens[0] ? `/parent/teen-view/${fam.teens[0].id}` : '/parent/add-teen', done: !!tour?.seen.includes('visit') || tour?.status === 'finished' },
   ]
@@ -206,7 +206,6 @@ function WeeklyCard() {
           <li key={t.teen_id}><b>{t.nickname}</b>: +{t.credits} credits · {plural(t.tasks, 'task')} · {plural(t.lessons, 'lesson')}{t.levels > 0 ? ` · ${plural(t.levels, 'level')} reached` : ''}{t.planted > 0 ? ` · ${money(t.planted)} planted` : ''}</li>
         ))}
       </ul>
-      {w.teens.some((t) => t.planted > 0) && <p className="hint">Practice money.</p>}
       {w.starter && <p className="starter"><Icon n="bell" size={16} /> <span><b>Talk about it:</b> {w.starter}</span></p>}
       <button type="button" className="b sm" onClick={hide}>Got it</button>
     </section>

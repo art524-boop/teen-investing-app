@@ -158,7 +158,7 @@ export function MeLevels() {
           <li className="lock"><span className="tl-dot" aria-hidden="true" /><span><b>Level {st.done.length + 2}</b><span className="muted">After that · {st.z} more credits</span></span></li>
         </ol>
       </section>
-      <p className="hint">Practice money: each level invests {money(st.z)} of {fam.parentName}'s practice pledge for you.</p>
+      <p className="hint">Each level invests {money(st.z)} of {fam.parentName}'s pledge for you.</p>
     </Flow>
   )
 }

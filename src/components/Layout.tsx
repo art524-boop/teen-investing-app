@@ -8,11 +8,11 @@ import { applyUpdate, useUpdateReady } from '../lib/pwa'
 import { useFamilyMaybe } from '../lib/familyData'
 import { demoTail } from '../lib/demo'
 
-/** Every screen: the practice banner, the content, and the feedback button. */
+/** Every screen: the demo banner (demo family only), the content, and the feedback button. */
 export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen' | 'neutral'; title: string; tabs?: ReactNode; children: ReactNode }) {
   const mainRef = useRef<HTMLElement>(null)
   useEffect(() => {
-    document.title = `${title} · Teen Investing (practice)`
+    document.title = `${title} · Teen Investing`
   }, [title])
   return (
     <div className={`app ${side === 'teen' ? 'teen' : ''} ${tabs ? 'has-tabs' : ''}`}>
@@ -28,11 +28,11 @@ export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen
   )
 }
 
-/** One banner: practice money always; the demo family's banner also says it resets nightly. */
+/** The demo family's banner (it says when the copy resets). Real families have no banner. */
 export function TopBanner() {
   const fam = useFamilyMaybe()
-  if (fam?.isDemo) return <div className="banner" role="note" id="top-banner"><b>Demo family</b> · practice money · {demoTail()}</div>
-  return <div className="banner" role="note" id="top-banner"><b>Practice app</b> — no real money</div>
+  if (fam?.isDemo) return <div className="banner" role="note" id="top-banner"><b>Demo family</b> · {demoTail()}</div>
+  return null
 }
 
 /** "You're offline" while the phone has no connection. */

@@ -112,14 +112,14 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
 /* ------------------------------------------------------------------ shells */
 
-/** The one disclaimer banner: practice money (the demo family also says how long it lasts). */
+/** The demo family's banner (says how long the copy lasts). Real families have no banner. */
 export function Banner() {
   const fam = useFamilyMaybe()
   return (
     <>
       {fam?.isDemo
-        ? <div className="rd-banner" role="note" id="top-banner"><b>Demo family</b> · practice money · {demoTail()}</div>
-        : <div className="rd-banner" role="note" id="top-banner"><b>Practice money</b> · not real money</div>}
+        ? <div className="rd-banner" role="note" id="top-banner"><b>Demo family</b> · {demoTail()}</div>
+        : null}
       <Offline />
     </>
   )
@@ -136,7 +136,7 @@ function Offline() {
 }
 
 export function useTitle(title: string) {
-  useEffect(() => { document.title = `${title} · Teen Investing (practice)` }, [title])
+  useEffect(() => { document.title = `${title} · Teen Investing` }, [title])
 }
 
 export function Shell({ side, title, avatar, children, tabs = true, sub, badge }: {
@@ -311,7 +311,7 @@ export function GlossaryList({ level = 3 }: { level?: 2 | 3 | 4 }) {
 export function GlossarySheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Sheet open={open} onClose={onClose} title="Glossary">
-      <p className="muted" style={{ marginTop: 4 }}>Short meanings of the words the app uses. Practice money only.</p>
+      <p className="muted" style={{ marginTop: 4 }}>Short meanings of the words the app uses.</p>
       <GlossaryList />
     </Sheet>
   )

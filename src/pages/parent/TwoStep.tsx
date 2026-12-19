@@ -32,7 +32,7 @@ async function prepare(): Promise<Mode> {
   const { data: en, error: enErr } = await supabase.auth.mfa.enroll({
     factorType: 'totp',
     friendlyName: `Authenticator ${new Date().toISOString()}`, // unique, so set-ups never clash
-    issuer: 'Teen Investing (practice)',
+    issuer: 'Teen Investing',
   })
   if (enErr || !en) return { kind: 'error', message: errorText(enErr) }
   return { kind: 'enroll', factorId: en.id, qr: en.totp.qr_code, secret: en.totp.secret }

@@ -108,7 +108,7 @@ function StartScreen() {
         <div className="st-top">
           <div className="brand st-brand"><span className="logo" aria-hidden="true">🌱</span>Teen Invest</div>
           <h1 className="st-h">Earn. Learn. Invest. Grow.</h1>
-          <p className="st-sub">A practice-money investing game for families.</p>
+          <p className="st-sub">A family investing app for Australian teens.</p>
           <div className="st-side" role="tablist" aria-label="Show the cards" onKeyDown={onKey}>
             {SIDES.map((s) => (
               <button key={s.v} type="button" role="tab" id={`st-tab-${s.v}`} aria-controls={`st-panel-${s.v}`} aria-selected={side === s.v}
@@ -132,7 +132,7 @@ function StartScreen() {
           <Link className="b ghost wide st-demo" to="/demo"><span>Try the demo family</span><small>your own private copy</small></Link>
         </div>
         <p className="start-links st-links">
-          <Link to="/privacy">Privacy policy</Link> · <Link to="/privacy/teen">Teen privacy guide</Link> · <Link to="/notice">Practice money notice</Link><br />
+          <Link to="/privacy">Privacy policy</Link> · <Link to="/privacy/teen">Teen privacy guide</Link> · <Link to="/legal">Legal documents</Link><br />
           General information only, not financial advice.
         </p>
       </main>
@@ -321,7 +321,7 @@ const HOW_STEPS = [
   'Your teen ticks off a task.',
   'You approve it with one tap.',
   'Credits fill their jar ($1 each).',
-  'Milestones invest practice money.',
+  'Milestones invest real dollars.',
 ]
 const KANGAROO = AVATARS.find((a) => a.key === 'kangaroo') ?? AVATARS[0]
 
@@ -344,7 +344,7 @@ function HowCard({ done, onDone, say }: CardProps) {
     setPhase(1); setCoins(f); later(land, 850)
   }
   const approveMilestone = () => {
-    const land = () => { setSeed(null); setPhase(4); onDone('Milestone approved: $100 of practice money is invested and a plant starts growing. Next card: Three ways to invest.') }
+    const land = () => { setSeed(null); setPhase(4); onDone('Milestone approved: $100 is invested and a plant starts growing. Next card: Three ways to invest.') }
     const f = flight(scene.current, jar.current, bed.current, 0.25, 0.55)
     if (!f) return land()
     setPhase(3); setSeed(f); later(land, 800)
@@ -356,7 +356,7 @@ function HowCard({ done, onDone, say }: CardProps) {
     else { setPhase(0); setPop(false); say('From the start: your teen has ticked off a task.') }
   }
   const now = [2, 3, 4, 4, 5][phase] // the step happening now (5: all done)
-  const msg = [<><b>Jamie</b> ticked off “Mow the lawn”</>, <><b>Approved:</b> +10 credits</>, <><b>Jar full:</b> milestone reached</>, <><b>Approved:</b> $100 milestone</>, <><b>$100 invested</b> · practice money</>][phase]
+  const msg = [<><b>Jamie</b> ticked off “Mow the lawn”</>, <><b>Approved:</b> +10 credits</>, <><b>Jar full:</b> milestone reached</>, <><b>Approved:</b> $100 milestone</>, <><b>$100 invested</b> · in Jamie's funds</>][phase]
   const label = phase <= 1 ? 'Approve “Mow the lawn”' : phase <= 3 ? 'Approve the $100 milestone' : 'See it again'
   return (
     <div className="st-card">
@@ -372,7 +372,7 @@ function HowCard({ done, onDone, say }: CardProps) {
           <Pop text="+10" show={pop} />
         </div>
         <svg className="st-path" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2 14Q50 -6 98 14" fill="none" stroke="#fff" strokeWidth="2.2" strokeDasharray="4 5" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></svg>
-        <Bed planted={phase >= 4} tag="$100 · practice" bedRef={bed} />
+        <Bed planted={phase >= 4} tag="$100 invested" bedRef={bed} />
         <Coins fly={coins} />
         <FlyingSeed fly={seed} />
       </div>
@@ -383,7 +383,7 @@ function HowCard({ done, onDone, say }: CardProps) {
             return <li key={k} className={ok ? 'ok' : k === now ? 'now' : ''} aria-current={k === now ? 'step' : undefined}><span className="st-step-n" aria-hidden="true">{ok ? '✓' : k}</span><span>{t}{ok && <span className="sr-only"> Done.</span>}</span></li>
           })}
         </ol>
-        {phase >= 4 && <Status done>Done: $100 of practice money is invested, and the next learning topic unlocks.</Status>}
+        {phase >= 4 && <Status done>Done: $100 is invested, and the next learning topic unlocks.</Status>}
         <button type="button" className={`b sm st-act ${phase >= 4 ? 'ghost' : 'pri'}`} onClick={act} aria-disabled={busy || undefined}>{label}</button>
       </Body>
     </div>
@@ -489,7 +489,7 @@ function WaysCard({ shown, done, onDone, say }: CardProps) {
           ))}
         </div>
         <p className="st-way-t">{cur.text}</p>
-        <Status done={done}>{done ? 'Use one, two or all three. Each one plants practice money in the same garden.' : `Try it: tap ${left.join(' and ') || 'the other ways'}.`}</Status>
+        <Status done={done}>{done ? 'Use one, two or all three. Each one plants money in the same garden.' : `Try it: tap ${left.join(' and ') || 'the other ways'}.`}</Status>
       </Body>
     </div>
   )
@@ -517,7 +517,7 @@ function ControlCard({ shown, done, onDone }: CardProps) {
         <ul className="st-facts">
           <li>You approve every task and every dollar.</li>
           <li>A PIN locks the parent side on your phone.</li>
-          <li>Practice money only: no bank details, no real trades.</li>
+          <li>Your teen sees every dollar, but never your bank, tax or legal details.</li>
         </ul>
         <h3 className="st-h3" id="st-collect">What we collect about your teen</h3>
         <ul className="st-chips" aria-labelledby="st-collect">

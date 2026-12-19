@@ -31,7 +31,7 @@ interface Funnel {
 }
 const PARENT_STEPS = ['teen', 'task', 'milestone', 'money', 'invest', 'steady', 'visit']
 const TEEN_STEPS = ['name', 'jar', 'plant', 'rosella', 'money', 'task', 'lesson', 'done']
-const STEP_NAMES: Record<string, string> = { teen: 'Add your teen', task: 'First task', milestone: 'Milestone', money: 'Practice money', invest: 'Investment', visit: 'Teen view', name: 'Name the garden', jar: 'Seed jar', plant: 'A plant', rosella: 'Rosella', lesson: 'First lesson', done: 'Finish' }
+const STEP_NAMES: Record<string, string> = { teen: 'Add your teen', task: 'First task', milestone: 'Milestone', money: 'Add money', invest: 'Investment', visit: 'Teen view', name: 'Name the garden', jar: 'Seed jar', plant: 'A plant', rosella: 'Rosella', lesson: 'First lesson', done: 'Finish' }
 
 /** Stage 12: onboarding funnel, counts only. */
 function FunnelView({ f }: { f: Funnel }) {
