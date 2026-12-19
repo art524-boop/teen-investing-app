@@ -12,7 +12,8 @@ open, then checked on the live site and reverted if anything got worse. `Autopil
 opens no fix pull requests and writes a ready-to-paste message for the stage thread instead.
 
 Each run keeps a step-by-step log in project memory (`fixer-log/YYYY-MM-DD`) and adds one line per
-fix to [fix-ledger.md](fix-ledger.md). The demo code is not in this file (the repo is public). The
+fix to [fix-ledger.md](fix-ledger.md). Right after it opens each pull request it starts the
+[Change auditor](change-auditor.md) in a separate thread, then waits up to 30 minutes for its Pass. The demo code is not in this file (the repo is public). The
 scheduled task holds it.
 
 ## Prompt (Yesh, 19 Dec 2026)
@@ -63,6 +64,7 @@ Footprints: start a run log in project memory as fixer-log/YYYY-MM-DD (Melbourne
 7. Record each fix.
    - In the pull request description: the problem, the evidence and the official source; the test added; every file changed, and why; suite results before and after; before and after screenshots of the fixed screen; the reviewer's verdict; how to undo it.
    - In the same pull request, add one line to docs/checks/fix-ledger.md: date, issue, area, pull request, files and tests.
+   - Start an independent audit straight away: right after you open each pull request, fire the "Change auditor" scheduled task in this project (find it with list_triggers; fire it without added text) so it runs in its own new thread. Never audit your own pull request in this session. If you can't start it, say so in the report; the pull request then waits for the auditor's next 6-hourly sweep.
 
 8. Autopilot merge. Skip this step if docs/decisions.md says "Autopilot: off". Merge only when no stage pull request is open, and only if all of these are true:
    - the fix is code-only: no database migrations, Edge Functions, settings, secrets or legal documents
