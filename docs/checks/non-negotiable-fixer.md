@@ -4,7 +4,10 @@ Scheduled task: **Non-negotiable fixer**, every day at 4:47 am Melbourne time (a
 11:37 pm [daily check](daily-check.md)), with a push notification when it finishes. Each run
 starts a fresh thread in the Teen Invest project.
 
-It is the **only scheduled task that changes code**. It fixes only items the daily check labelled
+It is the **only scheduled task that changes code**, and the only one that may merge: under step 8
+(autopilot merge), a code-only fix that passes every check can be merged when no stage pull request is
+open, then checked on the live site and reverted if anything got worse. `Autopilot: off` in
+`docs/decisions.md` turns step 8 off. It fixes only items the daily check labelled
 "Non-negotiable: yes" or that it finds in its own walk-through, after confirming each one itself. While a stage pull request is open it
 opens no fix pull requests and writes a ready-to-paste message for the stage thread instead.
 
@@ -49,7 +52,7 @@ Footprints: start a run log in project memory as fixer-log/YYYY-MM-DD (Melbourne
    - A fresh subagent that hasn't seen your work reviews the diff for side effects (other screens, parent and teen roles, money amounts, permissions).
    - Write, don't apply: database migrations and Edge Function changes go in the pull request as files only, never applied or deployed. Label them "needs Yesh".
    - Report only, don't change: legal documents (PDS, TMD, FSG, terms, privacy policy). Propose exact wording with the official source for lawyer review. The same goes for Supabase, Netlify, sign-in and security settings.
-   - Never merge, never deploy, never close or edit other pull requests.
+   - Never deploy; merge only under step 8. Never close or edit other pull requests.
 
 6. Prove nothing else broke. For each fix, on its branch:
    - Every test suite must match the baseline or improve on it: the new test passes, with no new failures and no fewer passes.
@@ -61,6 +64,13 @@ Footprints: start a run log in project memory as fixer-log/YYYY-MM-DD (Melbourne
    - In the pull request description: the problem, the evidence and the official source; the test added; every file changed, and why; suite results before and after; before and after screenshots of the fixed screen; the reviewer's verdict; how to undo it.
    - In the same pull request, add one line to docs/checks/fix-ledger.md: date, issue, area, pull request, files and tests.
 
+8. Autopilot merge. Skip this step if docs/decisions.md says "Autopilot: off". Merge only when no stage pull request is open, and only if all of these are true:
+   - the fix is code-only: no database migrations, Edge Functions, settings, secrets or legal documents
+   - every suite matches the baseline, the walk-through matches the before picture, and the independent reviewer found no side effects
+   - the required GitHub checks pass
+   - the change auditor has posted "Pass" on the pull request (wait up to 30 minutes for it)
+   Then merge one fix at a time, at most 3 a night. After each merge, wait up to 15 minutes for the live site to show the new version, then rerun the full walk-through on the live site. If anything is worse than the before picture, revert the merge straight away, confirm the live site is back to how it was, and report it as high. Anything that doesn't qualify stays as a pull request labelled "needs Yesh". Log every merge and revert in the run log and docs/checks/fix-ledger.md.
+
 Hard rules:
 - Never print, log or save secrets, passwords, PINs or the demo code.
 - Never touch real families or the shared demo family. Never delete data or drop anything.
@@ -70,6 +80,8 @@ Hard rules:
 
 Report (under 300 words, plain English):
 - Fixed: one line each, with the pull request link.
+- Merged and live: one line each, with the pull request link.
+- Reverted: one line each, with what got worse.
 - Thrown away: fixes that changed something else, with what changed.
 - Confirmed but waiting: one line each, with the reason (stage pull request open, needs Yesh, over tonight's limit).
 - Not confirmed: one line each, with why.
