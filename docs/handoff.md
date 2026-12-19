@@ -1,7 +1,8 @@
 # Handoff: after Stage 13b, before Stage 14
 
 Read this first in any new chat that works on this app. It says where things stand, how we work,
-how to test, and what Stage 14 must be careful about. `CLAUDE.md` (project rules) still applies.
+how to test, and what Stage 14 must be careful about. `CLAUDE.md` (project rules) still applies,
+and `docs/decisions.md` (Yesh's decisions) wins over it wherever they differ.
 
 ## Where things stand
 
@@ -14,16 +15,21 @@ how to test, and what Stage 14 must be careful about. `CLAUDE.md` (project rules
   preview, so every server change must be additive and harmless to the version that is live.
 - **Version:** 0.9.1 after Stage 13b (parent PIN, push notifications, trusted tasks, Approve all,
   weekly summary, the teen "build your garden" start game, and the 13b fixes and audit tidy-ups).
-- **Stage notes:** `docs/stage13.md` (Stage 13 and 13b), `docs/stage13-notes/`, `docs/scope.md`
+- **Decisions:** `docs/decisions.md` (product, engagement, security; read before any stage).
+- **Stage prompts:** `docs/stages/` (one file per stage; next is `docs/stages/stage-14.md`).
+- **Reports:** `docs/reports/` (every stage, review and checker report).
+- **Older stage notes:** `docs/stage13.md` (Stage 13 and 13b), `docs/stage13-notes/`, `docs/scope.md`
   (field lists; parts are out of date, see "Known differences" below).
 
 ## How we work: one chat per stage
 
-Use the Claude Code project **"Upload files to repo"** and open **one new chat (thread) per stage**
-(Stage 14, Stage 15, ...). Why:
+Work happens in the Claude project **"Teen Invest"**, with **one thread per stage**
+(Stage 14, Stage 15, ...). Only one thread changes code at a time; reviewer and checker threads
+are read-only. Each stage branches from `main` and gets one pull request with a deploy preview.
+The stage prompt is in `docs/stages/` and the report goes in `docs/reports/`. Why:
 
 - A stage fits in one chat without running out of room, so nothing gets forgotten mid-stage.
-- Each chat starts from this file plus the stage brief, so it has the same rules and test setup.
+- Each thread starts from this file, `docs/decisions.md` and the stage prompt, so it has the same rules and test setup.
 - At the end of each stage, that chat updates this file ("Where things stand", test parents left,
   new recommendations) so the next chat can start cleanly.
 
@@ -41,8 +47,13 @@ checker (below) re-tests the live app; it reports only and never changes code.
 - Don't touch real families or the shared demo family. Tests use made-up families
   (`e2e-parent-...@example.com`, names starting "E2E") and private demo copies.
 - Don't delete data or drop tables. Don't spend money or sign up for paid services.
-- Go live (merge) only when every suite passes; if anything fails, stop and report. Don't merge
-  around a failure.
+- Never merge until Yesh says "go live", and only when every suite passes; if anything fails,
+  stop and report. Don't merge around a failure.
+- A read-only reviewer thread checks each stage before "go live".
+- Each thread makes its own random test password for the made-up `@example.com` test parents and
+  never prints it. Yesh gives the demo code in the thread's first message.
+- If something is missing or needs Yesh's click, say exactly what and list it at the top of the
+  report.
 - No AI model names in commits or pull requests. Commits end with the trailer the session gives.
 
 ## Testing
@@ -94,6 +105,10 @@ can be read by the owner from the database (`private.demo_family`), never printe
 
 ## Scheduled checker
 
+A daily read-only checker runs against the live site with its own made-up test parents
+(`e2e-checker-1` to `e2e-checker-3@example.com`), files GitHub issues labelled "checker", and
+puts its reports in `docs/reports/`.
+
 A scheduled task re-tests the live app on its own (see the session that set it up for the exact
 schedule). It runs the database tests (rolled back), checks the Supabase advisors, the recent
 `app_errors` and slow-open logs, opens the public pages and the start screen and looks for failed
@@ -102,7 +117,8 @@ the shared demo family, and never prints secrets. Each run uses some of your Cla
 
 ## Stage 14: careful points
 
-Stage 14 ("build the real version") turns practice money into a real product. Before any real
+Stage 14 ("build the real version", prompt in `docs/stages/stage-14.md`) turns practice money into
+a real product. Before any real
 family uses it:
 
 - **Bank details:** placeholders only, and non-routable (never a real BSB or account number).
