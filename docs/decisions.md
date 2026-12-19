@@ -1,0 +1,38 @@
+# Teen Invest: decisions (Yesh)
+
+From the handover of 19 Dec 2026. These decisions win over `CLAUDE.md` and older docs wherever they differ (for example, the "practice money" wording in `CLAUDE.md` is replaced by Stage 14).
+
+## What the product is
+- Teen Invest is the real product, built exactly as it will run once licensed. No "practice", "demo-only" or "pre-launch" wording anywhere.
+- Money shows in dollars. "Credits" means only what teens earn from tasks.
+- Until a licence (own AFSL or as an authorised representative), payments, identity checks and orders run through stub providers behind interfaces.
+- Sign-up is invite-only. The demo code stays private.
+- No tax file numbers are stored until a licensed partner handles them. Bank accounts: store only account name, BSB and last 3 digits.
+- A lawyer reviews before real families use the real-money flows.
+- Solo founder: Yesh.
+
+## How investing works in the app
+- The parent invests: Invest now, steady plan, milestones. The teen earns credits through tasks and learning, and sees every dollar.
+- The parent chooses the funds. Teens don't pick funds (switching works against compounding).
+- Every task earns credits. No unpaid "family jobs".
+- No milestone match (parents can already invest any time).
+- The three ways to invest stay where they are; they're explained in place and in the tours. No promotional cards, no "buy for birthdays" wording.
+
+## Engagement rules (permanent)
+- No streaks, leaderboards, prize draws, or rewards tied to prices or the number of orders.
+- Celebrate effort, learning, milestones and holding over time. Never celebrate selling or trading often.
+- No copy that pushes parents to buy more.
+- Plants grow with deposits and time, never price, and never shrink. Weather changes monthly, not daily.
+- Animals are earned, never bought.
+
+## Security and access
+- Parent: email, password and authenticator code on first log-in per phone; then a 6-digit parent PIN on that phone. PIN needed after 5 minutes idle and before approvals, money moves, trusted tasks, task credit changes and settings. Enforced on the server; fails closed for parents who have a PIN.
+- Teen: username and 6-digit PIN; no email or phone for teens.
+- Owner screen must require the authenticator code (server-enforced).
+- Secrets (TEEN_PIN_SECRET, PARENT_PIN_SECRET) are set only by Yesh in Supabase. Never generated, printed or logged by Claude.
+- Password minimum 10 characters (Yesh to set in Supabase).
+
+## Left as is (cost money)
+- Netlify "Powered by Netlify" badge stays (removal needs a paid plan).
+- No bigger Supabase compute size.
+

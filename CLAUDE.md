@@ -4,6 +4,11 @@ A gamified family investing app for Australian teens. A parent invests for their
 
 The design reference is `reference/prototype-v6.html` (a single-file prototype). Match its screens, wording, colours and behaviour. Its JavaScript engine (wallet, orders, market clock, milestones, steady plan, modules, garden) is the source of truth for the rules below.
 
+## Read first
+- `docs/decisions.md`: Yesh's product, engagement and security decisions. **They win over this file wherever the two differ** (for example, Stage 14 removes the "practice money" framing below).
+- `docs/handoff.md`: where things stand, how we work, how to test.
+- Stage prompts live in `docs/stages/` (next: `docs/stages/stage-14.md`). Every stage, review and checker report goes in `docs/reports/`.
+
 ## Stack
 - React + TypeScript + Vite, built as an installable web app (PWA: manifest, service worker, icons).
 - Supabase: Auth, Postgres with row-level security (RLS), Realtime, Edge Functions. Region: Sydney (ap-southeast-2).
