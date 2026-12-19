@@ -243,6 +243,10 @@ Edge Function `signup-code` (new); `demo-login` updated (asks the database to al
 
 | Suite | Result |
 |---|---|
+| **Go-live review round 2** | |
+| `rls_stage14.sql` | 102 pass as the database is now; the 3 that fail are exactly the ones 058 and 059 fix (steady-plan hold, demo sign-up allowance). With 058 and 059 tried inside a rolled-back run (nothing kept): 105 / 105 |
+| `stage13-order.mjs` (the layout-shift check the review saw fail) | 91 / 91 three runs in a row; teen Money layout shift 0.000 each time |
+| Type check, build | pass |
 | **Third round (go-live review fixes)** | |
 | `rls_stage4`, `5`, `6`, `7`, `11`, `12b`, `13`, `13b` (database) | all pass (84, 37, 35, 43, 37, 34, 44, 22), and all pass again with go-live simulated (settings on, `add_practice_money` locked) inside a rolled-back run |
 | `rls_stage14.sql` (adds 15 go-live review checks) | 101 pass; the 2 checks for migration 058 wait for its approval |
