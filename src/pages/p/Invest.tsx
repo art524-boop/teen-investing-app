@@ -111,7 +111,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
     <PShell title="Invest" sub={fam.teens.length > 1 ? `For ${teen.nickname}` : undefined}>
       {/* Stage 13: this tip sits in the page, above everything, so it never covers a row or button
           (as a bubble above the sticky Invest button it covered the Milestones row). */}
-      <FirstTip id="invest" inline target="#invest-cta" text="Tap Invest at the bottom to choose a fund and buy it with money from the cash account." />
+      <FirstTip id="invest" inline target="#invest-cta" text="Tap Invest at the bottom to choose a fund and buy with the cash account." />
       <section className="card" aria-labelledby="inv-total">
         <div className="lbl" id="inv-total">{teen.nickname}'s investments</div>
         <div className="big">{money(pf.value)}</div>

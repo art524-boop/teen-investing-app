@@ -21,6 +21,18 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end $$;
 
+-- Tops up a wallet the way the server does (private.server_add_money), then carries on as the same user.
+-- add_practice_money is locked at go-live, so the tests no longer use it to put money in.
+create or replace function pg_temp.add_money(p_teen uuid, p_amount numeric, p_key text default null)
+returns jsonb language plpgsql as $$
+declare v_role text := current_user; j jsonb;
+begin
+  execute 'reset role';
+  j := private.server_add_money(p_teen, p_amount, p_key);
+  execute format('set local role %I', v_role);
+  return j;
+end $$;
+
 create or replace function pg_temp.res(ok boolean, name text)
 returns text language sql as $$ select (case when ok then 'PASS' else 'FAIL' end) || ' | ' || name $$;
 
@@ -33,8 +45,8 @@ declare
 begin
   begin
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at) values
-      (pa, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's11-a-' || pa || '@example.com', '', '{"provider":"email"}', '{"family_name":"E2E S11 A","display_name":"Sam","consent":"true"}', now(), now()),
-      (pb, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's11-b-' || pb || '@example.com', '', '{"provider":"email"}', '{"family_name":"E2E S11 B","display_name":"Bea","consent":"true"}', now(), now());
+      (pa, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's11-a-' || pa || '@example.com', '', '{"provider":"email","test_account":true}', '{"family_name":"E2E S11 A","display_name":"Sam","consent":"true"}', now(), now()),
+      (pb, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's11-b-' || pb || '@example.com', '', '{"provider":"email","test_account":true}', '{"family_name":"E2E S11 B","display_name":"Bea","consent":"true"}', now(), now());
     select (raw_app_meta_data ->> 'family_id')::uuid into fa from auth.users where id = pa;
     select (raw_app_meta_data ->> 'family_id')::uuid into fb from auth.users where id = pb;
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at) values
@@ -48,12 +60,12 @@ begin
     -- ------------------------------------------------------------ no practice wallet limit
     r := r || pg_temp.res(not exists (select 1 from public.app_settings where key = 'practice_wallet_max'), 'the practice_wallet_max setting is gone');
     perform pg_temp.as_user(c_pa);
-    perform public.add_practice_money(ta, 20000);
-    perform public.add_practice_money(ta, 250000.50);
+    perform pg_temp.add_money(ta, 20000);
+    perform pg_temp.add_money(ta, 250000.50);
     select free_cash into x from public.wallets where teen_id = ta;
     r := r || pg_temp.res(x = 270000.50, 'no wallet limit: $270,000.50 added in two goes ($' || x || ')');
     begin
-      perform public.add_practice_money(ta, 99999999999);
+      perform pg_temp.add_money(ta, 99999999999);
       r := r || text 'FAIL | an impossibly big amount is refused';
     exception when raise_exception then r := r || pg_temp.res(sqlerrm like '%too big%', 'an impossibly big amount is refused kindly: "' || sqlerrm || '"'); end;
     perform pg_temp.as_user(c_ta);

@@ -69,10 +69,21 @@ function newPin(): string {
 
 const userClient = () => createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
 
+/**
+ * Once invite codes are required, only addresses this function allowed a moment earlier can be
+ * made without one (svc_demo_allow_signup, service key only). If the allowance can't be saved,
+ * the sign-up itself is refused, so a failure here is only logged.
+ */
+async function allowDemoSignup(admin: SupabaseClient, email: string) {
+  const { error } = await admin.rpc('svc_demo_allow_signup', { p_email: email })
+  if (error) console.error('demo-login: could not allow the demo sign-up', String(error.code ?? ''))
+}
+
 /** First use: create the demo parent (and with them the family) and the demo teen. */
 async function setup(admin: SupabaseClient): Promise<Demo> {
   const parentPassword = randomHex(24)
   const email = 'demo-parent@demo.invalid'
+  await allowDemoSignup(admin, email)
   const { data: p, error: pErr } = await admin.auth.admin.createUser({
     email, email_confirm: true, password: parentPassword,
     user_metadata: { display_name: 'Alex', family_name: 'Demo family', consent: 'true' },
@@ -123,6 +134,7 @@ async function setupCopy(admin: SupabaseClient, tokenHash: string, ipKey: string
   await save({ ip_key: ipKey }) // recorded first, so the hourly job tidies up a copy that fails half way
   const parentPassword = randomHex(24)
   const email = `demo-${randomHex(8)}@demo.invalid`
+  await allowDemoSignup(admin, email)
   const { data: p, error: pErr } = await admin.auth.admin.createUser({
     email, email_confirm: true, password: parentPassword,
     user_metadata: { display_name: 'Alex', family_name: 'Demo family', consent: 'true' },

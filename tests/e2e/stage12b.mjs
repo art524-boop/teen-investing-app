@@ -281,7 +281,7 @@ const T = snap.teens[0]
   // waiting for approval") never gets squeezed beside the chip into a column broken mid-word.
   const bar = await p.evaluate(() => { const b = document.querySelector('.teenbar')?.getBoundingClientRect(), l = document.querySelector('.teenbar .tb-level')?.getBoundingClientRect(); return { bar: Math.round(b?.height ?? 0), line: Math.round(l?.height ?? 0), w: Math.round(l?.width ?? 0) } })
   check(bar.bar > 0 && bar.bar <= 110 && bar.line <= 42 && bar.w >= 200, 'Home: the teen bar stays compact; the level line is full width, at most two lines', JSON.stringify(bar))
-  check(/Cash account/.test((await chip.getAttribute('aria-label')) ?? ''), 'Home: the chip has a screen-reader label')
+  check(/cash account/i.test((await chip.getAttribute('aria-label')) ?? ''), 'Home: the chip has a screen-reader label')
   await shot(p, 'home-wallet-chip')
   await chip.click()
   const sheet = p.getByRole('dialog', { name: 'Cash account' })

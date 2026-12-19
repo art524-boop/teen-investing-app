@@ -181,7 +181,7 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
             </>
           )}
           {done.method === 'payto' && done.status === 'pending' && (
-            <p className="hint center">{done.verified ? 'Your bank is sending it now. It usually clears within a minute.' : 'This is held until your identity check is complete, then it goes into the cash account.'}</p>
+            <p className="hint center">{done.verified ? 'Your bank is sending it now. It usually clears within a minute.' : `This is held until the account is fully open (your identity check and ${teen.nickname}’s details), then it goes into the cash account.`}</p>
           )}
           {done.status === 'cleared' && <button type="button" className="b pri wide" onClick={() => { onClose(); if (onInvest) onInvest(); else navigate('/parent/invest/funds') }}>Invest it now</button>}
           <button type="button" className={`b ${done.status === 'cleared' ? 'ghost' : 'pri'} wide`} onClick={onClose}>Done</button>
@@ -229,7 +229,9 @@ export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; 
   useLayoutEffect(() => { if (open) { setKey(newKey()); setErr(''); a.reset(); setDone(null) } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const ok = a.n > 0 && a.n <= free
   const problem = !a.typed ? '' : !(a.n > 0) ? 'Enter an amount in dollars.' : a.n > free ? `The cash account has ${money(free)} free to withdraw.` : ''
-  const blocked = !acct ? '' : acct.demo ? 'The demo family can’t withdraw money.' : acct.identity !== 'verified' ? 'Withdrawals open once your identity check is complete.' : ''
+  const teenOpen = !!acct?.teens.find((t) => t.teen_id === teen.id)?.tfn_choice
+  const blocked = !acct ? '' : acct.demo ? 'The demo family can’t withdraw money.' : acct.identity !== 'verified' ? 'Withdrawals open once your identity check is complete.'
+    : !teenOpen ? `Withdrawals open once ${teen.nickname}’s account details are complete.` : ''
   const go = async () => {
     if (!ok || busy || blocked) return
     if (!acct?.bank) { setBank(true); return }

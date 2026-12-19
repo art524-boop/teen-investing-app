@@ -201,9 +201,9 @@ export function Statements() {
 /* ------------------------------------------------------------------ one document */
 
 interface Holding { etf_code: string; name: string; units: number; cost: number; price: number | null; value: number }
-interface Confirmation { number: string; kind: 'now' | 'steady' | 'milestone'; account_name: string; nickname: string; placed_at: string; filled_at: string; settles_on: string; broker_ref: string; amount: number; fee: number; total: number; lines: { etf_code: string; name: string; units: number; price: number; amount: number }[] }
-interface MonthStatement { account_name: string; nickname: string; reference: string; from: string; to: string; made_on: string; opening_value: number; closing_value: number; put_in_total: number; cash_now: number | null; deposits: { date: string; method: string; source: string; amount: number; status: string }[]; withdrawals: { date: string; amount: number; status: string; to: string }[]; orders: { date: string; kind: 'now' | 'steady' | 'milestone'; number: string; order_id: string; amount: number; fee: number; funds: string }[]; fees: number; holdings: Holding[] }
-interface TaxSummary { account_name: string; nickname: string; reference: string; fy: number; from: string; to: string; complete: boolean; made_on: string; deposits_total: number; withdrawals_total: number; purchases: { etf_code: string; name: string; amount: number; units: number }[]; fees: number; distributions: unknown[]; sales: unknown[]; holdings: Holding[] }
+interface Confirmation { number: string; kind: 'now' | 'steady' | 'milestone'; account_name: string | null; nickname: string; placed_at: string; filled_at: string; settles_on: string; broker_ref: string; amount: number; fee: number; total: number; lines: { etf_code: string; name: string; units: number; price: number; amount: number }[] }
+interface MonthStatement { account_name: string | null; nickname: string; reference: string; from: string; to: string; made_on: string; opening_value: number; closing_value: number; put_in_total: number; cash_now: number | null; deposits: { date: string; method: string; source: string; amount: number; status: string }[]; withdrawals: { date: string; amount: number; status: string; to: string }[]; orders: { date: string; kind: 'now' | 'steady' | 'milestone'; number: string; order_id: string; amount: number; fee: number; funds: string }[]; fees: number; holdings: Holding[] }
+interface TaxSummary { account_name: string | null; nickname: string; reference: string; fy: number; from: string; to: string; complete: boolean; made_on: string; deposits_total: number; withdrawals_total: number; purchases: { etf_code: string; name: string; amount: number; units: number }[]; fees: number; distributions: unknown[]; sales: unknown[]; holdings: Holding[] }
 
 type DocData = { type: 'confirmation'; d: Confirmation } | { type: 'month'; d: MonthStatement } | { type: 'tax'; d: TaxSummary }
 
@@ -226,7 +226,7 @@ function docLines(doc: DocData): { title: string; file: string; lines: PdfLine[]
   }
   if (doc.type === 'confirmation') {
     const c = doc.d
-    head('Trade confirmation', [`Confirmation ${c.number}`, `Account: ${c.account_name}`])
+    head('Trade confirmation', [`Confirmation ${c.number}`, `Account: ${c.account_name ?? 'Not opened yet'}`])
     sec('Order')
     kv('Order type', KIND[c.kind])
     kv('Placed', longDate(c.placed_at))
@@ -243,7 +243,7 @@ function docLines(doc: DocData): { title: string; file: string; lines: PdfLine[]
   if (doc.type === 'month') {
     const s = doc.d
     const name = monthName(s.from.slice(0, 7))
-    head(`Monthly statement: ${name}`, [`Account: ${s.account_name}`, `Reference ${s.reference} · ${longDate(s.from)} to ${longDate(s.to)}`])
+    head(`Monthly statement: ${name}`, [`Account: ${s.account_name ?? 'Not opened yet'}`, `Reference ${s.reference} · ${longDate(s.from)} to ${longDate(s.to)}`])
     sec('Summary')
     kv('Value at the start of the month', money(n(s.opening_value)))
     kv('Value at the end of the month', money(n(s.closing_value)), true)
@@ -265,7 +265,7 @@ function docLines(doc: DocData): { title: string; file: string; lines: PdfLine[]
   }
   const t = doc.d
   const fy = `${t.fy - 1}–${String(t.fy).slice(2)}`
-  head(`Annual tax summary: ${fy}`, [`Account: ${t.account_name}`, `Reference ${t.reference} · ${longDate(t.from)} to ${longDate(t.to)}`, ...(t.complete ? [] : ['This financial year isn’t over yet, so these figures may change.'])])
+  head(`Annual tax summary: ${fy}`, [`Account: ${t.account_name ?? 'Not opened yet'}`, `Reference ${t.reference} · ${longDate(t.from)} to ${longDate(t.to)}`, ...(t.complete ? [] : ['This financial year isn’t over yet, so these figures may change.'])])
   sec('Income')
   kv('Fund distributions', money(0))
   L.push({ text: 'No distributions were paid in this period.', muted: true })

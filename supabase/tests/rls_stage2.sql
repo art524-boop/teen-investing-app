@@ -42,9 +42,9 @@ begin
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
     values
       (pa, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's2-a-' || pa || '@example.com', '',
-       '{"provider":"email"}', '{"family_name":"S2 Family A","display_name":"Sam","consent":"true"}', now(), now()),
+       '{"provider":"email","test_account":true}', '{"family_name":"S2 Family A","display_name":"Sam","consent":"true"}', now(), now()),
       (pb, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's2-b-' || pb || '@example.com', '',
-       '{"provider":"email"}', '{"family_name":"S2 Family B","display_name":"Bea","consent":"true"}', now(), now());
+       '{"provider":"email","test_account":true}', '{"family_name":"S2 Family B","display_name":"Bea","consent":"true"}', now(), now());
     select (raw_app_meta_data ->> 'family_id')::uuid into fa from auth.users where id = pa;
     select (raw_app_meta_data ->> 'family_id')::uuid into fb from auth.users where id = pb;
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)

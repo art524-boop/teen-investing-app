@@ -26,7 +26,7 @@ returns table (result text) language plpgsql as $$
 declare
   r text[] := '{}';
   pa uuid := gen_random_uuid(); pb uuid := gen_random_uuid(); pr uuid := gen_random_uuid();
-  ta uuid := gen_random_uuid(); tb uuid := gen_random_uuid(); tr uuid := gen_random_uuid();
+  ta uuid := gen_random_uuid(); tb uuid := gen_random_uuid(); tr uuid := gen_random_uuid(); ta2 uuid := gen_random_uuid();
   fa uuid; fb uuid; fr uuid;
   c_pa jsonb; c_pa_old jsonb; c_pb jsonb; c_pr jsonb; c_ta jsonb; c_owner jsonb; c_svc jsonb;
   j jsonb; n bigint; x numeric; y numeric; s text; e text; h text; d uuid; oid uuid; docs uuid[];
@@ -35,8 +35,8 @@ begin
   begin
     perform pg_temp.as_admin();
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
-    values (pa, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's14-a-' || pa || '@example.com', '', '{"provider":"email"}', '{"family_name":"S14 A","display_name":"Alex","consent":"true"}', now(), now()),
-           (pb, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's14-b-' || pb || '@example.com', '', '{"provider":"email"}', '{"family_name":"S14 B","display_name":"Bea","consent":"true"}', now(), now()),
+    values (pa, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's14-a-' || pa || '@example.com', '', '{"provider":"email","test_account":true}', '{"family_name":"S14 A","display_name":"Alex","consent":"true"}', now(), now()),
+           (pb, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's14-b-' || pb || '@example.com', '', '{"provider":"email","test_account":true}', '{"family_name":"S14 B","display_name":"Bea","consent":"true"}', now(), now()),
            (pr, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rollback-only-' || pr || '@rollback-only.net', '', '{"provider":"email"}', '{"family_name":"Rollback Only","display_name":"Riley","consent":"true"}', now(), now());
     select (raw_app_meta_data ->> 'family_id')::uuid into fa from auth.users where id = pa;
     select (raw_app_meta_data ->> 'family_id')::uuid into fb from auth.users where id = pb;
@@ -327,7 +327,7 @@ begin
     perform pg_temp.as_admin();
     d := gen_random_uuid();
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
-    values (d, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's14-c-' || d || '@example.com', '', '{"provider":"email"}',
+    values (d, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's14-c-' || d || '@example.com', '', '{"provider":"email","test_account":true}',
             '{"family_name":"S14 C","display_name":"Cy","consent":"true","signup_ticket":"s14-ticket-1"}', now(), now());
     select uses into n from public.signup_codes where code_hash = private.signup_code_hash(s);
     r := r || pg_temp.res(n = 1 and not ((select raw_user_meta_data from auth.users where id = d) ? 'signup_ticket')
@@ -351,6 +351,79 @@ begin
     perform pg_temp.as_admin();
     select count(*) into n from cron.job where jobname = 'payments-tick' and active;
     r := r || pg_temp.res(n = 1, 'the payments job runs every minute');
+
+    -- ================================================= go-live review fixes
+    -- A teen added after the family was verified: money waits until their account is open.
+    perform pg_temp.as_admin();
+    insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+    values (ta2, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', ta2 || '@teens.invalid', '', jsonb_build_object('role','teen','family_id',fa), '{}', now(), now());
+    insert into public.teens (id, family_id, nickname, age_band, avatar, username, consent_at) values (ta2, fa, 'Kit', 13, 'owl', 's14_a2_' || left(ta2::text, 6), now());
+    r := r || pg_temp.res(private.family_verified(fa) and not private.teen_account_open(ta2), 'a teen added after verification: family verified, teen''s account not open');
+    perform pg_temp.as_user(c_pa);
+    j := public.request_deposit(ta2, 60, 'payto', 's14-dep-ta2-0001');
+    r := r || pg_temp.res(j ->> 'status' = 'pending' and not (j ->> 'verified')::boolean, 'their deposit is held (pending), and the phone is told so');
+    perform pg_temp.as_admin();
+    perform private.payments_tick();
+    select free_cash into x from public.wallets where teen_id = ta2;
+    select status into s from public.deposits where teen_id = ta2;
+    r := r || pg_temp.res(s = 'pending' and x = 0, 'the payments job doesn''t clear it while the teen''s details are missing');
+    perform private.server_add_money(ta2, 30);
+    perform pg_temp.as_user(c_pa);
+    begin perform public.request_withdrawal(ta2, 10, 's14-wd-ta2-0001'); r := r || pg_temp.res(false, 'no withdrawal for a teen whose account isn''t open');
+    exception when others then get stacked diagnostics h = pg_exception_hint; r := r || pg_temp.res(h = 'need_teen', 'no withdrawal for a teen whose account isn''t open: ' || sqlerrm); end;
+    j := public.account_state();
+    r := r || pg_temp.res(exists (select 1 from jsonb_array_elements(j -> 'teens') e where e ->> 'teen_id' = ta2::text and e ->> 'account_name' is null),
+      'the account has no name yet (statements show "Not opened yet")');
+    perform public.save_teen_legal(ta2, jsonb_build_object('legal_first_name','Kit','legal_last_name','Smith','date_of_birth', (current_date - interval '13 years 3 months')::date, 'relationship','parent'));
+    r := r || pg_temp.res(not private.teen_account_open(ta2), 'legal details alone don''t open it (the TFN choice is still missing)');
+    perform public.save_tfn_choice(ta2, 'not_provided');
+    perform pg_temp.as_admin();
+    perform private.payments_tick();
+    select free_cash into x from public.wallets where teen_id = ta2;
+    select status into s from public.deposits where teen_id = ta2;
+    r := r || pg_temp.res(s = 'cleared' and x = 90, 'once the details and TFN choice are saved, the held deposit clears ($' || x || ')');
+
+    -- "Test family" is a flag only the server sets, not the name or the email address.
+    update public.families set name = 'E2E Lookalike' where id = fr;
+    update auth.users set email = 'e2e-lookalike-' || pr || '@rollback-only.net' where id = pr;
+    r := r || pg_temp.res(not private.is_test_family(fr), 'an "E2E…" family name and an "e2e-" address don''t make a test family');
+    update auth.users set raw_user_meta_data = raw_user_meta_data || '{"test_account": true}' where id = pr;
+    r := r || pg_temp.res(not private.is_test_family(fr), 'a flag in user_metadata (which a parent can edit) doesn''t either');
+    update auth.users set raw_app_meta_data = raw_app_meta_data || '{"test_account": true}' where id = pr;
+    r := r || pg_temp.res(private.is_test_family(fr), 'the server-only flag (app_metadata) does');
+    update auth.users set raw_app_meta_data = raw_app_meta_data - 'test_account' where id = pr;
+    select count(*) into n from public.families f where not f.is_demo and private.is_test_family(f.id)
+      and not exists (select 1 from public.parents p join auth.users u on u.id = p.id where p.family_id = f.id
+                       and (u.email ~* '@example\.(com|org|net)$' or u.email ~* '\.(test|invalid|example|localhost)$'));
+    r := r || pg_temp.res(n = 0, 'every flagged family uses a reserved test address (' || n || ' don''t)');
+
+    -- Sign-up without a code: a demo address alone isn't enough once codes are required.
+    update public.app_settings set value = 1 where key = 'signup_requires_code';
+    r := r || pg_temp.res(to_regclass('private.demo_signup_allow') is not null, 'demo sign-ups need an allowance from the demo-login server function');
+    begin perform public.svc_demo_allow_signup('someone@example.com'); r := r || pg_temp.res(false, 'only @demo.invalid addresses can be allowed');
+    exception when others then r := r || pg_temp.res(true, 'only @demo.invalid addresses can be allowed'); end;
+    perform pg_temp.as_user(c_pa);
+    begin perform public.svc_demo_allow_signup('demo-x@demo.invalid'); r := r || pg_temp.res(false, 'a parent can''t allow a demo sign-up');
+    exception when others then r := r || pg_temp.res(sqlstate = '42501', 'a parent can''t allow a demo sign-up'); end;
+
+    -- After go-live: add_practice_money is locked, the demo story still works.
+    perform pg_temp.as_admin();
+    r := r || pg_temp.res(position('add_practice_money' in pg_get_functiondef('private.demo_story(uuid, uuid, uuid)'::regprocedure)) = 0,
+      'the demo story no longer calls add_practice_money');
+    execute $sql$create or replace function public.add_practice_money(p_teen uuid, p_amount numeric, p_idempotency_key text default null)
+      returns jsonb language plpgsql security definer set search_path = '' as $f$
+      begin raise exception 'Please update the app. Money is now added by PayTo or bank transfer.' using errcode = 'P0001'; end $f$$sql$;
+    update public.app_settings set value = 1 where key = 'deposits_only';
+    perform pg_temp.as_user(c_pa);
+    begin perform public.add_practice_money(ta, 10); r := r || pg_temp.res(false, 'go-live: an old phone adding money is refused');
+    exception when others then r := r || pg_temp.res(sqlerrm like 'Please update the app%', 'go-live: an old phone gets "' || sqlerrm || '", not "permission denied"'); end;
+    perform pg_temp.as_admin();
+    update public.families set is_demo = true where id = fr;
+    perform private.demo_story(fr, pr, tr);
+    select free_cash + steady_cash + coalesce((select sum(o.amount) from public.orders o where o.teen_id = tr and o.status in ('filled', 'waiting')), 0) into x
+      from public.wallets where teen_id = tr;
+    r := r || pg_temp.res(x >= 1500, 'go-live: the demo story still puts its $1,500 in (server path), $' || x || ' in cash and orders');
+    update public.families set is_demo = false where id = fr;
 
     -- ================================================= delete-family removes it all
     perform private.delete_family(fa);
