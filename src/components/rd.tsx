@@ -10,6 +10,7 @@ import { FLORA, gardenSVG, plantArt, type GardenState, type Weather } from '../l
 import { demoTail } from '../lib/demo'
 import { GENERAL_INFO, GLOSSARY, termsFor, type TermId } from '../lib/glossary'
 import './firsttip.css'
+import { APP_NAME } from '../lib/app'
 
 /* ------------------------------------------------------------------ icons */
 
@@ -136,7 +137,7 @@ function Offline() {
 }
 
 export function useTitle(title: string) {
-  useEffect(() => { document.title = `${title} · Teen Investing` }, [title])
+  useEffect(() => { document.title = `${title} · ${APP_NAME}` }, [title])
 }
 
 export function Shell({ side, title, avatar, children, tabs = true, sub, badge }: {

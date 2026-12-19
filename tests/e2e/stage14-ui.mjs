@@ -235,14 +235,30 @@ await p.waitForFunction(() => document.querySelectorAll('#money-moves li').lengt
 check((await p.locator('#money-moves li').count()) >= 4, 'Money in and out lists every payment with its state')
 await shot(p, 'money-8-list', true)
 await noPractice(p, 'Money in and out')
-// wait for the payments job to finish the bank transfer and withdrawal
+// wait for the payments job to finish the bank transfer and withdrawal. Nothing reloads the page:
+// the list must follow the server live (Yesh's bug: it stayed "Pending" while the balance moved on).
+await p.evaluate(() => {
+  const w = window
+  w.__cash = []; w.__pills = []
+  const cash = document.querySelector('#cash-card')
+  const list = document.querySelector('#money-moves')
+  let lastCash = cash?.textContent; let lastPills = [...document.querySelectorAll('#money-moves .pill')].map((x) => x.textContent).join(',')
+  new MutationObserver(() => { const t = cash?.textContent; if (t !== lastCash) { lastCash = t; w.__cash.push(performance.now()) } }).observe(cash, { subtree: true, childList: true, characterData: true })
+  new MutationObserver(() => { const t = [...document.querySelectorAll('#money-moves .pill')].map((x) => x.textContent).join(','); if (t !== lastPills) { lastPills = t; w.__pills.push(performance.now()) } }).observe(list, { subtree: true, childList: true, characterData: true })
+})
 let states = ''
 for (let i = 0; i < 20; i++) {
   await sleep(10_000)
   states = await p.locator('#money-moves .pill').allTextContents().then((x) => x.join(','))
   if (!/Requested|Pending/.test(states)) break
 }
-check(!/Requested|Pending/.test(states), `the payments job finishes them: ${states}`)
+check(!/Requested|Pending/.test(states), `the payments job finishes them, with no reload: ${states}`)
+{
+  // Each time the cash balance moved, the list had changed within 2 seconds (live, not the 5-second poll).
+  const { cash, pills } = await p.evaluate(() => ({ cash: window.__cash, pills: window.__pills }))
+  const lag = cash.map((c) => Math.min(...pills.map((x) => Math.abs(x - c)))).map((x) => Math.round(x))
+  check(cash.length > 0 && lag.every((x) => x <= 2000), `the list changes together with the cash balance (lags ms: ${lag.join(', ') || 'no balance change seen'})`)
+}
 await shot(p, 'money-9-list-settled', true)
 
 // ---- Home cash chip

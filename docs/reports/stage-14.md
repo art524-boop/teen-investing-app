@@ -1,6 +1,6 @@
 # Stage 14 report: build the real version
 
-Status: **built and tested on the preview. Not merged.** Waiting for Yesh's "go live".
+Status: **built and tested on the preview, with the second round of changes. Not merged.** Waiting for Yesh's "go live".
 Preview: https://deploy-preview-21--teeninvest8.netlify.app (PR 21, app version 0.10.0).
 Prompt: `docs/stages/stage-14.md`, plus Yesh's six additions with "go" (19 December 2026).
 
@@ -21,11 +21,21 @@ Prompt: `docs/stages/stage-14.md`, plus Yesh's six additions with "go" (19 Decem
    membership and complaints contact, PI insurance line, contact email, and the bracketed lines in
    the FSG, terms, privacy policy and general advice warning. Fund PDS and TMD links point to
    marked placeholder pages. Bank transfer details are non-routable (BSB 000-000).
-4. **Still open from before (Supabase dashboard):** minimum password length 10; "leaked password
-   protection" is off (the security advisor flags it).
-5. **Owner sign-in:** your owner account has no authenticator set up, so the owner tools check the
-   owner role but can't also ask for an authenticator code. Setting one up in the app would let
-   the owner screen require it.
+4. **Password settings (Supabase dashboard):** open
+   [Authentication → Sign In / Providers → Email](https://supabase.com/dashboard/project/xexbqazrficbnbxnycki/auth/providers?provider=Email)
+   and set **Minimum password length** to 10, then Save. On the same page, **Prevent use of leaked
+   passwords** (checks HaveIBeenPwned) is **not available on our plan**: the organisation is on the
+   Free plan and Supabase offers it on Pro and above (US$25 a month), so it stays off unless you
+   choose to upgrade. Existing passwords keep working; the new minimum applies to sign-ups and
+   password changes.
+5. **Owner authenticator (new, already on):** every owner screen and action now needs the
+   authenticator, checked on the server (migration 054). The next time you log in as the owner the
+   app asks you to set up the authenticator once, then asks for a code each time. Until go-live,
+   use the preview for the owner screen: the live 0.9.1 app doesn't know to ask, so its owner
+   screen will show an error until 0.10.0 is live.
+6. **Email sender name:** sign-up and password-reset emails come from Supabase Auth, whose
+   templates and sender name are set in the dashboard (Authentication → Emails), not in the app.
+   If they mention the app's name, change them there when the name is decided.
 
 ## What was built
 
@@ -76,6 +86,34 @@ server check turns on at go-live (setting above).
 (manual)" (asks to confirm, recorded in the audit log with who, when and the state before). Test
 families can't be hand-verified. Owner → Invite codes: create, list, turn off.
 
+## Before go-live changes (Yesh, 19 December, second round)
+
+1. **Owner needs the authenticator.** `private.is_owner()` again needs an authenticator-verified
+   session (aal2), so every owner function refuses without it (migration 054, reverses 027). The
+   owner is sent to set up or enter the authenticator before the owner screen opens. Checked in the
+   database test (owner families, manual verify, invite codes and feedback all refused without it)
+   and directly on the database (`owner_families` refused with 42501 at aal1; `owner_stats` works at aal2).
+2. **Password settings:** see "Needs Yesh" item 4 (exact place; leaked-password protection needs Pro).
+3. **App name in one place:** `app.config.json` (`"name": "Teen Invest"`). The build puts it into
+   the page title and every screen title, the install manifest, the iPhone home-screen name, the
+   push notification worker, the authenticator entry name, sign-up and help text, the bank-transfer
+   account name, and the header of every statement, confirmation and PDF. The legal documents say
+   `{{app_name}}` where the name goes and the app fills it in (migration 055 published new versions
+   of the FSG, advice warning, privacy policy and terms with only that change). "Teen Investing"
+   no longer appears anywhere. Emails: see "Needs Yesh" item 6.
+4. **Fixed: deposit status not updating live.** Money in and out now follows deposits and
+   withdrawals over the live connection (migration 056 adds them to it; row-level security still
+   limits who receives changes), reloads when the cash balance changes and when the app comes back
+   to the front, and keeps the 5-second poll as a last fallback. The Add money sheet also re-checks
+   straight away when the balance changes. The UI test now checks that the list changes within 2
+   seconds of the balance, with no reload (measured: 0.4 s).
+5. **Also fixed:** the Edit task sheet could put the old credits back if you typed in its first
+   instant (the form was filled after the sheet was drawn). This was behind the one-off
+   `stage13-ui` failure in the first round; it now passes every time.
+
+Left as they are, as asked: "Milestones invest real dollars" on the start screen, the placeholder
+fund names ("Example …") and the broker references ("STUB-…").
+
 ## Database changes (all applied, all additive)
 
 | Migration | What |
@@ -86,6 +124,9 @@ families can't be hand-verified. Owner → Invite codes: create, list, turn off.
 | 051 owner and invites | owner families and manual verify, invite codes, sign-up trigger, wrong-code limits |
 | 052 legal documents | version 1 of the FSG, terms, privacy policy, advice warning, teen guide |
 | 053 privacy v2 | version 2 of the privacy policy and teen guide without "never collect" claims |
+| 054 owner authenticator | the owner needs an authenticator-verified session for every owner call |
+| 055 app name in documents | new versions of the legal documents with `{{app_name}}` |
+| 056 live money moves | deposits and withdrawals send live changes |
 
 Edge Function `signup-code` (new). Nothing the live 0.9.1 app uses was removed or changed.
 
@@ -95,18 +136,19 @@ Edge Function `signup-code` (new). Nothing the live 0.9.1 app uses was removed o
 |---|---|
 | `supabase/tests/rls_stage14.sql` (database, rolls back) | all pass: 62 + 12 + 8 checks and delete-family, run in four parts while fixing the test |
 | `stage14-api.mjs` | 28 / 28 |
-| `stage14-ui.mjs` (with screenshots) | 73 / 73 |
+| `stage14-ui.mjs` (with screenshots) | 75 / 75 (second round, adds the live-update check) |
 | `stage13-api.mjs` | 62 / 62 |
-| `stage13-ui.mjs` | 48 / 48 (one earlier run had 47 / 48: a credits check read the database a moment too early; passed on rerun with no change) |
+| `stage13-ui.mjs` | 48 / 48 (second round, after the Edit task fix) |
 | `stage13-order.mjs` | 91 / 91 |
 | `stage13-three-ways.mjs` | 53 / 53 |
 | `stage13-garden.mjs` | all pass |
-| `stage12-signup.mjs` (updated for the invite step) | all pass |
-| `stage12-start.mjs` (updated: no "never collect" list) | all pass |
+| `stage12-signup.mjs` (updated for the invite step) | all pass (second round) |
+| `stage12-start.mjs` (updated: no "never collect" list) | all pass (second round) |
 | `stage12-tours.mjs` | all pass |
 | `stage11-home.mjs` | all pass |
-| `stage10-ui.mjs` (now opens the account before adding money) | 100 / 100 |
-| `stage1-ui.mjs` | 33 / 33 |
+| `stage10-ui.mjs` (now opens the account before adding money) | 100 / 100 (second round) |
+| `stage1-ui.mjs` | 33 / 33 (second round) |
+| `stage13b-game.mjs` | all pass (second round) |
 | Unit tests | pass |
 | Type check, build, lint | pass (lint warnings are older ones in test files) |
 
@@ -133,6 +175,8 @@ All in [stage-14-screens/](stage-14-screens/), taken at 390×844 with made-up fa
 - The login service refuses `@example.com` addresses at sign-up, so creating an account with a
   real invite code is tested in the database test (the code is used up, the ticket is removed);
   the browser test answers the final sign-up call itself.
+- `owner-ui.mjs` (restored to set up and use the authenticator) needs the real owner login, so I
+  didn't run it; the owner check is tested in the database instead.
 - `stage10-demo.mjs` (reads the shared demo family) and `stage12b.mjs` (password-reset emails)
   weren't run: the first would touch the shared demo family, the second needs a mailbox.
 - Market-hours fills were done by hand in the database for the made-up test families (outside

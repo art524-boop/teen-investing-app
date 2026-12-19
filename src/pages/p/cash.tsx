@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { useNavigate } from '../../lib/router'
 import { tourEvent } from '../../tour/store'
 import { useInvest } from '../../lib/investData'
-import { supabase } from '../../lib/supabase'
+import { liveChannel, supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { cents, money, newKey, parseAmount } from '../../lib/invest'
 import { Icon, Sheet, useUi } from '../../components/rd'
@@ -39,6 +39,23 @@ export function useMoneyMoves(teenId: string | undefined) {
     setWithdrawals((w.data ?? []).map((x) => ({ ...x, amount: Number(x.amount) })) as Withdrawal[])
   }, [teenId])
   useEffect(() => { void load() }, [load])
+  // Live: a deposit or withdrawal changing on the server (cleared, paid, failed) shows straight
+  // away. The cash balance arrives through its own live channel, so a balance change also reloads
+  // the list, and so does coming back to the app; the 5-second poll below is the last fallback.
+  useEffect(() => {
+    if (!teenId) return
+    const stop = liveChannel(`moves:${teenId}`, (ch) => {
+      for (const table of ['deposits', 'withdrawals']) ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `teen_id=eq.${teenId}` }, () => void load())
+      ch.subscribe((status) => { if (status === 'SUBSCRIBED') void load() })
+    })
+    const onVisible = () => { if (document.visibilityState === 'visible') void load() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { document.removeEventListener('visibilitychange', onVisible); stop() }
+  }, [teenId, load])
+  const inv = useInvest()
+  const wal = teenId ? inv.wallets[teenId] : undefined
+  const walletKey = wal ? `${wal.free_cash}|${wal.steady_cash}` : ''
+  useEffect(() => { if (walletKey) void load() }, [walletKey, load])
   const moving = !!deposits?.some((d) => d.status === 'requested' || d.status === 'pending') || !!withdrawals?.some((w) => w.status === 'requested' || w.status === 'pending')
   useEffect(() => {
     if (!moving) return
@@ -126,10 +143,13 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
   // Follow a deposit that is still moving, so the sheet shows when it clears.
   useEffect(() => {
     if (!done || done.status === 'cleared' || done.status === 'failed') return
-    const t = setInterval(async () => {
+    const check = async () => {
       const { data } = await supabase.from('deposits').select('status, fail_reason').eq('id', done.id).maybeSingle()
       if (data && data.status !== done.status) { setDone((d) => d && { ...d, status: data.status as DepositStatus, fail_reason: data.fail_reason }); void inv.reload() }
-    }, 5000)
+    }
+    // Also checked straight away whenever the cash account changes (inv is new then).
+    void check()
+    const t = setInterval(() => void check(), 5000)
     return () => clearInterval(t)
   }, [done, inv])
 

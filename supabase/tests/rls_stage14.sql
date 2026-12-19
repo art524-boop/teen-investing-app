@@ -1,4 +1,4 @@
--- Stage 14 checks (migrations 048–052): account opening, the identity stub, legal documents,
+-- Stage 14 checks (migrations 048–054): account opening, the identity stub, legal documents,
 -- deposits and withdrawals through the stub payments provider, the $0 fee line, statements,
 -- owner tools and sign-up invite codes. Legal and bank tables are readable only by that family's
 -- parent (and the server); teens never see them; delete-family removes them.
@@ -58,7 +58,7 @@ begin
     c_pr := jsonb_build_object('sub', pr, 'role', 'authenticated', 'aal', 'aal2', 'session_id', gen_random_uuid(),
       'app_metadata', jsonb_build_object('role','parent','family_id',fr), 'amr', jsonb_build_array(jsonb_build_object('method','totp','timestamp', now_s)));
     c_ta := jsonb_build_object('sub', ta, 'role', 'authenticated', 'aal', 'aal1', 'app_metadata', jsonb_build_object('role','teen','family_id',fa));
-    c_owner := jsonb_build_object('sub', pb, 'role', 'authenticated', 'aal', 'aal1', 'app_metadata', jsonb_build_object('role','owner'));
+    c_owner := jsonb_build_object('sub', pb, 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role','owner'));
     -- (the owner here signs in as a user that exists, so 'decided_by' and 'created_by' point at a real row)
     c_svc := jsonb_build_object('role', 'service_role');
 
@@ -280,6 +280,16 @@ begin
     exception when others then r := r || pg_temp.res(true, 'a parent can''t mark a family verified'); end;
     begin perform public.owner_create_signup_code(1, 30, null); r := r || pg_temp.res(false, 'a parent can''t make invite codes');
     exception when others then r := r || pg_temp.res(true, 'a parent can''t make invite codes'); end;
+    -- Migration 054: the owner needs the authenticator for every owner call.
+    perform pg_temp.as_user(c_owner || jsonb_build_object('aal', 'aal1'));
+    begin perform public.owner_families(); r := r || pg_temp.res(false, 'owner without the authenticator: families refused');
+    exception when others then r := r || pg_temp.res(sqlstate = '42501', 'owner without the authenticator: families refused'); end;
+    begin perform public.owner_mark_verified(fr); r := r || pg_temp.res(false, 'owner without the authenticator: manual verify refused');
+    exception when others then r := r || pg_temp.res(sqlstate = '42501', 'owner without the authenticator: manual verify refused'); end;
+    begin perform public.owner_create_signup_code(1, 30, null); r := r || pg_temp.res(false, 'owner without the authenticator: invite codes refused');
+    exception when others then r := r || pg_temp.res(sqlstate = '42501', 'owner without the authenticator: invite codes refused'); end;
+    begin perform public.owner_feedback(); r := r || pg_temp.res(false, 'owner without the authenticator: feedback refused');
+    exception when others then r := r || pg_temp.res(sqlstate = '42501', 'owner without the authenticator: feedback refused'); end;
     perform pg_temp.as_user(c_owner);
     j := public.owner_families();
     r := r || pg_temp.res(exists (select 1 from jsonb_array_elements(j) el where (el ->> 'id')::uuid = fr)

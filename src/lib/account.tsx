@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { errorText } from './api'
+import { APP_NAME } from './app'
 
 export type Identity = 'not_started' | 'pending' | 'verified' | 'needs_more_info' | 'failed'
 export type Missing = 'you' | 'teen' | 'tfn' | 'documents' | 'submit'
@@ -60,6 +61,6 @@ export const IDENTITY_TEXT: Record<Identity, string> = {
 export const STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'] as const
 export const bsbText = (b: string) => `${b.slice(0, 3)}-${b.slice(3)}`
 /** Placeholder transfer details: BSB 000-000 is not a real branch, so no bank will accept them. */
-export const TRANSFER_TO = { name: 'Teen Invest Client Account', bsb: '000-000', account: '00000000' }
+export const TRANSFER_TO = { name: `${APP_NAME} Client Account`, bsb: '000-000', account: '00000000' }
 
 supabase.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') { cache = null; if (event === 'SIGNED_OUT') publish(null) } })

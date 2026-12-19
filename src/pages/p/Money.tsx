@@ -13,6 +13,7 @@ import { IDENTITY_TEXT, bsbText, setAccount, useAccount, type AccountState } fro
 import { makePdf, downloadPdf, type PdfLine } from '../../lib/pdf'
 import { AddMoneySheet, BankSheet, DEP_STATUS, METHOD, WD_STATUS, WithdrawSheet, useMoneyMoves } from './cash'
 import { PShell, useTeen } from './common'
+import { APP_NAME } from '../../lib/app'
 
 const ISSUER = '[Licensee name] (AFSL [number])'
 
@@ -212,7 +213,7 @@ const n = (x: unknown) => Number(x ?? 0)
 function docLines(doc: DocData): { title: string; file: string; lines: PdfLine[] } {
   const L: PdfLine[] = []
   const head = (title: string, sub: string[]) => {
-    L.push({ text: 'Teen Investing', size: 9, muted: true }, { text: title, size: 18, bold: true, gap: 2 })
+    L.push({ text: APP_NAME, size: 9, muted: true }, { text: title, size: 18, bold: true, gap: 2 })
     sub.forEach((s) => L.push({ text: s, size: 10 }))
     L.push({ rule: true, gap: 6 })
   }

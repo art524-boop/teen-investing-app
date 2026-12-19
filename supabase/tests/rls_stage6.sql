@@ -119,10 +119,14 @@ begin
     perform pg_temp.as_user(jsonb_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role','owner')));
     j := public.owner_stats();
     r := r || pg_temp.res((j ->> 'errors_total')::int >= 1 and j ? 'weeks', 'owner (with authenticator) reads usage numbers');
-    -- Migration 027: the owner screen needs only the password (no authenticator).
+    -- Migration 054 (Stage 14) undoes 027: the owner needs the authenticator again.
     perform pg_temp.as_user(jsonb_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal1', 'app_metadata', jsonb_build_object('role','owner')));
-    j := public.owner_stats();
-    r := r || pg_temp.res(j ? 'weeks', 'owner with password only reads usage numbers (migration 027)');
+    begin
+      perform public.owner_stats();
+      r := r || pg_temp.res(false, 'owner with password only is refused (migration 054)');
+    exception when others then
+      r := r || pg_temp.res(sqlstate = '42501', 'owner with password only is refused (migration 054)');
+    end;
     perform pg_temp.as_user(jsonb_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role','parent', 'family_id', gen_random_uuid())));
     begin
       perform public.owner_stats();

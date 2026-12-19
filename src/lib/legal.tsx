@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { supabase } from './supabase'
 import { errorText } from './api'
+import { withAppName } from './app'
 
 export type DocKind = 'fsg' | 'terms' | 'privacy' | 'advice_warning' | 'teen_guide'
 export interface LegalDoc { id: string; kind: DocKind; version: number; title: string; summary: string; body: string; published_at: string; needs_acceptance: boolean }
@@ -18,7 +19,8 @@ export function latestDocs(): Promise<LegalDoc[]> {
       .select('id, kind, version, title, summary, body, published_at, needs_acceptance').order('version', { ascending: false })
     if (error) { all = null; throw error }
     const seen = new Map<string, LegalDoc>()
-    for (const d of (data ?? []) as LegalDoc[]) if (!seen.has(d.kind)) seen.set(d.kind, d)
+    // The text holds {{app_name}} where the app's name goes (app.config.json).
+    for (const d of (data ?? []) as LegalDoc[]) if (!seen.has(d.kind)) seen.set(d.kind, { ...d, title: withAppName(d.title), summary: withAppName(d.summary), body: withAppName(d.body) })
     return DOC_ORDER.map((k) => seen.get(k)).filter((d): d is LegalDoc => !!d)
   })()
   return all
@@ -50,7 +52,7 @@ export function DocBody({ body, level = 2 }: { body: string; level?: 2 | 3 }) {
     if (para.length) { out.push(<p key={`p${out.length}`}>{inline(para.join(' '))}</p>); para = [] }
     if (bullets.length) { out.push(<ul key={`u${out.length}`}>{bullets.map((b, i) => <li key={i}>{inline(b)}</li>)}</ul>); bullets = [] }
   }
-  for (const raw of body.split('\n')) {
+  for (const raw of withAppName(body).split('\n')) {
     const line = raw.trimEnd()
     if (!line.trim()) { flush(); continue }
     if (line.startsWith('## ')) { flush(); out.push(<H key={`h${out.length}`}>{inline(line.slice(3))}</H>); continue }

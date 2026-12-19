@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase'
 import { callFn, errorText } from '../../lib/api'
 import { track } from '../../lib/track'
 import { StepNames } from '../SignupSteps'
+import { APP_NAME } from '../../lib/app'
 
 type Step = 1 | 2 | 3 | 4
 type Errs = Partial<Record<'code' | 'name' | 'email' | 'family' | 'consent' | 'password', string>>
@@ -124,7 +125,7 @@ export default function ParentSignUp() {
         <p>We sent a link to <b>{email}</b>. Open it on this phone to confirm your address.</p>
         <div className="card soft su-next">
           <b>Next: set up an authenticator app</b>
-          <p>After you confirm, you'll add Teen Investing to an authenticator app (such as Google Authenticator or Microsoft Authenticator). A 6-digit code on your phone keeps your family safe. It takes about 2 minutes.</p>
+          <p>After you confirm, you'll add {APP_NAME} to an authenticator app (such as Google Authenticator or Microsoft Authenticator). A 6-digit code on your phone keeps your family safe. It takes about 2 minutes.</p>
         </div>
         <p className="hint">No email after a few minutes? Check your junk folder.</p>
       </Flow>
@@ -136,7 +137,7 @@ export default function ParentSignUp() {
     <Flow side="parent" title={TITLES[step - 1]} step={step} of={4} onBack={() => (step > 1 ? go((step - 1) as Step) : leave())}
       footer={<button className="b pri wide" type="submit" form="signup-form" disabled={busy}>{nextLabel}</button>}>
       <StepNames names={NAMES} step={step} />
-      {step === 1 && <p className="su-lead">Teen Investing is invite-only. Enter the code from your invitation.</p>}
+      {step === 1 && <p className="su-lead">{APP_NAME} is invite-only. Enter the code from your invitation.</p>}
       {step === 2 && <p className="su-lead">Three quick steps. It takes about a minute.</p>}
       {step === 3 && <p className="su-lead">Your family's name, and our privacy policy.</p>}
       {step === 4 && <p className="su-lead">Last step: choose a password.</p>}

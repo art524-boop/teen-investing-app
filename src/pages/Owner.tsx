@@ -78,7 +78,7 @@ function FunnelView({ f }: { f: Funnel }) {
 
 /** Owner only (app_metadata.role = 'owner', set by SQL, with the authenticator): feedback, usage, errors. */
 export default function Owner() {
-  const { loading, session, role, signOut } = useAuth()
+  const { loading, session, role, aal, signOut } = useAuth()
   const [tab, setTab] = useState<'feedback' | 'usage' | 'onboarding' | 'errors' | 'families' | 'invite codes'>('feedback')
   const [funnel, setFunnel] = useState<Funnel | null>(null)
   const [funnelErr, setFunnelErr] = useState('')
@@ -95,10 +95,12 @@ export default function Owner() {
     const d = await supabase.rpc('owner_onboarding', { p_days: 30 })
     if (d.error) setFunnelErr(/owner_onboarding|function|schema cache/i.test(d.error.message) ? 'The onboarding numbers need the Stage 12 database update.' : errorText(d.error)); else setFunnel(d.data as Funnel)
   }, [])
-  useEffect(() => { if (role === 'owner') void load() }, [role, load])
+  useEffect(() => { if (role === 'owner' && aal === 'aal2') void load() }, [role, aal, load])
 
   if (loading) return <Spinner />
   if (!session || role !== 'owner') return <Navigate to="/" replace />
+  // Stage 14: the owner needs the authenticator too (the server refuses every owner call without it).
+  if (aal !== 'aal2') return <Navigate to="/parent/two-step" replace />
 
   const done = async (id: number, d: boolean) => {
     const { error: e } = await supabase.rpc('owner_feedback_done', { p_id: id, p_done: d })

@@ -8,6 +8,7 @@ import { GENERAL_INFO } from '../lib/glossary'
 import { AVATARS } from '../lib/avatars'
 import { CAN_SVG, POT_SVG, SPECIES, STAGE_NAMES, bedSVG, jarSVG, plantSVG, SEED_SVG, type Cat } from '../garden/art'
 import './start.css'
+import { APP_NAME } from '../lib/app'
 
 /** The teens' game is only loaded once "For teens" is chosen. If it can't load (offline before
  *  the app has been saved on this phone), a short note and "Try again" show instead. */
@@ -106,7 +107,7 @@ function StartScreen() {
           <p className="okbox" role="status">Your family's data has been deleted and you've been signed out.</p>
         )}
         <div className="st-top">
-          <div className="brand st-brand"><span className="logo" aria-hidden="true">🌱</span>Teen Invest</div>
+          <div className="brand st-brand"><span className="logo" aria-hidden="true">🌱</span>{APP_NAME}</div>
           <h1 className="st-h">Earn. Learn. Invest. Grow.</h1>
           <p className="st-sub">A family investing app for Australian teens.</p>
           <div className="st-side" role="tablist" aria-label="Show the cards" onKeyDown={onKey}>
@@ -232,7 +233,7 @@ function Story({ shown, say, onFinished }: { shown: boolean; say: (m: string) =>
   const props = (k: Key, i: number): CardProps => ({ shown: shown && i === idx, done: !!done[k], onDone: onDone[k], say })
 
   return (
-    <section className="st-deck" data-side={side} aria-roledescription="carousel" aria-label="How Teen Invest works, for parents">
+    <section className="st-deck" data-side={side} aria-roledescription="carousel" aria-label={`How ${APP_NAME} works, for parents`}>
       <div className="st-track" ref={track_}>
         {cards.map((c, i) => (
           <div key={c.key} className={`st-slide${i === idx ? ' cur' : ''}`} role="group" aria-roledescription="card" aria-label={`Card ${i + 1} of ${n}: ${c.name}`} data-card={c.key} inert={i !== idx}>

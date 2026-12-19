@@ -7,12 +7,13 @@ import { Field, Sheet } from './ui'
 import { applyUpdate, useUpdateReady } from '../lib/pwa'
 import { useFamilyMaybe } from '../lib/familyData'
 import { demoTail } from '../lib/demo'
+import { APP_NAME } from '../lib/app'
 
 /** Every screen: the demo banner (demo family only), the content, and the feedback button. */
 export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen' | 'neutral'; title: string; tabs?: ReactNode; children: ReactNode }) {
   const mainRef = useRef<HTMLElement>(null)
   useEffect(() => {
-    document.title = `${title} · Teen Investing`
+    document.title = `${title} · ${APP_NAME}`
   }, [title])
   return (
     <div className={`app ${side === 'teen' ? 'teen' : ''} ${tabs ? 'has-tabs' : ''}`}>

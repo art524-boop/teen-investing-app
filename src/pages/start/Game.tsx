@@ -11,6 +11,7 @@ import { AVATARS } from '../../lib/avatars'
 import { CREATURE_SVG, REACT_SVG, SEED_SVG, VISITOR_SVG, bedSVG, gateArt, jarSVG, plantBox, plantSVG } from '../../garden/art'
 import { track } from '../../lib/track'
 import './game.css'
+import { APP_NAME } from '../../lib/app'
 
 const STEPS = [
   { key: 'yours', name: 'Make it yours', hint: 'Pick an animal and type your first name.' },
@@ -273,7 +274,7 @@ export default function Game({ shown, onExit, onFinished }: { shown: boolean; on
     const url = `${window.location.origin}/?for=parents`
     try {
       if (typeof navigator.share === 'function') {
-        await navigator.share({ title: 'Teen Invest', text: 'Can you set up my Teen Invest garden?', url })
+        await navigator.share({ title: APP_NAME, text: `Can you set up my ${APP_NAME} garden?`, url })
         setNote('Sent! Your parent can set it up.')
         return
       }

@@ -1,9 +1,11 @@
 // Stage 13: web push for the installed app (loaded into the service worker with importScripts).
 // Shows the notification the server sent and opens the right screen when it is tapped.
+// Built by vite.config.ts into /push-sw.js, with __APP_NAME__ replaced from app.config.json.
+const APP_NAME = '__APP_NAME__'
 self.addEventListener('push', (event) => {
   let d = {}
-  try { d = event.data ? event.data.json() : {} } catch { d = { title: 'Teen Investing', body: event.data ? event.data.text() : '' } }
-  const title = d.title || 'Teen Investing'
+  try { d = event.data ? event.data.json() : {} } catch { d = { title: APP_NAME, body: event.data ? event.data.text() : '' } }
+  const title = d.title || APP_NAME
   event.waitUntil(self.registration.showNotification(title, {
     body: d.body || '',
     tag: d.tag || undefined,

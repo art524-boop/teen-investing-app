@@ -6,6 +6,7 @@ import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { Field } from '../../components/ui'
 import { callFn, errorText } from '../../lib/api'
+import { APP_NAME } from '../../lib/app'
 
 export default function ParentForgot() {
   const [email, setEmail] = useState('')
@@ -36,7 +37,7 @@ export default function ParentForgot() {
         <div id="reset-sent">
           <p className="ok" role="status">If that email has an account, we've sent a link.</p>
           <ol className="fine steps-list">
-            <li>Open the email from Teen Investing and tap the link. It works for 1 hour.</li>
+            <li>Open the email from {APP_NAME} and tap the link. It works for 1 hour.</li>
             <li>Choose a new password.</li>
             <li>Enter the 6-digit code from your authenticator app, as always.</li>
           </ol>
