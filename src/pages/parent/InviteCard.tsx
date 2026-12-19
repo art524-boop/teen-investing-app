@@ -21,7 +21,7 @@ export function InviteCard({ nickname, invite }: { nickname: string; invite: Inv
   // Send it straight from the phone (share sheet), or copy it where sharing isn't available.
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
   const share = async () => {
-    try { await navigator.share({ title: 'Your invite code', text: `Your invite code for our family's practice investing app: ${invite.code} (works once). Open ${window.location.origin} and tap "I'm a teen".` }) } catch { /* cancelled */ }
+    try { await navigator.share({ title: 'Your invite code', text: `Your invite code for our family's investing app: ${invite.code} (works once). Open ${window.location.origin} and tap "I'm a teen".` }) } catch { /* cancelled */ }
   }
   return (
     <div className="card calm" data-tour="invite">

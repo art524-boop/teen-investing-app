@@ -50,10 +50,10 @@ begin
                             raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
     values
       (pa, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-       'rls-test-a-' || pa || '@example.com', '', '{"provider":"email"}',
+       'rls-test-a-' || pa || '@example.com', '', '{"provider":"email","test_account":true}',
        '{"family_name":"Test Family A","display_name":"Parent A","consent":"true"}', now(), now()),
       (pb, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-       'rls-test-b-' || pb || '@example.com', '', '{"provider":"email"}',
+       'rls-test-b-' || pb || '@example.com', '', '{"provider":"email","test_account":true}',
        '{"family_name":"Test Family B","display_name":"Parent B","consent":"true"}', now(), now());
 
     select (raw_app_meta_data ->> 'family_id')::uuid into fa from auth.users where id = pa;

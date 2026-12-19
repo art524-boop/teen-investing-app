@@ -11,6 +11,7 @@ import { Layout } from './components/Layout'
 import { Spinner } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { PinGate } from './lib/pin'
+import { TotpGate } from './lib/totp'
 
 // Every screen is its own chunk, so the first screen only downloads what it needs.
 // After a new release the old chunk files are gone: if a screen's chunk can't load, reload once
@@ -29,7 +30,18 @@ function screen<T extends ComponentType<any>>(load: () => Promise<{ default: T }
 }
 const Start = screen(() => import('./pages/Start'))
 const TourHost = lazy(() => import('./tour/Tour').then((m) => ({ default: m.TourHost })))
-const Privacy = screen(() => import('./pages/Privacy'))
+const LegalIndex = screen(() => import('./pages/Legal'))
+const LegalDocPage = screen(() => import('./pages/Legal').then((m) => ({ default: m.LegalDocPage })))
+const FundDocPage = screen(() => import('./pages/Legal').then((m) => ({ default: m.FundDocPage })))
+const OpenAccount = screen(() => import('./pages/p/Open'))
+const InvestingAccount = screen(() => import('./pages/p/Money').then((m) => ({ default: m.InvestingAccount })))
+const OwnNameParent = screen(() => import('./pages/p/Money').then((m) => ({ default: m.OwnNameParent })))
+const MoneyPage = screen(() => import('./pages/p/Money').then((m) => ({ default: m.MoneyPage })))
+const Statements = screen(() => import('./pages/p/Money').then((m) => ({ default: m.Statements })))
+const MonthStatement = screen(() => import('./pages/p/Money').then((m) => ({ default: m.MonthStatement })))
+const TaxSummaryView = screen(() => import('./pages/p/Money').then((m) => ({ default: m.TaxSummaryView })))
+const ConfirmationView = screen(() => import('./pages/p/Money').then((m) => ({ default: m.ConfirmationView })))
+const MeOwnName = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeOwnName })))
 const Demo = screen(() => import('./pages/Demo'))
 const ParentSignUp = screen(() => import('./pages/parent/SignUp'))
 const ParentLogin = screen(() => import('./pages/parent/Login'))
@@ -49,8 +61,6 @@ const Details = screen(() => import('./pages/parent/Details'))
 const DeleteFamily = screen(() => import('./pages/parent/DeleteFamily'))
 const Teens = screen(() => import('./pages/parent/Teens'))
 const Activity = screen(() => import('./pages/p/Activity'))
-const PrivacyTeen = screen(() => import('./pages/PrivacyTeen'))
-const Notice = screen(() => import('./pages/Notice'))
 const Help = screen(() => import('./pages/Help'))
 const Owner = screen(() => import('./pages/Owner'))
 const TeenJoin = screen(() => import('./pages/teen/Join'))
@@ -128,7 +138,7 @@ function ScreenBoundary() {
   return <Suspense key={pathname} fallback={<Spinner />}><IntroGate /></Suspense>
 }
 function ParentArea() {
-  return <RequireParent><FamilyDataProvider><InvestProvider><PinGate><ScreenBoundary /><Celebrations /><Suspense fallback={null}><TourHost role="parent" /></Suspense></PinGate></InvestProvider></FamilyDataProvider></RequireParent>
+  return <RequireParent><FamilyDataProvider><InvestProvider><PinGate><TotpGate><ScreenBoundary /><Celebrations /><Suspense fallback={null}><TourHost role="parent" /></Suspense></TotpGate></PinGate></InvestProvider></FamilyDataProvider></RequireParent>
 }
 function TeenArea() {
   return <RequireTeen><FamilyDataProvider><InvestProvider><ScreenBoundary /><Celebrations /><Suspense fallback={null}><TourHost role="teen" /></Suspense></InvestProvider></FamilyDataProvider></RequireTeen>
@@ -167,9 +177,12 @@ export default function App() {
         <Suspense fallback={<Spinner />}>
         <Routes>
           <Route path="/" element={<Start />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/privacy/teen" element={<PrivacyTeen />} />
-          <Route path="/notice" element={<Notice />} />
+          <Route path="/legal" element={<LegalIndex />} />
+          <Route path="/legal/fund/:code/:doc" element={<FundDocPage />} />
+          <Route path="/legal/:kind" element={<LegalDocPage />} />
+          <Route path="/privacy" element={<Navigate to="/legal/privacy" replace />} />
+          <Route path="/privacy/teen" element={<Navigate to="/legal/teen_guide" replace />} />
+          <Route path="/notice" element={<Navigate to="/legal/advice_warning" replace />} />
           <Route path="/help" element={<Help />} />
           <Route path="/owner" element={<Owner />} />
           <Route path="/demo" element={<Demo />} />
@@ -196,6 +209,14 @@ export default function App() {
             <Route path="/parent/invest/steady" element={<Steady />} />
             <Route path="/parent/invest/milestones" element={<Milestones />} />
             <Route path="/parent/invest/milestone" element={<MilestoneFlow />} />
+            <Route path="/parent/invest/money" element={<MoneyPage />} />
+            <Route path="/parent/open" element={<OpenAccount />} />
+            <Route path="/parent/account/investing" element={<InvestingAccount />} />
+            <Route path="/parent/account/own-name" element={<OwnNameParent />} />
+            <Route path="/parent/statements" element={<Statements />} />
+            <Route path="/parent/statements/month/:teen/:ym" element={<MonthStatement />} />
+            <Route path="/parent/statements/tax/:teen/:fy" element={<TaxSummaryView />} />
+            <Route path="/parent/statements/confirmation/:id" element={<ConfirmationView />} />
             <Route path="/parent/add-teen" element={<AddTeen />} />
             <Route path="/parent/account" element={<AccountMenu />} />
             <Route path="/parent/account/security" element={<Security />} />
@@ -229,6 +250,7 @@ export default function App() {
             <Route path="/teen/me/edit" element={<MeEdit />} />
             <Route path="/teen/me/garden-name" element={<MeGardenName />} />
             <Route path="/teen/me/visitors" element={<MeVisitors />} />
+            <Route path="/teen/me/own-name" element={<MeOwnName />} />
             <Route path="/teen/me/notifications" element={<Notifications />} />
             <Route path="/teen/investments" element={<Navigate to="/teen/money" replace />} />
             <Route path="/teen/investments/:code" element={<ParamRedirect to="/teen/money/fund/:code" />} />

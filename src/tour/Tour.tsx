@@ -366,7 +366,7 @@ function SetUpCard({ onClose }: { onClose: () => void }) {
       <div className="reward-card">
         <div className="r-badge"><span className="badge-big" aria-hidden="true">🌱</span></div>
         <h2 id="setup-done-h">You're set up</h2>
-        <p>Your teen can join, earn credits and watch the garden grow. Practice money only.</p>
+        <p>Your teen can join, earn credits and watch the garden grow.</p>
         <button ref={btn} type="button" className="b pri wide" onClick={onClose}>Go to Home</button>
       </div>
     </div>

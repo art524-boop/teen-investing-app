@@ -52,7 +52,7 @@ export default function Family() {
       <ul className="rows card">
         {row('/parent/tasks?s=tasks', 'tasks', 'Tasks', 'Add, change or archive tasks')}
         {row('/parent/invest/milestones', 'star', 'Milestones', 'Amount, funds and family perk')}
-        {row('/parent/invest/steady', 'repeat', 'Steady plan', 'Regular practice money')}
+        {row('/parent/invest/steady', 'repeat', 'Steady plan', 'Regular deposits by PayTo')}
       </ul>
 
       <h2 className="sec">Your data</h2>

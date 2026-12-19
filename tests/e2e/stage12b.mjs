@@ -264,7 +264,7 @@ const T = snap.teens[0]
   await ctx.close()
 }
 
-// i. Wallet chip on parent Home.
+// i. Cash chip on parent Home.
 {
   const { ctx, p } = await page({}, parent)
   await p.goto(`${APP}/parent`)
@@ -274,27 +274,27 @@ const T = snap.teens[0]
   const free0 = Number(inv.wallets.find((w) => w.teen_id === T.id)?.free_cash ?? 0)
   const fmt = (n) => `$${n.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   await p.waitForFunction((t) => document.querySelector('#wallet-chip')?.textContent?.includes(t), fmt(free0), { timeout: 10000 }).catch(() => {})
-  check((await text(chip)) === `Wallet ${fmt(free0)}`, `Home: wallet chip "Wallet ${fmt(free0)}"`, await text(chip))
+  check((await text(chip)) === `Cash ${fmt(free0)}`, `Home: cash chip "Cash ${fmt(free0)}"`, await text(chip))
   const pos = await p.evaluate(() => { const c = document.querySelector('#wallet-chip')?.getBoundingClientRect(), n = document.querySelector('.teenbar b')?.getBoundingClientRect(), h = document.querySelector('.hero')?.getBoundingClientRect(); return { beside: !!c && !!n && Math.abs((c.top + c.bottom) / 2 - (n.top + n.bottom) / 2) < 40, above: !!c && !!h && c.bottom <= h.top, tall: c?.height ?? 0 } })
   check(pos.beside && pos.above && pos.tall >= 44, 'Home: the chip is at the top, beside the teen\'s name, 44px tall', JSON.stringify(pos))
   // Stage 13 loop 3: the level line has its own line under the name, so a long one ("Level 12 reached ·
   // waiting for approval") never gets squeezed beside the chip into a column broken mid-word.
   const bar = await p.evaluate(() => { const b = document.querySelector('.teenbar')?.getBoundingClientRect(), l = document.querySelector('.teenbar .tb-level')?.getBoundingClientRect(); return { bar: Math.round(b?.height ?? 0), line: Math.round(l?.height ?? 0), w: Math.round(l?.width ?? 0) } })
   check(bar.bar > 0 && bar.bar <= 110 && bar.line <= 42 && bar.w >= 200, 'Home: the teen bar stays compact; the level line is full width, at most two lines', JSON.stringify(bar))
-  check(/Practice wallet/.test((await chip.getAttribute('aria-label')) ?? ''), 'Home: the chip has a screen-reader label')
+  check(/cash account/i.test((await chip.getAttribute('aria-label')) ?? ''), 'Home: the chip has a screen-reader label')
   await shot(p, 'home-wallet-chip')
   await chip.click()
-  const sheet = p.getByRole('dialog', { name: 'Practice wallet' })
-  check(await seen(sheet), 'tapping the chip opens the practice wallet')
-  check(/Practice money/.test(await text(sheet)), 'the wallet says "Practice money"')
+  const sheet = p.getByRole('dialog', { name: 'Cash account' })
+  check(await seen(sheet), 'tapping the chip opens the cash account')
+  check(/Withdraw/.test(await text(sheet)) && !/practice/i.test(await text(sheet)), 'the cash account offers Withdraw, no "practice" wording')
   await shot(p, 'home-wallet-sheet')
   await p.locator('#wallet-add').click()
-  const add = p.getByRole('dialog', { name: /Add practice money/ })
+  const add = p.getByRole('dialog', { name: /Add money/ })
   await add.waitFor()
   for (const d of ['2', '5']) await add.getByRole('button', { name: d, exact: true }).click()
   await add.getByRole('button', { name: /^Add \$25/ }).click()
   await p.waitForFunction((t) => document.querySelector('#wallet-chip')?.textContent?.includes(t), fmt(free0 + 25), { timeout: 10000 }).catch(() => {})
-  check((await text(chip)) === `Wallet ${fmt(free0 + 25)}`, 'the chip goes up straight after adding $25', await text(chip))
+  check((await text(chip)) === `Cash ${fmt(free0 + 25)}`, 'the chip goes up straight after adding $25', await text(chip))
   await p.getByRole('button', { name: 'Done', exact: true }).click()
   // Invested from another phone: the chip follows.
   const etf = inv.etfs?.[0]?.code ?? 'EX07'
@@ -302,9 +302,9 @@ const T = snap.teens[0]
   const after = Number((await rpcAs(parent, 'invest_snapshot')).wallets.find((w) => w.teen_id === T.id)?.free_cash ?? 0)
   const ok = await p.waitForFunction((t) => document.querySelector('#wallet-chip')?.textContent?.includes(t), fmt(after), { timeout: 15000 }).then(() => true, () => false)
   check(ok && after === free0 + 25 - 50, 'the chip goes down straight after investing $50', `${await text(chip)} vs ${fmt(after)}`)
-  // Invest keeps its wallet.
+  // Invest keeps its cash account.
   await p.goto(`${APP}/parent/invest`)
-  check(await seen(p.locator('.walletchip').filter({ hasText: 'free' })), 'Invest still has its wallet')
+  check(await seen(p.locator('.walletchip').filter({ hasText: 'free' })), 'Invest still has its cash account')
   await ctx.close()
 }
 

@@ -1,7 +1,7 @@
 // Stage 12: both guided tours end to end, on a private demo copy (never the shared demo family).
 //   DEMO_CODE=<the demo code> [APP=http://localhost:4173] [VIDEO=<folder>] [W=390 H=844] node tests/e2e/stage12-tours.mjs
 // Parent: Help → "Take the tour again" → add a teen → invite code → first task → milestone →
-// practice money → an investment → the steady plan → the teen's garden → "You're set up".
+// add money → an investment → the steady plan → the teen's garden → "You're set up".
 // Stage 13: "Show me" beats on Milestones and the steady plan (nothing saved), the order amount beat.
 // Teen: name the garden → seed jar → a plant → rosella → where your money comes from → first task sent →
 // first lesson → finish.
@@ -115,18 +115,18 @@ const allTexts = []
   await page.locator('[data-tour="milestone-show"]').click()
   t = await waitText(page, /credits, you invest/)
   allTexts.push(t)
-  check(/milestones/.test(page.url()) && /^Every \d+ credits, you invest \$\d+ of practice money\.$/.test(t), `step 3 on Milestones: "${t}"`)
+  check(/milestones/.test(page.url()) && /^Every \d+ credits, you invest \$\d+\.$/.test(t), `step 3 on Milestones: "${t}"`)
   await pause(page, 800)
   await next(page)
-  // 4. Practice money
+  // 4. Add money
   t = await waitText(page, /amount/)
   allTexts.push(t)
   check(await seen(page.locator('dialog[open] [data-tour="keypad"]')) && await seen(page.locator('dialog[open] .tour-ring')), `step 4 opens the keypad with the spotlight inside the sheet: "${t}"`)
   for (const k of ['2', '5', '0']) { await page.locator('[data-tour="keypad"] button', { hasText: new RegExp(`^${k}$`) }).first().click(); await pause(page, 150) }
   await page.locator('dialog[open]').getByRole('button', { name: /^Add \$250/ }).click()
-  t = await waitText(page, /Coins in the wallet/)
+  t = await waitText(page, /Money on its way to the cash account/)
   allTexts.push(t)
-  check(/Coins in the wallet/.test(t) && await seen(page.locator('.tour-reward.coin')), `after adding: coin into the wallet: "${t}"`)
+  check(/Money on its way to the cash account/.test(t) && await seen(page.locator('.tour-reward.coin')), `after adding: coin into the cash account: "${t}"`)
   await pause(page, 900)
   await next(page)
   // 5. An investment

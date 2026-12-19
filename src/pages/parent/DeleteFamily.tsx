@@ -50,7 +50,7 @@ export default function DeleteFamily() {
       <h1>Delete our family's data</h1>
       <div className="warn" role="note">
         <b>This can't be undone.</b> It deletes everything for <b>{fam.familyName}</b>: your account and your teens' accounts,
-        tasks, credits, learning progress, the practice wallet, orders and holdings, the activity log, invite codes and any
+        tasks, credits, learning progress, the cash account, deposits, withdrawals, orders and holdings, account details (legal, identity and bank), the activity log, invite codes and any
         feedback you sent. Every phone signed in to your family is signed out.
       </div>
       <p className="fine">We keep only an anonymous note that a family was deleted: a random number, the date and how many teens it had. Nothing that identifies you.</p>

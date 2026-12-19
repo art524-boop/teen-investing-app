@@ -1,7 +1,7 @@
 // Stage 13 (Parts A and C): ordering feels like planting, and the three ways to invest are
 // explained where they are used. Pieces shared by the parent's Invest screens and the teen's Money tab:
 //   FundPlant      a fund's plant (the same artwork the garden draws for that kind of fund)
-//   WhatsInside    "What's inside" a made-up fund, as a simple picture in plain words
+//   WhatsInside    "What's inside" a fund, as a simple picture in plain words
 //   SeedPreview    the seed that grows (by fixed thresholds) as an amount is typed
 //   PlantingScene  the short planting animation after an order (tap to skip; still with reduced motion)
 //   HowItWorks     one plain sentence plus a "How this works" sheet with 3 steps
@@ -55,7 +55,7 @@ export function WhatsInside({ code }: { code: string }) {
         </ol>
       </>}
       {x.out && <p className="small" style={{ margin: '12px 0 0' }}><b>Left out:</b> {x.out}</p>}
-      <p className="hint" style={{ marginBottom: 0 }}>A made-up fund: this is a general example for practice, not a real fund's holdings. General information only, not advice.</p>
+      <p className="hint" style={{ marginBottom: 0 }}>A general example of what this kind of fund holds, not its exact holdings. Read the PDS for the details. General information, not advice.</p>
     </section>
   )
 }
@@ -123,7 +123,7 @@ export function HowItWorks({ id, sentence, title, steps, terms = [], children }:
           {steps.map((s, i) => <li key={i}><span className="n" aria-hidden="true">{i + 1}</span><span>{s}</span></li>)}
         </ol>
         {children}
-        <p className="hint">Practice money only. General information, not advice.</p>
+        <p className="hint">General information, not advice.</p>
         <button type="button" className="b pri wide" onClick={() => setOpen(false)}>Got it</button>
         <WordsToKnow terms={terms} />
       </Sheet>

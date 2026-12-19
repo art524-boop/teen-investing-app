@@ -1,4 +1,4 @@
-// Stage 10: the practice portfolio numbers shared by parent and teen screens.
+// Stage 10: the portfolio numbers shared by parent and teen screens.
 import { useMemo } from 'react'
 import { useInvest } from './investData'
 import { rpc, useCached } from './cache'
@@ -23,7 +23,7 @@ function monthsAgo(n: number) {
   return d.toISOString().slice(0, 10)
 }
 export interface HistPoint { date: string; value: number; put_in: number }
-/** Daily practice value and money put in (portfolio_history), cached by teen, range and fills. */
+/** Daily value and money put in (portfolio_history), cached by teen, range and fills. */
 export function usePortfolioHistory(teenId: string, range: Range) {
   const inv = useInvest()
   const filledKey = inv.orders.filter((o) => o.teen_id === teenId && o.status === 'filled').length

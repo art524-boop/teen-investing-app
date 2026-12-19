@@ -15,6 +15,18 @@ begin
 end $$;
 create or replace function pg_temp.as_admin()
 returns void language plpgsql as $$ begin execute 'reset role'; perform set_config('request.jwt.claims', '', true); end $$;
+-- Tops up a wallet the way the server does (private.server_add_money), then carries on as the same user.
+-- add_practice_money is locked at go-live, so the tests no longer use it to put money in.
+create or replace function pg_temp.add_money(p_teen uuid, p_amount numeric, p_key text default null)
+returns jsonb language plpgsql as $$
+declare v_role text := current_user; j jsonb;
+begin
+  execute 'reset role';
+  j := private.server_add_money(p_teen, p_amount, p_key);
+  execute format('set local role %I', v_role);
+  return j;
+end $$;
+
 create or replace function pg_temp.res(ok boolean, name text)
 returns text language sql as $$ select (case when ok then 'PASS' else 'FAIL' end) || ' | ' || name $$;
 
@@ -28,8 +40,8 @@ begin
   begin
     perform pg_temp.as_admin();
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
-    values (pa, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's6-a-' || pa || '@example.com', '', '{"provider":"email"}', '{"family_name":"S6 A","display_name":"Sam","consent":"true"}', now(), now()),
-           (pb, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's6-b-' || pb || '@example.com', '', '{"provider":"email"}', '{"family_name":"S6 B","display_name":"Bea","consent":"true"}', now(), now());
+    values (pa, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's6-a-' || pa || '@example.com', '', '{"provider":"email","test_account":true}', '{"family_name":"S6 A","display_name":"Sam","consent":"true"}', now(), now()),
+           (pb, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's6-b-' || pb || '@example.com', '', '{"provider":"email","test_account":true}', '{"family_name":"S6 B","display_name":"Bea","consent":"true"}', now(), now());
     select (raw_app_meta_data ->> 'family_id')::uuid into fa from auth.users where id = pa;
     select (raw_app_meta_data ->> 'family_id')::uuid into fb from auth.users where id = pb;
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -44,7 +56,7 @@ begin
     c_pb := jsonb_build_object('sub', pb, 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role','parent','family_id',fb));
     c_ta := jsonb_build_object('sub', ta, 'role', 'authenticated', 'aal', 'aal1', 'app_metadata', jsonb_build_object('role','teen','family_id',fa));
     perform pg_temp.as_user(c_pa);
-    perform public.add_practice_money(ta, 500);
+    perform pg_temp.add_money(ta, 500);
     perform set_config('app.now', '2026-11-24 11:00+11', true);
     perform public.invest_now(ta, '[{"etf_code":"EX07","amount":100}]', 's6-order-0001');
     perform set_config('app.now', '', true);
@@ -65,7 +77,7 @@ begin
     begin
       perform public.add_practice_money(ta, 100);
       r := r || text 'FAIL | teen cannot move money';
-    exception when insufficient_privilege then r := r || text 'PASS | teen cannot move money'; end;
+    exception when insufficient_privilege or raise_exception then r := r || text 'PASS | teen cannot move money'; end;
     begin
       update public.wallets set free_cash = 9999 where teen_id = ta;
       r := r || text 'FAIL | teen cannot write the wallet';
@@ -119,10 +131,14 @@ begin
     perform pg_temp.as_user(jsonb_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role','owner')));
     j := public.owner_stats();
     r := r || pg_temp.res((j ->> 'errors_total')::int >= 1 and j ? 'weeks', 'owner (with authenticator) reads usage numbers');
-    -- Migration 027: the owner screen needs only the password (no authenticator).
+    -- Migration 054 (Stage 14) undoes 027: the owner needs the authenticator again.
     perform pg_temp.as_user(jsonb_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal1', 'app_metadata', jsonb_build_object('role','owner')));
-    j := public.owner_stats();
-    r := r || pg_temp.res(j ? 'weeks', 'owner with password only reads usage numbers (migration 027)');
+    begin
+      perform public.owner_stats();
+      r := r || pg_temp.res(false, 'owner with password only is refused (migration 054)');
+    exception when others then
+      r := r || pg_temp.res(sqlstate = '42501', 'owner with password only is refused (migration 054)');
+    end;
     perform pg_temp.as_user(jsonb_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role','parent', 'family_id', gen_random_uuid())));
     begin
       perform public.owner_stats();

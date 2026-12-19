@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { tourEvent } from '../../tour/store'
 import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
@@ -538,7 +538,8 @@ function EditTaskSheet({ open, onClose, task }: { open: boolean; onClose: () => 
   const [busy, setBusy] = useState(false)
   // Fill the form when the sheet opens (or shows another task), not on every data refresh: a refresh
   // while the parent is typing would otherwise put the old values back and save those.
-  useEffect(() => { if (open) setD({ title: task.title, credits: task.credits, repeats: task.repeats, proof: task.proof_type, due: task.due_date ?? '' }) }, [open, task.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Before the sheet is drawn (layout effect), so a value typed straight away is never put back.
+  useLayoutEffect(() => { if (open) setD({ title: task.title, credits: task.credits, repeats: task.repeats, proof: task.proof_type, due: task.due_date ?? '' }) }, [open, task.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const save = async () => {
     setBusy(true)
     const { error } = await supabase.from('tasks').update({ title: d.title.trim(), credits: d.credits, repeats: d.repeats, proof_type: d.proof, due_date: d.due || null }).eq('id', task.id)

@@ -114,7 +114,7 @@ export function Celebrations() {
           `${name(o.teen_id)}'s garden has a new ${FLORA[c]?.plant.toLowerCase() ?? 'plant'}`, true)
         markCelebratedLater.add(`ord:${o.id}`)
       } else {
-        add(`ord:${o.id}`, o.filled_at, { kind: 'filled', cat: byCode[big?.etf_code ?? '']?.category, title: `${fam.parentName} planted ${money(Number(o.amount))}`, sub: `in ${fundText} · bought at the market price. Practice money.` },
+        add(`ord:${o.id}`, o.filled_at, { kind: 'filled', cat: byCode[big?.etf_code ?? '']?.category, title: `${fam.parentName} planted ${money(Number(o.amount))}`, sub: `in ${fundText} · bought at the market price.` },
           `${name(o.teen_id)}'s order filled · ${money(Number(o.amount))}`)
       }
       lineCats.forEach((c) => cats.add(c))

@@ -16,6 +16,18 @@ create or replace function pg_temp.as_admin()
 returns void language plpgsql as $$ begin execute 'reset role'; perform set_config('request.jwt.claims', '', true); end $$;
 create or replace function pg_temp.at(p text)
 returns void language sql as $$ select set_config('app.now', p, true) $$;
+-- Tops up a wallet the way the server does (private.server_add_money), then carries on as the same user.
+-- add_practice_money is locked at go-live, so the tests no longer use it to put money in.
+create or replace function pg_temp.add_money(p_teen uuid, p_amount numeric, p_key text default null)
+returns jsonb language plpgsql as $$
+declare v_role text := current_user; j jsonb;
+begin
+  execute 'reset role';
+  j := private.server_add_money(p_teen, p_amount, p_key);
+  execute format('set local role %I', v_role);
+  return j;
+end $$;
+
 create or replace function pg_temp.res(ok boolean, name text)
 returns text language sql as $$ select (case when ok then 'PASS' else 'FAIL' end) || ' | ' || name $$;
 -- stage of one category in a garden_state result (-1 = not planted)
@@ -36,9 +48,9 @@ begin
     perform pg_temp.as_admin();
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
     values (pa, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's5-a-' || pa || '@example.com', '',
-            '{"provider":"email"}', '{"family_name":"S5 Family A","display_name":"Sam","consent":"true"}', now(), now()),
+            '{"provider":"email","test_account":true}', '{"family_name":"S5 Family A","display_name":"Sam","consent":"true"}', now(), now()),
            (pb, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's5-b-' || pb || '@example.com', '',
-            '{"provider":"email"}', '{"family_name":"S5 Family B","display_name":"Bea","consent":"true"}', now(), now());
+            '{"provider":"email","test_account":true}', '{"family_name":"S5 Family B","display_name":"Bea","consent":"true"}', now(), now());
     select (raw_app_meta_data ->> 'family_id')::uuid into fa from auth.users where id = pa;
     select (raw_app_meta_data ->> 'family_id')::uuid into fb from auth.users where id = pb;
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -59,7 +71,7 @@ begin
 
     -- ---------------------------------------------------------- first purchase (global shares) in June 2026
     perform pg_temp.as_user(c_pa);
-    perform public.add_practice_money(ta, 1000);
+    perform pg_temp.add_money(ta, 1000);
     perform pg_temp.at('2026-06-02 11:00+10');
     perform public.invest_now(ta, '[{"etf_code":"EX07","amount":100}]', 's5-jun-0001');
     perform pg_temp.as_admin();

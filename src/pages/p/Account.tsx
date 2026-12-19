@@ -12,19 +12,22 @@ export default function Account() {
   )
 }
 
-/** Documents and disclosures. */
+/** Legal documents. */
 export function Docs() {
   const back = useBack('/parent')
   const item = (label: string, hint: string, to: string) => (
     <li><Link className="row-link" to={to}><span className="grow"><b>{label}</b><span className="muted one">{hint}</span></span><Icon n="chev" size={18} /></Link></li>
   )
   return (
-    <Flow side="parent" title="Documents and disclosures" onBack={back}>
+    <Flow side="parent" title="Legal documents" onBack={back}>
       <ul className="rows card">
-        {item('Privacy policy', 'Draft — for internal review', '/privacy')}
-        {item('Teen privacy guide', 'Draft — for internal review', '/privacy/teen')}
-        {item('Practice money and general-information notice', 'Draft — for internal review', '/notice')}
+        {item('Financial Services Guide', 'Who we are, our services and fees', '/legal/fsg')}
+        {item('General advice warning', 'General information, not personal advice', '/legal/advice_warning')}
+        {item('Terms and conditions', 'The agreement for your account', '/legal/terms')}
+        {item('Privacy policy', 'What we collect and why', '/legal/privacy')}
+        {item('Teen guide', 'Privacy and notifications, for your teen', '/legal/teen_guide')}
       </ul>
+      <p className="hint">Each fund's Product Disclosure Statement and Target Market Determination are on its fund page.</p>
     </Flow>
   )
 }

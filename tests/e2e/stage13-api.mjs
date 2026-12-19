@@ -265,7 +265,7 @@ if (!st.body.enabled) {
     const { data: refB } = await pb.c.auth.refreshSession()
     pb.token = refB.session.access_token
     const tid = teenId
-    const m1 = await rpc(pa.token, 'add_practice_money', { p_teen: tid, p_amount: 50, p_idempotency_key: key() })
+    const m1 = await rpc(pa.token, 'request_deposit', { p_teen: tid, p_amount: 50, p_method: 'bank_transfer', p_idempotency_key: key() })
     check(pinRefused(m1), 'after 5 minutes, the database refuses Add money until the PIN is entered', JSON.stringify(m1))
     const t5 = await newTask('E2E tidy desk', 2)
     const s5 = await submit(t5)
@@ -281,11 +281,11 @@ if (!st.body.enabled) {
     check(famB.status === 200 && Array.isArray(famBBody) && famBBody.length === 1, 'a parent without a PIN is never asked (same as the live app)', `${famB.status} ${JSON.stringify(famBBody)}`)
     const u = await fn('parent-pin', { action: 'unlock', device_id: device, pin: PIN }, pa.token)
     check(u.status === 200, 'parent enters the PIN')
-    const m2 = await rpc(pa.token, 'add_practice_money', { p_teen: tid, p_amount: 50, p_idempotency_key: key() })
+    const m2 = await rpc(pa.token, 'request_deposit', { p_teen: tid, p_amount: 50, p_method: 'bank_transfer', p_idempotency_key: key() })
     check(m2.status === 200, 'Add money works right after the PIN', JSON.stringify(m2.body))
     const lk = await rpc(pa.token, 'lock_parent_side')
     check(lk.status < 300, '"Lock parent side" works')
-    const m3 = await rpc(pa.token, 'add_practice_money', { p_teen: tid, p_amount: 50, p_idempotency_key: key() })
+    const m3 = await rpc(pa.token, 'request_deposit', { p_teen: tid, p_amount: 50, p_method: 'bank_transfer', p_idempotency_key: key() })
     check(pinRefused(m3), 'after locking, Add money needs the PIN again')
     // Stage 13b item 2: a trusted task approves itself, so trusting a task and changing its credits need the PIN.
     const t6 = await newTask('E2E water plants', 3)
@@ -325,13 +325,13 @@ if (!st.body.enabled) {
     check(last.status === 423 && last.body.error === 'pin_disabled', 'after 5 wrong PINs the PIN switches off', JSON.stringify(last.body))
     const rightNow = await fn('parent-pin', { action: 'unlock', device_id: device, pin: PIN }, pa.token)
     check(rightNow.status === 423, 'even the right PIN no longer unlocks')
-    const m4 = await rpc(pa.token, 'add_practice_money', { p_teen: tid, p_amount: 50, p_idempotency_key: key() })
+    const m4 = await rpc(pa.token, 'request_deposit', { p_teen: tid, p_amount: 50, p_method: 'bank_transfer', p_idempotency_key: key() })
     check(pinRefused(m4), 'a switched-off PIN does not open the parent side (full log-in needed)', JSON.stringify(m4))
     const st3 = await fn('parent-pin', { action: 'status', device_id: device }, pa.token)
     check(st3.body.disabled === true && st3.body.has_pin === false, 'status says the PIN is switched off')
 
     const fresh = await fullLogin(pa, A)
-    const m5 = await rpc(fresh.token, 'add_practice_money', { p_teen: tid, p_amount: 50, p_idempotency_key: key() })
+    const m5 = await rpc(fresh.token, 'request_deposit', { p_teen: tid, p_amount: 50, p_method: 'bank_transfer', p_idempotency_key: key() })
     check(m5.status === 200, 'after a full log-in (password + authenticator), Add money works', JSON.stringify(m5.body))
     const reset = await fn('parent-pin', { action: 'set', device_id: device, pin: PIN2 }, fresh.token)
     check(reset.status === 200, 'after a full log-in, the parent sets a new PIN')

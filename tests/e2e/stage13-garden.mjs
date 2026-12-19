@@ -233,7 +233,7 @@ async function planted(page, { size = '390×844', full = true } = {}) {
     })
   }
   const placed = (await fx(page)).length
-  await rpcAs(parent, 'add_practice_money', { p_teen: teenId, p_amount: 50, p_idempotency_key: k() })
+  await rpcAs(parent, 'request_deposit', { p_teen: teenId, p_amount: 50, p_method: 'payto', p_idempotency_key: k() })
   const r = await rpcAs(parent, 'invest_now', { p_teen: teenId, p_lines: [{ etf_code: pick.code, amount: 50 }], p_idempotency_key: k() })
   orderId = r?.order_id ?? r?.id ?? r?.order?.id ?? ''
   if (!open) {
@@ -249,15 +249,15 @@ async function planted(page, { size = '390×844', full = true } = {}) {
     check(await count(page, /gl-visit|gl-cap/, placed) === 0, 'nothing is celebrated while the order waits')
     }
     fillNow = true
-    // Something real changes so the app reads its investing data again (a little practice money).
-    await rpcAs(parent, 'add_practice_money', { p_teen: teenId, p_amount: 1, p_idempotency_key: k() })
+    // Something real changes so the app reads its investing data again (a little money added).
+    await rpcAs(parent, 'request_deposit', { p_teen: teenId, p_amount: 1, p_method: 'payto', p_idempotency_key: k() })
   }
   const from = (await fx(page)).length
   let hit = await waitFx(page, /gl-visit/, { from, ms: open ? 40000 : 25000 })
   if (!hit && !open) {
     // The live update can be missed on a busy shared test database: one more small change.
     console.log(`       ${size}: no live update yet; adding $1 more to make the app read again`)
-    await rpcAs(parent, 'add_practice_money', { p_teen: teenId, p_amount: 1, p_idempotency_key: k() })
+    await rpcAs(parent, 'request_deposit', { p_teen: teenId, p_amount: 1, p_method: 'payto', p_idempotency_key: k() })
     hit = await waitFx(page, /gl-visit/, { from, ms: 25000 })
   }
   const cap = page.locator('.gl-cap')

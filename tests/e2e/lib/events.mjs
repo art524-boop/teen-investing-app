@@ -55,7 +55,7 @@ export function driver(parent, teen) {
       const s = await inv()
       // A copy's milestone plan can have an empty split (no plan saved yet); fall back to a listed fund.
       const etf = Object.keys(s?.plans?.find((p) => p.kind === 'milestone')?.etf_split ?? {})[0] ?? 'EX07'
-      await rpcAs(parent, 'add_practice_money', { p_teen: await id(), p_amount: amount, p_idempotency_key: key() })
+      await rpcAs(parent, 'request_deposit', { p_teen: await id(), p_amount: amount, p_method: 'payto', p_idempotency_key: key() })
       const r = await rpcAs(parent, 'invest_now', { p_teen: await id(), p_lines: [{ etf_code: etf, amount }], p_idempotency_key: key() })
       return r?.order_id ?? r?.id ?? r?.order?.id ?? ''
     },
@@ -70,7 +70,7 @@ export function driver(parent, teen) {
     async levelUp() {
       const s = await inv()
       const amount = Number(s.plans.find((p) => p.kind === 'milestone' && p.active)?.amount ?? 100)
-      await rpcAs(parent, 'add_practice_money', { p_teen: await id(), p_amount: amount, p_idempotency_key: key() })
+      await rpcAs(parent, 'request_deposit', { p_teen: await id(), p_amount: amount, p_method: 'payto', p_idempotency_key: key() })
       for (let i = 0; i < 12; i++) {
         try { await rpcAs(parent, 'approve_milestone', { p_teen: await id(), p_level: null }); return `level approved after ${i} top-ups` } catch { await this.credits(25) }
       }
@@ -80,7 +80,7 @@ export function driver(parent, teen) {
     async prepareLevel() {
       const s = await inv()
       const amount = Number(s.plans.find((p) => p.kind === 'milestone' && p.active)?.amount ?? 100)
-      await rpcAs(parent, 'add_practice_money', { p_teen: await id(), p_amount: amount, p_idempotency_key: key() })
+      await rpcAs(parent, 'request_deposit', { p_teen: await id(), p_amount: amount, p_method: 'payto', p_idempotency_key: key() })
       await this.credits(amount)
       return amount
     },

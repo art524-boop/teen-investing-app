@@ -37,7 +37,7 @@ const fam = await rpcAs(parent, 'family_snapshot')
 const T = fam.teens[0]
 const snap = () => rpcAs(parent, 'invest_snapshot')
 const wallet = async () => { const w = (await snap()).wallets.find((x) => x.teen_id === T.id); return { free: c2(w.free_cash), steady: c2(w.steady_cash) } }
-const add = (amount) => rpcAs(parent, 'add_practice_money', { p_teen: T.id, p_amount: amount, p_idempotency_key: key() })
+const add = (amount) => rpcAs(parent, 'request_deposit', { p_teen: T.id, p_amount: amount, p_method: 'payto', p_idempotency_key: key() })
 
 // ------------------------------------------------------------------ Invest now (server)
 {
@@ -51,7 +51,7 @@ const add = (amount) => rpcAs(parent, 'add_practice_money', { p_teen: T.id, p_am
   const w0 = await wallet()
   const short = await refused(rpcAs(parent, 'invest_now', { p_teen: T.id, p_lines: [{ etf_code: 'EX07', amount: w0.free + 1000 }], p_idempotency_key: key() }), /wallet has .* free/i)
   const w1 = await wallet()
-  check(short && w1.free === w0.free, `Invest now: more than the wallet is refused ("The wallet has … free"), wallet unchanged (${w1.free})`)
+  check(short && w1.free === w0.free, `Invest now: more than the wallet is refused ("The wallet has … free" from the server), cash unchanged (${w1.free})`)
   check(await refused(rpcAs(parent, 'invest_now', { p_teen: T.id, p_lines: [{ etf_code: 'EX07', amount: 49 }], p_idempotency_key: key() }), /at least \$50/i), 'Invest now: $49 is refused (at least $50 per fund)')
   check(await refused(rpcAs(teen, 'invest_now', { p_teen: T.id, p_lines: [{ etf_code: 'EX07', amount: 50 }], p_idempotency_key: key() })), 'Invest now: a teen cannot invest')
 
@@ -102,7 +102,7 @@ const add = (amount) => rpcAs(parent, 'add_practice_money', { p_teen: T.id, p_am
   check(await refused(sp({ p_amount: 0 })), 'Steady: $0 is refused')
   check(await refused(rpcAs(teen, 'save_steady_plan', { p_teen: T.id, p_amount: 25, p_frequency: 'weekly', p_split: split, p_auto_amount: 100, p_active: true })), 'Steady: a teen cannot change the plan')
   const w1 = await wallet()
-  check(w1.free === w0.free, 'Steady: saving the plan takes nothing from the wallet (each deposit is new practice money, so "wallet too short" can\'t happen)')
+  check(w1.free === w0.free, 'Steady: saving the plan takes nothing from the wallet (each deposit is new money from the bank by PayTo, so "wallet too short" can\'t happen)')
   // Leave it as the demo had it: $50 fortnightly.
   await sp({ p_amount: 50, p_frequency: 'fortnightly' })
 }
@@ -208,7 +208,7 @@ try {
     await ctx.close()
   }
 
-  // Wallet too short on the buy screen: Review is off and "Add practice money" is offered.
+  // Cash too short on the buy screen: Review is off and "Add money" is offered.
   {
     const ctx = await signedIn(b, parent, { viewport: { width: 390, height: 844 } })
     const p = await ctx.newPage()
@@ -217,7 +217,7 @@ try {
     const free = (await wallet()).free
     await p.locator('.amtcard input').first().fill(String(Math.ceil(free + 500)))
     check(await p.getByRole('button', { name: 'Review' }).isDisabled(), 'Buy screen: more than the wallet → Review is off')
-    check(await p.getByRole('button', { name: 'Add practice money' }).isVisible(), 'Buy screen: "Add practice money" is offered')
+    check(await p.getByRole('button', { name: 'Add money' }).isVisible(), 'Buy screen: "Add money" is offered')
     check(/less than the total/.test(await p.locator('.hint').first().innerText()), 'Buy screen: says the wallet is less than the total')
     await p.locator('.amtcard input').first().fill('49')
     check(await p.getByText('At least $50 per fund.').isVisible() && await p.getByRole('button', { name: 'Review' }).isDisabled(), 'Buy screen: $49 → "At least $50 per fund." and Review is off')
@@ -260,8 +260,8 @@ try {
     await p.goto(`${APP}/parent/invest/milestone?teen=${T.id}`)
     await p.getByRole('button', { name: 'Next' }).click({ timeout: 20000 })
     const err = await p.locator('.err[role="alert"]').first().innerText({ timeout: 10000 }).catch(() => '')
-    check(/wallet has .* free\. Add .* first/i.test(err), `Milestone approval, wallet too short: "${err}"`)
-    check(await p.getByRole('button', { name: /Approve and invest/ }).isDisabled() && await p.getByRole('button', { name: 'Add practice money' }).isVisible(), 'Milestone approval: Approve is off and "Add practice money" is offered')
+    check(/cash account has .* free\. Add .* first/i.test(err), `Milestone approval, wallet too short: "${err}"`)
+    check(await p.getByRole('button', { name: /Approve and invest/ }).isDisabled() && await p.getByRole('button', { name: 'Add money' }).isVisible(), 'Milestone approval: Approve is off and "Add practice money" is offered')
     await p.screenshot({ path: `${SHOTS}/milestone-wallet-short.png` })
     await ctx.close()
     if (parked) await rpcAs(parent, 'cancel_order', { p_order: parked }).catch(() => {})

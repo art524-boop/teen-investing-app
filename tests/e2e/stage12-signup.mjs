@@ -30,6 +30,8 @@ async function open(w, h, path, opts = {}) {
     try { tracked.push(JSON.parse(route.request().postData() ?? '{}')) } catch { tracked.push({}) }
     await route.fulfill({ status: 204, body: '' })
   })
+  // Stage 14: sign-up starts with an invite code; the check is answered here with a dummy ticket.
+  await page.route('**/functions/v1/signup-code', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ticket: 'test-ticket' }) }))
   await page.route(/\/auth\/v1\/signup|\/functions\/v1\/teen-join/, (route) => { blocked.push(route.request().url()); return route.abort() })
   page.on('pageerror', (e) => errors.push(`${w}×${h} ${path}: ${e.message}`))
   await page.goto(`${APP}${path}`)
@@ -45,15 +47,23 @@ async function axe(page, label) {
 const noSideScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
 const progressLabel = (page) => page.getByRole('progressbar').getAttribute('aria-label')
 const stepNames = (page) => page.locator('ol.su-steps').getAttribute('aria-label')
+// Step 1 of the parent sign-up (Stage 14): the invite code.
+async function passCode(page) {
+  await page.getByRole('heading', { name: 'Your invite code' }).waitFor({ timeout: 30000 })
+  await page.getByRole('textbox', { name: 'Invite code' }).fill('ABCD2345')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('heading', { name: 'Create your family account' }).waitFor({ timeout: 15000 })
+}
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true })
 
 // ------------------------------------------------------------------ 1. parent sign-up at 390×844
 {
   const { ctx, page, tracked, blocked } = await open(390, 844, '/parent/signup')
-  await page.getByRole('heading', { name: 'Create your family account' }).waitFor({ timeout: 30000 })
-  check(await page.getByText('Step 1 of 3', { exact: true }).isVisible(), 'sign-up shows "Step 1 of 3"')
-  check(await progressLabel(page) === 'Step 1 of 3', 'progress bar is a progressbar "Step 1 of 3" for screen readers')
-  check(await stepNames(page) === 'Step 1 of 3: You', 'step names: "Step 1 of 3: You"')
+  check(await page.getByRole('heading', { name: 'Your invite code' }).isVisible().catch(() => false) || await page.getByRole('heading', { name: 'Your invite code' }).waitFor({ timeout: 30000 }).then(() => true), 'sign-up starts with the invite code')
+  await passCode(page)
+  check(await page.getByText('Step 2 of 4', { exact: true }).isVisible(), 'sign-up shows "Step 2 of 4"')
+  check(await progressLabel(page) === 'Step 2 of 4', 'progress bar is a progressbar "Step 2 of 4" for screen readers')
+  check(await stepNames(page) === 'Step 2 of 4: You', 'step names: "Step 2 of 4: You"')
   check(await page.locator('ol.su-steps li[aria-current="step"]').textContent() === 'You', 'current step marked (aria-current)')
   check(await focusedIsHeading(page, 'Create your family account'), 'focus starts on the step heading')
   check(await page.getByText('Your teen sees this on approvals', { exact: false }).isVisible(), 'why-we-ask: Your name')
@@ -81,8 +91,8 @@ const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, ful
 
   // Step 2
   await page.getByRole('heading', { name: 'Your family' }).waitFor()
-  check(await page.getByText('Step 2 of 3', { exact: true }).isVisible(), 'step 2: "Step 2 of 3"')
-  check(await stepNames(page) === 'Step 2 of 3: Your family', 'step names: "Step 2 of 3: Your family"')
+  check(await page.getByText('Step 3 of 4', { exact: true }).isVisible(), 'step 2: "Step 3 of 4"')
+  check(await stepNames(page) === 'Step 3 of 4: Your family', 'step names: "Step 3 of 4: Your family"')
   check(await focusedIsHeading(page, 'Your family'), 'focus moves to the "Your family" heading')
   check(await page.getByText('Shown at the top of your teen\'s app', { exact: false }).isVisible(), 'why-we-ask: Family name')
   check(await page.locator('a[target=_blank]').first().evaluate((a) => a.textContent.includes('opens in a new tab')), 'privacy link says it opens in a new tab')
@@ -102,7 +112,7 @@ const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, ful
   await page.getByRole('button', { name: 'Back' }).click()
   await page.getByRole('heading', { name: 'Create your family account' }).waitFor()
   check(await page.getByLabel('Your name').inputValue() === 'Alex' && await page.getByLabel('Email').inputValue() === 'alex.test@example.com', 'Back to step 1 keeps name and email')
-  check(await stepNames(page) === 'Step 1 of 3: You', 'Back: progress says step 1 again')
+  check(await stepNames(page) === 'Step 2 of 4: You', 'Back: progress says step 1 again')
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByRole('heading', { name: 'Your family' }).waitFor()
   check(await page.getByLabel('Family name').inputValue() === 'The Testers' && await page.getByRole('checkbox').isChecked(), 'step 2 keeps family name and the tick')
@@ -110,12 +120,12 @@ const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, ful
 
   // Step 3 (never submitted)
   await page.getByRole('heading', { name: 'Secure your account' }).waitFor()
-  check(await page.getByText('Step 3 of 3', { exact: true }).isVisible(), 'step 3: "Step 3 of 3"')
-  check(await stepNames(page) === 'Step 3 of 3: Secure your account', 'step names: "Step 3 of 3: Secure your account"')
+  check(await page.getByText('Step 4 of 4', { exact: true }).isVisible(), 'step 3: "Step 4 of 4"')
+  check(await stepNames(page) === 'Step 4 of 4: Secure your account', 'step names: "Step 4 of 4: Secure your account"')
   check(await focusedIsHeading(page, 'Secure your account'), 'focus moves to the "Secure your account" heading')
-  check(await page.getByText('At least 10 characters. Your password protects your family\'s practice account.').isVisible(), 'why-we-ask: Password')
+  check(await page.getByText('At least 10 characters. Your password protects your family\'s account.').isVisible(), 'why-we-ask: Password')
   check(await page.getByRole('button', { name: 'Create account' }).isVisible(), 'Create account button on step 3')
-  check(await page.locator('ol.su-steps li.done').count() === 2, 'steps 1 and 2 shown as done')
+  check(await page.locator('ol.su-steps li.done').count() === 3, 'steps 1 to 3 shown as done')
   await shot(page, 'signup-3')
   await axe(page, 'sign-up step 3')
   await page.getByRole('button', { name: 'Back' }).click()
@@ -123,7 +133,7 @@ const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, ful
   await page.getByRole('button', { name: 'Next' }).click()
   await page.getByRole('heading', { name: 'Secure your account' }).waitFor()
   const ev = tracked.map((t) => `${t.p_event}${t.p_step ? `:${t.p_step}` : ''}`)
-  check(ev.join() === 'signup_started,signup_step:family,signup_step:secure' && tracked.every((t) => t.p_role === 'parent'),
+  check(ev.join() === 'signup_started,signup_step:code,signup_step:you,signup_step:family,signup_step:secure' && tracked.every((t) => t.p_role === 'parent'),
     `funnel counts once per step, no personal data: ${ev.join(' · ')}`)
   check(tracked.every((t) => Object.keys(t).sort().join() === 'p_event,p_role,p_step'), 'funnel calls carry only event, role and step')
   check(blocked.length === 0, 'nothing submitted')
@@ -186,6 +196,7 @@ for (const [w, h] of [[320, 568], [844, 390], [768, 1024]]) {
     await page.getByRole('progressbar').waitFor({ timeout: 30000 })
     check(await noSideScroll(page), `${w}×${h} ${path}: no sideways scrolling (step 1)`)
     if (path === '/parent/signup') {
+      await passCode(page)
       await page.getByLabel('Your name').fill('Alex')
       await page.getByLabel('Email').fill('alex.test@example.com')
       await page.getByRole('button', { name: 'Next' }).click()

@@ -13,6 +13,7 @@ import { useFamily } from './familyData'
 import { PinInput } from '../components/ui'
 import { useTour } from '../tour/store'
 import { Sheet } from '../components/rd'
+import { APP_NAME } from './app'
 
 const IDLE_MS = 5 * 60_000
 const DISMISS_MS = 7 * 24 * 3600_000
@@ -199,7 +200,7 @@ export function PinLock({ onUnlocked, off = false }: { onUnlocked: () => void; o
   const id = useId()
   const fam = useFamily()
   const h = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { h.current?.focus(); document.title = 'Enter your PIN · Teen Investing' }, [])
+  useEffect(() => { h.current?.focus(); document.title = `Enter your PIN · ${APP_NAME}` }, [])
   return (
     <div className="rd-app parent flow pin-lock">
       <main className="rd-main flowmain" id="main">
@@ -287,7 +288,7 @@ export function SetPinForm({ onDone, onLater, laterLabel = 'Not now' }: { onDone
 
 function SetPinScreen({ onDone, onLater }: { onDone: () => void; onLater: () => void }) {
   const h = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { h.current?.focus(); document.title = 'Set a PIN · Teen Investing' }, [])
+  useEffect(() => { h.current?.focus(); document.title = `Set a PIN · ${APP_NAME}` }, [])
   return (
     <div className="rd-app parent flow pin-lock">
       <main className="rd-main flowmain" id="main">

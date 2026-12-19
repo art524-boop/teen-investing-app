@@ -13,9 +13,12 @@ begin
   begin
     -- two made-up families (a parent each) and a teen in the first
     select p.id, p.family_id, t.id into pa, fa, ta from public.parents p join auth.users u on u.id = p.id join public.teens t on t.family_id = p.family_id
-     where u.email ilike 'e2e-parent-%@example.com' and t.username is not null limit 1;
+     where u.email ilike 'e2e-parent-%@example.com' and t.username is not null
+       -- a parent without a parent PIN: the money checks below expect no PIN gate
+       and not exists (select 1 from public.parent_pins pp where pp.parent_id = p.id) limit 1;
     select p.id, p.family_id into pb, fb from public.parents p join auth.users u on u.id = p.id
-     where u.email ilike 'e2e-parent-%@example.com' and p.family_id <> fa limit 1;
+     where u.email ilike 'e2e-parent-%@example.com' and p.family_id <> fa
+       and not exists (select 1 from public.parent_pins pp where pp.parent_id = p.id) limit 1;
     if pa is null or pb is null then raise exception 'needs two made-up test families (run stage13-api first)'; end if;
     cl_pa := jsonb_build_object('sub', pa, 'role', 'authenticated', 'aal', 'aal2', 'session_id', gen_random_uuid(), 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fa),
                                 'amr', jsonb_build_array(jsonb_build_object('method', 'totp', 'timestamp', old)));

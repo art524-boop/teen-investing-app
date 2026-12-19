@@ -8,6 +8,7 @@ import { GENERAL_INFO } from '../lib/glossary'
 import { AVATARS } from '../lib/avatars'
 import { CAN_SVG, POT_SVG, SPECIES, STAGE_NAMES, bedSVG, jarSVG, plantSVG, SEED_SVG, type Cat } from '../garden/art'
 import './start.css'
+import { APP_NAME } from '../lib/app'
 
 /** The teens' game is only loaded once "For teens" is chosen. If it can't load (offline before
  *  the app has been saved on this phone), a short note and "Try again" show instead. */
@@ -106,9 +107,9 @@ function StartScreen() {
           <p className="okbox" role="status">Your family's data has been deleted and you've been signed out.</p>
         )}
         <div className="st-top">
-          <div className="brand st-brand"><span className="logo" aria-hidden="true">🌱</span>Teen Invest</div>
+          <div className="brand st-brand"><span className="logo" aria-hidden="true">🌱</span>{APP_NAME}</div>
           <h1 className="st-h">Earn. Learn. Invest. Grow.</h1>
-          <p className="st-sub">A practice-money investing game for families.</p>
+          <p className="st-sub">A family investing app for Australian teens.</p>
           <div className="st-side" role="tablist" aria-label="Show the cards" onKeyDown={onKey}>
             {SIDES.map((s) => (
               <button key={s.v} type="button" role="tab" id={`st-tab-${s.v}`} aria-controls={`st-panel-${s.v}`} aria-selected={side === s.v}
@@ -132,7 +133,7 @@ function StartScreen() {
           <Link className="b ghost wide st-demo" to="/demo"><span>Try the demo family</span><small>your own private copy</small></Link>
         </div>
         <p className="start-links st-links">
-          <Link to="/privacy">Privacy policy</Link> · <Link to="/privacy/teen">Teen privacy guide</Link> · <Link to="/notice">Practice money notice</Link><br />
+          <Link to="/legal/privacy">Privacy policy</Link> · <Link to="/legal/teen_guide">Teen guide</Link> · <Link to="/legal">Legal documents</Link><br />
           General information only, not financial advice.
         </p>
       </main>
@@ -232,7 +233,7 @@ function Story({ shown, say, onFinished }: { shown: boolean; say: (m: string) =>
   const props = (k: Key, i: number): CardProps => ({ shown: shown && i === idx, done: !!done[k], onDone: onDone[k], say })
 
   return (
-    <section className="st-deck" data-side={side} aria-roledescription="carousel" aria-label="How Teen Invest works, for parents">
+    <section className="st-deck" data-side={side} aria-roledescription="carousel" aria-label={`How ${APP_NAME} works, for parents`}>
       <div className="st-track" ref={track_}>
         {cards.map((c, i) => (
           <div key={c.key} className={`st-slide${i === idx ? ' cur' : ''}`} role="group" aria-roledescription="card" aria-label={`Card ${i + 1} of ${n}: ${c.name}`} data-card={c.key} inert={i !== idx}>
@@ -321,7 +322,7 @@ const HOW_STEPS = [
   'Your teen ticks off a task.',
   'You approve it with one tap.',
   'Credits fill their jar ($1 each).',
-  'Milestones invest practice money.',
+  'Milestones invest real dollars.',
 ]
 const KANGAROO = AVATARS.find((a) => a.key === 'kangaroo') ?? AVATARS[0]
 
@@ -344,7 +345,7 @@ function HowCard({ done, onDone, say }: CardProps) {
     setPhase(1); setCoins(f); later(land, 850)
   }
   const approveMilestone = () => {
-    const land = () => { setSeed(null); setPhase(4); onDone('Milestone approved: $100 of practice money is invested and a plant starts growing. Next card: Three ways to invest.') }
+    const land = () => { setSeed(null); setPhase(4); onDone('Milestone approved: $100 is invested and a plant starts growing. Next card: Three ways to invest.') }
     const f = flight(scene.current, jar.current, bed.current, 0.25, 0.55)
     if (!f) return land()
     setPhase(3); setSeed(f); later(land, 800)
@@ -356,7 +357,7 @@ function HowCard({ done, onDone, say }: CardProps) {
     else { setPhase(0); setPop(false); say('From the start: your teen has ticked off a task.') }
   }
   const now = [2, 3, 4, 4, 5][phase] // the step happening now (5: all done)
-  const msg = [<><b>Jamie</b> ticked off “Mow the lawn”</>, <><b>Approved:</b> +10 credits</>, <><b>Jar full:</b> milestone reached</>, <><b>Approved:</b> $100 milestone</>, <><b>$100 invested</b> · practice money</>][phase]
+  const msg = [<><b>Jamie</b> ticked off “Mow the lawn”</>, <><b>Approved:</b> +10 credits</>, <><b>Jar full:</b> milestone reached</>, <><b>Approved:</b> $100 milestone</>, <><b>$100 invested</b> · in Jamie's funds</>][phase]
   const label = phase <= 1 ? 'Approve “Mow the lawn”' : phase <= 3 ? 'Approve the $100 milestone' : 'See it again'
   return (
     <div className="st-card">
@@ -372,7 +373,7 @@ function HowCard({ done, onDone, say }: CardProps) {
           <Pop text="+10" show={pop} />
         </div>
         <svg className="st-path" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M2 14Q50 -6 98 14" fill="none" stroke="#fff" strokeWidth="2.2" strokeDasharray="4 5" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></svg>
-        <Bed planted={phase >= 4} tag="$100 · practice" bedRef={bed} />
+        <Bed planted={phase >= 4} tag="$100 invested" bedRef={bed} />
         <Coins fly={coins} />
         <FlyingSeed fly={seed} />
       </div>
@@ -383,7 +384,7 @@ function HowCard({ done, onDone, say }: CardProps) {
             return <li key={k} className={ok ? 'ok' : k === now ? 'now' : ''} aria-current={k === now ? 'step' : undefined}><span className="st-step-n" aria-hidden="true">{ok ? '✓' : k}</span><span>{t}{ok && <span className="sr-only"> Done.</span>}</span></li>
           })}
         </ol>
-        {phase >= 4 && <Status done>Done: $100 of practice money is invested, and the next learning topic unlocks.</Status>}
+        {phase >= 4 && <Status done>Done: $100 is invested, and the next learning topic unlocks.</Status>}
         <button type="button" className={`b sm st-act ${phase >= 4 ? 'ghost' : 'pri'}`} onClick={act} aria-disabled={busy || undefined}>{label}</button>
       </Body>
     </div>
@@ -408,7 +409,7 @@ const WAYS: { v: Way; label: string; text: string; beats: string[]; told: string
   },
   {
     v: 'now', label: 'Invest now',
-    text: 'Invest free wallet cash in a fund you choose, whenever you like (at least $50 a fund). Outside market hours it waits for the next open.',
+    text: 'Invest cash from the cash account in a fund you choose, whenever you like (at least $50 a fund). Outside market hours it waits for the next open.',
     beats: ['You choose a fund and amount', 'Buying at the market price', '$50 invested, once'],
     told: 'Invest now: you choose a fund and an amount, and it is invested once. A plant grows.',
   },
@@ -489,7 +490,7 @@ function WaysCard({ shown, done, onDone, say }: CardProps) {
           ))}
         </div>
         <p className="st-way-t">{cur.text}</p>
-        <Status done={done}>{done ? 'Use one, two or all three. Each one plants practice money in the same garden.' : `Try it: tap ${left.join(' and ') || 'the other ways'}.`}</Status>
+        <Status done={done}>{done ? 'Use one, two or all three. Each one plants money in the same garden.' : `Try it: tap ${left.join(' and ') || 'the other ways'}.`}</Status>
       </Body>
     </div>
   )
@@ -498,7 +499,7 @@ function WaysCard({ shown, done, onDone, say }: CardProps) {
 /* ------------------------------------------------------------------ P3. You stay in control */
 
 const COLLECT = ['Nickname', 'Age band', 'Avatar', 'Username']
-const NEVER = ['Teen email', 'Phone', 'Birth date', 'Photos', 'Location']
+const FROM_PARENT = ['Legal name', 'Date of birth', 'Tax file number: given or not']
 
 function ControlCard({ shown, done, onDone }: CardProps) {
   // Reading it is the whole card: it counts as done once shown (quietly).
@@ -517,16 +518,17 @@ function ControlCard({ shown, done, onDone }: CardProps) {
         <ul className="st-facts">
           <li>You approve every task and every dollar.</li>
           <li>A PIN locks the parent side on your phone.</li>
-          <li>Practice money only: no bank details, no real trades.</li>
+          <li>Your teen sees every dollar, but never your bank, tax or legal details.</li>
         </ul>
-        <h3 className="st-h3" id="st-collect">What we collect about your teen</h3>
+        <h3 className="st-h3" id="st-collect">What your teen's app keeps</h3>
         <ul className="st-chips" aria-labelledby="st-collect">
           {COLLECT.map((k) => <li key={k}>{k}</li>)}
         </ul>
-        <h3 className="st-h3" id="st-never">What we never collect</h3>
-        <ul className="st-chips st-never" aria-labelledby="st-never">
-          {NEVER.map((k) => <li key={k}><span aria-hidden="true">✕ </span>{k}</li>)}
+        <h3 className="st-h3" id="st-parent">What you add when you open their account</h3>
+        <ul className="st-chips st-never" aria-labelledby="st-parent">
+          {FROM_PARENT.map((k) => <li key={k}>{k}</li>)}
         </ul>
+        <p className="st-fine" style={{ fontSize: 13, margin: "6px 0 0" }}>The law asks for these to open an investment account. Your teen never sees them. The privacy policy lists everything we collect.</p>
       </Body>
     </div>
   )

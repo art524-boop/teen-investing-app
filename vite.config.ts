@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
@@ -9,6 +9,20 @@ import { VitePWA } from 'vite-plugin-pwa'
 // (seconds, so every build is different — the self-update test relies on that).
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 const version = `${pkg.version} · ${process.env.COMMIT_REF?.slice(0, 7) ?? 'local'} · ${new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}`
+
+// The app's name, in one place (app.config.json): page title, manifest, push worker, and __APP_NAME__
+// for the app code (src/lib/app.ts).
+const app = JSON.parse(readFileSync(new URL('./app.config.json', import.meta.url), 'utf8')) as { name: string }
+const pushSw = () => readFileSync(new URL('./src/sw/push-sw.js', import.meta.url), 'utf8').replaceAll('__APP_NAME__', app.name.replace(/'/g, "\\'"))
+const appName = (): Plugin => ({
+  name: 'app-name',
+  transformIndexHtml: (html) => html.replaceAll('%APP_NAME%', app.name),
+  // /push-sw.js: served in dev, written into the build.
+  configureServer(server) {
+    server.middlewares.use('/push-sw.js', (_req, res) => { res.setHeader('Content-Type', 'text/javascript'); res.end(pushSw()) })
+  },
+  generateBundle() { this.emitFile({ type: 'asset', fileName: 'push-sw.js', source: pushSw() }) },
+})
 
 // Stage 8: production builds run on Preact's React-compatible layer (about 55 KB less to download
 // on the first screen). `npm run dev` keeps React for fast refresh; the browser tests run the build.
@@ -23,9 +37,10 @@ const preact = {
 
 export default defineConfig(({ command }) => ({
   resolve: command === 'build' ? { alias: preact } : {},
-  define: { __APP_VERSION__: JSON.stringify(version), __PREVIEW__: JSON.stringify(process.env.CONTEXT !== 'production') },
+  define: { __APP_VERSION__: JSON.stringify(version), __APP_NAME__: JSON.stringify(app.name), __PREVIEW__: JSON.stringify(process.env.CONTEXT !== 'production') },
   plugins: [
     react(),
+    appName(),
     VitePWA({
       registerType: 'autoUpdate',
       // Registered in src/lib/pwa.ts so the app can control when it reloads onto a new version.
@@ -34,9 +49,9 @@ export default defineConfig(({ command }) => ({
       // Splash screens are fetched by iOS when the app is added to the home screen, not precached.
       manifest: {
         id: '/',
-        name: 'Teen Investing (practice)',
-        short_name: 'Teen Invest',
-        description: 'A family investing app for teens — practice money only.',
+        name: app.name,
+        short_name: app.name,
+        description: 'A family investing app for Australian teens and their parents.',
         lang: 'en-AU',
         start_url: '/',
         scope: '/',

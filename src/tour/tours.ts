@@ -53,13 +53,13 @@ const PARENT: Step[] = [
     // Stage 13: each of the three ways to invest has a "Show me" on its real screen (nothing is saved).
     key: 'milestone', title: 'Set the milestone', beats: [
       { path: '/parent/invest/milestones', on: /^\/parent\/invest\/milestones$/, target: '[data-tour="milestone-show"]', text: 'Tap Show me to watch a level fill up. Nothing is saved.', wait: 'milestone-shown', orEvent: 'milestone-saved' },
-      { on: /^\/parent\/invest\/milestones$/, target: '[data-tour="milestone"]', text: (c) => `Every ${c.z} credits, you invest $${c.z} of practice money.`, wait: 'next', orEvent: 'milestone-saved' },
+      { on: /^\/parent\/invest\/milestones$/, target: '[data-tour="milestone"]', text: (c) => `Every ${c.z} credits, you invest $${c.z}.`, wait: 'next', orEvent: 'milestone-saved' },
     ],
   },
   {
-    key: 'money', title: 'Add practice money', beats: [
-      { path: '/parent/invest?add=1', on: /^\/parent\/invest$/, target: '[data-tour="keypad"]', text: 'Type any amount, then add it. Practice money only.', wait: 'money-added' },
-      { on: /^\/parent\/invest$/, target: '[data-tour="money-done"]', text: 'Coins in the wallet. Now you can try an investment.', wait: 'next', reward: 'coin' },
+    key: 'money', title: 'Add money', beats: [
+      { path: '/parent/invest?add=1', on: /^\/parent\/invest$/, target: '[data-tour="keypad"]', text: 'Type any amount, then add it.', wait: 'money-added' },
+      { on: /^\/parent\/invest$/, target: '[data-tour="money-done"]', text: 'Money on its way to the cash account. Now you can try an investment.', wait: 'next', reward: 'coin' },
     ],
   },
   {

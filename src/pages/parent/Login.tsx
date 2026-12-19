@@ -15,9 +15,8 @@ export default function ParentLogin() {
   const [error, setError] = useState('')
 
   if (loading) return <Spinner />
-  // The owner screen needs only the password (founders' decision); parents always need the authenticator.
-  if (session && role === 'owner') return <Navigate to="/owner" replace />
-  if (session && role === 'parent') return <Navigate to={aal === 'aal2' ? '/parent' : '/parent/two-step'} replace />
+  // Parents and the owner both need the authenticator (the owner again from Stage 14, checked on the server).
+  if (session && (role === 'parent' || role === 'owner')) return <Navigate to={aal === 'aal2' ? (role === 'owner' ? '/owner' : '/parent') : '/parent/two-step'} replace />
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -38,8 +37,7 @@ export default function ParentLogin() {
       return setError('This login is for parents. Teens log in with their username and PIN.')
     }
     await refresh()
-    const isOwner = (data.user?.app_metadata as Record<string, unknown>)?.role === 'owner'
-    navigate(isOwner ? '/owner' : '/parent/two-step', { replace: true })
+    navigate('/parent/two-step', { replace: true })
   }
 
   return (
