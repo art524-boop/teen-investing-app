@@ -1,6 +1,6 @@
 # Stage 14 report: build the real version
 
-Status: **built and tested on the preview, with the second round of changes. Not merged.** Waiting for Yesh's "go live".
+Status: **built and tested on the preview, with the second round of changes and the go-live review fixes (third round). Not merged.** Waiting for a fresh go-live review, then Yesh's "go live".
 Preview: https://deploy-preview-21--teeninvest8.netlify.app (PR 21, app version 0.10.0).
 Prompt: `docs/stages/stage-14.md`, plus Yesh's six additions with "go" (19 December 2026).
 
@@ -11,12 +11,16 @@ Prompt: `docs/stages/stage-14.md`, plus Yesh's six additions with "go" (19 Decem
    (made-up `@example.com` parents and the demo) are verified by the stub straight away.
 2. **Go-live steps (I do these when you say "go live"; listed so you can see them):**
    1. Merge PR 21 so the live site runs 0.10.0.
-   2. Apply `supabase/golive/stage14_golive.sql`. It turns on `signup_requires_code` (invite-code
-      sign-up only) and `deposits_only` (money arrives only through deposits; the steady plan's
-      top-ups wait for a verified account), and locks `add_practice_money` (it refuses every call
-      with "Please update the app", and nobody signed in can call it). Kept, not dropped.
-   3. Check and confirm in the go-live note: both settings read 1, and
-      `has_function_privilege('authenticated', 'public.add_practice_money(...)', 'execute')` is false.
+   2. Apply `supabase/golive/stage14_golive.sql`, in one transaction. It first checks that
+      migrations 057 and 058 are in and that the demo story no longer uses the old money path,
+      then turns on `signup_requires_code` (invite-code sign-up only) and `deposits_only` (money
+      arrives only through deposits; the steady plan's top-ups wait for an open account), and
+      locks `add_practice_money` (every call gets "Please update the app. Money is now added by
+      PayTo or bank transfer."). Signed-in phones can still call it so an old app shows that
+      message rather than "permission denied". The demo adds its money with a server-only path.
+   3. Check and confirm in the go-live note with the three queries at the end of the file.
+   4. If anything goes wrong: `supabase/golive/stage14_golive_undo.sql` puts both settings back
+      to 0 and restores `add_practice_money` exactly as it was, in one transaction.
 3. **Placeholders that need real details (lawyer or licensee):** licensee name, AFSL number, AFCA
    membership and complaints contact, PI insurance line, contact email, and the bracketed lines in
    the FSG, terms, privacy policy and general advice warning. Fund PDS and TMD links point to
@@ -36,6 +40,16 @@ Prompt: `docs/stages/stage-14.md`, plus Yesh's six additions with "go" (19 Decem
 6. **Email sender name:** sign-up and password-reset emails come from Supabase Auth, whose
    templates and sender name are set in the dashboard (Authentication → Emails), not in the app.
    If they mention the app's name, change them there when the name is decided.
+
+7. **Approve one database change (058):** Supabase showed an approval prompt for it and it timed
+   out. It closes the last part of the demo sign-up gap (see "Go-live review fixes", item 2). Until
+   it's in, the go-live script refuses to run.
+8. **Confirm "Confirm email" is on:** Supabase dashboard →
+   [Authentication → Sign In / Providers → Email](https://supabase.com/dashboard/project/xexbqazrficbnbxnycki/auth/providers?provider=Email)
+   → **Confirm email** switched on. With it on, nobody can use an address they can't receive mail at.
+9. **Questions for the lawyer:** the privacy policy wording below for APP 1.4 (access and
+   correction, complaints, overseas countries), and whether "Milestones invest real dollars" on the
+   start screen is fine as it stands.
 
 ## What was built
 
@@ -114,6 +128,61 @@ families can't be hand-verified. Owner → Invite codes: create, list, turn off.
 Left as they are, as asked: "Milestones invest real dollars" on the start screen, the placeholder
 fund names ("Example …") and the broker references ("STUB-…").
 
+## Go-live review fixes (19 December, third round)
+
+The go-live review ([PR 21 comment](https://github.com/art524-boop/teen-investing-app/pull/21#issuecomment-7871043371))
+said no-go with four blockers. All four are fixed on this branch.
+
+1. **The demo kept using the old money path.** The demo story (nightly reset, private demo copies)
+   called `add_practice_money`, which the go-live script locks. It now uses
+   `private.server_add_money`, which only server code can call (migration 057). The 7 database
+   suites that used `add_practice_money` to put money in now use the same server path, and their
+   "a teen / another family can't add money" checks accept the go-live message too. All 8 suites
+   pass both now and with go-live simulated inside a rolled-back test (see Test results).
+   I checked it on the real thing: a new private demo copy got its $1,500 through the new path.
+2. **"Test family" could be claimed by any parent.** It used to follow the family's name ("E2E…")
+   or an email address pattern, both of which a parent can set. Now it's a flag only the server can
+   set (`app_metadata.test_account`; the app can't write app_metadata). The 212 existing made-up
+   test parents (all on reserved test addresses like `@example.com`) got the flag; the 2 real
+   families are unchanged. A family named "E2E…" with an "e2e-" address is now an ordinary family.
+   The same review found that any `@demo.invalid` address could sign up without an invite code.
+   Now only an address the demo-login server function allowed a moment earlier gets through
+   (migration 058, waiting for your approval; demo-login is already updated and works either way).
+3. **Two browser tests.** The Invest tip is now 15 words ("Tap Invest at the bottom to choose a
+   fund and buy with the cash account."), and `stage12b` matches the cash chip's name without
+   caring about capitals. Both suites pass.
+4. **Money for a teen whose account wasn't open.** A deposit for a teen added after the family
+   was verified used to clear even without the teen's legal details or TFN choice. Now a deposit
+   stays "pending" until the family is verified **and** that teen's details and TFN choice are
+   saved, then the payments job clears it. Withdrawals need the same. The Add money sheet says
+   the money is held until the account is fully open; statements and confirmations show
+   "Account: Not opened yet" instead of "Account: null". Orders aren't blocked: they can only
+   use cash that already cleared.
+
+Also from the review: the go-live script runs in one transaction and has an undo script (see
+"Needs Yesh" item 2), and `rls_stage13`'s setup now picks test parents without a parent PIN.
+
+**Privacy policy, proposed wording for the lawyer (APP 1.4 (d), (e), (f) and (g)).** The nightly
+check and the review both found the privacy policy doesn't yet say how to get access and
+corrections, how to complain, or which countries information may go to. It's a legal document,
+so I haven't changed it. Suggested text, with placeholders in brackets (please check the clauses
+on legislation.gov.au, Privacy Act 1988, Schedule 1, APP 1.4):
+
+> **Seeing and correcting your information.** You can ask to see the personal information we hold
+> about you or your teen, and ask us to correct it, by emailing [contact email]. Most details can
+> also be updated in the app under Money → Investment account. We'll reply within 30 days. If we
+> can't give access or make a correction, we'll tell you why in writing and how to complain.
+>
+> **Complaints about privacy.** If you think we've mishandled your personal information, email
+> [contact email]. We'll confirm we have your complaint within [5] business days and aim to
+> resolve it within 30 days. If you're not happy with our answer, you can complain to the Office
+> of the Australian Information Commissioner (oaic.gov.au, 1300 363 992).
+>
+> **Information that may go overseas.** Our database is stored in Sydney, Australia. Some of the
+> services we use may store or handle limited information outside Australia: [the app hosting
+> service, United States; notification services run by Apple, Google or Mozilla, United States;
+> others the lawyer adds]. [Licensee name] remains responsible for that information.
+
 ## Database changes (all applied, all additive)
 
 | Migration | What |
@@ -127,8 +196,10 @@ fund names ("Example …") and the broker references ("STUB-…").
 | 054 owner authenticator | the owner needs an authenticator-verified session for every owner call |
 | 055 app name in documents | new versions of the legal documents with `{{app_name}}` |
 | 056 live money moves | deposits and withdrawals send live changes |
+| 057 go-live fixes | server-only money path for the demo; server-only test-family flag; money waits until each teen's account is open |
+| 058 demo sign-up allowance | **not applied yet (needs Yesh's approval)**: only addresses demo-login allows can sign up without a code |
 
-Edge Function `signup-code` (new). Nothing the live 0.9.1 app uses was removed or changed.
+Edge Function `signup-code` (new); `demo-login` updated (asks the database to allow each demo parent's address first). Nothing the live 0.9.1 app uses was removed or changed.
 
 ## Test results
 
