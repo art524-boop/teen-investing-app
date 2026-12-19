@@ -64,7 +64,7 @@ with u as (
     email_change_token_current, phone_change, phone_change_token, reauthentication_token)
   values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
     'e2e-parent-a@example.com', extensions.crypt('<password>', extensions.gen_salt('bf')), now(),
-    '{"provider":"email","providers":["email"]}',
+    '{"provider":"email","providers":["email"],"test_account":true}',
     '{"display_name":"E2E Parent A","family_name":"E2E Family A","consent":"true"}', now(), now(),
     '', '', '', '', '', '', '', '')
   returning id, email)
@@ -106,9 +106,12 @@ authenticator), so it can be used again. Nothing that could sign in is printed.
 ## Test families (left out of owner counts)
 
 The owner's numbers and funnel leave out test families and demo copies
-(`private.is_test_family`): demo families and private demo copies; families whose name starts
-with "E2E"; families with a parent whose email starts with `e2e-` or ends in a reserved test
-domain (`@example.com`, `.org`, `.net`, `.test`, `.invalid`, `.example`, `.localhost`).
+(`private.is_test_family`): demo families and private demo copies, and families with a parent
+whose sign-in carries the server-only flag `app_metadata.test_account = true` (migration 057).
+Only SQL or the service key can set it, so a family's name or email address never makes it a
+test family. **Every made-up test parent you create must get the flag** (the recipe above sets
+it); without it the family counts as real, stays "pending" after account opening, and its
+money never clears. Test families are verified by the identity stub straight away.
 Browsers run by a test tool (`navigator.webdriver`) don't send funnel counts unless the test
 sets `localStorage['track-in-tests'] = '1'`. Database checks: `supabase/tests/rls_stage12b.sql`.
 
@@ -117,7 +120,7 @@ sets `localStorage['track-in-tests'] = '1'`. Database checks: `supabase/tests/rl
 In the SQL editor (the demo family and real families are never touched):
 
 ```sql
-select private.delete_test_families();  -- every family named "E2E…" plus the e2e-parent-…@example.com logins
+select private.delete_test_families();  -- flagged test families named "E2E…", plus flagged e2e-parent-…@example.com logins with no family
 select private.clear_join_blocks();     -- the join rate-limit the API test sets off
 ```
 

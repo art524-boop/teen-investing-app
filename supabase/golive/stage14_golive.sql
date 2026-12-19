@@ -12,7 +12,7 @@
 -- All in one transaction: if any step fails, nothing changes.
 begin;
 
--- Stops here if the Stage 14 migrations this depends on are missing.
+-- Stops here if the Stage 14 migrations this depends on (057, 058, 059) are missing.
 do $$
 begin
   if to_regprocedure('private.server_add_money(uuid, numeric, text)') is null then
@@ -20,6 +20,9 @@ begin
   end if;
   if to_regclass('private.demo_signup_allow') is null then
     raise exception 'Migration 058 is missing: apply it first.';
+  end if;
+  if position('teen_account_open' in pg_get_functiondef('private.steady_tick()'::regprocedure)) = 0 then
+    raise exception 'Migration 059 is missing: apply it first.';
   end if;
   if position('add_practice_money' in pg_get_functiondef('private.demo_story(uuid, uuid, uuid)'::regprocedure)) > 0 then
     raise exception 'The demo story still calls add_practice_money.';

@@ -98,7 +98,8 @@ async function setup(admin: SupabaseClient): Promise<Demo> {
   const pin = newPin()
   const { data: t, error: tErr } = await admin.auth.admin.createUser({
     id: wantedId, email: teenEmail(wantedId), email_confirm: true, password: randomHex(32),
-    app_metadata: { role: 'teen', family_id: familyId },
+    // demo: lets the app show the demo banner before anything loads (display only; the server never reads it).
+    app_metadata: { role: 'teen', family_id: familyId, demo: true },
   })
   if (tErr || !t.user) throw tErr ?? new Error('createUser returned no teen')
   const teenId = t.user.id
@@ -153,7 +154,8 @@ async function setupCopy(admin: SupabaseClient, tokenHash: string, ipKey: string
   const pin = newPin()
   const { data: t, error: tErr } = await admin.auth.admin.createUser({
     id: wantedId, email: teenEmail(wantedId), email_confirm: true, password: randomHex(32),
-    app_metadata: { role: 'teen', family_id: familyId },
+    // demo: lets the app show the demo banner before anything loads (display only; the server never reads it).
+    app_metadata: { role: 'teen', family_id: familyId, demo: true },
   })
   if (tErr || !t.user) throw tErr ?? new Error('createUser returned no teen')
   const teenId = t.user.id

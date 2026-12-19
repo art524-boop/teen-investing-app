@@ -1,6 +1,6 @@
 # Stage 14 report: build the real version
 
-Status: **built and tested on the preview, with the second round of changes and the go-live review fixes (third round). Not merged.** Waiting for a fresh go-live review, then Yesh's "go live".
+Status: **built and tested on the preview, with the second round of changes and both go-live reviews' fixes. Not merged.** Waiting for a fresh go-live review, then Yesh's "go live".
 Preview: https://deploy-preview-21--teeninvest8.netlify.app (PR 21, app version 0.10.0).
 Prompt: `docs/stages/stage-14.md`, plus Yesh's six additions with "go" (19 December 2026).
 
@@ -12,15 +12,22 @@ Prompt: `docs/stages/stage-14.md`, plus Yesh's six additions with "go" (19 Decem
 2. **Go-live steps (I do these when you say "go live"; listed so you can see them):**
    1. Merge PR 21 so the live site runs 0.10.0.
    2. Apply `supabase/golive/stage14_golive.sql`, in one transaction. It first checks that
-      migrations 057 and 058 are in and that the demo story no longer uses the old money path,
+      migrations 057, 058 and 059 are in and that the demo story no longer uses the old money path,
       then turns on `signup_requires_code` (invite-code sign-up only) and `deposits_only` (money
       arrives only through deposits; the steady plan's top-ups wait for an open account), and
       locks `add_practice_money` (every call gets "Please update the app. Money is now added by
       PayTo or bank transfer."). Signed-in phones can still call it so an old app shows that
       message rather than "permission denied". The demo adds its money with a server-only path.
    3. Check and confirm in the go-live note with the three queries at the end of the file.
-   4. If anything goes wrong: `supabase/golive/stage14_golive_undo.sql` puts both settings back
-      to 0 and restores `add_practice_money` exactly as it was, in one transaction.
+   4. If anything goes wrong (undo plan):
+      1. Run `supabase/golive/stage14_golive_undo.sql`: both settings back to 0 and
+         `add_practice_money` restored exactly as it was, in one transaction.
+      2. In Netlify, open the site's Deploys, pick the last 0.9.1 production deploy and choose
+         "Publish deploy", so the live site runs 0.9.1 again.
+      3. Leave migrations 048 to 059 in place: they only add things. One thing changes for 0.9.1:
+         its owner screen can't load (migration 054 needs the authenticator, which 0.9.1 doesn't
+         ask for), so use the preview for the owner screen until the release is fixed.
+      4. Deposits made in the meantime stay as records.
 3. **Placeholders that need real details (lawyer or licensee):** licensee name, AFSL number, AFCA
    membership and complaints contact, PI insurance line, contact email, and the bracketed lines in
    the FSG, terms, privacy policy and general advice warning. Fund PDS and TMD links point to
@@ -41,9 +48,10 @@ Prompt: `docs/stages/stage-14.md`, plus Yesh's six additions with "go" (19 Decem
    templates and sender name are set in the dashboard (Authentication → Emails), not in the app.
    If they mention the app's name, change them there when the name is decided.
 
-7. **Approve one database change (058):** Supabase showed an approval prompt for it and it timed
-   out. It closes the last part of the demo sign-up gap (see "Go-live review fixes", item 2). Until
-   it's in, the go-live script refuses to run.
+7. **Approve two database changes (058 and 059):** Supabase showed an approval prompt for each and
+   both timed out. 058 closes the last part of the demo sign-up gap (see "Go-live review fixes",
+   item 2); 059 makes the steady plan wait for each teen's account (see "Go-live review round 2").
+   Until both are in, the go-live script refuses to run.
 8. **Confirm "Confirm email" is on:** Supabase dashboard →
    [Authentication → Sign In / Providers → Email](https://supabase.com/dashboard/project/xexbqazrficbnbxnycki/auth/providers?provider=Email)
    → **Confirm email** switched on. With it on, nobody can use an address they can't receive mail at.
@@ -128,6 +136,28 @@ families can't be hand-verified. Owner → Invite codes: create, list, turn off.
 Left as they are, as asked: "Milestones invest real dollars" on the start screen, the placeholder
 fund names ("Example …") and the broker references ("STUB-…").
 
+## Go-live review round 2 (19 December)
+
+The second review ([PR 21 comment](https://github.com/art524-boop/teen-investing-app/pull/21#issuecomment-7873160388))
+found two more blockers. Both are fixed on this branch.
+
+1. **The steady plan skipped the "teen's account is open" check.** After go-live, the daily
+   steady-plan job now holds a teen's steady-plan money as a pending deposit (no cash, no
+   auto-invest) until the family is verified **and** that teen's details and TFN choice are saved;
+   the payments job then clears it into steady cash (migration 059, **waiting for your approval**,
+   in `supabase/pending/`). Before go-live nothing changes for the live 0.9.1 app.
+   `rls_stage14` checks both the hold and the later clearing.
+2. **The demo banner pushed demo screens down about a second after loading.** The app now knows
+   it's the demo before the first paint: demo parents by their sign-in address (as before) and
+   demo teens by a display-only flag the demo-login function puts on their sign-in. The teen Money
+   layout-shift check passes again (see Test results). Real families have no banner, as before.
+   Demo copies made before this change get the flag when they're next made (copies last 24 hours);
+   the shared demo family is left untouched.
+
+Also from the review: the undo plan now includes the Netlify rollback to 0.9.1 (above);
+`private.delete_test_families()` only removes server-flagged test families (059); and
+`tests/e2e/README.md` now explains the server-only test flag and sets it in the fresh-parent recipe.
+
 ## Go-live review fixes (19 December, third round)
 
 The go-live review ([PR 21 comment](https://github.com/art524-boop/teen-investing-app/pull/21#issuecomment-7871043371))
@@ -205,6 +235,7 @@ country isn't practicable. The nightly check confirmed this gap against OAIC APP
 | 056 live money moves | deposits and withdrawals send live changes |
 | 057 go-live fixes | server-only money path for the demo; server-only test-family flag; money waits until each teen's account is open |
 | 058 demo sign-up allowance | **not applied yet (needs Yesh's approval)**: only addresses demo-login allows can sign up without a code |
+| 059 steady hold | **not applied yet (needs Yesh's approval)**: after go-live the steady plan waits for each teen's account; test-family clean-up uses the server flag |
 
 Edge Function `signup-code` (new); `demo-login` updated (asks the database to allow each demo parent's address first). Nothing the live 0.9.1 app uses was removed or changed.
 

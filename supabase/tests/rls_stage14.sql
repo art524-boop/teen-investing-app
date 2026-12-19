@@ -359,13 +359,23 @@ begin
     values (ta2, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', ta2 || '@teens.invalid', '', jsonb_build_object('role','teen','family_id',fa), '{}', now(), now());
     insert into public.teens (id, family_id, nickname, age_band, avatar, username, consent_at) values (ta2, fa, 'Kit', 13, 'owl', 's14_a2_' || left(ta2::text, 6), now());
     r := r || pg_temp.res(private.family_verified(fa) and not private.teen_account_open(ta2), 'a teen added after verification: family verified, teen''s account not open');
+    -- Steady plan after go-live: the daily job holds this teen's money too (migration 059).
+    update public.app_settings set value = 1 where key = 'deposits_only';
+    perform set_config('app.now', to_char(now() at time zone 'Australia/Sydney', 'YYYY-MM-DD') || ' 10:00+11', true);
+    update public.plans set active = true, amount = 40, frequency = 'weekly', etf_split = '{"EX07":100}', auto_amount = 100,
+                            next_due = private.syd_today() where teen_id = ta2 and kind = 'steady';
+    perform private.steady_tick();
+    select steady_cash into x from public.wallets where teen_id = ta2;
+    select status into s from public.deposits where teen_id = ta2 and source = 'steady_plan';
+    r := r || pg_temp.res(s = 'pending' and x = 0, 'steady plan: held (pending, $0 in steady cash) while the teen''s account isn''t open');
+    perform set_config('app.now', '', true);
     perform pg_temp.as_user(c_pa);
     j := public.request_deposit(ta2, 60, 'payto', 's14-dep-ta2-0001');
     r := r || pg_temp.res(j ->> 'status' = 'pending' and not (j ->> 'verified')::boolean, 'their deposit is held (pending), and the phone is told so');
     perform pg_temp.as_admin();
     perform private.payments_tick();
     select free_cash into x from public.wallets where teen_id = ta2;
-    select status into s from public.deposits where teen_id = ta2;
+    select status into s from public.deposits where teen_id = ta2 and source = 'parent';
     r := r || pg_temp.res(s = 'pending' and x = 0, 'the payments job doesn''t clear it while the teen''s details are missing');
     perform private.server_add_money(ta2, 30);
     perform pg_temp.as_user(c_pa);
@@ -382,8 +392,11 @@ begin
     perform pg_temp.as_admin();
     perform private.payments_tick();
     select free_cash into x from public.wallets where teen_id = ta2;
-    select status into s from public.deposits where teen_id = ta2;
+    select status into s from public.deposits where teen_id = ta2 and source = 'parent';
     r := r || pg_temp.res(s = 'cleared' and x = 90, 'once the details and TFN choice are saved, the held deposit clears ($' || x || ')');
+    select status into s from public.deposits where teen_id = ta2 and source = 'steady_plan';
+    select steady_cash into y from public.wallets where teen_id = ta2;
+    r := r || pg_temp.res(s = 'cleared' and y = 40, 'and the held steady-plan deposit clears into steady cash ($' || y || ')');
 
     -- "Test family" is a flag only the server sets, not the name or the email address.
     update public.families set name = 'E2E Lookalike' where id = fr;
