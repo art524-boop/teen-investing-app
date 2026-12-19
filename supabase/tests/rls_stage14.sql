@@ -372,7 +372,7 @@ begin
     begin perform public.request_withdrawal(ta2, 10, 's14-wd-ta2-0001'); r := r || pg_temp.res(false, 'no withdrawal for a teen whose account isn''t open');
     exception when others then get stacked diagnostics h = pg_exception_hint; r := r || pg_temp.res(h = 'need_teen', 'no withdrawal for a teen whose account isn''t open: ' || sqlerrm); end;
     j := public.account_state();
-    r := r || pg_temp.res(exists (select 1 from jsonb_array_elements(j -> 'teens') e where e ->> 'teen_id' = ta2::text and e ->> 'account_name' is null),
+    r := r || pg_temp.res(exists (select 1 from jsonb_array_elements(j -> 'teens') el where el ->> 'teen_id' = ta2::text and el ->> 'account_name' is null),
       'the account has no name yet (statements show "Not opened yet")');
     perform public.save_teen_legal(ta2, jsonb_build_object('legal_first_name','Kit','legal_last_name','Smith','date_of_birth', (current_date - interval '13 years 3 months')::date, 'relationship','parent'));
     r := r || pg_temp.res(not private.teen_account_open(ta2), 'legal details alone don''t open it (the TFN choice is still missing)');
