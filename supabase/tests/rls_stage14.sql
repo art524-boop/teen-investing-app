@@ -412,7 +412,7 @@ begin
       'the demo story no longer calls add_practice_money');
     execute $sql$create or replace function public.add_practice_money(p_teen uuid, p_amount numeric, p_idempotency_key text default null)
       returns jsonb language plpgsql security definer set search_path = '' as $f$
-      begin raise exception 'Please update the app. Money is now added by PayTo or bank transfer.' using errcode = 'P0001'; end $f$$sql$;
+      begin raise exception 'Please update the app. Money is now added by PayTo or bank transfer.' using errcode = 'P0001'; end $f$ $sql$;
     update public.app_settings set value = 1 where key = 'deposits_only';
     perform pg_temp.as_user(c_pa);
     begin perform public.add_practice_money(ta, 10); r := r || pg_temp.res(false, 'go-live: an old phone adding money is refused');

@@ -65,6 +65,12 @@ begin
             jsonb_build_object('role', 'teen', 'family_id', fa), '{}', now(), now());
     insert into public.teens (id, family_id, nickname, age_band, avatar, username, consent_at)
     values (ta, fa, 'Mia', 14, 'koala', 's4test_a1', now());
+    -- Family A's account is open (identity verified, Mia's details and TFN choice saved), so steady-plan
+    -- deposits clear after go-live too (deposits_only = 1). Family B stays unopened.
+    insert into public.identity_checks (parent_id, family_id, status, method, submitted_at, decided_at)
+    values (pa, fa, 'verified', 'stub_auto', now(), now());
+    insert into public.teen_legal (teen_id, family_id, legal_first_name, legal_last_name, date_of_birth, relationship, tfn_choice, tfn_choice_at)
+    values (ta, fa, 'Mia', 'Test', (current_date - interval '14 years')::date, 'parent', 'not_provided', now());
 
     c_pa := jsonb_build_object('sub', pa, 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fa));
     c_pb := jsonb_build_object('sub', pb, 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fb));
