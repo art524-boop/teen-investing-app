@@ -375,7 +375,9 @@ begin
     r := r || pg_temp.res(exists (select 1 from jsonb_array_elements(j -> 'teens') el where el ->> 'teen_id' = ta2::text and el ->> 'account_name' is null),
       'the account has no name yet (statements show "Not opened yet")');
     perform public.save_teen_legal(ta2, jsonb_build_object('legal_first_name','Kit','legal_last_name','Smith','date_of_birth', (current_date - interval '13 years 3 months')::date, 'relationship','parent'));
+    perform pg_temp.as_admin();
     r := r || pg_temp.res(not private.teen_account_open(ta2), 'legal details alone don''t open it (the TFN choice is still missing)');
+    perform pg_temp.as_user(c_pa);
     perform public.save_tfn_choice(ta2, 'not_provided');
     perform pg_temp.as_admin();
     perform private.payments_tick();
