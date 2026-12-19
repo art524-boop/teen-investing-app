@@ -205,6 +205,14 @@ Edge Function `signup-code` (new); `demo-login` updated (asks the database to al
 
 | Suite | Result |
 |---|---|
+| **Third round (go-live review fixes)** | |
+| `rls_stage4`, `5`, `6`, `7`, `11`, `12b`, `13`, `13b` (database) | all pass (84, 37, 35, 43, 37, 34, 44, 22), and all pass again with go-live simulated (settings on, `add_practice_money` locked) inside a rolled-back run |
+| `rls_stage14.sql` (adds 15 go-live review checks) | 101 pass; the 2 checks for migration 058 wait for its approval |
+| `stage14-api.mjs` | 28 / 28 |
+| `stage14-ui.mjs` | 72 / 72 (run without screenshots, so the screenshot-only checks are skipped) |
+| `stage12-help.mjs`, `stage12b.mjs` (the two the review found failing) | all pass |
+| Type check, build, lint | pass |
+| **Earlier rounds** | |
 | `supabase/tests/rls_stage14.sql` (database, rolls back) | all pass: 62 + 12 + 8 checks and delete-family, run in four parts while fixing the test |
 | `stage14-api.mjs` | 28 / 28 |
 | `stage14-ui.mjs` (with screenshots) | 75 / 75 (second round, adds the live-update check) |
