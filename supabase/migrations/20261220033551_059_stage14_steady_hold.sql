@@ -1,4 +1,3 @@
--- PENDING: not applied yet. Waits for Yesh to approve the Supabase prompt; then it moves to supabase/migrations/ with its version.
 -- Stage 14, go-live review round 2. Additive and harmless to live 0.9.1 (the hold only applies
 -- once deposits_only is on, which happens at go-live).
 --

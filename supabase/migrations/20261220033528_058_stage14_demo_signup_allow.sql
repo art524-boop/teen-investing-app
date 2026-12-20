@@ -1,4 +1,3 @@
--- PENDING: not applied yet. Waits for Yesh to approve the Supabase prompt; then it moves to supabase/migrations/ with its version.
 -- Stage 14, go-live review fix (follows 057). Additive and harmless to live 0.9.1.
 --
 -- Supabase Auth rewrites app_metadata after it inserts a user made with the admin API, which

@@ -48,10 +48,8 @@ Prompt: `docs/stages/stage-14.md`, plus Yesh's six additions with "go" (19 Decem
    templates and sender name are set in the dashboard (Authentication → Emails), not in the app.
    If they mention the app's name, change them there when the name is decided.
 
-7. **Approve two database changes (058 and 059):** Supabase showed an approval prompt for each and
-   both timed out. 058 closes the last part of the demo sign-up gap (see "Go-live review fixes",
-   item 2); 059 makes the steady plan wait for each teen's account (see "Go-live review round 2").
-   Until both are in, the go-live script refuses to run.
+7. **Database changes 058 and 059:** done. You approved them on 20 December; both are applied and
+   the database test passes 105 / 105.
 8. **Confirm "Confirm email" is on:** Supabase dashboard →
    [Authentication → Sign In / Providers → Email](https://supabase.com/dashboard/project/xexbqazrficbnbxnycki/auth/providers?provider=Email)
    → **Confirm email** switched on. With it on, nobody can use an address they can't receive mail at.
@@ -144,8 +142,7 @@ found two more blockers. Both are fixed on this branch.
 1. **The steady plan skipped the "teen's account is open" check.** After go-live, the daily
    steady-plan job now holds a teen's steady-plan money as a pending deposit (no cash, no
    auto-invest) until the family is verified **and** that teen's details and TFN choice are saved;
-   the payments job then clears it into steady cash (migration 059, **waiting for your approval**,
-   in `supabase/pending/`). Before go-live nothing changes for the live 0.9.1 app.
+   the payments job then clears it into steady cash (migration 059, applied 20 December with your approval). Before go-live nothing changes for the live 0.9.1 app.
    `rls_stage14` checks both the hold and the later clearing.
 2. **The demo banner pushed demo screens down about a second after loading.** The app now knows
    it's the demo before the first paint: demo parents by their sign-in address (as before) and
@@ -177,7 +174,7 @@ said no-go with four blockers. All four are fixed on this branch.
    families are unchanged. A family named "E2E…" with an "e2e-" address is now an ordinary family.
    The same review found that any `@demo.invalid` address could sign up without an invite code.
    Now only an address the demo-login server function allowed a moment earlier gets through
-   (migration 058, waiting for your approval; demo-login is already updated and works either way).
+   (migration 058, applied 20 December with your approval; demo-login is updated).
 3. **Two browser tests.** The Invest tip is now 15 words ("Tap Invest at the bottom to choose a
    fund and buy with the cash account."), and `stage12b` matches the cash chip's name without
    caring about capitals. Both suites pass.
@@ -220,7 +217,7 @@ for the lawyer: the nightly check's version adds "we'll check who you are" befor
 and the OAIC guidelines (APP 1, para 1.33) allow general regions or a linked list where naming each
 country isn't practicable. The nightly check confirmed this gap against OAIC APP guidelines para 1.15.
 
-## Database changes (all applied, all additive)
+## Database changes (all applied, all additive; 048 to 059)
 
 | Migration | What |
 |---|---|
@@ -234,8 +231,8 @@ country isn't practicable. The nightly check confirmed this gap against OAIC APP
 | 055 app name in documents | new versions of the legal documents with `{{app_name}}` |
 | 056 live money moves | deposits and withdrawals send live changes |
 | 057 go-live fixes | server-only money path for the demo; server-only test-family flag; money waits until each teen's account is open |
-| 058 demo sign-up allowance | **not applied yet (needs Yesh's approval)**: only addresses demo-login allows can sign up without a code |
-| 059 steady hold | **not applied yet (needs Yesh's approval)**: after go-live the steady plan waits for each teen's account; test-family clean-up uses the server flag |
+| 058 demo sign-up allowance | applied 20 Dec with Yesh's approval: only addresses demo-login allows can sign up without a code |
+| 059 steady hold | applied 20 Dec with Yesh's approval: after go-live the steady plan waits for each teen's account; test-family clean-up uses the server flag |
 
 Edge Function `signup-code` (new); `demo-login` updated (asks the database to allow each demo parent's address first). Nothing the live 0.9.1 app uses was removed or changed.
 
@@ -244,12 +241,13 @@ Edge Function `signup-code` (new); `demo-login` updated (asks the database to al
 | Suite | Result |
 |---|---|
 | **Go-live review round 2** | |
-| `rls_stage14.sql` | 102 pass as the database is now; the 3 that fail are exactly the ones 058 and 059 fix (steady-plan hold, demo sign-up allowance). With 058 and 059 tried inside a rolled-back run (nothing kept): 105 / 105 |
+| `rls_stage14.sql` after applying 058 and 059 (20 Dec) | 105 / 105 |
+| `rls_stage14.sql` (before 058 and 059 were applied) | 102 pass; the 3 that failed are exactly the ones 058 and 059 fix (steady-plan hold, demo sign-up allowance). With 058 and 059 tried inside a rolled-back run (nothing kept): 105 / 105 |
 | `stage13-order.mjs` (the layout-shift check the review saw fail) | 91 / 91 three runs in a row; teen Money layout shift 0.000 each time |
 | Type check, build | pass |
 | **Third round (go-live review fixes)** | |
 | `rls_stage4`, `5`, `6`, `7`, `11`, `12b`, `13`, `13b` (database) | all pass (84, 37, 35, 43, 37, 34, 44, 22), and all pass again with go-live simulated (settings on, `add_practice_money` locked) inside a rolled-back run |
-| `rls_stage14.sql` (adds 15 go-live review checks) | 101 pass; the 2 checks for migration 058 wait for its approval |
+| `rls_stage14.sql` (adds 15 go-live review checks) | 101 pass at the time; the 2 checks for migration 058 passed once it was applied |
 | `stage14-api.mjs` | 28 / 28 |
 | `stage14-ui.mjs` | 72 / 72 (run without screenshots, so the screenshot-only checks are skipped) |
 | `stage12-help.mjs`, `stage12b.mjs` (the two the review found failing) | all pass |
