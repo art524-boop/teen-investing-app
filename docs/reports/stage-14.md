@@ -1,6 +1,7 @@
 # Stage 14 report: build the real version
 
-Status: **built and tested on the preview, with the second round of changes and both go-live reviews' fixes. Not merged.** Waiting for a fresh go-live review, then Yesh's "go live".
+Status: **live.** Yesh said "go live" on 20 December; PR 21 merged (main@0def4fc), 0.10.0 published on
+Netlify and the go-live script applied on 21 December, 12:44 am to 12:47 am Melbourne time. See "Go-live note".
 Preview: https://deploy-preview-21--teeninvest8.netlify.app (PR 21, app version 0.10.0).
 Prompt: `docs/stages/stage-14.md`, plus Yesh's six additions with "go" (19 December 2026).
 
@@ -56,6 +57,36 @@ Prompt: `docs/stages/stage-14.md`, plus Yesh's six additions with "go" (19 Decem
 9. **Questions for the lawyer:** the privacy policy wording below for APP 1.4 (access and
    correction, complaints, overseas countries), and whether "Milestones invest real dollars" on the
    start screen is fine as it stands.
+
+## Go-live note (21 December 2026, Melbourne time)
+
+- **Merge:** PR 21 squash-merged as `0def4fc` on 20 December, 3:43 pm. Netlify did not build it:
+  the team had used all its credits for the month, so production deploys were paused. Yesh upgraded
+  Netlify to Personal and the deploy of `main@0def4fc` was published at 12:44 am (deploy
+  `6b27db98`, production, 12 s). A second deploy I started by upload failed before building
+  (deploy `6b27dbc5`, "preparing repo") and was never published.
+- **Live site:** title "Teen Invest", bundle reports 0.10.0. The only console error is the known
+  Netlify free-plan badge CSP message (left as is).
+- **Go-live script:** `supabase/golive/stage14_golive.sql` applied once, in one transaction, after
+  the live site showed 0.10.0. Its pre-checks (057, 058, 059, demo story) passed.
+- **Checks:**
+  - `signup_requires_code` = 1 and `deposits_only` = 1. **Sign-up with an invite code only is on.**
+  - `add_practice_money` body holds the new message; `authenticated` can still call it, `anon` can't.
+  - `select public.add_practice_money(gen_random_uuid(), 1)` → "Please update the app. Money is
+    now added by PayTo or bank transfer."
+- **Smoke test on the live project (12:46 am):**
+  - New private demo copy: parent and teen both signed in; the server added $1,500 (audit
+    `practice_money_added`, by server); wallet $950 free cash plus the story's 5 orders; the teen
+    sees the same $950; the teen session carries the demo display flag. PASS.
+  - Sign-up without an invite code: refused. Supabase Auth answers 500 "Database error saving new
+    user" and its log shows the reason "Sign-up needs a valid invite code."; no user was created.
+    (The app asks for the code first, so people see the app's own message.) PASS.
+  - Old Add money call from a signed-in phone: "Please update the app ...". Signed out: refused. PASS.
+- **Still for Yesh:** mark your own family verified (Owner → Families → "Mark as verified
+  (manual)"); set the minimum password length to 10 if not done yet (item 4); "Milestones invest
+  real dollars" stays a lawyer question.
+- **Follow-ups queued:** privacy APP 1.4 sections (separate PR for lawyer review), forgot-password
+  timing, `delete_test_families()` on the server-only flag.
 
 ## What was built
 
