@@ -1139,7 +1139,7 @@ export function LiveGarden(props: GardenProps) {
               {plantSel.lesson && <button type="button" className="b wide" onClick={() => { setSheet(null); props.onLesson?.(plantSel.lesson!.id) }}>Learn about this fund</button>}
               {plantSel.etfs[0] && <button type="button" className="b pri wide" onClick={() => { setSheet(null); props.onFund?.(plantSel.etfs[0]) }}>See fund</button>}
             </div>
-            <p className="hint">Practice money. {plantSel.fund ?? plantSel.etfs.join(', ')} is a made-up fund for practice. General information only — not advice about any real fund.</p>
+            <p className="hint">{plantSel.fund ?? plantSel.etfs.join(', ')}: general information, not advice.</p>
           </>
         })()}
       </GSheet>
@@ -1171,17 +1171,16 @@ export function LiveGarden(props: GardenProps) {
         {sheet?.k === 'jar' && <>
           <div className="jar-big"><Svg svg={A.jarSVG(m.pending ? 1 : pctNext, m.pending)} w={70} h={95} vb="0 0 70 95" /></div>
           <p className="center"><b>{m.pending ? `Level ${m.level + 1} reached` : `${m.credits} of ${m.z} seeds`}</b><br /><span className="muted">{m.pending ? `Waiting for ${m.parent} to approve` : `to Level ${m.level + 1}`}</span></p>
-          <p className="small muted">Every credit you earn from tasks, shout-outs and lessons is a seed. When the jar is full, {m.parent} approves your milestone and the jar plants {money(m.z)} of practice money in your garden. 1 credit stands for $1 of the family's pledge.</p>
+          <p className="small muted">Every credit you earn from tasks, shout-outs and lessons is a seed. When the jar is full, {m.parent} approves your milestone and the jar plants {money(m.z)} in your garden. 1 credit stands for $1 of the family's pledge.</p>
         </>}
       </GSheet>
       <GSheet open={sheet?.k === 'weather'} title={`${M.WEATHER_WORDS[m.weather].name} so far in ${m.monthLabel}`} onClose={() => setSheet(null)}>
-        {sheet?.k === 'weather' && <><p className="muted">{m.weatherLine || M.WEATHER_WORDS[m.weather].line} The weather shows how markets moved this calendar month and changes once a month. Your plants keep growing either way — the garden never shrinks.</p>{props.weatherExtra}<p className="hint">Example market notes, made up for practice.</p></>}
+        {sheet?.k === 'weather' && <><p className="muted">{m.weatherLine || M.WEATHER_WORDS[m.weather].line} The weather shows how markets moved this calendar month and changes once a month. Your plants keep growing either way — the garden never shrinks.</p>{props.weatherExtra}<p className="hint">Example market notes. General information, not advice.</p></>}
       </GSheet>
       <GSheet open={sheet?.k === 'tray'} title="Seedling tray" onClose={() => setSheet(null)}>
         {sheet?.k === 'tray' && <>
           <p className="muted">Orders wait here until the market opens (Mon–Fri, 10 am–4 pm Sydney). When one is bought, its seedling is planted.</p>
           <ul className="rows ps-rows">{m.waiting.map((w) => <li key={w.id} className="row-static"><span className="grow"><b>{w.title}</b><span className="muted small one">{marketOpen ? 'Planting now: the market is open' : `Ready to plant when the market opens ${dayTime(w.opensAt)} · in ${countdown(w.opensAt - now)}`}</span></span><b>{money(w.amount)}</b></li>)}</ul>
-          <p className="hint">Practice money.</p>
         </>}
       </GSheet>
       <GSheet open={sheet?.k === 'note'} title={`Note from ${m.parent}`} onClose={() => setSheet(null)}>

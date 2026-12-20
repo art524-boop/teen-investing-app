@@ -55,7 +55,7 @@ export default function AddTeen() {
     <Layout side="parent" title="Add a teen">
       <p><Link to="/parent">← Home</Link></p>
       <h1>Add a teen</h1>
-      <p className="lead">We only keep a nickname, age and avatar. No email, phone, birthday or photos.</p>
+      <p className="lead">Your teen gets a nickname, avatar, username and PIN. When you open their account you add their legal name and date of birth; your teen never sees those.</p>
       <form onSubmit={submit} noValidate data-tour="teen-form">
         <Field label="Nickname" hint="What your teen likes to be called.">
           {({ id, describedBy }) => (
@@ -73,7 +73,7 @@ export default function AddTeen() {
         <AvatarPicker value={avatar} onChange={setAvatar} />
         <label className="chk">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>I am this teen's parent or guardian and I agree to the <Link to="/privacy" target="_blank">privacy policy<span className="sr-only"> (opens in a new tab)</span></Link> (teen version: <Link to="/privacy/teen" target="_blank">teen privacy guide<span className="sr-only"> (opens in a new tab)</span></Link>).</span>
+          <span>I am this teen's parent or guardian and I agree to the <Link to="/legal/privacy" target="_blank">privacy policy<span className="sr-only"> (opens in a new tab)</span></Link> (teen version: <Link to="/legal/teen_guide" target="_blank">teen guide<span className="sr-only"> (opens in a new tab)</span></Link>).</span>
         </label>
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn pri wide" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add teen and get invite code'}</button>

@@ -12,6 +12,7 @@ import { Spinner } from '../../components/ui'
 import { useTour } from '../../tour/store'
 import { useStartTour } from '../../tour/Tour'
 import { TOURS } from '../../tour/tours'
+import { useAccount } from '../../lib/account'
 import { AddMoneySheet, PShell, TeenBar, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
 
 /* ------------------------------------------------------------------ getting started (until done) */
@@ -36,7 +37,7 @@ function useChecklist() {
     { k: 'teen', t: 'Add your teen', d: 'Nickname, avatar and an invite code — no email needed', to: '/parent/add-teen', done: fam.teens.length > 0 },
     { k: 'task', t: 'Add a first task', d: 'Templates make it quick', to: '/parent/tasks/new', done: own >= 1 || approved >= 1 },
     { k: 'milestone', t: 'Set the milestone', d: 'How much each level invests (from $100)', to: '/parent/invest/milestones', done: inv.plans.some((p) => p.kind === 'milestone' && Object.keys(p.etf_split ?? {}).length > 0) },
-    { k: 'money', t: 'Add practice money', d: 'Fill the practice wallet', to: '/parent/invest?add=1', done: Object.values(inv.wallets).some((w) => w.free_cash + w.steady_cash > 0) || inv.orders.length > 0 },
+    { k: 'money', t: 'Add money', d: 'By PayTo or bank transfer', to: '/parent/invest?add=1', done: Object.values(inv.wallets).some((w) => w.free_cash + w.steady_cash > 0) || inv.orders.length > 0 },
     { k: 'invest', t: 'Try an investment', d: 'Pick a fund and plant the first seed', to: '/parent/invest/funds', done: inv.orders.some((o) => o.status !== 'cancelled') },
     { k: 'visit', t: 'See what your teen sees', d: `Visit ${teenName}'s garden`, to: fam.teens[0] ? `/parent/teen-view/${fam.teens[0].id}` : '/parent/add-teen', done: !!tour?.seen.includes('visit') || tour?.status === 'finished' },
   ]
@@ -57,6 +58,7 @@ function ChecklistHome({ c, onHide }: { c: ReturnType<typeof useChecklist>; onHi
         <div className="row"><h2 id="setup-h" className="h3" style={{ margin: 0 }}>{c.n} of {N} done</h2><span className="muted">About 5 minutes</span></div>
         <div className="bar" role="progressbar" aria-label="Getting started" aria-valuemin={0} aria-valuemax={N} aria-valuenow={c.n}><span style={{ width: `${(c.n / N) * 100}%` }} /></div>
       </section>
+      <FinishCard />
       <ol className="checklist">
         {c.steps.map((s, i) => (
           <li key={s.k} className={s.done ? 'done' : next?.k === s.k ? 'next' : ''}>
@@ -69,6 +71,24 @@ function ChecklistHome({ c, onHide }: { c: ReturnType<typeof useChecklist>; onHi
       <p className="hint">“Show me” walks you through each step on the real screens. Home shows your teen's investments once these are done; you can take the tour again any time from Help.</p>
       {fam.teens.length > 0 && <button type="button" className="more-btn" onClick={onHide}>Skip the list and show Home</button>}
     </PShell>
+  )
+}
+
+/* ------------------------------------------------------------------ Stage 14: finish setting up */
+
+/** Shown until account opening is complete (families from before Stage 14 included). It changes
+ *  nothing else: tasks, learning and investing keep working while it's showing. */
+function FinishCard() {
+  const fam = useFamily()
+  const { acct } = useAccount()
+  if (!acct || acct.demo || acct.complete || !fam.teens.length) return null
+  const started = !acct.missing.includes('you')
+  return (
+    <section className="card gold" id="finish-card" aria-labelledby="finish-h">
+      <h2 id="finish-h" className="h3" style={{ marginTop: 0 }}>Finish setting up your account</h2>
+      <p className="muted" style={{ margin: '4px 0 10px' }}>{started ? 'A few steps are left' : 'Add your details and your teen’s'} so money can move in and out of {fam.teens.length === 1 ? `${fam.teens[0].nickname}'s account` : 'your teens’ accounts'}. It takes about 5 minutes.</p>
+      <Link className="b pri wide" to="/parent/open" id="finish-go">{started ? 'Continue' : 'Start'}</Link>
+    </section>
   )
 }
 
@@ -114,6 +134,7 @@ function HomeBody({ teen }: { teen: TeenLite }) {
   return (
     <PShell title={`Hi ${fam.parentName || 'there'}`}>
       <TeenBar teen={teen} wallet />
+      <FinishCard />
       <Link className="hero" to="/parent/invest">
         <div className="lbl">{teen.nickname}'s investments</div>
         <div className="hero-row">
@@ -206,7 +227,6 @@ function WeeklyCard() {
           <li key={t.teen_id}><b>{t.nickname}</b>: +{t.credits} credits · {plural(t.tasks, 'task')} · {plural(t.lessons, 'lesson')}{t.levels > 0 ? ` · ${plural(t.levels, 'level')} reached` : ''}{t.planted > 0 ? ` · ${money(t.planted)} planted` : ''}</li>
         ))}
       </ul>
-      {w.teens.some((t) => t.planted > 0) && <p className="hint">Practice money.</p>}
       {w.starter && <p className="starter"><Icon n="bell" size={16} /> <span><b>Talk about it:</b> {w.starter}</span></p>}
       <button type="button" className="b sm" onClick={hide}>Got it</button>
     </section>

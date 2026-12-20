@@ -1,4 +1,4 @@
-// Stage 13 (Part C5): where a teen's practice money came from — "Earned by you (milestones)",
+// Stage 13 (Part C5): where a teen's money came from — "Earned by you (milestones)",
 // "Steady plan" and "Extras from <parent>" (Invest now). Worked out from the teen's own filled
 // orders (units × the latest price for value, amounts for money put in), the same lines the
 // holdings are calculated from, so the three parts add up to the total.

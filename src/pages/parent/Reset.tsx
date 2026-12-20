@@ -9,6 +9,7 @@ import { Field, Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { callFn, errorText } from '../../lib/api'
+import { APP_NAME } from '../../lib/app'
 
 /** An error the email link came back with (expired or already used). */
 function linkError(): string | null {
@@ -115,7 +116,7 @@ export default function ParentReset() {
       ) : step === 'code' ? (
         <form onSubmit={verify} noValidate id="reset-code">
           <h1>Enter your code</h1>
-          <p className="lead" style={{ marginTop: 0 }}>Open your authenticator app and enter the code for Teen Investing. A new password always needs it.</p>
+          <p className="lead" style={{ marginTop: 0 }}>Open your authenticator app and enter the code for {APP_NAME}. A new password always needs it.</p>
           <Field label="6-digit code from your authenticator app" error={error}>
             {({ id, describedBy, invalid }) => (
               <input id={id} className="pin" type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code" maxLength={6}

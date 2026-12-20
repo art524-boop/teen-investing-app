@@ -24,6 +24,18 @@ end $$;
 create or replace function pg_temp.at(p text)
 returns void language sql as $$ select set_config('app.now', p, true) $$;
 
+-- Tops up a wallet the way the server does (private.server_add_money), then carries on as the same user.
+-- add_practice_money is locked at go-live, so the tests no longer use it to put money in.
+create or replace function pg_temp.add_money(p_teen uuid, p_amount numeric, p_key text default null)
+returns jsonb language plpgsql as $$
+declare v_role text := current_user; j jsonb;
+begin
+  execute 'reset role';
+  j := private.server_add_money(p_teen, p_amount, p_key);
+  execute format('set local role %I', v_role);
+  return j;
+end $$;
+
 create or replace function pg_temp.res(ok boolean, name text)
 returns text language sql as $$ select (case when ok then 'PASS' else 'FAIL' end) || ' | ' || name $$;
 
@@ -43,9 +55,9 @@ begin
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
     values
       (pa, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's4-a-' || pa || '@example.com', '',
-       '{"provider":"email"}', '{"family_name":"S4 Family A","display_name":"Sam","consent":"true"}', now(), now()),
+       '{"provider":"email","test_account":true}', '{"family_name":"S4 Family A","display_name":"Sam","consent":"true"}', now(), now()),
       (pb, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's4-b-' || pb || '@example.com', '',
-       '{"provider":"email"}', '{"family_name":"S4 Family B","display_name":"Bea","consent":"true"}', now(), now());
+       '{"provider":"email","test_account":true}', '{"family_name":"S4 Family B","display_name":"Bea","consent":"true"}', now(), now());
     select (raw_app_meta_data ->> 'family_id')::uuid into fa from auth.users where id = pa;
     select (raw_app_meta_data ->> 'family_id')::uuid into fb from auth.users where id = pb;
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -53,6 +65,12 @@ begin
             jsonb_build_object('role', 'teen', 'family_id', fa), '{}', now(), now());
     insert into public.teens (id, family_id, nickname, age_band, avatar, username, consent_at)
     values (ta, fa, 'Mia', 14, 'koala', 's4test_a1', now());
+    -- Family A's account is open (identity verified, Mia's details and TFN choice saved), so steady-plan
+    -- deposits clear after go-live too (deposits_only = 1). Family B stays unopened.
+    insert into public.identity_checks (parent_id, family_id, status, method, submitted_at, decided_at)
+    values (pa, fa, 'verified', 'stub_auto', now(), now());
+    insert into public.teen_legal (teen_id, family_id, legal_first_name, legal_last_name, date_of_birth, relationship, tfn_choice, tfn_choice_at)
+    values (ta, fa, 'Mia', 'Test', (current_date - interval '14 years')::date, 'parent', 'not_provided', now());
 
     c_pa := jsonb_build_object('sub', pa, 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fa));
     c_pb := jsonb_build_object('sub', pb, 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fb));
@@ -102,7 +120,11 @@ begin
     begin
       perform public.add_practice_money(ta, 100);
       r := r || text 'FAIL | teen cannot add practice money';
-    exception when insufficient_privilege then r := r || text 'PASS | teen cannot add practice money'; end;
+    exception when insufficient_privilege or raise_exception then r := r || text 'PASS | teen cannot add practice money'; end;
+    begin
+      perform private.server_add_money(ta, 100);
+      r := r || text 'FAIL | nobody signed in can call the server top-up';
+    exception when insufficient_privilege then r := r || text 'PASS | nobody signed in can call the server top-up'; end;
     begin
       perform public.invest_now(ta, '[{"etf_code":"EX07","amount":60}]', 'teen-try-0001');
       r := r || text 'FAIL | teen cannot invest';
@@ -142,14 +164,14 @@ begin
     begin
       perform public.add_practice_money(ta, 100);
       r := r || text 'FAIL | family B cannot add money to family A''s teen';
-    exception when insufficient_privilege then r := r || text 'PASS | family B cannot add money to family A''s teen'; end;
+    exception when insufficient_privilege or raise_exception then r := r || text 'PASS | family B cannot add money to family A''s teen'; end;
 
     -- ---------------------------------------------------------- practice money
     perform pg_temp.as_user(c_pa);
-    j := public.add_practice_money(ta, 1000, 'add-key-0001');
-    j2 := public.add_practice_money(ta, 1000, 'add-key-0001');
+    j := pg_temp.add_money(ta, 1000, 'add-key-0001');
+    j2 := pg_temp.add_money(ta, 1000, 'add-key-0001');
     select free_cash into x from public.wallets where teen_id = ta;
-    r := r || pg_temp.res(x = 1000, 'add practice money: double tap adds once ($' || x || ')');
+    r := r || pg_temp.res(x = 1000, 'add money (server path): double tap adds once ($' || x || ')');
     -- (No wallet limit since Stage 11: see rls_stage11.sql.)
 
     -- ---------------------------------------------------------- invest now, market open
@@ -282,7 +304,7 @@ begin
       r := r || pg_temp.res(sqlerrm = 'The wallet has $14.50 free. Add $85.50 to the wallet first.' and s = 'add_money',
                             'short wallet: "' || sqlerrm || '" (offers Add practice money)');
     end;
-    perform public.add_practice_money(ta, 100);
+    perform pg_temp.add_money(ta, 100);
     select unlocked_level into n from public.teens where id = ta;
     j := public.approve_milestone(ta, 1);
     r := r || pg_temp.res(j -> 'order' ->> 'kind' = 'milestone' and j -> 'order' ->> 'status' = 'filled', 'approve: $100 milestone order placed (market open → filled)');
@@ -298,7 +320,7 @@ begin
     select count(*) into n from public.orders where teen_id = ta and kind = 'milestone';
     r := r || pg_temp.res((j2 ->> 'repeat')::boolean and n = 1, 'double tap on approve: one milestone order');
     perform pg_temp.at('2026-11-25 19:00+11');
-    perform public.add_practice_money(ta, 100);
+    perform pg_temp.add_money(ta, 100);
     perform public.save_milestone_plan(ta, 100, '{"EX07":100}', null);
     perform pg_temp.as_admin();
     insert into public.credit_ledger (teen_id, change, reason, source_type) select ta, 95, 'Test credits', 'adjustment';
@@ -330,7 +352,7 @@ begin
     perform public.save_milestone_plan(ta, 2500, '{"EX07":60,"EX21":40}', 'Weekend away');
     select count(*) into n from public.milestones where teen_id = ta and approved_at is null;
     r := r || pg_temp.res(n = 1, 'lowering it again marks it reached');
-    perform public.add_practice_money(ta, 2500);
+    perform pg_temp.add_money(ta, 2500);
     perform pg_temp.at('2026-11-24 13:00+11');
     j := public.approve_milestone(ta, 3);
     select string_agg(etf_code || '=' || amount, ',' order by etf_code) into s from public.order_lines where order_id = (j -> 'order' ->> 'order_id')::uuid;

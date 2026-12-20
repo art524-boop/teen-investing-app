@@ -22,12 +22,13 @@ import { FundPlant, HowItWorks, PlantingScene, SeedPreview, WhatsInside, plantNa
 import { MilestoneShowMe, SteadyShowMe } from '../../components/ShowMe'
 import { aboutUnits, buysWords, openWords } from '../../lib/fundInside'
 import { AddMoneySheet, PShell, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
+import { useOrderFee } from './cash'
 
 const RISK_ORDER = ['Lowest', 'Lower', 'Medium', 'Higher', 'Highest']
 const rangeWords: Record<Range, string> = { '1M': '1 month', '6M': '6 months', '1Y': '1 year', All: 'all time' }
 
 function NoTeen() {
-  return <PShell title="Invest"><Empty icon="👋" title="Add your teen first" text="Investing is done for a teen, with practice money." action={<Link className="b pri wide" to="/parent/add-teen">Add a teen</Link>} /></PShell>
+  return <PShell title="Invest"><Empty icon="👋" title="Add your teen first" text="Each teen has their own investment account." action={<Link className="b pri wide" to="/parent/add-teen">Add a teen</Link>} /></PShell>
 }
 
 /* ------------------------------------------------------------------ overview */
@@ -67,7 +68,7 @@ function LoadProblem() {
   return (
     <section className="card" id="load-problem" role="alert">
       <h2 className="h3" style={{ marginTop: 0 }}>Couldn't load this screen</h2>
-      <p className="muted">{offline ? 'The phone looks offline.' : "The server didn't answer."} Nothing has changed: the practice money and orders are as they were.</p>
+      <p className="muted">{offline ? 'The phone looks offline.' : "The server didn't answer."} Nothing has changed: the money and orders are as they were.</p>
       <button type="button" className="b wide" disabled={busy} onClick={again}>{busy ? 'Trying again…' : 'Try again'}</button>
     </section>
   )
@@ -110,9 +111,9 @@ function InvestBody({ teen }: { teen: TeenLite }) {
     <PShell title="Invest" sub={fam.teens.length > 1 ? `For ${teen.nickname}` : undefined}>
       {/* Stage 13: this tip sits in the page, above everything, so it never covers a row or button
           (as a bubble above the sticky Invest button it covered the Milestones row). */}
-      <FirstTip id="invest" inline target="#invest-cta" text="Tap Invest at the bottom to choose a fund and buy it with practice money." />
+      <FirstTip id="invest" inline target="#invest-cta" text="Tap Invest at the bottom to choose a fund and buy with the cash account." />
       <section className="card" aria-labelledby="inv-total">
-        <div className="lbl" id="inv-total">{teen.nickname}'s practice investments</div>
+        <div className="lbl" id="inv-total">{teen.nickname}'s investments</div>
         <div className="big">{money(pf.value)}</div>
         <div className={pf.growth >= 0 ? 'up' : 'down'}>{signed(pf.growth)} ({pctText(pf.pct)}) <span className="muted" style={{ fontWeight: 400 }}>Growth since start</span></div>
         {pts.length > 1
@@ -122,7 +123,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
         <RangeChips value={range} onChange={setRange} />
       </section>
 
-      <button type="button" className="walletchip" onClick={() => setWallet(true)} aria-label={`Practice wallet: ${money(free)} free. Open the wallet`}><Icon n="wallet" size={18} />Wallet <b>{money(free)}</b> free<Icon n="chev" size={16} /></button>
+      <button type="button" className="walletchip" onClick={() => setWallet(true)} aria-label={`Cash account: ${money(free)} free. Open the cash account`}><Icon n="wallet" size={18} />Cash account <b>{money(free)}</b> free<Icon n="chev" size={16} /></button>
 
       <h2 className="sec">Holdings</h2>
       {hold.length ? (
@@ -135,24 +136,27 @@ function InvestBody({ teen }: { teen: TeenLite }) {
           </ul>
           {hold.length > 0 && <Link className="more-btn" to="/parent/invest/holdings">See all holdings{hold.length > 4 ? ` (${hold.length})` : ''}</Link>}
         </>
-      ) : <p className="muted">Nothing bought yet. Tap <b>Invest</b> below to buy a first fund with practice money.</p>}
+      ) : <p className="muted">Nothing bought yet. Tap <b>Invest</b> below to buy a first fund.</p>}
 
       <ul className="rows card links">
         <li><Link className="row-link" to="/parent/invest/steady"><span className="ri"><Icon n="repeat" size={20} /></span><span className="grow"><b>Steady plan</b><span className="muted one">{steady?.active ? `${money(steady.amount)} ${FREQ[steady.frequency ?? 'fortnightly'].toLowerCase()}${steady.next_due ? ` · next ${sydDate(steady.next_due)}` : ''}` : 'Off'}</span></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className={`row-link ${st.pending || st.reached ? 'gold' : ''}`} to="/parent/invest/milestones"><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>Milestones</b><span className="muted one">{st.pending || st.reached ? `Level ${st.pending?.level ?? st.level} reached — review` : levelLine(st)}</span></span><Icon n="chev" size={18} /></Link></li>
+        <li><Link className="row-link" to="/parent/invest/money"><span className="ri"><Icon n="wallet" size={20} /></span><span className="grow"><b>Money in and out</b><span className="muted one">Add money, withdraw, see payments</span></span><Icon n="chev" size={18} /></Link></li>
+        <li><Link className="row-link" to="/parent/statements"><span className="ri"><Icon n="list" size={20} /></span><span className="grow"><b>Statements</b><span className="muted one">Confirmations, monthly statements, tax summaries</span></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/parent/invest/orders"><span className="ri"><Icon n="clock" size={20} /></span><span className="grow"><b>Orders</b><span className="muted one">{waiting.length ? `${plural(waiting.length, 'order')} waiting for the market` : 'Nothing waiting'}</span></span>{waiting.length > 0 && <span className="dot inline" aria-hidden="true">{waiting.length}</span>}<Icon n="chev" size={18} /></Link></li>
       </ul>
 
       <div className="sticky-cta"><Link className="b pri wide" id="invest-cta" to="/parent/invest/funds">Invest</Link></div>
       <Disclaimer />
-      <Sheet open={wallet} onClose={() => setWallet(false)} title="Practice wallet">
+      <Sheet open={wallet} onClose={() => setWallet(false)} title="Cash account">
         <div className="facts">
           <div><span>Free to invest</span><b>{money(free)}</b></div>
           <div><span>Saved for the steady plan</span><b>{money(inv.wallets[teen.id]?.steady_cash ?? 0)}</b></div>
           <div><span>In waiting orders</span><b>{money(waiting.reduce((a, o) => a + o.amount, 0))}</b></div>
         </div>
-        <p className="hint">Practice money only.</p>
-        <button type="button" className="b pri wide" onClick={() => { setWallet(false); setAdd(true) }}>Add practice money</button>
+        <p className="hint">Money that isn't invested yet.</p>
+        <button type="button" className="b pri wide" onClick={() => { setWallet(false); setAdd(true) }}>Add money</button>
+        <Link className="b wide" to="/parent/invest/money" style={{ marginTop: 8 }}>Withdraw or see payments</Link>
       </Sheet>
       <AddMoneySheet open={add} onClose={() => { setAdd(false); if (params.get('add')) setParams(new URLSearchParams(), { replace: true }) }} teen={teen} />
     </PShell>
@@ -261,11 +265,11 @@ export function useWays() {
   const name = teen?.nickname ?? 'your teen'
   return {
     now: {
-      sentence: 'Buy a fund once, with practice money from the wallet.',
+      sentence: 'Buy a fund once, with money from the cash account.',
       title: 'How Invest now works',
       steps: [
         `Pick a fund. Each kind of fund grows as its own plant in ${name}'s garden.`,
-        `Choose an amount, at least ${whole(inv.minPerEtf)}. It comes from the practice wallet.`,
+        `Choose an amount, at least ${whole(inv.minPerEtf)}. It comes from the cash account.`,
         'In market hours (Mon–Fri, 10 am–4 pm Sydney) it buys straight away. Otherwise it waits for the next open, and you can cancel it until then.',
       ],
     },
@@ -274,7 +278,7 @@ export function useWays() {
       title: 'How the steady plan works',
       steps: [
         'Choose how much to add, how often, and which funds it buys.',
-        'On each due day at 9 am Sydney time, that much new practice money is added to the plan. It doesn\'t use the wallet.',
+        'On each due day at 9 am Sydney time, that much is collected from your bank account by PayTo and added to the plan. It doesn\'t use the cash account.',
         'Once it has built up to the auto-invest amount, all of it is invested in the plan\'s funds.',
       ],
     },
@@ -284,7 +288,7 @@ export function useWays() {
       steps: [
         `${name} earns credits from tasks, shout-outs and lessons. 1 credit stands for $1.`,
         'When the credits reach the milestone amount, you review the level.',
-        `Approving invests that amount from the wallet and unlocks ${name}'s next learning topic.`,
+        `Approving invests that amount from the cash account and unlocks ${name}'s next learning topic.`,
       ],
     },
   }
@@ -333,10 +337,10 @@ export function FundPage() {
         ? <TimeChart data={series} unit="$" series={[{ key: 'price', label: 'Price', colour: ch >= 0 ? '#1f7a45' : '#b4382f', fill: ch >= 0 ? '#1f7a4512' : '#b4382f10' }]} summary={`${e.short_name} price over ${rangeWords[range]}: ${money(series[0].price)} to ${money(q.price)}.`} />
         : !prices && <span className="skel" id="fund-chart-loading" aria-hidden="true" style={{ height: 170, margin: '10px 0 4px' }} />}
       <RangeChips value={range} onChange={setRange} />
-      <p className="hint">Made-up price for {sydDate(q.date)}. One price per trading day.</p>
+      <p className="hint">Price for {sydDate(q.date)}. One price per trading day.</p>
       {held && <Link className="card soft heldrow" to="/parent/invest/holdings"><span>{teen?.nickname} holds <b>{money(held.value)}</b></span><Icon n="chev" size={16} /></Link>}
       <WhatsInside code={e.code} />
-      <h2 className="sec">Key facts <Info title="What is an ETF?" terms={['etf', 'market', 'practice']}><p>An ETF (exchange-traded fund) is one investment that holds many companies or bonds at once, so the money is spread out.</p><p className="muted">General information only. These funds and prices are made up for practice.</p></Info></h2>
+      <h2 className="sec">Key facts <Info title="What is an ETF?" terms={['etf', 'market', 'cash']}><p>An ETF (exchange-traded fund) is one investment that holds many companies or bonds at once, so the money is spread out.</p><p className="muted">General information, not advice. Read the fund's PDS and TMD before deciding.</p></Info></h2>
       <div className={`facts card ${moreFacts ? '' : 'clamp'}`}>
         <div><span>Type</span><b>{k?.title}</b></div>
         <div><span>Risk</span><b><RiskMeter r={e.risk} /> {e.risk}</b></div>
@@ -349,6 +353,10 @@ export function FundPage() {
         </>}
       </div>
       <button type="button" className="more-btn" aria-expanded={moreFacts} onClick={() => setMoreFacts(!moreFacts)}>{moreFacts ? 'Less' : 'More'}</button>
+      <ul className="rows card" id="fund-docs">
+        <li><Link className="row-link" to={`/legal/fund/${e.code}/pds`}><span className="grow"><b>Product Disclosure Statement (PDS)</b><span className="muted one">From the fund issuer</span></span><Icon n="chev" size={18} /></Link></li>
+        <li><Link className="row-link" to={`/legal/fund/${e.code}/tmd`}><span className="grow"><b>Target Market Determination (TMD)</b><span className="muted one">Who the fund is designed for</span></span><Icon n="chev" size={18} /></Link></li>
+      </ul>
       <Disclaimer />
     </Flow>
   )
@@ -363,12 +371,13 @@ function RiskMeter({ r }: { r: string }) {
 /** Stage 13: what went wrong with an order, calmly, and what to do. Nothing is ever half-done:
  *  the server places the whole order or none of it. */
 function orderProblem(msg: string): { text: string; addMoney: boolean } {
-  if (/wallet has/i.test(msg)) return { text: `Nothing was bought. ${msg}`, addMoney: true }
+  if (/wallet has|cash account has/i.test(msg)) return { text: `Nothing was bought. ${errorText({ message: msg })}`, addMoney: true }
   if (/fetch|network|offline|reach the server/i.test(msg)) return { text: "Nothing was bought: the app couldn't reach the server. Check the connection and try again.", addMoney: false }
-  return { text: `Nothing was bought and no practice money moved. ${msg}`, addMoney: false }
+  return { text: `Nothing was bought and no money moved. ${msg}`, addMoney: false }
 }
 
 export function OrderFlow() {
+  const feeFor = useOrderFee()
   const teen = useTeen()
   const inv = useInvest()
   const fam = useFamily()
@@ -396,7 +405,8 @@ export function OrderFlow() {
   const lines = basket.map((l) => ({ ...l, n: parseAmount(l.amount) }))
   const total = cents(lines.reduce((a, l) => a + (l.n > 0 ? l.n : 0), 0))
   const bad = lines.some((l) => !(l.n >= inv.minPerEtf))
-  const over = total > free
+  const fee = feeFor(total)
+  const over = total + fee.fee > free
   const upd = (i: number, amount: string) => setBasket(basket.map((b, k) => (k === i ? { ...b, amount: amount.replace(/[^\d.]/g, '') } : b)))
   const needAck = !fam.generalInfoAckAt
   const names = (ls: { etf_code: string }[]) => ls.map((l) => byCode[l.etf_code]?.short_name ?? l.etf_code).join(' + ')
@@ -419,7 +429,7 @@ export function OrderFlow() {
             <p className="muted">{money(done.amount)} · {fund}. You can cancel it until then, in {countdown(mkt.untilOpen)}.</p>
           </>}
           <p className="live-note"><span className="pulse" aria-hidden="true" />{filled ? `${teen.nickname}'s phone shows it now` : `${teen.nickname}'s garden shows the seed waiting`}</p>
-          <p className="hint">Practice money only. General information, not advice.</p>
+          <p className="hint">General information, not advice.</p>
         </div>
       </Flow>
     )
@@ -448,8 +458,8 @@ export function OrderFlow() {
         )
       })}
       <button type="button" className="b dash wide" onClick={() => setAdding(true)}><Icon n="plus" size={18} />Add another fund</button>
-      <p className="hint">Min {whole(inv.minPerEtf)} per fund · <b>{money(free)}</b> free in the wallet{over ? ' — that’s less than the total.' : ''}</p>
-      {over && <button type="button" className="b wide" onClick={() => setAddMoney(true)}>Add practice money</button>}
+      <p className="hint">Min {whole(inv.minPerEtf)} per fund · <b>{money(free)}</b> free in the cash account{over ? ' — that’s less than the total.' : ''}</p>
+      {over && <button type="button" className="b wide" onClick={() => setAddMoney(true)}>Add money</button>}
       <p className="hint">The seed shows what you'd plant. In the garden, plants grow with time held, not with the amount.</p>
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add a fund">
         <FundList exclude={basket.map((b) => b.etf_code)} pick={(code) => { setBasket([...basket, { etf_code: code, amount: String(inv.minPerEtf) }]); setAdding(false) }} />
@@ -480,7 +490,7 @@ export function OrderFlow() {
   const problem = err ? orderProblem(err) : null
   return (
     <Flow side="parent" title="Check and confirm" step={2} of={3} onBack={() => setStep(1)} onClose={close}
-      footer={<button type="button" className="b pri wide" disabled={busy || (needAck && !tick) || bad || over} onClick={confirm} data-tour="order-next">{busy ? 'Placing…' : `Confirm ${money(total)}`}</button>}>
+      footer={<button type="button" className="b pri wide" disabled={busy || (needAck && !tick) || bad || over} onClick={confirm} data-tour="order-next">{busy ? 'Placing…' : `Confirm ${money(total + fee.fee)}`}</button>}>
       <section className="card review" id="order-review" aria-labelledby="rev-h">
         <div className="review-head">
           <FundPlant cat={e1?.category ?? byCode[lines[0]?.etf_code]?.category ?? ''} size={64} />
@@ -493,12 +503,13 @@ export function OrderFlow() {
         </div>
         {!one && <ul className="review-lines">{lines.map((l) => <li key={l.etf_code}><FundPlant cat={byCode[l.etf_code]?.category ?? ''} size={32} /><span className="grow"><b>{byCode[l.etf_code]?.short_name}</b><span className="muted one">{aboutUnits(l.n, price(l.etf_code))}</span></span><b>{money(l.n)}</b></li>)}</ul>}
         <dl>
-          <div><dt>From</dt><dd>{teen.nickname}'s practice wallet<span className="muted">{money(free)} free now · {money(free - total)} after</span></dd></div>
-          <div className="when"><dt>When</dt><dd id="order-when">{when}{!mkt.open && <span className="muted">In {countdown(mkt.untilOpen)}. You can cancel it until then. The made-up price may be different at the open.</span>}</dd></div>
+          <div><dt>From</dt><dd>{teen.nickname}'s cash account<span className="muted">{money(free)} free now · {money(free - total - fee.fee)} after</span></dd></div>
+          <div id="order-fee"><dt>{fee.label}</dt><dd>{money(fee.fee)}<span className="muted">Total {money(total + fee.fee)}</span></dd></div>
+          <div className="when"><dt>When</dt><dd id="order-when">{when}{!mkt.open && <span className="muted">In {countdown(mkt.untilOpen)}. You can cancel it until then. The price may be different at the open.</span>}</dd></div>
         </dl>
       </section>
-      {needAck && <label className="ack"><input type="checkbox" checked={tick} onChange={(e) => setTick(e.target.checked)} /><span>I understand this is general information, not advice, and uses practice money only. <span className="muted">(Asked once.)</span></span></label>}
-      {problem && <div className="card soft" role="alert" id="order-problem"><p style={{ margin: 0 }}>{problem.text}</p>{problem.addMoney && <button type="button" className="b wide" style={{ marginTop: 10 }} onClick={() => setAddMoney(true)}>Add practice money</button>}</div>}
+      {needAck && <label className="ack"><input type="checkbox" checked={tick} onChange={(e) => setTick(e.target.checked)} /><span>I understand this is general information, not advice, and I've read the fund's PDS and TMD. <span className="muted">(Asked once.)</span></span></label>}
+      {problem && <div className="card soft" role="alert" id="order-problem"><p style={{ margin: 0 }}>{problem.text}</p>{problem.addMoney && <button type="button" className="b wide" style={{ marginTop: 10 }} onClick={() => setAddMoney(true)}>Add money</button>}</div>}
       <Disclaimer />
       <AddMoneySheet open={addMoney} onClose={() => setAddMoney(false)} teen={teen} onInvest={() => undefined} />
     </Flow>
@@ -528,19 +539,19 @@ export function Orders() {
     setBusy('')
     if (error) { say(`Couldn't cancel it: ${errorText(error)}`); return }
     const o = list0.find((x) => x.id === id)
-    say(`Order cancelled. ${o ? money(o.amount) : 'The money'} is back in the wallet.`)
+    say(`Order cancelled. ${o ? money(o.amount) : 'The money'} is back in the cash account.`)
     await inv.reload()
   }
   return (
     <Flow side="parent" title="Orders" onBack={back}>
-      <div className="row gap"><p className="hint" style={{ margin: 0 }}>Orders buy Mon–Fri, 10 am–4 pm Sydney time.</p><Info title="When orders buy" terms={['market', 'waiting', 'milestone']}><p>Inside market hours an order buys straight away at the day's made-up price. Outside them it waits for the next open, with a countdown.</p><p>You can cancel a waiting order until then and the practice money goes back to the wallet. Milestone orders can't be cancelled.</p></Info></div>
+      <div className="row gap"><p className="hint" style={{ margin: 0 }}>Orders buy Mon–Fri, 10 am–4 pm Sydney time.</p><Info title="When orders buy" terms={['market', 'waiting', 'milestone']}><p>Inside market hours an order buys straight away at the day's price. Outside them it waits for the next open, with a countdown.</p><p>You can cancel a waiting order until then and the money goes back to the cash account. Milestone orders can't be cancelled.</p></Info></div>
       {/* Stage 13: in the page above the list, so it never covers an order or its Cancel button. */}
       {inv.loading ? null : <FirstTip id="orders" inline
         target={anyWaiting ? '.card.order .st.waiting' : list0.length ? '.card.order .st' : '#orders-empty .b'}
         text={anyWaiting ? 'Waiting orders buy at the next market open. Most can be cancelled until then.' : list0.length ? 'Each order shows when it bought and the price it paid.' : 'Tap Buy a fund to place a first order. It shows up here.'} />}
       {inv.loading && <CardsLoading id="orders-loading" label="Loading orders…" cards={3} />}
       {!inv.loading && inv.error && <LoadProblem />}
-      {!inv.loading && !inv.error && !list0.length && <Empty id="orders-empty" icon="🧾" title="No orders yet" text="An order buys a fund with practice money. Nothing has been bought yet, so start with a fund." action={<Link className="b pri wide" to="/parent/invest/funds">Buy a fund</Link>} />}
+      {!inv.loading && !inv.error && !list0.length && <Empty id="orders-empty" icon="🧾" title="No orders yet" text="An order buys a fund with money from the cash account. Nothing has been bought yet, so start with a fund." action={<Link className="b pri wide" to="/parent/invest/funds">Buy a fund</Link>} />}
       {list.map((o) => {
         const kind = o.kind === 'now' ? 'Invest now' : o.kind === 'steady' ? 'Steady plan' : `Milestone · Level ${o.milestone_level}`
         return (
@@ -561,11 +572,10 @@ export function Orders() {
       <Disclaimer />
       <Sheet open={!!asking} onClose={() => setAsk(null)} title="Cancel this order?">
         {asking && <>
-          <p style={{ marginTop: 0 }}>Nothing will be bought. <b>{money(asking.amount)}</b> of practice money goes back to {teen?.nickname ? `${teen.nickname}'s` : 'the'} wallet.</p>
+          <p style={{ marginTop: 0 }}>Nothing will be bought. <b>{money(asking.amount)}</b> goes back to {teen?.nickname ? `${teen.nickname}'s` : 'the'} cash account.</p>
           <p className="muted small">{asking.lines.map((l) => byCode[l.etf_code]?.short_name ?? l.etf_code).join(' · ')}</p>
           <button type="button" className="b pri wide" id="confirm-cancel" onClick={() => void cancel(asking.id)}>Cancel order</button>
           <button type="button" className="b ghost wide" onClick={() => setAsk(null)}>Keep the order</button>
-          <p className="hint">Practice money only.</p>
         </>}
       </Sheet>
     </Flow>
@@ -611,7 +621,7 @@ function SplitEditor({ split, onChange, amount }: { split: Split; onChange: (s: 
 function AckBox({ tick, onTick }: { tick: boolean; onTick: (v: boolean) => void }) {
   const { generalInfoAckAt } = useFamily()
   if (generalInfoAckAt) return null
-  return <label className="ack"><input type="checkbox" checked={tick} onChange={(e) => onTick(e.target.checked)} /><span>I understand this is general information, not advice, and uses practice money only. <span className="muted">(Asked once.)</span></span></label>
+  return <label className="ack"><input type="checkbox" checked={tick} onChange={(e) => onTick(e.target.checked)} /><span>I understand this is general information, not advice, and I've read the fund's PDS and TMD. <span className="muted">(Asked once.)</span></span></label>
 }
 
 /* ------------------------------------------------------------------ steady plan */
@@ -667,7 +677,7 @@ export function Steady() {
   const fundNames = (split: Split) => Object.keys(split ?? {}).map((c) => byCode[c]?.short_name ?? c).join(' and ')
   return (
     <Flow side="parent" title="Steady plan" onBack={back}>
-      <HowItWorks id="steady" {...ways.steady} terms={['steady', 'autoinvest', 'practice']} />
+      <HowItWorks id="steady" {...ways.steady} terms={['steady', 'autoinvest', 'cash']} />
       <div className="card" data-tour="steady">
         {plan.active ? (
           <>
@@ -676,7 +686,7 @@ export function Steady() {
           </>
         ) : canResume
           ? <><div className="big">Paused</div><p className="muted" id="steady-paused-note">{w.steady_cash > 0 ? `The ${money(w.steady_cash)} saved so far stays in the plan until you turn it back on.` : 'Any money saved so far stays in the plan until you turn it back on.'} Nothing more is added while it’s paused.</p></>
-          : <><div className="big">Off</div><div className="muted">Turn it on to add practice money regularly.</div></>}
+          : <><div className="big">Off</div><div className="muted">Turn it on to invest regularly.</div></>}
         {parts.length > 0 && <MixBar parts={parts} />}
       </div>
       <div className="facts card">
@@ -761,7 +771,7 @@ export function Milestones() {
         {due && <Link className="b pri wide" to={`/parent/invest/milestone?teen=${teen.id}`} style={{ marginTop: 12 }}>Review and approve</Link>}
       </div>
       {noPlan && <p className="err">No milestone plan yet. Choose the funds each milestone buys.</p>}
-      <h2 className="sec">The plan <Info title="Milestones" terms={['milestone', 'credits', 'waiting']}><p>Your teen earns credits from tasks, shout-outs and lessons. When they have enough for the next level, you review it: approving invests that level's amount of practice money in the plan's funds and unlocks the next learning topic.</p></Info></h2>
+      <h2 className="sec">The plan <Info title="Milestones" terms={['milestone', 'credits', 'waiting']}><p>Your teen earns credits from tasks, shout-outs and lessons. When they have enough for the next level, you review it: approving invests that level's amount in the plan's funds and unlocks the next learning topic.</p></Info></h2>
       <div className="facts card" data-tour="milestone">
         <div><span>Amount per level</span><b>{whole(plan.amount)}</b></div>
         <div><span>Perk</span><b>{plan.perk || 'None set'}</b></div>
@@ -778,7 +788,7 @@ export function Milestones() {
       <Disclaimer />
       <Sheet open={edit} onClose={() => setEdit(false)} title="Milestone settings">
         <label className="fld"><span>Amount per level (at least $100, no upper limit)</span><span className="money-in"><span aria-hidden="true">$</span><input inputMode="numeric" value={d.amount} onChange={(e) => setD({ ...d, amount: e.target.value.replace(/[^\d]/g, '') })} /></span></label>
-        <p className="hint">Each level needs that many credits, and invests that amount from the wallet.</p>
+        <p className="hint">Each level needs that many credits, and invests that amount from the cash account.</p>
         <label className="fld"><span>Family perk for the next level</span><input value={d.perk} maxLength={60} placeholder="For example, movie night" onChange={(e) => setD({ ...d, perk: e.target.value })} /></label>
         <SplitEditor split={d.split} onChange={(split) => setD({ ...d, split })} amount={a > 0 ? a : 0} />
         <AckBox tick={tick} onTick={setTick} />
@@ -837,7 +847,7 @@ export function MilestoneFlow() {
   const split = plan?.etf_split ?? {}
   const parts = splitParts(split, amount, inv.minPerEtf)
   const nextTopic = fam.topics.find((t) => t.unlock_level === teen.unlocked_level + 1)
-  const problem = !Object.keys(split).length ? 'Set up the milestone plan first.' : parts.bad.length ? 'A fund in the milestone plan would be under the minimum per fund.' : free < amount ? `The wallet has ${money(free)} free. Add ${money(amount - free)} first.` : ''
+  const problem = !Object.keys(split).length ? 'Set up the milestone plan first.' : parts.bad.length ? 'A fund in the milestone plan would be under the minimum per fund.' : free < amount ? `The cash account has ${money(free)} free. Add ${money(amount - free)} first.` : ''
 
   if (step === 1) return (
     <Flow side="parent" title={`${teen.nickname} reached Level ${lvl}`} step={1} of={3} onBack={home} onClose={home} footer={<button type="button" className="b pri wide" onClick={() => setStep(2)}>Next</button>}>
@@ -866,13 +876,13 @@ export function MilestoneFlow() {
     <Flow side="parent" title="Confirm" step={2} of={3} onBack={() => setStep(1)} onClose={home}
       footer={<button type="button" className="b pri wide" disabled={busy || !!problem || (!fam.generalInfoAckAt && !tick)} onClick={approve}>{busy ? 'Approving…' : `Approve and invest ${money(amount)}`}</button>}>
       <div className="facts card">
-        <div><span>From the wallet</span><b>{money(amount)}</b></div>
-        <div><span>Wallet after</span><b>{money(free - amount)}</b></div>
+        <div><span>From the cash account</span><b>{money(amount)}</b></div>
+        <div><span>Cash account after</span><b>{money(free - amount)}</b></div>
         <div className="wide"><span>When it buys</span><b>{mkt.open ? 'Now, at the current price' : `${sydDayTime(mkt.nextOpen)}, when the market opens`}</b></div>
       </div>
       <p className="hint">Milestone orders can't be cancelled once approved.</p>
       {problem && <p className="err" role="alert">{problem}</p>}
-      {free < amount && <button type="button" className="b wide" onClick={() => setAddMoney(true)}>Add practice money</button>}
+      {free < amount && <button type="button" className="b wide" onClick={() => setAddMoney(true)}>Add money</button>}
       <AckBox tick={tick} onTick={setTick} />
       {err && <p className="err" role="alert">{err}</p>}
       <Disclaimer />

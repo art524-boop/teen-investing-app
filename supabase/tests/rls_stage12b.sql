@@ -14,11 +14,11 @@ begin
     insert into public.families (name) values ('E2E Rollback') returning id into fid2;
     select f.id into dfam from public.families f where f.is_demo limit 1;
     r := r || ((case when not private.is_test_family(fid) then 'PASS' else 'FAIL' end) || ' | an ordinary family is counted');
-    r := r || ((case when private.is_test_family(fid2) then 'PASS' else 'FAIL' end) || ' | a family named "E2E…" is a test family');
+    r := r || ((case when not private.is_test_family(fid2) then 'PASS' else 'FAIL' end) || ' | a family''s name alone ("E2E…") doesn''t make it a test family');
     r := r || ((case when dfam is null or private.is_test_family(dfam) then 'PASS' else 'FAIL' end) || ' | demo families and private demo copies are test families');
     r := r || ((case when (select bool_and(private.is_test_family(p.family_id)) from public.parents p join auth.users u on u.id = p.id
-                            where u.email ~* '@example\.(com|org|net)$' or u.email ~* '^e2e-') then 'PASS' else 'FAIL' end)
-               || ' | every family with an e2e-… or @example.com parent is a test family');
+                            where u.raw_app_meta_data ->> 'test_account' = 'true') then 'PASS' else 'FAIL' end)
+               || ' | every family with a parent the server flagged as a test account is a test family');
     r := r || ((case when private.is_test_family(null) then 'PASS' else 'FAIL' end) || ' | no family (e.g. a visitor) is not counted as real');
 
     -- ------------------------------------------------ owner counts leave test families out
@@ -32,7 +32,7 @@ begin
     execute 'set local role authenticated';
     j2 := public.owner_stats();
     execute 'reset role';
-    r := r || ((case when (j2 ->> 'families')::int = (j ->> 'families')::int - 1 then 'PASS' else 'FAIL' end) || ' | an ordinary family adds one; an "E2E" family adds none');
+    r := r || ((case when (j2 ->> 'families')::int = (j ->> 'families')::int - 1 then 'PASS' else 'FAIL' end) || ' | removing an ordinary family takes one away');
     r := r || ((case when (j2 ->> 'teens')::int = (select count(*) from public.teens t where not private.is_test_family(t.family_id)) then 'PASS' else 'FAIL' end) || ' | owner stats teens leave test families out');
     -- Funnel: counts kept from before 032 are marked unclean and not shown.
     execute 'set local role authenticated';

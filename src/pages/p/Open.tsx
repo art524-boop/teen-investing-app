@@ -1,0 +1,325 @@
+// Stage 14: open the investment account. The parent holds each teen's account as trustee
+// ("Alex Smith ATF Jamie Smith"). Steps: you, your address, tax, your teen(s), tax file number,
+// documents, then check and submit (the identity check runs on submit).
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Link, useNavigate, useSearchParams } from '../../lib/router'
+import { Flow, Icon, Sheet, useBack } from '../../components/rd'
+import { Field, Spinner } from '../../components/ui'
+import { supabase } from '../../lib/supabase'
+import { errorText } from '../../lib/api'
+import { useFamily } from '../../lib/familyData'
+import { IDENTITY_TEXT, STATES, setAccount, useAccount, type AccountState, type ParentLegal } from '../../lib/account'
+import { DocBody, useLegalDocs } from '../../lib/legal'
+import { longDate } from '../../lib/invest'
+
+type Step = 'you' | 'address' | 'tax' | 'teens' | 'tfn' | 'documents' | 'check'
+const STEP_TITLE: Record<Step, string> = {
+  you: 'About you', address: 'Your home address', tax: 'Tax residency', teens: 'Your teen', tfn: 'Tax file number',
+  documents: 'Read and accept', check: 'Check and submit',
+}
+
+const EMPTY: ParentLegal = {
+  legal_first_name: '', legal_middle_names: '', legal_last_name: '', date_of_birth: '', address_line1: '', address_line2: '',
+  suburb: '', state: '', postcode: '', mobile: '', tax_resident_au: true, other_tax_countries: '',
+}
+interface TeenForm { first: string; last: string; dob: string; rel: 'parent' | 'legal_guardian' | '' }
+
+const yearsOn = (dob: string) => {
+  const d = new Date(`${dob}T12:00:00`); const n = new Date()
+  if (Number.isNaN(d.getTime())) return NaN
+  return n.getFullYear() - d.getFullYear() - (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate()) ? 1 : 0)
+}
+const fullName = (first: string, last: string) => [first.trim(), last.trim()].filter(Boolean).join(' ')
+
+async function rpc(name: string, args: Record<string, unknown>): Promise<AccountState> {
+  const { data, error } = await supabase.rpc(name, args)
+  if (error) throw error
+  setAccount(data as AccountState)
+  return data as AccountState
+}
+
+export default function OpenAccount() {
+  const fam = useFamily()
+  const { acct, error: loadErr } = useAccount()
+  const back = useBack('/parent')
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const steps = useMemo<Step[]>(() => (fam.teens.length ? ['you', 'address', 'tax', 'teens', 'tfn', 'documents', 'check'] : ['you', 'address', 'tax', 'documents', 'check']), [fam.teens.length])
+  const [step, setStep] = useState<Step | null>(null)
+  const [p, setP] = useState<ParentLegal>(EMPTY)
+  const [teens, setTeens] = useState<Record<string, TeenForm>>({})
+  const [tfn, setTfn] = useState<Record<string, 'provided' | 'not_provided' | ''>>({})
+  const [ticks, setTicks] = useState<Record<string, boolean>>({})
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [submitted, setSubmitted] = useState(false)
+
+  // Fill the forms from what's saved, once, and start at the first unfinished step.
+  useEffect(() => {
+    if (!acct || step) return
+    if (acct.parent) setP({ ...EMPTY, ...acct.parent, legal_middle_names: acct.parent.legal_middle_names ?? '', address_line2: acct.parent.address_line2 ?? '', other_tax_countries: acct.parent.other_tax_countries ?? '' })
+    setTeens(Object.fromEntries(acct.teens.map((t) => [t.teen_id, { first: t.legal_first_name ?? '', last: t.legal_last_name ?? '', dob: t.date_of_birth ?? '', rel: t.relationship ?? '' }])))
+    setTfn(Object.fromEntries(acct.teens.map((t) => [t.teen_id, t.tfn_choice ?? ''])))
+    setTicks(Object.fromEntries(acct.documents.map((d) => [d.id, !!d.accepted_at])))
+    const want = params.get('step') as Step | null
+    const first: Step = want && steps.includes(want) ? want
+      : acct.missing.includes('you') ? 'you' : acct.missing.includes('teen') ? 'teens' : acct.missing.includes('tfn') ? 'tfn'
+      : acct.missing.includes('documents') ? 'documents' : 'check'
+    setStep(steps.includes(first) ? first : 'check')
+  }, [acct, step, steps, params])
+
+  if (!acct || !step) {
+    return <Flow side="parent" title="Open your account" onBack={back}>{loadErr ? <p className="err" role="alert">{loadErr}</p> : <Spinner />}</Flow>
+  }
+  if (acct.demo) {
+    return (
+      <Flow side="parent" title="Open your account" onBack={back}>
+        <p>The demo family's account is already set up, so there's nothing to fill in here.</p>
+        <Link className="b pri wide" to="/parent">Back to Home</Link>
+      </Flow>
+    )
+  }
+  if (submitted) return <Result acct={acct} />
+
+  const i = steps.indexOf(step)
+  const go = (s: Step) => { setErr(''); setStep(s); window.scrollTo(0, 0) }
+  const prev = () => (i > 0 ? go(steps[i - 1]) : back())
+  const next = () => go(steps[i + 1])
+  const run = async (f: () => Promise<unknown>) => {
+    setBusy(true); setErr('')
+    try { await f(); return true } catch (e) { setErr(errorText(e)); return false } finally { setBusy(false) }
+  }
+  const set = <K extends keyof ParentLegal>(k: K, v: ParentLegal[K]) => setP((x) => ({ ...x, [k]: v }))
+
+  // ---- each step: its check, its save, and its fields
+  const check = (): string => {
+    if (step === 'you') {
+      if (!p.legal_first_name.trim() || !p.legal_last_name.trim()) return 'Enter your first and last name as they appear on your ID.'
+      if (!p.date_of_birth) return 'Enter your date of birth.'
+      if (!(yearsOn(p.date_of_birth) >= 18)) return 'You need to be 18 or older to open the account.'
+      if (!/^(\+?61|0)4\d{8}$/.test(p.mobile.replace(/[\s()-]/g, ''))) return 'Enter an Australian mobile number, like 0412 345 678.'
+    }
+    if (step === 'address') {
+      if (!p.address_line1.trim() || !p.suburb.trim()) return 'Enter your street address and suburb.'
+      if (!p.state) return 'Choose your state or territory.'
+      if (!/^\d{4}$/.test(p.postcode.trim())) return 'Enter a 4-digit postcode.'
+    }
+    if (step === 'tax' && !p.tax_resident_au && !(p.other_tax_countries ?? '').trim()) return 'Tell us which country you are a tax resident of.'
+    if (step === 'teens') {
+      for (const t of fam.teens) {
+        const f = teens[t.id]
+        if (!f?.first.trim() || !f.last.trim()) return `Enter ${t.nickname}'s first and last name as they appear on their ID.`
+        if (!f.dob) return `Enter ${t.nickname}'s date of birth.`
+        const age = yearsOn(f.dob)
+        if (!(age >= 13 && age <= 17)) return `${t.nickname} needs to be 13 to 17 for this account.`
+        if (!f.rel) return `Choose how you are related to ${t.nickname}.`
+      }
+    }
+    if (step === 'tfn') for (const t of fam.teens) if (!tfn[t.id]) return `Choose an option for ${t.nickname}.`
+    if (step === 'documents' && acct.documents.some((d) => !ticks[d.id])) return 'Tick each document to accept it.'
+    return ''
+  }
+  const save = async (): Promise<boolean> => {
+    if (step === 'tax') {
+      return run(() => rpc('save_parent_legal', { p: { ...p, mobile: p.mobile.replace(/[\s()-]/g, '') } }))
+    }
+    if (step === 'teens') {
+      return run(async () => { for (const t of fam.teens) { const f = teens[t.id]; await rpc('save_teen_legal', { p_teen: t.id, p: { legal_first_name: f.first, legal_last_name: f.last, date_of_birth: f.dob, relationship: f.rel } }) } })
+    }
+    if (step === 'tfn') {
+      return run(async () => { for (const t of fam.teens) await rpc('save_tfn_choice', { p_teen: t.id, p_choice: tfn[t.id] }) })
+    }
+    if (step === 'documents') {
+      const ids = acct.documents.filter((d) => !d.accepted_at).map((d) => d.id)
+      return ids.length ? run(() => rpc('accept_documents', { p_ids: ids })) : true
+    }
+    return true
+  }
+  const onNext = async () => {
+    const problem = check()
+    if (problem) { setErr(problem); return }
+    if (step === 'check') {
+      if (await run(() => rpc('submit_account_opening', {}))) setSubmitted(true)
+      return
+    }
+    if (await save()) next()
+  }
+
+  const footer = (
+    <>
+      {err && <p className="err" role="alert" id="open-err">{err}</p>}
+      <button type="button" className="b pri wide" id="open-next" disabled={busy} onClick={() => void onNext()}>
+        {busy ? 'Saving…' : step === 'check' ? 'Submit' : 'Continue'}
+      </button>
+    </>
+  )
+
+  return (
+    <Flow side="parent" title={STEP_TITLE[step]} step={i + 1} of={steps.length} onBack={prev} onClose={() => navigate('/parent')} footer={footer}>
+      {step === 'you' && (
+        <>
+          <p className="muted">You'll hold {fam.teens.length === 1 ? `${fam.teens[0].nickname}'s account` : 'your teens’ accounts'} for them as trustee. Enter your details exactly as they appear on your driver licence or passport.</p>
+          <Text label="First name" value={p.legal_first_name} onChange={(v) => set('legal_first_name', v)} auto="given-name" />
+          <Text label="Middle names (if any)" value={p.legal_middle_names ?? ''} onChange={(v) => set('legal_middle_names', v)} auto="additional-name" />
+          <Text label="Last name" value={p.legal_last_name} onChange={(v) => set('legal_last_name', v)} auto="family-name" />
+          <Text label="Date of birth" type="date" value={p.date_of_birth} onChange={(v) => set('date_of_birth', v)} auto="bday" />
+          <Text label="Mobile number" type="tel" value={p.mobile} onChange={(v) => set('mobile', v)} auto="tel-national" hint="An Australian mobile, like 0412 345 678." />
+        </>
+      )}
+      {step === 'address' && (
+        <>
+          <p className="muted">Your home address, not a PO box.</p>
+          <Text label="Street address" value={p.address_line1} onChange={(v) => set('address_line1', v)} auto="address-line1" />
+          <Text label="Unit, building (optional)" value={p.address_line2 ?? ''} onChange={(v) => set('address_line2', v)} auto="address-line2" />
+          <Text label="Suburb" value={p.suburb} onChange={(v) => set('suburb', v)} auto="address-level2" />
+          <Field label="State or territory">
+            {({ id }) => (
+              <select id={id} className="sel" value={p.state} autoComplete="address-level1" onChange={(e) => set('state', e.target.value)}>
+                <option value="">Choose…</option>
+                {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            )}
+          </Field>
+          <Text label="Postcode" value={p.postcode} onChange={(v) => set('postcode', v.replace(/\D/g, '').slice(0, 4))} auto="postal-code" inputMode="numeric" />
+        </>
+      )}
+      {step === 'tax' && (
+        <>
+          <Choice legend="Are you an Australian resident for tax purposes?" value={p.tax_resident_au ? 'yes' : 'no'} onChange={(v) => set('tax_resident_au', v === 'yes')}
+            items={[{ v: 'yes', label: 'Yes' }, { v: 'no', label: 'No' }]} />
+          {!p.tax_resident_au && <Text label="Which country are you a tax resident of?" value={p.other_tax_countries ?? ''} onChange={(v) => set('other_tax_countries', v)} auto="country-name" />}
+          {p.tax_resident_au && <Text label="Other countries you're a tax resident of (if any)" value={p.other_tax_countries ?? ''} onChange={(v) => set('other_tax_countries', v)} hint="Leave blank if only Australia." />}
+          <p className="hint">We ask this because the law requires us to report accounts held by tax residents of other countries.</p>
+        </>
+      )}
+      {step === 'teens' && fam.teens.map((t) => {
+        const f = teens[t.id] ?? { first: '', last: '', dob: '', rel: '' }
+        const setT = (patch: Partial<TeenForm>) => setTeens((x) => ({ ...x, [t.id]: { ...f, ...patch } }))
+        const preview = fullName(p.legal_first_name, p.legal_last_name) && fullName(f.first, f.last)
+          ? `${fullName(p.legal_first_name, p.legal_last_name)} ATF ${fullName(f.first, f.last)}` : ''
+        return (
+          <section key={t.id} className="card" aria-labelledby={`teen-${t.id}`}>
+            <h2 id={`teen-${t.id}`} style={{ marginTop: 0 }}>{t.nickname}</h2>
+            <p className="muted" style={{ marginTop: 0 }}>{t.nickname} keeps logging in with their username and PIN. They never see these details.</p>
+            <Text label="Legal first name" value={f.first} onChange={(v) => setT({ first: v })} />
+            <Text label="Legal last name" value={f.last} onChange={(v) => setT({ last: v })} />
+            <Text label="Date of birth" type="date" value={f.dob} onChange={(v) => setT({ dob: v })} />
+            <Choice legend={`You are ${t.nickname}'s`} value={f.rel} onChange={(v) => setT({ rel: v as TeenForm['rel'] })}
+              items={[{ v: 'parent', label: 'Parent' }, { v: 'legal_guardian', label: 'Legal guardian' }]} />
+            {preview && <p className="okbox" id={`acctname-${t.id}`}>Account name: <b>{preview}</b><br /><span className="muted">“ATF” means “as trustee for”: you hold the account for {t.nickname}.</span></p>}
+          </section>
+        )
+      })}
+      {step === 'tfn' && (
+        <>
+          <p className="muted">A tax file number (TFN) isn't required. Without a TFN or an exemption, tax may be taken at the highest rate from some income, such as fund distributions. We don't store the number itself, only whether one has been provided.</p>
+          {fam.teens.map((t) => (
+            <Choice key={t.id} legend={`${t.nickname}'s tax file number`} value={tfn[t.id] ?? ''} onChange={(v) => setTfn((x) => ({ ...x, [t.id]: v as 'provided' | 'not_provided' }))}
+              items={[
+                { v: 'provided', label: 'I’ll provide it', hint: 'We record that a TFN will be provided for this account.' },
+                { v: 'not_provided', label: 'Don’t provide a TFN', hint: 'You can change this later in Account details.' },
+              ]} />
+          ))}
+        </>
+      )}
+      {step === 'documents' && <Documents acct={acct} ticks={ticks} setTicks={setTicks} />}
+      {step === 'check' && <CheckStep acct={acct} p={p} go={go} hasTeens={!!fam.teens.length} />}
+    </Flow>
+  )
+}
+
+/* ------------------------------------------------------------------ parts */
+
+function Text({ label, value, onChange, type = 'text', auto = 'off', hint, inputMode }: {
+  label: string; value: string; onChange: (v: string) => void; type?: string; auto?: string; hint?: string; inputMode?: 'numeric' | 'text' | 'tel'
+}) {
+  return (
+    <Field label={label} hint={hint}>
+      {({ id, describedBy }) => (
+        <input id={id} type={type} value={value} autoComplete={auto} inputMode={inputMode} maxLength={type === 'date' ? undefined : 100}
+          aria-describedby={describedBy} onChange={(e) => onChange(e.target.value)} />
+      )}
+    </Field>
+  )
+}
+
+function Choice({ legend, value, onChange, items }: { legend: string; value: string; onChange: (v: string) => void; items: { v: string; label: string; hint?: ReactNode }[] }) {
+  return (
+    <fieldset className="field" style={{ border: 0, padding: 0, margin: '12px 0' }}>
+      <legend className="lbl">{legend}</legend>
+      <div className="options">
+        {items.map((it) => (
+          <label key={it.v} className={`opt ${value === it.v ? 'on' : ''}`}>
+            <input type="radio" name={legend} value={it.v} checked={value === it.v} onChange={() => onChange(it.v)} />
+            <span className="grow"><b>{it.label}</b>{it.hint && <span className="muted" style={{ display: 'block', fontSize: 14 }}>{it.hint}</span>}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+function Documents({ acct, ticks, setTicks }: { acct: AccountState; ticks: Record<string, boolean>; setTicks: (f: (x: Record<string, boolean>) => Record<string, boolean>) => void }) {
+  const { docs } = useLegalDocs()
+  const [open, setOpen] = useState<string | null>(null)
+  const doc = docs?.find((d) => d.id === open)
+  return (
+    <>
+      <p className="muted">Open each document to read it, then tick it.</p>
+      {acct.documents.map((d) => (
+        <div key={d.id} className="card">
+          <div className="row"><b>{d.title}</b><span className="muted">Version {d.version}</span></div>
+          <p className="muted" style={{ margin: '4px 0 8px' }}>{d.summary}</p>
+          <button type="button" className="b sm" onClick={() => setOpen(d.id)}>Read {d.title}</button>
+          <label className="ack">
+            <input type="checkbox" checked={!!ticks[d.id]} disabled={!!d.accepted_at} onChange={(e) => setTicks((x) => ({ ...x, [d.id]: e.target.checked }))} />
+            <span>{d.accepted_at ? `Accepted on ${longDate(d.accepted_at)}.` : `I have read the ${d.title} and accept it.`}</span>
+          </label>
+        </div>
+      ))}
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={doc?.title ?? 'Document'}>
+        {doc ? <><p className="muted" style={{ marginTop: 0 }}>Version {doc.version}</p><DocBody body={doc.body} level={3} /></> : <Spinner />}
+        <button type="button" className="b pri wide" onClick={() => setOpen(null)}>Close</button>
+      </Sheet>
+    </>
+  )
+}
+
+function CheckStep({ acct, p, go, hasTeens }: { acct: AccountState; p: ParentLegal; go: (s: Step) => void; hasTeens: boolean }) {
+  const row = (label: string, value: ReactNode, s: Step) => (
+    <li className="row-static"><span className="grow"><span className="muted" style={{ display: 'block', fontSize: 13 }}>{label}</span><b>{value}</b></span>
+      <button type="button" className="b sm ghost" onClick={() => go(s)} aria-label={`Change ${label.toLowerCase()}`}>Change</button></li>
+  )
+  return (
+    <>
+      <ul className="rows card">
+        {row('Your name', [p.legal_first_name, p.legal_middle_names, p.legal_last_name].filter(Boolean).join(' '), 'you')}
+        {row('Date of birth', p.date_of_birth ? longDate(p.date_of_birth) : '', 'you')}
+        {row('Mobile', p.mobile, 'you')}
+        {row('Address', [p.address_line1, p.address_line2, `${p.suburb} ${p.state} ${p.postcode}`].filter(Boolean).join(', '), 'address')}
+        {row('Tax residency', p.tax_resident_au ? `Australia${p.other_tax_countries ? `, ${p.other_tax_countries}` : ''}` : p.other_tax_countries ?? '', 'tax')}
+        {acct.teens.map((t) => row(`Account for ${t.nickname}`, t.account_name ?? 'Not added yet', 'teens'))}
+        {acct.teens.map((t) => row(`${t.nickname}'s TFN`, t.tfn_choice === 'provided' ? 'Will be provided' : t.tfn_choice === 'not_provided' ? 'Not provided' : 'Not chosen yet', 'tfn'))}
+        {row('Documents', acct.documents.every((d) => d.accepted_at) ? 'All accepted' : 'Not all accepted yet', 'documents')}
+      </ul>
+      {!hasTeens && <p className="hint">Add a teen to open an account for them. You can do it after this.</p>}
+      <p className="hint">When you submit, we check your identity with the details above. We'll tell you here when it's done.</p>
+    </>
+  )
+}
+
+function Result({ acct }: { acct: AccountState }) {
+  const verified = acct.identity === 'verified'
+  return (
+    <Flow side="parent" title={verified ? 'Your account is open' : 'Thanks, we’re checking your details'} onBack={() => history.back()} noBack
+      footer={<Link className="b pri wide" to="/parent" id="open-done">Done</Link>}>
+      <div className="center" style={{ margin: '12px 0' }}><Icon n={verified ? 'check' : 'clock'} size={48} /></div>
+      <p id="open-result">Identity check: <b>{IDENTITY_TEXT[acct.identity]}</b>.</p>
+      {verified && <p>You can now add money by PayTo or bank transfer, and withdraw to your bank account.</p>}
+      {acct.identity === 'pending' && <p>Most checks finish within a day. You can add money now; it's held as pending and goes into the cash account once your identity is confirmed.</p>}
+      {acct.identity === 'needs_more_info' && <p>{acct.identity_reason ?? 'We need a little more information.'} Check your details in Account details.</p>}
+      {acct.identity === 'failed' && <p>{acct.identity_reason ?? 'We couldn’t confirm your identity.'} Please check your details or contact us.</p>}
+      {acct.teens.map((t) => t.account_name && <p key={t.teen_id} className="okbox">Account name: <b>{t.account_name}</b></p>)}
+    </Flow>
+  )
+}

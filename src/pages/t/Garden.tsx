@@ -388,7 +388,7 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
       )}
       {S && (S.first_fill ?? S.started) && <button type="button" className="more-btn" onClick={() => setPast(true)}>See your garden over time</button>}
       {S && <PastSheet open={past} onClose={() => setPast(false)} teen={teen} now={S} />}
-      <p className="hint">Practice money. Plants grow with deposits and time held — never with price, so the garden never shrinks.</p>
+      <p className="hint">Plants grow with deposits and time held — never with price, so the garden never shrinks.</p>
       <Disclaimer />
     </div>
   )

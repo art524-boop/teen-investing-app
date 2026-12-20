@@ -16,7 +16,7 @@ const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS'
 const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
 const errors = []
 const AXE = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']
-const GENERAL_INFO = 'General information, not advice. Prices are made up for practice.'
+const GENERAL_INFO = 'General information, not advice. Past performance is not a reliable indicator of future performance.'
 
 /** A signed-out phone. Funnel calls are caught here and listed in `events`. */
 async function open(w, h, opts = {}) {
@@ -64,7 +64,7 @@ const axe = async (page, what) => {
   const { ctx, page, events } = await open(390, 844)
   check(new URL(page.url()).pathname === '/', 'signed out: the start screen stays on /')
   check(await page.getByRole('heading', { level: 1 }).isVisible(), `one h1: "${(await page.getByRole('heading', { level: 1 }).textContent())?.trim()}"`)
-  check(await page.getByText('Practice money', { exact: false }).first().isVisible(), 'says "Practice money"')
+  check(await page.getByText(/practice money|made-up/i).count() === 0, 'no "practice money" or "made-up" wording')
 
   // The switch: two tabs, "For parents" first and selected.
   const tl = page.getByRole('tablist', { name: 'Show the cards' })
@@ -103,11 +103,11 @@ const axe = async (page, what) => {
   check(await H.locator('.st-steps li.ok').count() === 3, 'How: steps 1–3 ticked')
   await act.click()
   check(await page.locator('[data-card="how"] .st-fly-seed').count() === 1, 'How: a seed flies to the bed')
-  check(await waitText(H.getByText('Done: $100 of practice money is invested')), 'How: "Done: $100 of practice money is invested"')
-  check(await H.locator('.st-seedling').count() === 1 && await H.locator('.st-tag').textContent() === '$100 · practice', 'How: a seedling is planted, tagged "$100 · practice"')
+  check(await waitText(H.getByText(/^Done: \$100 is invested/)), 'How: "Done: $100 is invested"')
+  check(await H.locator('.st-seedling').count() === 1 && await H.locator('.st-tag').textContent() === '$100 invested', 'How: a seedling is planted, tagged "$100 invested"')
   check(await H.locator('.st-steps li.ok').count() === 4, 'How: all four steps ticked')
   check(await H.locator('.st-count').textContent() === '0 credits' && await H.locator('.st-jar-how').evaluate((j) => { const r = j.querySelector('.st-count').getBoundingClientRect(), c = j.closest('.st-scene').getBoundingClientRect(); return r.left >= c.left && r.right <= c.right }), 'How: the jar starts again for the next level (0 credits, label inside the picture)')
-  check(/\$100 of practice money is invested/.test(await live(page)), 'How: announced')
+  check(/\$100 is invested/.test(await live(page)), 'How: announced')
   check(await panel(page, 'parents').locator('.st-next.go').count() === 1, 'Next is emphasised once the card is done')
   await act.click()
   check(await H.locator('.st-count').textContent() === '90 credits' && (await act.textContent())?.trim() === 'Approve “Mow the lawn”', 'How: "See it again" starts from the beginning')
@@ -135,15 +135,17 @@ const axe = async (page, what) => {
   await W.getByRole('button', { name: 'Invest now' }).click()
   check(/You choose a fund and amount/.test(await beat() ?? ''), 'Ways: tapping the shown way again plays it again')
 
-  // You stay in control: plain facts, what we collect and never collect.
+  // You stay in control: plain facts, what the app keeps and what the parent adds.
   await next(page)
   check(await current(page, 'control'), 'Next → card 3 (You stay in control) in view')
   const C = card(page, 3, 'You stay in control')
-  for (const f of ['You approve every task and every dollar.', 'A PIN locks the parent side on your phone.', 'Practice money only: no bank details, no real trades.']) check(await C.getByText(f).isVisible(), `Control: "${f}"`)
-  const collect = (await C.getByRole('list', { name: 'What we collect about your teen' }).locator('li').allTextContents()).map((t) => t.trim())
+  for (const f of ['You approve every task and every dollar.', 'A PIN locks the parent side on your phone.', 'Your teen sees every dollar, but never your bank, tax or legal details.']) check(await C.getByText(f).isVisible(), `Control: "${f}"`)
+  const collect = (await C.getByRole('list', { name: "What your teen's app keeps" }).locator('li').allTextContents()).map((t) => t.trim())
   check(collect.join() === 'Nickname,Age band,Avatar,Username', `Control: what we collect: ${collect.join(', ')}`)
-  const never = (await C.getByRole('list', { name: 'What we never collect' }).locator('li').allTextContents()).map((t) => t.replace('✕', '').trim())
-  check(never.join() === 'Teen email,Phone,Birth date,Photos,Location', `Control: what we never collect: ${never.join(', ')}`)
+  // Stage 14: no "never collect" list; it says what the parent adds to open the account instead.
+  const fromParent = (await C.getByRole('list', { name: 'What you add when you open their account' }).locator('li').allTextContents()).map((t) => t.trim())
+  check(fromParent.join() === 'Legal name,Date of birth,Tax file number: given or not', `Control: what the parent adds: ${fromParent.join(', ')}`)
+  check(await C.getByText(/never collect/i).count() === 0, 'Control: no "never collect" claim')
 
   // Watch it grow: the month slider, labelled as an example, with the general-information note.
   await next(page)
@@ -198,7 +200,7 @@ const axe = async (page, what) => {
   check(await parent.getAttribute('href') === '/parent/login', '"I\'m a parent" → /parent/login')
   check(await teen.getAttribute('href') === '/teen/join', '"I\'m a teen" → /teen/join on a new phone')
   check(await demo.getAttribute('href') === '/demo' && /private copy/i.test(await demo.textContent() ?? ''), '"Try the demo family" → /demo, "your own private copy"')
-  check(await page.locator('.st-links a[href="/privacy"]').count() === 1 && await page.locator('a[href="/privacy/teen"]').count() === 1 && await page.locator('a[href="/notice"]').count() === 1, 'small links: Privacy policy, Teen privacy guide, Practice money notice')
+  check(await page.locator('.st-links a[href="/legal/privacy"]').count() === 1 && await page.locator('a[href="/legal/teen_guide"]').count() === 1 && await page.locator('a[href="/legal"]').count() === 1, 'small links: Privacy policy, Teen guide, Legal documents')
   const small2 = await smallTargets(page)
   check(small2.length === 0, '44 px tap targets (teens)', small2.join('; '))
   await axe(page, 'teens, the game\'s first step')
@@ -250,7 +252,7 @@ const axe = async (page, what) => {
   check(await waitText(card(page, 1, 'How it works').locator('.st-act').filter({ hasText: 'Approve the $100 milestone' })), 'Enter approves the task')
   check(await page.evaluate(() => document.activeElement?.classList.contains('st-act')), 'focus stays on the button')
   await page.keyboard.press('Enter')
-  check(await waitText(card(page, 1, 'How it works').getByText('Done: $100 of practice money is invested')), 'Enter approves the milestone')
+  check(await waitText(card(page, 1, 'How it works').getByText(/^Done: \$100 is invested/)), 'Enter approves the milestone')
   reached = false
   for (let i = 0; i < 12 && !reached; i++) {
     await page.keyboard.press('Tab')

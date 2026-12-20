@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/auth'
 import { errorText } from '../../lib/api'
 import { track } from '../../lib/track'
 import '../signup.css'
+import { APP_NAME } from '../../lib/app'
 
 type Mode =
   | { kind: 'loading' }
@@ -32,7 +33,7 @@ async function prepare(): Promise<Mode> {
   const { data: en, error: enErr } = await supabase.auth.mfa.enroll({
     factorType: 'totp',
     friendlyName: `Authenticator ${new Date().toISOString()}`, // unique, so set-ups never clash
-    issuer: 'Teen Investing (practice)',
+    issuer: APP_NAME,
   })
   if (enErr || !en) return { kind: 'error', message: errorText(enErr) }
   return { kind: 'enroll', factorId: en.id, qr: en.totp.qr_code, secret: en.totp.secret }
@@ -56,7 +57,7 @@ export default function ParentTwoStep() {
   const started = useRef(false)
 
   useEffect(() => {
-    if (loading || !session || role !== 'parent' || aal === 'aal2' || started.current) return
+    if (loading || !session || (role !== 'parent' && role !== 'owner') || aal === 'aal2' || started.current) return
     started.current = true
     setupOnce().then(setMode)
   }, [loading, session, role, aal])
@@ -64,15 +65,14 @@ export default function ParentTwoStep() {
   // Funnel count: the first-time set-up was shown (once per visit).
   const shown = useRef(false)
   useEffect(() => {
-    if (mode.kind !== 'enroll' || shown.current) return
+    if (mode.kind !== 'enroll' || shown.current || role === 'owner') return
     shown.current = true
     track('twostep_setup_shown', 'parent')
-  }, [mode.kind])
+  }, [mode.kind, role])
 
   if (loading) return <Spinner />
   if (!session || (role !== 'parent' && role !== 'owner')) return <Navigate to="/parent/login" replace />
-  if (role === 'owner') return <Navigate to="/owner" replace /> // the owner screen needs only the password
-  if (aal === 'aal2') return <Navigate to="/parent" replace />
+  if (aal === 'aal2') return <Navigate to={role === 'owner' ? '/owner' : '/parent'} replace />
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -87,14 +87,14 @@ export default function ParentTwoStep() {
         // The set-up on screen no longer exists: start a fresh one.
         setMode({ kind: 'loading' })
         setMode(await setupOnce(true))
-        return setError('That set-up had expired, so here is a new QR code. In your authenticator app, delete the old “Teen Investing” entry, scan this new code, then enter its 6-digit code.')
+        return setError(`That set-up had expired, so here is a new QR code. In your authenticator app, delete the old “${APP_NAME}” entry, scan this new code, then enter its 6-digit code.`)
       }
       return setError(error.code === 'mfa_verification_failed' ? 'That code didn’t match. Codes change every 30 seconds — try the current one.' : errorText(error))
     }
     pending = null
-    if (mode.kind === 'enroll') track('twostep_done', 'parent')
+    if (mode.kind === 'enroll' && role !== 'owner') track('twostep_done', 'parent')
     await refresh()
-    navigate('/parent', { replace: true })
+    navigate(role === 'owner' ? '/owner' : '/parent', { replace: true })
   }
 
   const logOut = () => signOut('/')
@@ -121,7 +121,7 @@ export default function ParentTwoStep() {
       {mode.kind === 'error' && <p className="err" role="alert">{mode.message}</p>}
       {mode.kind === 'verify' && (
         <>
-          <p className="lead">Open your authenticator app and enter the code for Teen Investing.</p>
+          <p className="lead">Open your authenticator app and enter the code for {APP_NAME}.</p>
           {codeField}
         </>
       )}
@@ -149,10 +149,10 @@ export default function ParentTwoStep() {
             </li>
             <li>
               <b>Enter the 6-digit code</b>
-              <span>Type the code the app shows for Teen Investing. It changes every 30 seconds.</span>
+              <span>Type the code the app shows for {APP_NAME}. It changes every 30 seconds.</span>
             </li>
           </ol>
-          <img className="qr" src={mode.qr} alt="QR code to add Teen Investing to your authenticator app" />
+          <img className="qr" src={mode.qr} alt={`QR code to add ${APP_NAME} to your authenticator app`} />
           <p className="fine">Can't scan? On this phone, choose “enter a setup key” in the app and type:</p>
           <p className="secret" aria-label="Setup key">{mode.secret}</p>
           {codeField}

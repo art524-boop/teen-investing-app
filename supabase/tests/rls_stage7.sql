@@ -14,6 +14,18 @@ begin
 end $$;
 create or replace function pg_temp.as_admin()
 returns void language plpgsql as $$ begin execute 'reset role'; perform set_config('request.jwt.claims', '', true); end $$;
+-- Tops up a wallet the way the server does (private.server_add_money), then carries on as the same user.
+-- add_practice_money is locked at go-live, so the tests no longer use it to put money in.
+create or replace function pg_temp.add_money(p_teen uuid, p_amount numeric, p_key text default null)
+returns jsonb language plpgsql as $$
+declare v_role text := current_user; j jsonb;
+begin
+  execute 'reset role';
+  j := private.server_add_money(p_teen, p_amount, p_key);
+  execute format('set local role %I', v_role);
+  return j;
+end $$;
+
 create or replace function pg_temp.res(ok boolean, name text)
 returns text language sql as $$ select (case when ok then 'PASS' else 'FAIL' end) || ' | ' || name $$;
 
@@ -28,8 +40,8 @@ begin
   begin
     perform pg_temp.as_admin();
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
-    values (pa, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's7-a-' || pa || '@example.com', '', '{"provider":"email"}', '{"family_name":"S7 A","display_name":"Sam","consent":"true"}', now(), now()),
-           (pb, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's7-b-' || pb || '@example.com', '', '{"provider":"email"}', '{"family_name":"S7 B","display_name":"Bea","consent":"true"}', now(), now());
+    values (pa, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's7-a-' || pa || '@example.com', '', '{"provider":"email","test_account":true}', '{"family_name":"S7 A","display_name":"Sam","consent":"true"}', now(), now()),
+           (pb, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's7-b-' || pb || '@example.com', '', '{"provider":"email","test_account":true}', '{"family_name":"S7 B","display_name":"Bea","consent":"true"}', now(), now());
     select (raw_app_meta_data ->> 'family_id')::uuid into fa from auth.users where id = pa;
     select (raw_app_meta_data ->> 'family_id')::uuid into fb from auth.users where id = pb;
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -47,8 +59,8 @@ begin
 
     -- Mia: $1,000 practice money, a $100 Level 1 milestone (EX07/EX21), $150 Invest now (EX07), a waiting order.
     perform pg_temp.as_user(c_pa);
-    perform public.add_practice_money(ta, 1000);
-    perform public.add_practice_money(ta2, 300);
+    perform pg_temp.add_money(ta, 1000);
+    perform pg_temp.add_money(ta2, 300);
     perform set_config('app.now', '2026-06-15 11:00+10', true);
     perform public.save_milestone_plan(ta, 100, '{"EX07":50,"EX21":50}', 'Pizza night');
     perform pg_temp.as_admin();
@@ -153,7 +165,7 @@ begin
     begin
       perform public.add_practice_money(ta, 100);
       r := r || text 'FAIL | teen cannot add practice money';
-    exception when insufficient_privilege then r := r || text 'PASS | teen cannot add practice money'; end;
+    exception when insufficient_privilege or raise_exception then r := r || text 'PASS | teen cannot add practice money'; end;
     begin
       perform public.invest_now(ta, '[{"etf_code":"EX07","amount":60}]', 's7-teen-0001');
       r := r || text 'FAIL | teen cannot invest';

@@ -102,6 +102,9 @@ export const sydDayTime = (ms: number) => SYD_DAY_TIME.format(new Date(ms)).repl
 /** "Tue 2 Dec" for a plain date (yyyy-mm-dd) */
 export const sydDate = (d: string) => SYD_DATE.format(new Date(`${d}T12:00:00+10:00`)).replace(',', '')
 export const sydWhen = (iso: string) => SYD_DATE_TIME.format(new Date(iso)).replace(',', '')
+const LONG_DATE = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'long', year: 'numeric' })
+/** "19 December 2026" for a plain date (yyyy-mm-dd) or a timestamp */
+export const longDate = (d: string) => LONG_DATE.format(new Date(d.length === 10 ? `${d}T12:00:00+10:00` : d))
 
 /** v6 countdown: "2d 0h 45m 03s" */
 export function countdown(ms: number): string {

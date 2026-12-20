@@ -228,8 +228,10 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
     const b = readBasics(userId)
     return {
       loading: true, error: '', familyName: b.familyName ?? '', parentName: b.parentName ?? '', teens: Array.isArray(b.teens) ? b.teens : [],
-      // A demo parent's sign-in address ends in demo.invalid, so the banner is right from the start.
-      isDemo: b.isDemo ?? !!session?.user.email?.endsWith('@demo.invalid'),
+      // Known before the first paint, so the demo banner never pushes the screen down: a demo
+      // parent's sign-in address ends in demo.invalid, and a demo teen's sign-in carries
+      // app_metadata.demo (set by the demo-login server function).
+      isDemo: b.isDemo ?? (!!session?.user.email?.endsWith('@demo.invalid') || session?.user.app_metadata?.demo === true),
       tasks: [], submissions: [],
       ideas: [], shoutouts: [], ledger: [], balances: {}, topics: [], modules: [], progress: [], autoModuleCredit: true, generalInfoAckAt: null,
     }

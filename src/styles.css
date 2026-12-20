@@ -438,3 +438,7 @@ input[type=search] { -webkit-appearance: none; appearance: none; }
 .uname { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; margin: 12px 0 8px; padding: 8px 10px; border-radius: 12px; background: #f3f7f4; }
 .uname-v { font-size: 18px; letter-spacing: .02em; overflow-wrap: anywhere; }
 .uname-tip { grid-column: 1 / -1; margin: 0; }
+
+/* Stage 14: legal documents */
+.docbody h2 { margin: 20px 0 6px; font-size: 18px; }
+.docbody p, .docbody li { line-height: 1.55; }

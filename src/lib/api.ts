@@ -70,10 +70,12 @@ async function callFnOnce<T>(name: string, body: Record<string, unknown>): Promi
 }
 
 export function errorText(e: unknown): string {
-  if (e instanceof ApiError) return e.message
-  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: unknown }).message)
+  if (e instanceof ApiError) return words(e.message)
+  if (e && typeof e === 'object' && 'message' in e) return words(String((e as { message: unknown }).message))
   return 'Something went wrong. Please try again.'
 }
+/** Older server messages say "wallet"; the app calls it the cash account. */
+const words = (m: string) => m.replace(/\bThe wallet\b/g, 'The cash account').replace(/\bthe wallet\b/g, 'the cash account')
 
 export const fmtDate = (iso: string) =>
   new Date(iso).toLocaleString('en-AU', {

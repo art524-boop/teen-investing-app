@@ -477,6 +477,8 @@ ul.legend i.dash { border-top-style: dashed; border-top-width: 2px; }
 .field { display: grid; gap: 6px; margin-bottom: 14px; }
 .field > label, .field > .lbl { font-size: 14px; font-weight: 600; color: var(--ink); }
 .field input, .field select, .field textarea { min-height: 48px; border: 1px solid var(--field); border-radius: 12px; padding: 10px 12px; font-size: 16px; background: #fff; width: 100%; }
+.field input[type=radio], .field input[type=checkbox] { width: 20px; height: 20px; min-height: 0; padding: 0; flex: none; accent-color: var(--pri); }
+.field .options { display: grid; gap: 8px; }
 .field textarea { min-height: 96px; resize: vertical; }
 .field .err { margin: 0; }
 .ok-msg { color: var(--up); font-size: 14px; }
@@ -609,3 +611,17 @@ fieldset.options legend { padding: 0; margin-bottom: 6px; }
 
 /* Room under a PIN box so its focus ring never touches the button below it. */
 input.pin { margin-bottom: 12px; }
+
+/* Stage 14: payment states, statements, documents */
+.pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--ink); }
+.pill.st-cleared, .pill.st-paid { background: #e3f4ea; color: #17603a; }
+.pill.st-pending, .pill.st-requested { background: #fff3d6; color: #7a5300; }
+.pill.st-failed { background: #fde8e6; color: #9b2c22; }
+.statement { font-size: 14px; }
+.statement hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+.st-line { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.st-line.st-bold { font-weight: 700; }
+.st-line .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.docbody h2, .docbody h3 { margin: 18px 0 6px; }
+.docbody p, .docbody li { line-height: 1.5; }
+.codein { font-family: ui-monospace, monospace; letter-spacing: .2em; text-transform: uppercase; font-size: 20px !important; }

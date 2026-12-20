@@ -83,12 +83,12 @@ async function plant(page, k) {
       } catch { await route.continue().catch(() => {}) }
     })
   }
-  await rpcAs(parent, 'add_practice_money', { p_teen: teenId, p_amount: 50, p_idempotency_key: k() })
+  await rpcAs(parent, 'request_deposit', { p_teen: teenId, p_amount: 50, p_method: 'payto', p_idempotency_key: k() })
   const r = await rpcAs(parent, 'invest_now', { p_teen: teenId, p_lines: [{ etf_code: pick.code, amount: 50 }], p_idempotency_key: k() })
   if (!inv.market?.open) {
     await page.waitForTimeout(2500)
     id = r?.order_id ?? ''
-    await rpcAs(parent, 'add_practice_money', { p_teen: teenId, p_amount: 1, p_idempotency_key: k() })
+    await rpcAs(parent, 'request_deposit', { p_teen: teenId, p_amount: 1, p_method: 'payto', p_idempotency_key: k() })
     // The test's order never really fills: cancel it once the garden has played it.
     setTimeout(() => { void rpcAs(parent, 'cancel_order', { p_order: id }).catch(() => {}) }, 20000)
   }

@@ -1,5 +1,10 @@
 # Handoff: after Stage 13b, before Stage 14
 
+> **Update, 19 December 2026:** Stage 14 is built and tested on the PR 21 preview (0.10.0), not
+> merged. Report: `docs/reports/stage-14.md`. At "go live": merge, then apply
+> `supabase/golive/stage14_golive.sql` (invite-code sign-up on, deposits only, `add_practice_money`
+> locked) and confirm the settings. Until then the live 0.9.1 app keeps working unchanged.
+
 Read this first in any new chat that works on this app. It says where things stand, how we work,
 how to test, and what Stage 14 must be careful about. `CLAUDE.md` (project rules) still applies,
 and `docs/decisions.md` (Yesh's decisions) wins over it wherever they differ.

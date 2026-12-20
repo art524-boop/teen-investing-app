@@ -90,7 +90,7 @@ export default function Demo() {
     <Layout side="neutral" title="Demo family">
       <p><Link to="/">← Back</Link></p>
       <h1>Try the demo family</h1>
-      <p className="lead">A parent (Alex) and a teen (Jamie) in their own practice family. You get a private copy for 24 hours, so nothing you try affects anyone else.</p>
+      <p className="lead">A parent (Alex) and a teen (Jamie) in their own demo family. You get a private copy for 24 hours, so nothing you try affects anyone else.</p>
       <form onSubmit={submit} noValidate>
         <Field label="Demo code">
           {({ id }) => (
@@ -113,7 +113,7 @@ export default function Demo() {
         </div>
       )}
       {session && <p className="fine">Opening the demo logs this phone out of any other account first.</p>}
-      <p className="fine">Practice money only. The demo code opens only the demo family, never a real one.</p>
+      <p className="fine">The demo family, its money and its numbers are examples. The demo code opens only the demo family, never a real one.</p>
     </Layout>
   )
 }

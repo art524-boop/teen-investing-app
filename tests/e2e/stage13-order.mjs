@@ -1,7 +1,7 @@
 // Stage 13 Parts A and C (parent ordering feels like planting; the three ways explained in place;
 // the teen's money split by source) and Part G1 on the Invest and Money screens (placeholders, no
 // jumps). On a private demo copy (never the shared demo family or a real one): it places and cancels
-// one small Invest-now order with practice money. A "bought straight away" answer is played by the
+// one small Invest-now order. A "bought straight away" answer is played by the
 // test when the market is closed (nothing is bought for it).
 //
 // Run: npm run build && npx vite preview --port 4183, then
@@ -54,7 +54,7 @@ try {
     const plants = await page.locator('ul.rows .row-link svg.fplant').count()
     check(rows >= 6 && plants === rows, `fund list: every fund shows its plant (${plants}/${rows})`)
     const exp = page.locator('#how-now')
-    check(/Buy a fund once, with practice money from the wallet\./.test(await exp.innerText()), 'Invest now: one plain sentence at the top')
+    check(/Buy a fund once, with money from the cash account\./.test(await exp.innerText()), 'Invest now: one plain sentence at the top')
     await page.screenshot({ path: `${SHOTS}/a1-fund-picker.png` })
     await exp.getByRole('button', { name: 'How this works' }).click()
     const sh = page.getByRole('dialog', { name: 'How Invest now works' })
@@ -70,7 +70,7 @@ try {
     check(/What's inside/.test(inside) && /About 1,500 companies/.test(inside), 'fund page: "What\'s inside" with how many companies')
     check(await page.locator('.inside .waffle > i').count() === 50 && await page.locator('.inside .kindkey li').count() >= 3, 'fund page: what kind, as 50 squares (2% each) with a key')
     check(await page.locator('.inside .toplist li').count() === 3, 'fund page: the three biggest parts (described, not named)')
-    check(/made-up fund/i.test(inside) && /General information only/.test(inside), 'fund page: "What\'s inside" says it is a made-up example, general information only')
+    check(/general example/i.test(inside) && /General information, not advice/.test(inside), 'fund page: "What\'s inside" says it is a general example, general information only')
     check(await page.locator('.fundtop svg.fplant').count() === 1 && /Grows as a gum tree/.test(await page.locator('.fundtop').innerText()), 'fund page: the fund\'s plant (gum tree) beside the price')
     await page.waitForTimeout(800)
     await page.screenshot({ path: `${SHOTS}/a1-fund-whats-inside.png`, fullPage: true })
@@ -102,7 +102,7 @@ try {
     const m = (await snap()).market
     check(/Global Technology/.test(t) && /\$60\.00/.test(t), 'review: the fund and the amount')
     check(/about [\d.,]+ units at \$[\d.,]+ each/.test(t), 'review: about how many units')
-    check(new RegExp(`${T.nickname}'s practice wallet`).test(t) && /free now · \$[\d,.]+ after/.test(t), 'review: which wallet it comes from, before and after')
+    check(new RegExp(`${T.nickname}'s cash account`).test(t) && /free now · \$[\d,.]+ after/.test(t), 'review: which wallet it comes from, before and after')
     const when = (await page.locator('#order-when').innerText()).split('\n')[0]
     check(m.open ? when === 'Buys now' : /^Buys when the market opens (today|tomorrow|Monday|Tuesday|Wednesday|Thursday|Friday) 10am$/.test(when), `review: when it buys, in plain words ("${when}")`)
     await page.screenshot({ path: `${SHOTS}/a3-review.png` })
@@ -189,14 +189,14 @@ try {
     await card.getByRole('button', { name: 'Cancel' }).click()
     await page.locator('#confirm-cancel').click()
     const toast = await page.locator('.rd-toast').innerText({ timeout: 10000 }).catch(() => '')
-    check(/^Order cancelled\. \$60\.00 is back in the wallet\.$/.test(toast.trim()), `cancel: calm words ("${toast.trim()}")`)
+    check(/^Order cancelled\. \$60\.00 is back in the cash account\.$/.test(toast.trim()), `cancel: calm words ("${toast.trim()}")`)
     check(await page.locator('.confetti').count() === 0, 'cancel: no celebration')
     await ctx.close()
   }
   for (const [what, route, re] of [
-    ['wallet too short', (r) => r.fulfill({ status: 400, json: { code: 'P0001', message: 'The wallet has $10.00 free. Add $50.00 to the wallet first.', hint: 'add_money', details: null } }), /^Nothing was bought\. The wallet has \$10\.00 free/],
+    ['wallet too short', (r) => r.fulfill({ status: 400, json: { code: 'P0001', message: 'The wallet has $10.00 free. Add $50.00 to the wallet first.', hint: 'add_money', details: null } }), /^Nothing was bought\. The cash account has \$10\.00 free\. Add \$50\.00 to the cash account first/],
     ['no connection', (r) => r.abort('internetdisconnected'), /^Nothing was bought: the app couldn't reach the server/],
-    ['another problem', (r) => r.fulfill({ status: 400, json: { code: 'P0001', message: 'Unknown ETF in the order.', hint: null, details: null } }), /^Nothing was bought and no practice money moved\./],
+    ['another problem', (r) => r.fulfill({ status: 400, json: { code: 'P0001', message: 'Unknown ETF in the order.', hint: null, details: null } }), /^Nothing was bought and no money moved\./],
   ]) {
     const { ctx, page } = await open(parent, '/parent/invest/etf/EX07', { route: (c) => c.route('**/rest/v1/rpc/invest_now', route) })
     await page.getByRole('button', { name: 'Buy' }).click({ timeout: 20000 })
@@ -205,7 +205,7 @@ try {
     await page.getByRole('button', { name: /Confirm/ }).click()
     const msg = await page.locator('#order-problem').innerText({ timeout: 15000 }).catch(() => '')
     check(re.test(msg.trim()), `failed order (${what}): calm and says nothing was bought ("${msg.trim().split('\n')[0].slice(0, 90)}")`)
-    if (what === 'wallet too short') check(await page.locator('#order-problem').getByRole('button', { name: 'Add practice money' }).isVisible(), 'failed order (wallet too short): offers "Add practice money"')
+    if (what === 'wallet too short') check(await page.locator('#order-problem').getByRole('button', { name: 'Add money' }).isVisible(), 'failed order (cash too short): offers "Add e money"')
     check(await page.locator('h1').innerText() === 'Check and confirm' && await page.locator('.confetti').count() === 0, `failed order (${what}): stays on the review, no celebration`)
     if (what === 'no connection') await page.screenshot({ path: `${SHOTS}/a6-failed-offline.png` })
     await ctx.close()
@@ -217,7 +217,7 @@ try {
     ['/parent/invest/milestones', 'milestones', new RegExp(`^Invests a set amount each time ${T.nickname} earns enough credits\\.$`), 'How milestones work', 'Show me a level'],
   ]) {
     const writes = []
-    const { ctx, page } = await open(parent, path, { route: (c) => c.route(/rpc\/(save_|approve_|invest_now|add_practice|cancel_)/, (r) => { writes.push(r.request().url()); return r.continue() }) })
+    const { ctx, page } = await open(parent, path, { route: (c) => c.route(/rpc\/(save_|approve_|invest_now|request_deposit|cancel_)/, (r) => { writes.push(r.request().url()); return r.continue() }) })
     const exp = page.locator(`#how-${id}`)
     await exp.waitFor({ timeout: 20000 })
     check(sentence.test((await exp.locator('p').innerText()).trim()), `${id}: one plain sentence at the top`)
