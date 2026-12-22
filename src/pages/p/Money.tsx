@@ -243,10 +243,12 @@ function docLines(doc: DocData): { title: string; file: string; lines: PdfLine[]
   if (doc.type === 'month') {
     const s = doc.d
     const name = monthName(s.from.slice(0, 7))
-    head(`Monthly statement: ${name}`, [`Account: ${s.account_name ?? 'Not opened yet'}`, `Reference ${s.reference} · ${longDate(s.from)} to ${longDate(s.to)}`])
+    // Until the month is over the figures are as at today, not the end of the month.
+    const over = s.made_on > s.to
+    head(`Monthly statement: ${name}`, [`Account: ${s.account_name ?? 'Not opened yet'}`, `Reference ${s.reference} · ${longDate(s.from)} to ${longDate(s.to)}`, ...(over ? [] : ['This month isn’t over yet, so these figures may change.'])])
     sec('Summary')
     kv('Value at the start of the month', money(n(s.opening_value)))
-    kv('Value at the end of the month', money(n(s.closing_value)), true)
+    kv(over ? 'Value at the end of the month' : `Value on ${longDate(s.made_on)}`, money(n(s.closing_value)), true)
     kv('Money put in since the account opened', money(n(s.put_in_total)))
     if (s.cash_now != null) kv('Cash account today', money(n(s.cash_now)))
     kv('Fees this month', money(n(s.fees)))
@@ -259,7 +261,7 @@ function docLines(doc: DocData): { title: string; file: string; lines: PdfLine[]
     sec('Orders')
     if (!s.orders.length) L.push({ text: 'None this month.', muted: true })
     s.orders.forEach((o) => L.push({ text: `${longDate(o.date)} · ${KIND[o.kind]} · ${o.funds} · ${o.number}${n(o.fee) ? ` · fee ${money(n(o.fee))}` : ''}`, right: money(n(o.amount)) }))
-    sec('Investments held at the end of the month')
+    sec(over ? 'Investments held at the end of the month' : `Investments held on ${longDate(s.made_on)}`)
     holdings(s.holdings)
     return { title: `Monthly statement ${name}`, file: `statement-${s.from.slice(0, 7)}.pdf`, lines: L }
   }
