@@ -12,7 +12,7 @@ import { Link, useNavigate } from '../../lib/router'
 import { useAuth } from '../../lib/auth'
 import { bumpLive, rpc, useCached } from '../../lib/cache'
 import { useFamily } from '../../lib/familyData'
-import { money } from '../../lib/invest'
+import { milestoneMoneyWord, money } from '../../lib/invest'
 import { useGarden } from '../../lib/gardenData'
 import { useInvest } from '../../lib/investData'
 import { BADGES, auDate, sydDay } from '../../lib/stats'
@@ -142,6 +142,7 @@ export function MeLevels() {
   const fam = useFamily()
   const back = useBack('/teen/me')
   const st = useLevel(me?.id ?? '')
+  const { orders } = useInvest()
   if (!me) return <TeenLoading />
   const nextTopic = fam.topics.find((t) => t.unlock_level === st.done.length + 1)
   return (
@@ -151,7 +152,7 @@ export function MeLevels() {
         <h2 className="h3" id="lv-h">Levels</h2>
         <ol className="timeline">
           {st.done.map((m) => (
-            <li key={m.id} className="done"><span className="tl-dot" aria-hidden="true"><Icon n="check" size={14} /></span><span><b>Level {m.level}</b><span className="muted">Reached {auDate(sydDay(m.reached_at))} · {money(Number(m.amount))} invested{m.perk ? ` · ${m.perk}` : ''}</span></span></li>
+            <li key={m.id} className="done"><span className="tl-dot" aria-hidden="true"><Icon n="check" size={14} /></span><span><b>Level {m.level}</b><span className="muted">Reached {auDate(sydDay(m.reached_at))} · {money(Number(m.amount))} {milestoneMoneyWord(m, orders)}{m.perk ? ` · ${m.perk}` : ''}</span></span></li>
           ))}
           {st.pending && <li className="cur"><span className="tl-dot" aria-hidden="true" /><span><b>Level {st.pending.level} reached</b><span className="muted">Waiting for {fam.parentName} to approve · {money(Number(st.pending.amount))} to invest</span></span></li>}
           {!st.pending && <li className="cur"><span className="tl-dot" aria-hidden="true" /><span><b>Level {st.done.length + 1}</b><span className="muted">{Math.min(st.credits, st.z)} of {st.z} credits · {money(st.z)} invested when you reach it{nextTopic ? ` · unlocks ${nextTopic.title}` : ''}</span></span></li>}
