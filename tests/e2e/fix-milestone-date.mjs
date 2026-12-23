@@ -33,10 +33,11 @@ try {
         try {
           const r = await route.fetch()
           const j = await r.json()
-          j.milestones = [{
-            id: '00000000-0000-4000-8000-000000000011', teen_id: j.wallets[0].teen_id, level: 1, amount: 100, credits_total: 100,
+          // For every teen, so it doesn't matter which one the screen opens on.
+          j.milestones = j.wallets.map((w, i) => ({
+            id: `00000000-0000-4000-8000-00000000001${i}`, teen_id: w.teen_id, level: 1, amount: 100, credits_total: 100,
             perk: null, reached_at: at, approved_at: at, order_id: null,
-          }]
+          }))
           await route.fulfill({ response: r, json: j })
         } catch { await route.continue().catch(() => {}) }
       })
