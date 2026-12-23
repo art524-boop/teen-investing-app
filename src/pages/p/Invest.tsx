@@ -11,7 +11,7 @@ import {
   type Etf, type Order, type Split,
 } from '../../lib/invest'
 import { useMarketNow } from '../../components/invest'
-import { levelLine, plural, teenLevel } from '../../lib/stats'
+import { levelLine, plural, sydDay, teenLevel } from '../../lib/stats'
 import {
   Confetti, Disclaimer, Empty, Flow, Icon, Info, MixBar, RangeChips, Sheet, Spark, TimeChart, sliceRange, useBack, useMore, useUi,
   type Range,
@@ -782,7 +782,7 @@ export function Milestones() {
       {done.length > 0 && <>
         <h2 className="sec">Reached</h2>
         <ol className="timeline">
-          {done.map((m) => <li key={m.id}><span className="tl-dot" aria-hidden="true"><Icon n="check" size={14} /></span><span><b>Level {m.level}</b><span className="muted one">{money(m.amount)} {milestoneMoneyWord(m, inv.orders)}{m.perk ? ` · ${m.perk}` : ''}{m.approved_at ? ` · ${sydDate(m.approved_at.slice(0, 10))}` : ''}</span></span></li>)}
+          {done.map((m) => <li key={m.id}><span className="tl-dot" aria-hidden="true"><Icon n="check" size={14} /></span><span><b>Level {m.level}</b><span className="muted one">{money(m.amount)} {milestoneMoneyWord(m, inv.orders)}{m.perk ? ` · ${m.perk}` : ''}{m.approved_at ? ` · ${sydDate(sydDay(m.approved_at))}` : ''}</span></span></li>)}
         </ol>
       </>}
       <Disclaimer />
