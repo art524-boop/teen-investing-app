@@ -34,4 +34,5 @@ address must be added to the function setting `APP_ORIGINS`.
 
 ## Undo
 The migrations (062 to 064) only add things, and version 0.10.0 keeps working on them. To go back, publish the last
-Netlify deploy and run `supabase/golive/stage15a_golive_undo.sql`.
+Netlify deploy and run `supabase/golive/stage15a_golive_undo.sql`. The undo leaves the server functions' address set:
+the push job reads it on both versions, so clearing it would stop every push.

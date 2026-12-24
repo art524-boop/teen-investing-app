@@ -31,7 +31,9 @@ Everything is stored in the database's Sydney region. "Server only" means no pho
 
 ## Deleting
 A parent can delete everything from Account, Privacy. Money is closed first, then the logins and family records go.
-What the law makes a business keep moves to a locked table with no nickname, tasks or lessons in it. The number of years
+What the law makes a business keep moves to a locked table: orders, deposits, withdrawals, statements, documents
+accepted, and who they belong to (legal names, birth dates, home address, BSB and last 3 digits of the bank account).
+No nickname, email, mobile, tasks or lessons. Exactly what must be kept is a question for the lawyer. The number of years
 is a setting (`keep_years`, now 7) and the lawyer must confirm it. Jobs delete the rest on time by themselves.
 
 ## Companies involved

@@ -57,7 +57,7 @@ export default function Close() {
       </li>
     )
   }
-  const sell = rows((l) => l.orders ? { t: `${plural(l.orders, 'order')} still waiting`, to: '/parent/invest/orders' } : l.holdings ? { t: `${plural(l.holdings, 'fund')} still held`, to: '/parent/invest' } : null)
+  const sell = rows((l) => l.orders ? { t: `${plural(l.orders, 'order')} still waiting`, to: '/parent/invest/orders' } : l.holdings ? { t: `${plural(l.units ?? 1, 'fund')} still held, worth ${money(l.holdings)}`, to: '/parent/invest' } : null)
   const settle = rows((l) => l.settling ? { t: `${money(l.settling)} from sales arrives by ${sydDate(l.settles_on!)}` } : null)
   const cash = rows((l) => l.cash ? { t: `${money(l.cash)} in the cash account`, to: '/parent/invest/money' } : l.coming ? { t: `${plural(l.coming, 'deposit')} still arriving`, to: '/parent/invest/money' } : l.going ? { t: `${plural(l.going, 'withdrawal')} on the way to your bank`, to: '/parent/invest/money' } : null)
   return (
@@ -80,7 +80,8 @@ export default function Close() {
       ) : s.status === 'cooling' ? (
         <>
           <div className="note warn" id="close-cooling" role="status"><Icon n="clock" size={20} /><span><b>{teen ? `${teen.nickname}’s account` : 'Your account'} closes on {fmtDate(s.closes_at!)}.</b> You can stop it any time before then.</span></div>
-          <p>What’s kept: money records (orders, deposits, withdrawals and the names on the account) for {s.keep_years} years, because financial records have to be kept. Tasks, notes, the garden and usernames are deleted.</p>
+          <p id="close-kept"><b>What we keep for {s.keep_years} years:</b> orders, deposits, withdrawals, statements and the documents you accepted. With them we keep who they belong to: legal names, birth dates, your home address, and the BSB and last 3 digits of your bank account. Financial records have to be kept. They sit in a locked place the app can’t read.</p>
+          <p><b>What we delete:</b> logins, email, mobile number, nicknames, tasks, notes, lessons and the garden.</p>
           <p><Link to="/parent/statements/download">Download your records</Link> before that day. You can’t get them from the app afterwards.</p>
           {err && <p className="err" role="alert">{err}</p>}
           <button type="button" className="b pri wide" id="close-stop" disabled={busy} onClick={() => void run('stop_closing', 'Closing stopped. The account stays open.')}>{busy ? 'One moment…' : 'Keep the account open'}</button>
@@ -100,7 +101,7 @@ export default function Close() {
         </>
       )}
       <Sheet open={sure} onClose={() => setSure(false)} title={`Close ${what}?`}>
-        <p style={{ marginTop: 0 }}>In {s?.cooling_days} days {teen ? `${teen.nickname}’s sign-in, tasks, credits and garden are` : 'every sign-in, task, credit and garden in your family is'} deleted for good. Money records are kept for {s?.keep_years} years.</p>
+        <p style={{ marginTop: 0 }}>In {s?.cooling_days} days {teen ? `${teen.nickname}’s sign-in, tasks, credits and garden are` : 'every sign-in, task, credit and garden in your family is'} deleted for good. Money records, with your names, birth dates and home address, are kept for {s?.keep_years} years.</p>
         {err && <p className="err" role="alert">{err}</p>}
         <button type="button" className="b danger wide" id="close-sure" disabled={busy} onClick={() => void run('confirm_closing')}>{busy ? 'One moment…' : 'Yes, close it'}</button>
         <button type="button" className="b wide" style={{ marginTop: 8 }} onClick={() => setSure(false)}>Not now</button>
