@@ -11,6 +11,7 @@ export default function Security() {
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
   const [busy, setBusy] = useState(false)
+  const [nonce, setNonce] = useState<string | null>(null) // null until the server asks for an emailed code
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   const change = async (e: FormEvent) => {
@@ -19,10 +20,18 @@ export default function Security() {
     if (pw.length < 10) return setMsg({ ok: false, text: 'Please use at least 10 characters.' })
     if (pw !== pw2) return setMsg({ ok: false, text: 'The two passwords don’t match.' })
     setBusy(true)
-    const { error } = await supabase.auth.updateUser({ password: pw })
+    const { error } = await supabase.auth.updateUser(nonce ? { password: pw, nonce: nonce.trim() } : { password: pw })
+    // Logged in for a while: the server wants to know it's still you, with a code sent by email.
+    if (error?.code === 'reauthentication_needed') {
+      const { error: sent } = await supabase.auth.reauthenticate()
+      setBusy(false)
+      if (sent) return setMsg({ ok: false, text: 'We couldn’t send a code just now. Log out, log in again, then change your password.' })
+      setNonce('')
+      return setMsg({ ok: true, text: 'We emailed you a code to make sure it’s you. Enter it below, then tap Change password.' })
+    }
     setBusy(false)
-    if (error) return setMsg({ ok: false, text: errorText(error) })
-    setPw(''); setPw2('')
+    if (error) return setMsg({ ok: false, text: error.code === 'reauthentication_not_valid' ? 'That code isn’t right, or it has run out. Check the newest email.' : error.code === 'same_password' ? 'That’s the password you have now. Choose a new one.' : errorText(error) })
+    setPw(''); setPw2(''); setNonce(null)
     setMsg({ ok: true, text: 'Your password has been changed.' })
   }
 
@@ -47,8 +56,13 @@ export default function Security() {
         <Field label="Enter it again">
           {({ id }) => <input id={id} type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />}
         </Field>
+        {nonce !== null && (
+          <Field label="Code from your email">
+            {({ id }) => <input id={id} type="text" inputMode="numeric" autoComplete="one-time-code" value={nonce} onChange={(e) => setNonce(e.target.value)} />}
+          </Field>
+        )}
         {msg && <p className={msg.ok ? 'ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
-        <button className="btn pri wide" type="submit" disabled={busy || !pw}>{busy ? 'Saving…' : 'Change password'}</button>
+        <button className="btn pri wide" type="submit" disabled={busy || !pw || nonce === ''}>{busy ? 'Saving…' : 'Change password'}</button>
       </form>
 
       <p className="fine" style={{ marginTop: 16 }}>Lost your authenticator app? For now, ask the app owners to reset it for you.</p>

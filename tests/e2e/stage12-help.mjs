@@ -233,7 +233,7 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [768, 1024], [844, 390
 {
   // Hold the teen's numbers back for 3 s: grey placeholders show, never "No funds yet" or $0.00.
   const slow = async (page) => {
-    for (const fn of ['teen_investments', 'invest_snapshot']) {
+    for (const fn of ['teen_investments', 'family_investments', 'market_snapshot']) {
       await page.route(`**/rest/v1/rpc/${fn}`, async (route) => { await new Promise((r) => setTimeout(r, 3000)); await route.continue() })
     }
   }

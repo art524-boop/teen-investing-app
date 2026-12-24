@@ -142,8 +142,10 @@ a.row-link.card:hover { background: #fbfdfb; }
   .rd-toast { bottom: 32px; }
 
   /* steps: one centred page */
-  .rd-app.flow { max-width: 680px; }
-  .rd-app.flow.two-pane { max-width: 1120px; }
+  .rd-app.flow { max-width: none; }
+  .rd-app.flow > :not(.rd-banner) { width: 100%; max-width: 680px; margin-inline: auto; }
+  .rd-app.flow.two-pane > :not(.rd-banner) { max-width: 1120px; }
+  .rd-app.flow > .rd-banner { width: 100%; max-width: none; margin-inline: 0; }
   .rd-app.flow .rd-footer { position: sticky; left: auto; transform: none; max-width: none; margin-top: auto; }
   .rd-app.flow .rd-main { padding-inline: 24px; padding-bottom: 40px; }
   .rd-app.flow .flowtop, .flowh { margin-top: 12px; }

@@ -74,10 +74,10 @@ try {
   await screen(p, '/parent/invest/funds', { money: true })
   await p.getByRole('searchbox').fill('EX07')
   await p.waitForTimeout(400)
-  const listPct = /([+−-]?\d+\.\d%)/.exec(await p.locator('ul.rows li', { hasText: 'EX07' }).first().innerText())?.[1]
+  const listPct = /([+−-]?\d+\.\d%)/.exec(await p.locator('ul.rows li', { hasText: 'World Shares' }).first().innerText())?.[1]
   const fund = await screen(p, '/parent/invest/etf/EX07', { money: true })
-  const pagePct = /([+−-]?\d+\.\d%) over 1 month/.exec(fund.text)?.[1]
-  check(!!listPct && listPct === pagePct, `EX07 "1 month": list ${listPct}, fund page ${pagePct}`)
+  const pagePct = /([+−-]?\d+\.\d%) over 1 year/.exec(fund.text)?.[1]
+  check(!!listPct && listPct === pagePct, `EX07 over a year: list ${listPct}, fund page ${pagePct}`)
   check(/General information only|not advice/i.test(fund.text), 'fund page: general-information note')
   await screen(p, '/parent/invest/holdings', { money: true })
   await screen(p, '/parent/invest/orders', { money: true })
@@ -120,7 +120,7 @@ try {
   await screen(t, '/teen/learn')
   const money = await screen(t, '/teen/money', { money: true })
   const tchips = (await t.getByRole('group', { name: 'Chart range' }).first().getByRole('button').allInnerTexts()).map((s) => s.trim())
-  check(tchips.join(' ') === '1M 6M 1Y All', `teen Money chart ranges: ${tchips.join(' · ')}`)
+  check(tchips[0] === '5D' && tchips.at(-1) === 'All' && tchips.includes('1M') && !tchips.includes('5Y'), `teen Money chart ranges: ${tchips.join(' · ')}`)
   check(/Value/.test(money.text) && /Put in/.test(money.text) && /Growth since start/.test(money.text), 'teen Money: "Value", "Put in", "Growth since start"')
   const tf = await screen(t, '/teen/money/fund/EX07', { money: true })
   check(/General information only|not advice/i.test(tf.text), 'teen fund page: general-information note')

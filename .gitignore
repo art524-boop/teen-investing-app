@@ -37,3 +37,4 @@ test-results
 playwright-report
 shots-stage11/
 shots-*/
+tests/e2e/.tmp/

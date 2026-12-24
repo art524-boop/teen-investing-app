@@ -115,3 +115,17 @@ export function Sheet(props: { open: boolean; onClose: () => void; title: string
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return <div className="spinner skel" role="status" aria-live="polite"><span className="sr-only">{label}</span><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /></div>
 }
+
+/** Two short lines under a log-in form: what keeps this account safe. */
+export function Assure({ lines }: { lines: string[] }) {
+  return (
+    <ul className="assure" aria-label="How we keep you safe">
+      {lines.map((l) => (
+        <li key={l}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8-7 10-4-2-7-5.4-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg>
+          <span>{l}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}

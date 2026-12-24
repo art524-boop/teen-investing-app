@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from '../../lib/router'
 import { Layout } from '../../components/Layout'
-import { Field, PinInput, Spinner } from '../../components/ui'
+import { Assure, Field, PinInput, Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { callFn, errorText } from '../../lib/api'
@@ -56,6 +56,7 @@ export default function TeenLogin() {
       </form>
       <p className="fine" id="teen-forgot">Forgot your username or PIN? Ask your parent.</p>
       <p className="fine">First time? <Link to="/teen/join">Join with your invite code</Link></p>
+      <Assure lines={['We never ask for your phone number, email or photos.', 'Your PIN is only for you. We’ll never message you to ask for it.']} />
     </Layout>
   )
 }

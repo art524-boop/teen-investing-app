@@ -298,7 +298,7 @@ const axe = async (page, what) => {
   const a1 = await anims(page, '.st-panel *')
   check(a1 === 0, `reduced motion: nothing loops (parents) (${a1})`)
   await tab(page, 'For teens').click(); await gameShown(page)
-  await game(page).getByRole('radio', { name: 'Fox' }).click()
+  await game(page).getByRole('radio', { name: 'Koala' }).click()
   check(await anims(page, '.gm *') === 0, 'reduced motion: the game keeps still')
   await game(page).getByRole('button', { name: 'Next' }).click()
   await game(page).getByRole('button', { name: /Mow the lawn/ }).click()
@@ -351,7 +351,8 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
   }
   const cardW = await page.locator('[data-card="how"] .st-card').evaluate((e) => e.getBoundingClientRect().width)
   const centred = await page.locator('[data-card="how"] .st-card').evaluate((e) => { const r = e.getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - innerWidth / 2) < 2 })
-  if (w >= 700 && h >= 700) check(cardW <= 540 && centred, `${w}×${h}: cards centred, ${Math.round(cardW)} px wide (≤ 540)`)
+  // From 1000 px wide the cards sit beside the welcome picture instead of in the middle.
+  if (w >= 700 && h >= 700) check(cardW <= 540 && (centred || w >= 1000), `${w}×${h}: cards ${w >= 1000 ? 'beside the picture' : 'centred'}, ${Math.round(cardW)} px wide (≤ 540)`)
   if (w > h && h <= 520) {
     const row = await page.locator('[data-card="how"] .st-card').evaluate((e) => getComputedStyle(e).flexDirection)
     check(row === 'row', `${w}×${h}: landscape cards put the picture beside the words`)
