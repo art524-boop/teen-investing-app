@@ -75,7 +75,7 @@ try {
   const a1 = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa']).analyze()
   check(!a1.violations.some((v) => ['serious', 'critical'].includes(v.impact)), 'axe: owner feedback', a1.violations.map((v) => v.id).join())
   await p.getByRole('button', { name: 'Usage' }).click()
-  check(await seen(p.getByText('Families', { exact: true })) && await seen(p.getByRole('table')), 'usage: numbers and the weekly table')
+  check(await seen(p.locator('.kv').getByText('Families', { exact: true })) && await seen(p.getByRole('table')), 'usage: numbers and the weekly table')
   check(!(await p.getByText('Demo family', { exact: true }).count()), 'usage leaves the demo family out')
   await p.getByRole('button', { name: 'Errors' }).click()
   check(await seen(p.getByText(/in total\. Messages have emails, ids and long numbers blanked out/)), 'errors tab')

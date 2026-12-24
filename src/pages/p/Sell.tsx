@@ -114,7 +114,7 @@ export function Sell() {
           <input id="sell-amount" inputMode="decimal" value={amt} aria-describedby="sell-hint" aria-invalid={over || undefined} onChange={(x) => setAmt(x.target.value.replace(/[^\d.]/g, ''))} onKeyDown={(x) => { if (x.key === 'Enter' && !bad) void review() }} /></span></label>
       ) : <p>All {most ? units(most.units_free) : units(h!.units)} units of {name}, worth about {money(most?.most ?? h!.value)} now.</p>}
       <p className={over ? 'err' : 'hint'} id="sell-hint" role={over ? 'alert' : undefined}>{most ? `You can sell up to ${money(most.most)}${most.units_free < h!.units ? '. The rest is in another open sale' : ''}.` : 'Checking what can be sold…'}</p>
-      {most && <p className="hint" id="sell-when">Fee {money(most.fee)}. The money reaches the cash account on {sydDate(most.cash_on)}. A sale can count for tax; the next screen shows the details.</p>}
+      {most && <p className="hint" id="sell-when">{mkt.open ? 'Sells now, at today’s price.' : `The market is closed. This sells ${openWords(mkt.nextOpen, mkt.now)}, at the price then, so the amount can change a little.`} Fee {money(most.fee)}. The money reaches the cash account on {sydDate(most.cash_on)}. A sale can count for tax; the next screen shows the details.</p>}
       <label className="fld"><span>A note for {teen!.nickname} (optional)</span><input value={note} maxLength={200} placeholder="For example, it’s for the school trip" onChange={(x) => setNote(x.target.value)} /></label>
       {err && <p className="err" role="alert">{err}</p>}
       <Disclaimer />

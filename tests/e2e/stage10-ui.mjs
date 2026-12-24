@@ -393,7 +393,7 @@ try {
 
   // ---------------- milestone: settings, reach 100 credits, approve
   await p.goto(`${APP}/parent/invest/milestones`)
-  await p.getByRole('button', { name: /Set up the milestone plan|Milestone settings/ }).click()
+  await p.getByRole('button', { name: /Set up the milestone plan|Change milestones/ }).click()
   await p.getByLabel(/Amount per level/).fill('100')
   await p.getByLabel('Family perk for the next level').fill('Movie night')
   await p.locator('#split-add').click()

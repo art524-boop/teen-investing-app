@@ -7,6 +7,7 @@ import { callFn, errorText } from '../../lib/api'
 import { track } from '../../lib/track'
 import { StepNames } from '../SignupSteps'
 import { APP_NAME } from '../../lib/app'
+import { Pic } from '../../art/Art'
 
 type Step = 1 | 2 | 3 | 4
 type Errs = Partial<Record<'code' | 'name' | 'email' | 'family' | 'consent' | 'password', string>>
@@ -137,7 +138,8 @@ export default function ParentSignUp() {
     <Flow side="parent" title={TITLES[step - 1]} step={step} of={4} onBack={() => (step > 1 ? go((step - 1) as Step) : leave())}
       footer={<button className="b pri wide" type="submit" form="signup-form" disabled={busy}>{nextLabel}</button>}>
       <StepNames names={NAMES} step={step} />
-      {step === 1 && <p className="su-lead">{APP_NAME} is invite-only. Enter the code from your invitation. No code? <Link to="/invitation">Ask for an invitation</Link></p>}
+      <span className="su-pic" aria-hidden="true"><Pic n={(['sprig', 'task', 'gift', 'tree'] as const)[step - 1]} size={72} /></span>
+      {step === 1 && <p className="su-lead">{APP_NAME} is invite-only. Enter the code from your invitation. No code? <Link to="/invitation">How to get one</Link></p>}
       {step === 2 && <p className="su-lead">Three quick steps. It takes about a minute.</p>}
       {step === 3 && <p className="su-lead">Your family's name, and our privacy policy.</p>}
       {step === 4 && <p className="su-lead">Last step: choose a password.</p>}

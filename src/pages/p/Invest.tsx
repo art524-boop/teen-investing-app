@@ -104,7 +104,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
     <PShell title="Invest" sub={fam.teens.length > 1 ? `For ${teen.nickname}` : undefined}>
       {/* Stage 13: this tip sits in the page, above everything, so it never covers a row or button
           (as a bubble above the sticky Invest button it covered the Milestones row). */}
-      <FirstTip id="invest" inline target="#invest-cta" text="Tap Invest to choose a fund and buy with the cash account." />
+      <FirstTip id="invest" inline target="#invest-cta" text="Tap Buy a fund to choose one, then buy it with the cash account." />
       <Cols side={<>
       <ul className="rows card links">
         <li><Link className="row-link" to="/parent/invest/steady"><span className="ri"><Icon n="repeat" size={20} /></span><span className="grow"><b>Steady plan</b><span className="muted one">{steady?.active ? `${money(steady.amount)} ${FREQ[steady.frequency ?? 'fortnightly'].toLowerCase()}${steady.next_due ? ` · next ${sydDate(steady.next_due)}` : ''}` : steady?.paused_reason ? 'Paused. Have a look' : 'Off'}</span></span><Icon n="chev" size={18} /></Link></li>
@@ -114,14 +114,14 @@ function InvestBody({ teen }: { teen: TeenLite }) {
         <li><Link className="row-link" to="/parent/invest/orders"><span className="ri"><Icon n="clock" size={20} /></span><span className="grow"><b>Orders</b><span className="muted one">{waiting.length ? `${plural(waiting.length, 'order')} on the way` : 'Buys, sales and what happened to each'}</span></span>{waiting.length > 0 && <span className="dot inline" aria-hidden="true">{waiting.length}</span>}<Icon n="chev" size={18} /></Link></li>
       </ul>
 
-      <div className="sticky-cta"><Link className="b pri wide" id="invest-cta" to="/parent/invest/funds">Invest</Link></div>
+      <div className="sticky-cta"><Link className="b pri wide" id="invest-cta" to="/parent/invest/funds">Buy a fund</Link></div>
       </>}>
       <section className="card total" aria-labelledby="inv-total">
         <div className="lbl" id="inv-total">{teen.nickname}'s investments</div>
         <div className="big">{money(pf.value)}</div>
         <SinceStart pf={pf} />
         {pts.length > 1
-          ? <TimeChart data={pts} series={[{ key: 'value', label: 'Value', colour: '#1f6b4f', fill: '#1f6b4f14' }, { key: 'put_in', label: 'Put in', colour: '#8a9a93', dash: true, step: true }]}
+          ? <TimeChart data={pts} series={[{ key: 'value', label: 'Value', colour: '#1f6b4f', fill: '#1f6b4f14' }, { key: 'put_in', label: 'Money put in', colour: '#8a9a93', dash: true, step: true }]}
             summary={`Value over ${rangeWords[range]}: ${money(pts[0].value)} to ${money(pts[pts.length - 1].value)}, with ${money(pts[pts.length - 1].put_in)} put in.`} />
           : !hist ? <span className="skel" id="inv-chart-loading" aria-hidden="true" style={{ height: 242, marginTop: 8 }} /> : <p className="hint">The chart starts with the first investment.</p>}
         <RangeChips value={range} onChange={setRange} since={firstFill(inv.orders, teen.id)} />
@@ -140,7 +140,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
           </ul>
           {hold.length > 0 && <Link className="more-btn" to="/parent/invest/holdings">See all holdings{hold.length > 4 ? ` (${hold.length})` : ''}</Link>}
         </>
-      ) : <p className="muted">Nothing bought yet. Tap <b>Invest</b> below to buy a first fund.</p>}
+      ) : <p className="muted">Nothing bought yet. Tap <b>Buy a fund</b> to start.</p>}
 
       </Cols>
       <Disclaimer />
@@ -178,7 +178,7 @@ export function Holdings() {
   // Stage 13 (G1): grey lines in the total card's and the rows' own places until the holdings are in
   // (never "$0.00" or "Nothing bought yet" for a moment).
   if (inv.loading || (!teen && fam.loading)) return (
-    <Flow side="parent" title="Holdings" onBack={back}>
+    <Flow side="parent" wide title="Holdings" onBack={back}>
       <div aria-busy="true" id="holdings-loading">
         <span className="sr-only" role="status">Loading holdings…</span>
         <div className="card" aria-hidden="true"><div className="lbl">Total</div><div className="big"><span className="skel in" style={{ width: 140 }} /></div><div className="muted"><span className="skel in" style={{ width: 110 }} /></div>
@@ -191,9 +191,10 @@ export function Holdings() {
           off small screens when the real rows arrived (a layout jump). No fund is named until then. */}
     </Flow>
   )
-  if (inv.error) return <Flow side="parent" title="Holdings" onBack={back}><LoadProblem /><Disclaimer /></Flow>
+  if (inv.error) return <Flow side="parent" wide title="Holdings" onBack={back}><LoadProblem /><Disclaimer /></Flow>
   return (
     <Flow side="parent" wide title="Holdings" onBack={back}>
+      {teen && <p className="muted forteen">For {teen.nickname}</p>}
       <Cols side={<>
       <ul className="rows card">
         {list.map((h) => { const e = byCode[h.etf_code]; return <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/etf/${h.etf_code}`}><FundPlant cat={e?.category ?? ''} size={36} /><span className="grow"><b>{e?.short_name ?? h.etf_code}</b><span className="muted one">{units(h.units)} units · put in {money(h.invested)}</span></span><span className="num"><b>{money(h.value)}</b><span className={h.value >= h.invested ? 'up' : 'down'}>{signed(h.value - h.invested)}</span></span></Link></li> })}
@@ -304,7 +305,7 @@ export function Funds() {
   const w = useWays().now
   const teen = useTeen()
   const cash = useInvest().wallets[teen?.id ?? '']
-  return <Flow side="parent" wide title="Choose a fund" onBack={back}><HowItWorks id="now" {...w} terms={['etf', 'market', 'waiting']} />{cash && <p className="cashline">Cash account: <b>{money(cash.free_cash)}</b></p>}<FundList /><Disclaimer /></Flow>
+  return <Flow side="parent" title="Choose a fund" onBack={back}><HowItWorks id="now" {...w} terms={['etf', 'market', 'waiting']} />{cash && <p className="cashline">Cash account: <b>{money(cash.free_cash)}</b></p>}<FundList /><Disclaimer /></Flow>
 }
 
 /* ------------------------------------------------------------------ fund page */
@@ -320,6 +321,7 @@ export function FundPage() {
   const k = inv.cats.find((x) => x.code === e?.category)
   const [range, setRange] = useState<Range>('1Y')
   const [moreFacts, setMoreFacts] = useState(false)
+  const mkt = useMarketNow()
   const { data: prices } = useCached(e && q ? `prices:${code}:${q.date}` : null, () => priceHistory(code))
   if (inv.loading) return <Flow side="parent" title="Fund" onBack={back}><CardsLoading id="fund-loading" label="Loading the fund…" cards={3} /></Flow>
   if (inv.error) return <Flow side="parent" title="Fund" onBack={back}><LoadProblem /></Flow>
@@ -369,6 +371,7 @@ export function FundPage() {
         ? <TimeChart data={series} unit="$" series={[{ key: 'price', label: 'Price', colour: ch >= 0 ? '#1f7a45' : '#b4382f', fill: ch >= 0 ? '#1f7a4512' : '#b4382f10' }]} summary={`${e.short_name} price over ${rangeWords[range]}: ${money(series[0].price)} to ${money(q.price)}.`} />
         : !prices && <span className="skel" id="fund-chart-loading" aria-hidden="true" style={{ height: 214, margin: '10px 0 4px' }} />}
       <RangeChips value={range} onChange={setRange} since={prices?.[0]?.date ?? q.firstDate ?? undefined} />
+      {!mkt.open && !stop && <p className="note info" id="fund-closed">The market is closed. An order placed now goes through {openWords(mkt.nextOpen, mkt.now)}, at the price then. You can cancel until it does.</p>}
       <p className="hint" id="price-date">Price for {sydDate(q.date)}. One price per trading day.{e.former_code ? ` This fund used to be ${e.former_code}.` : ''}</p>
       {late && <p className="note info" id="price-late">Today’s price hasn’t arrived yet. Orders wait for it, so nothing goes through at an old price.</p>}
       {held && <Link className="card soft heldrow" to="/parent/invest/holdings"><span>{teen?.nickname} holds <b>{money(held.value)}</b></span><Icon n="chev" size={16} /></Link>}
@@ -602,7 +605,7 @@ export function Steady() {
   useLayoutEffect(() => {
     if (edit && plan) { setD({ amount: String(plan.amount || 25), freq: plan.frequency ?? 'fortnightly', auto: String(plan.auto_amount ?? 100), split: { ...plan.etf_split } }); setErr('') }
   }, [edit]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!teen || !plan) return <Flow side="parent" title="Steady plan" onBack={back}>{inv.loading || (!teen && fam.loading) ? <CardsLoading id="steady-loading" label="Loading the steady plan…" cards={3} /> : inv.error || fam.error ? <LoadProblem /> : <p className="muted">No steady plan for this teen.</p>}</Flow>
+  if (!teen || !plan) return <Flow side="parent" wide title="Steady plan" onBack={back}>{inv.loading || (!teen && fam.loading) ? <CardsLoading id="steady-loading" label="Loading the steady plan…" cards={3} /> : inv.error || fam.error ? <LoadProblem /> : <p className="muted">No steady plan for this teen.</p>}</Flow>
   const w = inv.wallets[teen.id] ?? { free_cash: 0, steady_cash: 0 }
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const a = parseAmount(d.amount), au = parseAmount(d.auto)
@@ -635,6 +638,8 @@ export function Steady() {
   const canResume = !plan.active && plan.started !== false && plan.amount > 0 && (plan.auto_amount ?? 0) >= 100 && Object.keys(plan.etf_split ?? {}).length > 0
   const parts = Object.entries(plan.etf_split).map(([c, p]) => ({ cat: byCode[c]?.category ?? c, title: byCode[c]?.short_name ?? c, value: p }))
   const left = Math.max(0, (plan.auto_amount ?? 100) - w.steady_cash)
+  // The deposit that brings the savings to the amount: that day, or the next time the market opens.
+  const nextBuy = plan.next_due && plan.amount > 0 ? dueAfter(plan.next_due, plan.frequency ?? 'fortnightly', Math.ceil(left / plan.amount) - 1) : null
   const fundNames = (split: Split) => Object.keys(split ?? {}).map((c) => byCode[c]?.short_name ?? c).join(' and ')
   return (
     <Flow side="parent" wide title="Steady plan" onBack={back}>
@@ -646,7 +651,7 @@ export function Steady() {
           <button type="button" className="b pri wide" disabled={busy} data-net onClick={() => void resume()} data-tour="steady-on">{busy ? 'Turning on…' : 'Turn on again'}</button>
           <button type="button" className="more-btn" onClick={() => setEdit(true)}>Change plan</button>
         </>
-        : <button type="button" className="b pri wide" onClick={() => setEdit(true)} data-tour="steady-on">{plan.active ? 'Change plan' : 'Set up and turn on'}</button>}
+        : <button type="button" className={`b wide ${plan.active ? '' : 'pri'}`} onClick={() => setEdit(true)} data-tour="steady-on">{plan.active ? 'Change plan' : 'Set up and turn on'}</button>}
       {plan.active && <button type="button" className="more-btn" disabled={busy} onClick={() => void save(false)}>Pause the plan</button>}
       {err && !edit && <p className="err" role="alert">{err}</p>}
       </>}>
@@ -671,7 +676,7 @@ export function Steady() {
         {plan.active && <div className="wide"><div className="bar" role="progressbar" aria-label="Saved toward the next investment" aria-valuemin={0} aria-valuemax={plan.auto_amount ?? 100} aria-valuenow={Math.min(w.steady_cash, plan.auto_amount ?? 100)}><span style={{ width: `${Math.min(100, (w.steady_cash / (plan.auto_amount ?? 100)) * 100)}%` }} /></div></div>}
         <div><span>Invests once it reaches</span><b>{money(plan.auto_amount ?? 100)}</b></div>
         <div><span>Saved so far</span><b>{money(w.steady_cash)}</b></div>
-        {plan.active && <div className="wide"><span>Still to go</span><b>{left > 0 ? `${money(left)} until it invests` : 'Invests on the next deposit day (9 am)'}</b></div>}
+        {plan.active && <div className="wide"><span>Still to go</span><b>{left > 0 ? `${money(left)} until it invests${nextBuy ? `, about ${sydDate(nextBuy)}` : ''}` : 'Invests on the next deposit day (9 am)'}</b></div>}
       </div>
       </Cols>
       <Disclaimer />
@@ -689,6 +694,16 @@ export function Steady() {
       <BankSheet open={bank} onClose={() => { setBank(false); void inv.reload() }} />
     </Flow>
   )
+}
+/** The due day `n` payments after `day`. */
+function dueAfter(day: string, freq: 'weekly' | 'fortnightly' | 'monthly', n: number) {
+  const d = new Date(`${day}T00:00:00Z`)
+  if (freq === 'monthly') {
+    const want = d.getUTCDate()
+    d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n)
+    d.setUTCDate(Math.min(want, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()))
+  } else d.setUTCDate(d.getUTCDate() + n * (freq === 'weekly' ? 7 : 14))
+  return d.toISOString().slice(0, 10)
 }
 function SegFreq({ value, onChange }: { value: 'weekly' | 'fortnightly' | 'monthly'; onChange: (v: 'weekly' | 'fortnightly' | 'monthly') => void }) {
   return (
@@ -715,7 +730,7 @@ export function Milestones() {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   useLayoutEffect(() => { if (edit && plan) { setD({ amount: String(plan.amount), perk: plan.perk ?? '', split: { ...plan.etf_split } }); setErr('') } }, [edit]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!teen || !plan) return <Flow side="parent" title="Milestones" onBack={back}>{inv.loading || (!teen && fam.loading) ? <CardsLoading id="milestones-loading" label="Loading milestones…" cards={3} /> : inv.error || fam.error ? <LoadProblem /> : <p className="muted">No milestone plan for this teen.</p>}</Flow>
+  if (!teen || !plan) return <Flow side="parent" wide title="Milestones" onBack={back}>{inv.loading || (!teen && fam.loading) ? <CardsLoading id="milestones-loading" label="Loading milestones…" cards={3} /> : inv.error || fam.error ? <LoadProblem /> : <p className="muted">No milestone plan for this teen.</p>}</Flow>
   const st = teenLevel(teen.id, fam.balances[teen.id] ?? 0, inv.plans, inv.milestones)
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const a = parseAmount(d.amount)
@@ -740,7 +755,7 @@ export function Milestones() {
       <HowItWorks id="milestones" {...ways.milestones} terms={['milestone', 'credits']} />
       <Cols side={<>
       <MilestoneShowMe credits={Math.min(st.credits, st.z)} z={st.z} level={st.done.length + 1} teen={teen.nickname} funds={Object.keys(plan.etf_split ?? {}).map((c) => byCode[c]?.short_name ?? c).join(' and ')} />
-      <button type="button" className={`b wide ${noPlan ? 'pri' : ''}`} onClick={() => setEdit(true)}>{noPlan ? 'Set up the milestone plan' : 'Milestone settings'}</button>
+      <button type="button" className={`b wide ${noPlan ? 'pri' : ''}`} onClick={() => setEdit(true)}>{noPlan ? 'Set up the milestone plan' : 'Change milestones'}</button>
       {done.length > 0 && <>
         <h2 className="sec">Reached</h2>
         <ol className="timeline">
@@ -751,7 +766,7 @@ export function Milestones() {
       <div className={`card ms-now ${due ? 'gold' : ''}`}>
         <b>{levelLine(st)}</b>
         <div className="bar" role="progressbar" aria-label={`Credits toward Level ${st.done.length + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={Math.min(st.credits, st.z)}><span style={{ width: `${Math.min(100, (st.credits / st.z) * 100)}%` }} /></div>
-        <div className="muted">Each level invests {whole(st.z)}{plan.perk ? ` · next perk: ${plan.perk}` : ''}</div>
+        <div className="muted">{due ? '' : `${whole(st.z - Math.min(st.credits, st.z)).replace('$', '')} credits to go. `}Each level invests {whole(st.z)} from the cash account, once you approve it{plan.perk ? ` · next perk: ${plan.perk}` : ''}</div>
         {due && <Link className="b pri wide" to={`/parent/invest/milestone?teen=${teen.id}`} style={{ marginTop: 12 }}>Review and approve</Link>}
       </div>
       {noPlan && <p className="err">No milestone plan yet. Choose the funds each milestone buys.</p>}

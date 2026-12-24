@@ -140,7 +140,7 @@ const axe = async (page, what) => {
   await next(page)
   check(await current(page, 'control'), 'Next → card 3 (You stay in control) in view')
   const C = card(page, 3, 'You stay in control')
-  for (const f of ['You approve every task and every dollar.', 'A PIN locks the parent side on your phone.', 'Your teen sees every dollar, but never your bank, tax or legal details.']) check(await C.getByText(f).isVisible(), `Control: "${f}"`)
+  for (const f of ['You approve every task and every dollar.', 'You can lock the parent side with a PIN.', 'Your teen sees every dollar, but never your bank, tax or legal details.']) check(await C.getByText(f).isVisible(), `Control: "${f}"`)
   const collect = (await C.getByRole('list', { name: "What your teen's app keeps" }).locator('li').allTextContents()).map((t) => t.trim())
   check(collect.join() === 'Nickname,Age band,Avatar,Username', `Control: what we collect: ${collect.join(', ')}`)
   // Stage 14: no "never collect" list; it says what the parent adds to open the account instead.

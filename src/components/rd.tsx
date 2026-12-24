@@ -507,7 +507,8 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
   const t0 = dms(data[0].date), t1 = Math.max(dms(data[data.length - 1].date), t0 + 86400000)
   const vals = data.flatMap((d) => series.map((s) => val(d, s.key)))
   const lo0 = Math.min(...vals), hi0 = Math.max(...vals)
-  const zeroBase = series.some((s) => s.step)
+  const stepped = series.find((s) => s.step)
+  const zeroBase = !!stepped
   // Round axis numbers: two to five equal steps of 1, 2, 2.5 or 5 × 10^k that cover every point and
   // leave the least empty space above it. A chart of dollars put in starts at zero; a price doesn't have to.
   const top0 = Math.max(hi0 * 1.02, lo0 + 0.5), room = zeroBase ? top0 : top0 - lo0
@@ -551,7 +552,8 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
           {series.map((s) => {
             let p: string
             if (s.step) { p = `M${x(data[0].date)} ${y(val(data[0], s.key))}`; data.forEach((d, i) => { if (i) p += `H${x(d.date).toFixed(1)}V${y(val(d, s.key)).toFixed(1)}` }); p += `H${(w - Rr).toFixed(1)}` }
-            else p = data.map((d, i) => `${i ? 'L' : 'M'}${x(d.date).toFixed(1)} ${y(val(d, s.key)).toFixed(1)}`).join('')
+            // The day money went in, the value steps up with it. A slope there would look like growth.
+            else p = data.map((d, i) => `${i ? (stepped && val(d, stepped.key) !== val(data[i - 1], stepped.key) ? `H${x(d.date).toFixed(1)}V${y(val(d, s.key)).toFixed(1)}` : `L${x(d.date).toFixed(1)} ${y(val(d, s.key)).toFixed(1)}`) : `M${x(d.date).toFixed(1)} ${y(val(d, s.key)).toFixed(1)}`}`).join('')
             const last = data[data.length - 1]
             return (
               <g key={s.key}>

@@ -323,8 +323,8 @@ const Status = ({ done, children }: { done: boolean; children: ReactNode }) => <
 const HOW_STEPS = [
   'Your teen ticks off a task.',
   'You approve it with one tap.',
-  'Credits fill their jar ($1 each).',
-  'Milestones invest real dollars.',
+  'Credits fill their jar. 1 credit = $1 of your pledge.',
+  'Milestones invest real dollars. Values can fall.',
 ]
 const KANGAROO = AVATARS.find((a) => a.key === 'kangaroo') ?? AVATARS[0]
 
@@ -519,7 +519,7 @@ function ControlCard({ shown, done, onDone }: CardProps) {
       <Body title="You stay in control">
         <ul className="st-facts">
           <li>You approve every task and every dollar.</li>
-          <li>A PIN locks the parent side on your phone.</li>
+          <li>You can lock the parent side with a PIN.</li>
           <li>Your teen sees every dollar, but never your bank, tax or legal details.</li>
         </ul>
         <h3 className="st-h3" id="st-collect">What your teen's app keeps</h3>

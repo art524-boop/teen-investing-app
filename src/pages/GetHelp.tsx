@@ -1,6 +1,6 @@
 // Stage 15 (C1, C2, L4): asking for help, complaining, and asking about personal information.
 // Works signed in (answers arrive in the app) and signed out (answers go to the email given).
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from '../lib/router'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
@@ -79,10 +79,10 @@ export default function GetHelp() {
         {list.length > 0 && <fieldset className="field" style={{ border: 0, padding: 0 }}>
           <legend className="lbl">{kind === 'privacy' ? 'What would you like?' : 'What is it about?'}</legend>
           <div className="options twoup">{list.map((k) => (
-            <label key={k} className={`opt ${about === k ? 'on' : ''}`}><input type="radio" name="about" value={k} checked={about === k} onChange={() => setAbout(k)} /><span className="grow"><b>{ABOUT[k]}</b></span></label>
+            <Fragment key={k}><label className={`opt ${about === k ? 'on' : ''}`}><input type="radio" name="about" value={k} checked={about === k} onChange={() => setAbout(k)} /><span className="grow"><b>{ABOUT[k]}</b></span></label>
+              {kind === 'help' && about === k && <div className="under"><Urgent about={about} who={who} /></div>}</Fragment>
           ))}</div>
         </fieldset>}
-        {kind === 'help' && <Urgent about={about} who={who} />}
         {who === 'visitor' && <Field label="Your email" hint="We’ll answer here.">{({ id, describedBy }) => <input id={id} type="email" inputMode="email" autoComplete="email" aria-describedby={describedBy} value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>}
         <Field label={kind === 'complaint' ? 'What went wrong, and what would put it right?' : 'Tell us more'} hint="Never send a password, PIN or code.">
           {({ id, describedBy }) => <textarea id={id} rows={5} maxLength={4000} aria-describedby={describedBy} value={body} onChange={(e) => setBody(e.target.value)} />}

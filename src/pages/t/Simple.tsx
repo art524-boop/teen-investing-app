@@ -43,7 +43,7 @@ export function SimpleHome({ teen }: { teen: TeenLite }) {
           <section className="card" aria-labelledby="sl-h" id="simple-level">
             <div className="row"><h2 id="sl-h" className="h3" style={{ margin: 0 }}>{st.pending ? `Level ${st.pending.level} reached` : `Level ${st.done.length + 1}`}</h2><span className="muted">{st.pending ? `Waiting for ${fam.parentName}` : `${have} of ${st.z} credits`}</span></div>
             {!st.pending && <div className="bar" role="progressbar" aria-label={`Progress to Level ${st.done.length + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={have}><span style={{ width: `${st.z ? (have / st.z) * 100 : 0}%` }} /></div>}
-            <p className="hint" style={{ marginBottom: 0 }}>{st.pending ? `${money(Number(st.pending.amount))} is invested for you once it’s approved.` : `${money(st.z)} is invested for you when you get there.`}</p>
+            <p className="hint" style={{ marginBottom: 0 }}>{st.pending ? `${money(Number(st.pending.amount))} is invested for you once it’s approved.` : `${money(st.z)} is invested for you when you get there and ${fam.parentName} says yes.`}</p>
           </section>
           <ul className="rows card">
             {row('/teen/tasks', 'tasks', ready ? `${plural(ready, 'task')} ready` : 'No tasks ready', ready ? 'Finish one to earn credits' : 'Suggest one of your own', 'simple-tasks')}

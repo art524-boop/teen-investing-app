@@ -15,7 +15,7 @@ import { currentTopic, useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { rpc } from '../../lib/cache'
 import { buying, money, countdown, sydDayTime } from '../../lib/invest'
-import { describeGarden, growthSteps, wxIconSVG, type GardenState } from '../../lib/garden'
+import { describeGarden, growthSteps, type GardenState } from '../../lib/garden'
 import { monthEnd, monthStart, useGarden } from '../../lib/gardenData'
 import { nextModule, plural, weekStats, weekTip } from '../../lib/stats'
 import { Avatar, Coin, Disclaimer, GardenPic, Icon, Sheet, TabBar, reducedMotion, useTitle, useUi } from '../../components/rd'
@@ -24,6 +24,7 @@ import { REACTIONS, sydneyTime, type GardenModel } from '../../garden/model'
 import type { Fence } from '../../garden/art'
 import { useGardenModel } from '../../garden/useGardenModel'
 import { useGardenEvents } from '../../garden/reactions'
+import { MovedList } from '../../components/Moved'
 import { useMe, useReady } from './common'
 import { SimpleHome } from './Simple'
 import { Pic } from '../../art/Art'
@@ -176,15 +177,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
 
   const W = g.snap?.weather
   const weatherExtra = W && W.categories.length > 0 ? (
-    <ul className="rows">
-      {W.categories.map((c) => (
-        <li key={c.category} className="row-static">
-          <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: `<svg width="26" height="26" viewBox="0 0 32 32">${wxIconSVG(c.weather)}</svg>` }} />
-          <span className="grow"><b>{c.title}</b><span className="muted clamp2">{c.note}</span></span>
-          {c.pct != null && <span className={c.pct >= 0 ? 'up' : 'down'}>{`${c.pct >= 0 ? '+' : '−'}${Math.abs(c.pct).toFixed(1)}%`}</span>}
-        </li>
-      ))}
-    </ul>
+    <MovedList list={W.categories} />
   ) : null
 
   // Short words on narrow screens; screen readers always hear the full words.
@@ -385,7 +378,7 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
         {tipOpen && tipMod && !readOnly && <Link className="row-link" style={{ padding: '6px 0', minHeight: 44 }} to={`/teen/learn/m/${tipMod.id}`}><span className="grow"><b>Lesson: {tipMod.title}</b></span><Icon n="chev" size={18} /></Link>}
       </section>
 
-      {S && S.plants.length === 0 && (
+      {S && S.plants.length === 0 && !waiting.length && (
         <div className="card">
           <b>Your first plant arrives with your first milestone</b>
           <p className="muted" style={{ marginBottom: readOnly ? 0 : undefined }}>Earn {model.z} credits from tasks, shout-outs and lessons. When {fam.parentName} approves your milestone, it's invested and your first plant appears.</p>

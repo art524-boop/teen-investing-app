@@ -61,6 +61,8 @@ await Promise.all(sizes.flatMap((size) => ['public', 'parent', 'teen', 'owner'].
   for (const [, name, path] of rows) {
     errs = []
     await p.goto(APP + path)
+    // The order steps start from a chosen fund.
+    if (name === 'p-order') { await p.goto(`${APP}/parent/invest/etf/EX07`); await p.locator('[data-tour=buy]').click() }
     await p.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {})
     await p.waitForFunction(() => !document.querySelector('.skel, [aria-busy=true], .loading'), null, { timeout: 6000 }).catch(() => errs.push('still loading after 6 s'))
     await p.waitForTimeout(350)

@@ -1,5 +1,6 @@
 // Stage 10 teen Learn: a winding path of topics, a topic screen, swipeable key-point cards, the quiz
 // in focus mode with instant feedback (checked by the server), and a result screen with the ring.
+import { Pic, type PicName } from '../../art/Art'
 import { LessonPic } from '../../art/Lesson'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from '../../lib/router'
@@ -27,6 +28,8 @@ function useLearn() {
 }
 
 /* ------------------------------------------------------------------ path */
+
+const TOPIC_PIC: Record<number, PicName> = { 1: 'seed', 2: 'bank', 3: 'sprig', 4: 'tree', 5: 'orders', 6: 'clock' }
 
 export default function LearnPath() {
   const { fam, me, passed, topics, mods, isOpen } = useLearn()
@@ -60,8 +63,8 @@ export default function LearnPath() {
             return (
               <li key={t.id} style={{ left: `${(xs[i] / W) * 100}%`, top: top + i * step - 34 }}>
                 <button type="button" className={`node ${cls}`} onClick={() => (s.open ? navigate(`/teen/learn/topic/${t.id}`) : setLocked(t.id))}>
-                  <span className="disc" aria-hidden="true">{s.done ? <Icon n="check" size={28} /> : s.open ? <span className="tnum">{i + 1}</span> : <Icon n="lock" size={24} />}</span>
-                  <span className="nlabel"><b>{t.title}</b><span className="muted">{s.done ? 'Done' : s.open ? <>{s.n}/{s.total} lessons<span className="sr-only"> passed</span></> : `Unlocks at Level ${t.unlock_level}`}</span></span>
+                  <span className="disc" aria-hidden="true"><Pic n={TOPIC_PIC[t.id] ?? 'topic'} size={46} /><span className="dmark">{s.done ? <Icon n="check" size={16} /> : s.open ? i + 1 : <Icon n="lock" size={14} />}</span></span>
+                  <span className="nlabel"><b>{t.title}</b><span className="muted">{s.done ? 'Done' : s.open ? <>{s.n}/{s.total} lessons<span className="sr-only"> passed</span></> : `Quiz at Level ${t.unlock_level}`}</span></span>
                 </button>
               </li>
             )
@@ -191,6 +194,9 @@ export function QuizScreen() {
     }
     setResult(null); setQuiz(q); save(key, q)
   }
+  // The answers switch off once one is picked, so focus moves on to the next step.
+  const answeredNow = quiz ? Object.keys(quiz.fb ?? {}).length : 0
+  useEffect(() => { if (answeredNow && document.activeElement === document.body) (document.getElementById('quiz-next') ?? document.getElementById('see-result'))?.focus({ preventScroll: true }) }, [answeredNow])
   useEffect(() => {
     if (started.current || quiz || !m || !me || !isOpen(m.topic_id)) return
     started.current = true
@@ -253,7 +259,7 @@ export function QuizScreen() {
       onBack={() => (quiz.at > 0 ? set({ ...quiz, at: quiz.at - 1 }) : leave())} onClose={leave}
       footer={!fb ? <p className="muted center" style={{ margin: 0 }}>Pick an answer · your progress is saved</p>
         : last ? <button type="button" className="b pri wide" id="see-result" disabled={busy || answered < quiz.questions.length} onClick={submit}>{busy ? 'Checking…' : 'See my score'}</button>
-          : <button type="button" className="b pri wide" onClick={() => set({ ...quiz, at: quiz.at + 1 })}>Next question</button>}>
+          : <button type="button" className="b pri wide" id="quiz-next" onClick={() => set({ ...quiz, at: quiz.at + 1 })}>Next question</button>}>
       <div className="quiz" role="group" aria-label="Answers">
         {q.options.map((o, j) => {
           const state = !fb ? '' : chosen === o.i ? (fb.right ? 'right' : 'wrong') : 'dim'

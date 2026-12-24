@@ -32,6 +32,7 @@ const Start = screen(() => import('./pages/Start'))
 const TourHost = lazy(() => import('./tour/Tour').then((m) => ({ default: m.TourHost })))
 const pub = (k: 'How' | 'Safety' | 'Cost' | 'About' | 'Invitation') => screen(() => import('./pages/Public').then((m) => ({ default: m[k] })))
 const How = pub('How'), Safety = pub('Safety'), Cost = pub('Cost'), About = pub('About'), Invitation = pub('Invitation')
+const NotFound = screen(() => import('./pages/Legal').then((m) => ({ default: m.NotFound })))
 const LegalIndex = screen(() => import('./pages/Legal'))
 const Accessibility = screen(() => import('./pages/Legal').then((m) => ({ default: m.Accessibility })))
 const LegalDocPage = screen(() => import('./pages/Legal').then((m) => ({ default: m.LegalDocPage })))
@@ -297,7 +298,7 @@ export default function App() {
             <Route path="/teen/journey" element={<Navigate to="/teen/me" replace />} />
             <Route path="/teen/credits" element={<Navigate to="/teen/me" replace />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
       </BrowserRouter>

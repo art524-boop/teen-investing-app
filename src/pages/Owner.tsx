@@ -78,8 +78,8 @@ function FunnelView({ f }: { f: Funnel }) {
   )
 }
 
-const TABS = ['today', 'messages', 'find a family', 'money', 'families', 'documents', 'figures', 'invite codes', 'feedback', 'usage', 'onboarding', 'errors'] as const
-type OwnerTab = (typeof TABS)[number]
+type OwnerTab = 'today' | 'messages' | 'find a family' | 'money' | 'families' | 'documents' | 'figures' | 'invite codes' | 'feedback' | 'usage' | 'onboarding' | 'errors'
+const GROUPS: [string, OwnerTab[]][] = [['Every day', ['today', 'messages', 'money']], ['Families', ['find a family', 'families', 'invite codes', 'documents']], ['How it’s going', ['figures', 'feedback', 'usage', 'onboarding', 'errors']]]
 
 /** Owner only (app_metadata.role = 'owner', set by SQL, with the authenticator): feedback, usage, errors. */
 export default function Owner() {
@@ -117,10 +117,12 @@ export default function Owner() {
   return (
     <Layout side="neutral" title="Owner">
       <div className="row"><h1>Owner</h1><button type="button" className="btn sm" onClick={() => signOut('/')}>Log out</button></div>
-      <p className="lead" style={{ marginTop: 0 }}>Feedback, usage numbers, app errors, families' account checks and sign-up invite codes. Counted in our own database; no third-party analytics. The demo family is left out of the numbers.</p>
-      <div className="seg" role="group" aria-label="Owner sections">
-        {TABS.map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
+      <div className="ownergrid">
+      <div className="ownernav" role="group" aria-label="Owner sections">
+        {GROUPS.map(([g, list]) => <div key={g}><span className="lbl">{g}</span>
+          {list.map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div>)}
       </div>
+      <div className="ownerpane">
       {error && <p className="err" role="alert">{error}</p>}
       {!fb && !error && <Spinner />}
 
@@ -185,6 +187,9 @@ export default function Owner() {
           ))}
         </>
       )}
+      <p className="fine">Numbers are counted in our own database, with the demo family left out.</p>
+      </div>
+      </div>
     </Layout>
   )
 }

@@ -142,7 +142,7 @@ export function Statements() {
       {moreMonths}
       <h2>Trade confirmations</h2>
       {inv.loading ? <RowsLoading rows={2} label="Loading confirmations…" /> : !filled.length && <p className="muted">A confirmation appears here for each order once it goes through.</p>}
-      {!!filled.length && <ul className="rows card" id="tc-list">{filled.map((o) => link(`/parent/statements/confirmation/${o.id}`, `${KIND[o.kind]} · ${money(o.amount)}`, longDate(o.filled_at!)))}</ul>}
+      {!!filled.length && <ul className="rows card" id="tc-list">{filled.map((o) => link(`/parent/statements/confirmation/${o.id}`, `${o.kind === 'sell' ? 'Sold' : 'Bought'} ${money(o.amount)} · ${o.lines.map((l) => inv.etfs.find((e) => e.code === l.etf_code)?.short_name ?? l.etf_code).join(', ')}`, `${o.kind === 'sell' ? 'Sale' : KIND[o.kind]} · ${longDate(o.filled_at!)}`))}</ul>}
       {filled.length === 5 && <Link className="more-btn" to="/parent/invest/orders">Every order and its confirmation</Link>}
       </Cols>
     </PShell>
@@ -205,7 +205,7 @@ export function docLines(doc: DocData): { title: string; file: string; lines: Pd
     sec('Summary')
     kv('Value at the start of the month', money(n(s.opening_value)))
     kv(over ? 'Value at the end of the month' : `Value on ${longDate(s.made_on)}`, money(n(s.closing_value)), true)
-    kv('Money put in since the account opened', money(n(s.put_in_total)))
+    kv('Cost of the investments held', money(n(s.put_in_total)))
     if (s.cash_opening != null) kv('Cash account at the start of the month', money(n(s.cash_opening)))
     if (s.cash_closing != null) kv(over ? 'Cash account at the end of the month' : 'Cash account today', money(n(s.cash_closing)))
     else if (s.cash_now != null) kv('Cash account today', money(n(s.cash_now)))

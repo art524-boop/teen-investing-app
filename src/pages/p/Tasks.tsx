@@ -6,7 +6,8 @@ import { errorText } from '../../lib/api'
 import { PROOF_LABEL, useFamily, type Idea, type Module, type Progress, type Proof, type Shoutout, type Submission, type Task, type TeenLite } from '../../lib/familyData'
 import { auDate, dueWords, sydDay } from '../../lib/stats'
 import { Avatar, Coin, Empty, Flow, Icon, Segments, Sheet, useBack, useMore, useUi } from '../../components/rd'
-import { PShell, useTeen } from './common'
+import { PShell, TeenBar, useLevelsWaiting, useTeen } from './common'
+import { whole } from '../../lib/invest'
 import { Spinner } from '../../components/ui'
 
 // Quick reasons from v6 (weekly wording: tasks repeat weekly here).
@@ -77,8 +78,13 @@ function ToApprove() {
     ...fam.submissions.filter((s) => s.decision === 'pending').map((sub): Item => ({ kind: 'task', at: sub.submitted_at, sub })),
     ...fam.progress.filter((p) => p.credit_status === 'pending').map((prog): Item => ({ kind: 'module', at: prog.updated_at, prog })),
   ].sort((a, b) => a.at.localeCompare(b.at))
+  const lv = useLevelsWaiting()
   const [list, more] = useMore(items)
   if (fam.loading) return <Spinner />
+  const levels = lv.map((l) => (
+    <Link key={l.teen.id} className="card row-link gold levelcard" to={`/parent/invest/milestone?teen=${l.teen.id}`}><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>{l.teen.nickname} reached Level {l.level}</b><span className="muted one">Review it, then {whole(l.amount)} is invested</span></span><Icon n="chev" size={18} /></Link>
+  ))
+  if (!items.length && levels.length) return <>{levels}<TaskList title="Open tasks" /></>
   if (!items.length) return (
     <>
       <div className="caught" role="status"><Icon n="check" size={20} /><span><b>All caught up</b><span className="muted one">When your teen marks a task done, it shows up here.</span></span></div>
@@ -88,6 +94,7 @@ function ToApprove() {
   const subs = items.flatMap((it) => (it.kind === 'task' ? [it.sub] : []))
   return (
     <>
+      {levels}
       {subs.length >= 2 && <ApproveAll subs={subs} />}
       {list.map((it) => it.kind === 'task'
         ? <TaskCard key={it.sub.id} sub={it.sub} />
@@ -241,7 +248,7 @@ function TaskList({ title = 'Tasks' }: { title?: string }) {
   return (
     <>
       <div className="row listhead"><h2 className="sec">{title}</h2><Link className="b pri sm" to="/parent/tasks/new"><Icon n="plus" size={18} />Add task</Link></div>
-      {fam.teens.length > 1 && <p className="hint">Showing {teen.nickname}'s tasks. Switch teen from Home or the account menu.</p>}
+      {fam.teens.length > 1 && <TeenBar teen={teen} />}
       {live.length ? (
         <ul className="rows card" style={{ marginTop: 12 }}>
           {list.map((t) => (

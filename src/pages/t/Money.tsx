@@ -15,13 +15,14 @@ import { firstFill, usePortfolio, usePortfolioHistory } from '../../lib/portfoli
 import { feeWords, RISK_WORDS, sourceText, useTeenInvestments } from '../../lib/teenInvest'
 import { auDate, heldFor, plural, sydDay } from '../../lib/stats'
 import { Cols, Disclaimer, Empty, Flow, Icon, Info, LoadProblem, MixBar, PlantArt, RangeChips, TimeChart, useBack, useMore, type Range } from '../../components/rd'
+import { WhyMoved } from '../../components/Moved'
 import { FirstTip } from '../../components/FirstTip'
 import { SourceSplit } from '../../components/SourceSplit'
 import { splitBySource } from '../../lib/sources'
 import { TShell, useMe } from './common'
 
 const rangeWords: Record<Range, string> = { '5D': 'the last 5 trading days', '1M': 'the last month', '6M': 'the last 6 months', '1Y': 'the last year', '5Y': 'the last 5 years', All: 'all time' }
-const SERIES = [{ key: 'value', label: 'Value', colour: '#237a3c', fill: '#2f9a4f18' }, { key: 'put_in', label: 'Put in', colour: '#8a9a93', dash: true, step: true }]
+const SERIES = [{ key: 'value', label: 'Value', colour: '#237a3c', fill: '#2f9a4f18' }, { key: 'put_in', label: 'Money put in', colour: '#8a9a93', dash: true, step: true }]
 
 /** The chart's place while it loads: the chart's own box and legend line, so nothing moves. */
 function ChartLoading() {
@@ -97,7 +98,8 @@ export default function Money() {
         </> : <>
           <div className="big" id="money-total">{money(pf.value)}</div>
           <SinceStart pf={pf} />
-          <div className="muted small">Put in {money(pf.put)}</div>
+          <div className="muted small">Money put in {money(pf.put)}</div>
+          {pf.holdings.length > 0 && <WhyMoved teenId={teenId} />}
         </>}
         {pts.length > 1
           ? <TimeChart data={pts} series={SERIES} summary={`Value over ${rangeWords[range]}: ${money(pts[0].value)} to ${money(pts[pts.length - 1].value)}, with ${money(pts[pts.length - 1].put_in)} put in.`} />
@@ -194,7 +196,7 @@ export function TeenFund() {
         {pts.length > 1 && <div className="card"><div className="lbl">Since you first bought it</div>
           <TimeChart data={pts} series={sold ? SERIES.slice(0, 1) : SERIES} summary={`${f.short_name} from ${auDate(pts[0].date)} (${money(pts[0].value)}) to ${auDate(pts[pts.length - 1].date)} (${money(pts[pts.length - 1].value)}).`} /></div>}
         <div className="facts card" style={{ marginTop: 12 }}>
-          <div className="wide"><span>What it is</span><b className="norm">{f.what || f.description}</b></div>
+          <div className="wide"><span>What it is</span><b className="norm">{f.description || f.what}</b></div>
           <div><span>Type</span><b>{f.category_title}</b></div>
           <div><span>Ups and downs</span><b className="row gap">{f.risk}{cat && <Info title={`How ${cat.title.toLowerCase()} move`} terms={['etf', 'diversification']}><p>{RISK_WORDS[f.risk]}</p><p>{cat.purpose}</p><p>{cat.moves}</p></Info>}</b></div>
           <div><span>Held for</span><b>{heldFor(f.first_bought)}</b></div>

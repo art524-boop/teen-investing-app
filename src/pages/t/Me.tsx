@@ -26,7 +26,7 @@ import { TeenLoading, useLevel, useMe } from './common'
 import { useGardenHome } from '../../garden/useGardenModel'
 import { useStartTour } from '../../tour/Tour'
 import { VISITORS, visitorsAt } from '../../garden/visitors'
-import { Animal, Pic } from '../../art/Art'
+import { Animal, Pic, type PicName } from '../../art/Art'
 
 interface JourneyData { credits: { date: string; added: number; balance: number }[] }
 
@@ -52,10 +52,10 @@ function useSounds(teenId: string, nickname: string) {
   return { on, set, name: home?.layout?.name || (nickname ? `${nickname}'s garden` : '') }
 }
 
-const Row = ({ to, onClick, children, id }: { to?: string; onClick?: () => void; children: ReactNode; id?: string }) => (
+const Row = ({ to, onClick, children, id, pic }: { to?: string; onClick?: () => void; children: ReactNode; id?: string; pic?: PicName }) => (
   <li>{to
-    ? <Link className="row-link" to={to} id={id}><span className="grow">{children}</span><Icon n="chev" size={16} /></Link>
-    : <button type="button" className="row-link" onClick={onClick} id={id}><span className="grow">{children}</span><Icon n="chev" size={16} /></button>}
+    ? <Link className="row-link" to={to} id={id}>{pic && <Pic n={pic} size={32} />}<span className="grow">{children}</span><Icon n="chev" size={16} /></Link>
+    : <button type="button" className="row-link" onClick={onClick} id={id}>{pic && <Pic n={pic} size={32} />}<span className="grow">{children}</span><Icon n="chev" size={16} /></button>}
   </li>
 )
 
@@ -85,7 +85,6 @@ export default function Me() {
   const n = st.done.length
   const have = Math.min(st.credits, st.z)
   const levelNow = invLoading ? '…' : st.pending ? `Level ${st.pending.level}` : n ? `Level ${n}` : 'Starting out'
-  const levelSub = invLoading ? 'loading' : st.pending ? 'waiting' : `${have} of ${st.z}`
   return (
     <Flow side="teen" title="Me" onBack={back}>
       <div className="me-head">
@@ -99,26 +98,26 @@ export default function Me() {
       </div>
 
       <nav className="me-tiles" aria-label="My numbers">
-        <Link className="me-tile" to="/teen/me/levels" id="tile-level"><span className="lbl">Level</span><b>{levelNow}</b><span className="muted small">{levelSub}</span></Link>
+        <Link className="me-tile" to="/teen/me/levels" id="tile-level"><span className="lbl">Level</span><b>{levelNow}</b><span className="muted small">reached so far</span></Link>
         <Link className="me-tile" to="/teen/me/badges" id="tile-badges"><span className="lbl">Badges</span><b>{g.snap ? `${earnedN} of ${BADGES.length}` : '…'}</b><span className="muted small">earned</span></Link>
-        <Link className="me-tile" to="/teen/me/credits" id="tile-credits"><span className="lbl">All credits</span><b>{loaded ? lifetime : '…'}</b><span className="muted small">{fam.balances[teenId] ?? 0} now</span></Link>
+        <Link className="me-tile" to="/teen/me/credits" id="tile-credits"><span className="lbl">All credits</span><b>{loaded ? lifetime : '…'}</b><span className="muted small">earned in all</span></Link>
       </nav>
 
       <div className="me-groups">
         <section aria-labelledby="g-prog">
           <h2 className="me-gh" id="g-prog">My progress</h2>
           <ul className="rows card me-rows">
-            <Row to="/teen/me/levels" id="row-levels">Levels and perks</Row>
-            <Row to="/teen/me/badges">Badges</Row>
-            <Row to="/teen/me/credits" id="row-credits">Credits history</Row>
+            <Row to="/teen/me/levels" id="row-levels" pic="level">Levels and perks</Row>
+            <Row to="/teen/me/badges" pic="gift">Badges</Row>
+            <Row to="/teen/me/credits" id="row-credits" pic="task">Credits history</Row>
           </ul>
         </section>
         <section aria-labelledby="g-garden">
           <h2 className="me-gh" id="g-garden">My garden</h2>
           <ul className="rows card me-rows">
-            <Row to="/teen/me/garden-name" id="row-garden-name">Garden sign<span className="muted one">{[sounds.name, me.goal].filter(Boolean).join(' · ')}</span></Row>
-            <Row to="/teen/me/visitors" id="row-visitors">Garden visitors<span className="muted one">{invLoading ? '…' : `${visitorsAt(n).length} of ${VISITORS.length} arrived`}</span></Row>
-            <Row onClick={() => navigate('/teen/garden?arrange=1')} id="row-decorations">Decorations</Row>
+            <Row to="/teen/me/garden-name" id="row-garden-name" pic="sprig">Garden sign<span className="muted one">{[sounds.name, me.goal].filter(Boolean).join(' · ')}</span></Row>
+            <Row to="/teen/me/visitors" id="row-visitors" pic="seed">Garden visitors<span className="muted one">{invLoading ? '…' : `${visitorsAt(n).length} of ${VISITORS.length} arrived`}</span></Row>
+            <Row onClick={() => navigate('/teen/garden?arrange=1')} id="row-decorations" pic="tree">Decorations</Row>
             <li><label className="row-link sw-row" htmlFor="sounds-sw"><span className="grow">Garden sounds</span><input id="sounds-sw" type="checkbox" role="switch" className="sw" checked={sounds.on} onChange={(e) => void sounds.set(e.target.checked)} /></label></li>
           </ul>
         </section>
@@ -127,19 +126,19 @@ export default function Me() {
           <ul className="rows card me-rows">
             <li className="row-static" id="me-username"><span className="grow"><span className="muted small">Username</span><b className="one">{me.username}</b><span className="muted small">Forgot PIN? Ask your parent</span></span></li>
             {(me.age_band >= 16 || simple) && <li><label className="row-link sw-row" htmlFor="simple-sw"><span className="grow">Simpler home screen<span className="muted one">Money first. Your garden stays one tap away</span></span><input id="simple-sw" type="checkbox" role="switch" className="sw" checked={simple} onChange={(e) => void setSimple(e.target.checked)} /></label></li>}
-            <Row to="/teen/alerts" id="row-alerts">Alerts</Row>
-            {!fam.isDemo && <Row to="/teen/me/notifications" id="row-notifications">Notification settings</Row>}
-            <Row to="/teen/me/own-name" id="row-turn-18">When I turn 18</Row>
-            <Row to="/teen/me/privacy" id="row-privacy">What your parent can see</Row>
+            <Row to="/teen/alerts" id="row-alerts" pic="shout">Alerts</Row>
+            {!fam.isDemo && <Row to="/teen/me/notifications" id="row-notifications" pic="clock">Notification settings</Row>}
+            <Row to="/teen/me/own-name" id="row-turn-18" pic="party">When I turn 18</Row>
+            <Row to="/teen/me/privacy" id="row-privacy" pic="shield">What your parent can see</Row>
             <li><button type="button" className="row-link" id="me-logout" onClick={() => void signOut('/teen/login')}><span className="grow">Log out</span></button></li>
           </ul>
         </section>
         <section aria-labelledby="g-help">
           <h2 className="me-gh" id="g-help">Help</h2>
           <ul className="rows card me-rows">
-            <Row onClick={() => tour(0, true)} id="me-tour">Take the tour again</Row>
-            <Row to="/help">Help</Row>
-            <Row onClick={() => setFb(true)} id="me-feedback">Send feedback</Row>
+            <Row onClick={() => tour(0, true)} id="me-tour" pic="search">Take the tour again</Row>
+            <Row to="/help" pic="help">Help</Row>
+            <Row onClick={() => setFb(true)} id="me-feedback" pic="idea">Send feedback</Row>
           </ul>
           {/* Stage 13: under Help (the shorter column), so Me still fits one screen with Garden visitors. */}
           <p className="hint me-ver">App version {__APP_VERSION__}</p>
