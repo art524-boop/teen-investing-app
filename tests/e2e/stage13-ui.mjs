@@ -224,6 +224,7 @@ if (PIN_ON) {
 
 // ---- E: notification settings
 {
+  await ctx.grantPermissions(['notifications'], { origin: APP }) // some browsers start with them blocked
   await p.goto(`${APP}/parent/account/notifications`)
   check(await seen(p.locator('#push-kinds'), 15000), 'parent Notifications shows the kinds to choose from')
   check(await seen(p.locator('#push-toggle')), 'a "Turn on" button for this phone')
@@ -235,7 +236,6 @@ if (PIN_ON) {
     check(pr?.[0]?.off?.includes('weekly'), 'turning one kind off is saved', JSON.stringify(pr))
   } else check(false, 'a Weekly summary switch is listed')
   await shot(p, 'notifications-parent')
-  await ctx.grantPermissions(['notifications'], { origin: APP })
   await p.locator('#push-toggle').click()
   const msg = p.locator('.ok-msg, .err').first()
   await msg.waitFor({ state: 'visible', timeout: 20000 }).catch(() => {})
