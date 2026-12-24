@@ -14,6 +14,7 @@ export interface TeenLite {
   avatar: string
   username: string | null
   locked_until: string | null
+  login_rests_until?: string | null
   unlocked_level: number
   created_at: string
 }
@@ -100,6 +101,8 @@ export interface LedgerRow {
 
 interface FamilyData {
   loading: boolean
+  /** The family's data has arrived at least once (so an empty list really is empty). */
+  loaded: boolean
   error: string
   familyName: string
   /** The demo family (banner: resets every night). */
@@ -186,7 +189,7 @@ function applyChange(s: State, table: Table, p: RealtimePostgresChangesPayload<R
     }
     case 'teens': {
       if (p.eventType !== 'UPDATE') return null // a teen added or removed: refetch
-      const v = patch(s.teens as unknown as Row[], p, byId, only(['id', 'nickname', 'age_band', 'avatar', 'username', 'locked_until', 'unlocked_level', 'created_at']))
+      const v = patch(s.teens as unknown as Row[], p, byId, only(['id', 'nickname', 'age_band', 'avatar', 'username', 'locked_until', 'login_rests_until', 'unlocked_level', 'created_at']))
       return v && { ...s, teens: v as unknown as TeenLite[] }
     }
     case 'credit_ledger': {
@@ -227,7 +230,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(() => {
     const b = readBasics(userId)
     return {
-      loading: true, error: '', familyName: b.familyName ?? '', parentName: b.parentName ?? '', teens: Array.isArray(b.teens) ? b.teens : [],
+      loading: true, loaded: false, error: '', familyName: b.familyName ?? '', parentName: b.parentName ?? '', teens: Array.isArray(b.teens) ? b.teens : [],
       // Known before the first paint, so the demo banner never pushes the screen down: a demo
       // parent's sign-in address ends in demo.invalid, and a demo teen's sign-in carries
       // app_metadata.demo (set by the demo-login server function).
@@ -276,6 +279,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
       saveBasics(userId, { familyName: d.family?.family_name ?? '', isDemo: !!flags?.is_demo, parentName: d.family?.parent_name ?? 'your parent', teens: d.teens })
       setState({
         loading: false,
+        loaded: true,
         error: '',
         familyName: d.family?.family_name ?? '',
         isDemo: !!flags?.is_demo,

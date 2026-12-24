@@ -37,6 +37,7 @@ const needs = {
   'stage1-ui': () => ({ E2E_PARENT_C: parent() }), 'stage10-ui': () => ({ E2E_PARENT_C: parent() }), 'stage12-tour-late': () => ({ E2E_PARENT_C: parent() }),
   'stage13-api': () => ({ E2E_PARENT_A: parent(), E2E_PARENT_B: parent() }), 'stage13-ui': () => ({ E2E_PARENT_A: parent() }),
   'stage14-api': () => ({ E2E_PARENT_A: parent(), S14_CODE: code(), S14_CODE_EXPIRED: code(true) }), 'stage14-ui': () => ({ E2E_PARENT_A: parent(), S14_CODE_UI: code() }),
+  'stage15a-api': () => ({ E2E_PARENT_A: parent() }),
   'owner-ui': () => ({ E2E_OWNER: owner() }),
   'stage1-api': () => ({ E2E_PARENT_A: parent(), E2E_PARENT_B: parent() }),
 }

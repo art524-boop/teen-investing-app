@@ -8,6 +8,7 @@ import { applyUpdate, useUpdateReady } from '../lib/pwa'
 import { avatarFor } from '../lib/avatars'
 import { FLORA, gardenSVG, plantArt, type GardenState, type Weather } from '../lib/garden'
 import { demoTail } from '../lib/demo'
+import { retryFailed } from '../lib/cache'
 import { GENERAL_INFO, GLOSSARY, termsFor, type TermId } from '../lib/glossary'
 import './firsttip.css'
 import { APP_NAME } from '../lib/app'
@@ -140,12 +141,43 @@ export function useTitle(title: string) {
   useEffect(() => { document.title = `${title} · ${APP_NAME}` }, [title])
 }
 
+/** Couldn't load: says so calmly with Try again, never an empty list or a zero that isn't true. */
+export function LoadProblem({ retry }: { retry: () => unknown }) {
+  const [busy, setBusy] = useState(false)
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+  const again = async () => { setBusy(true); retryFailed(); try { await retry() } finally { setBusy(false) } }
+  return (
+    <section className="card" id="load-problem" role="alert">
+      <h2 className="h3" style={{ marginTop: 0 }}>Couldn't load this screen</h2>
+      <p className="muted">{offline ? 'The phone looks offline.' : "The server didn't answer."} Nothing has changed: the money and orders are as they were.</p>
+      <button type="button" className="b wide" disabled={busy} onClick={again}>{busy ? 'Trying again…' : 'Try again'}</button>
+    </section>
+  )
+}
+/** Grey rows while a list is on its way. */
+export function RowsLoading({ label = 'Loading…', rows = 3, id }: { label?: string; rows?: number; id?: string }) {
+  return (
+    <div aria-busy="true" id={id}>
+      <span className="sr-only" role="status">{label}</span>
+      {Array.from({ length: rows }, (_, k) => (
+        <div key={k} className="card skel-block" aria-hidden="true" style={{ marginBottom: 12 }}><span className="skel" style={{ width: '60%', height: 18 }} /><span className="skel" style={{ width: '80%' }} /></div>
+      ))}
+    </div>
+  )
+}
+/** The family's data never arrived: every screen says so instead of looking empty. */
+function useFamilyProblem() {
+  const fam = useFamilyMaybe()
+  return fam && !fam.loading && !!fam.error && !fam.loaded ? <LoadProblem retry={fam.reload} /> : null
+}
+
 export function Shell({ side, title, avatar, children, tabs = true, sub, badge }: {
   side: 'parent' | 'teen'; title: string; avatar?: ReactNode; children: ReactNode; tabs?: boolean; sub?: ReactNode
   /** Tab badges: parent Tasks (to approve), teen Tasks (to do). */
   badge?: number
 }) {
   useTitle(title)
+  const problem = useFamilyProblem()
   return (
     <div className={`rd-app ${side}`}>
       <Banner />
@@ -156,7 +188,7 @@ export function Shell({ side, title, avatar, children, tabs = true, sub, badge }
         </div>
         {avatar}
       </header>
-      <main className="rd-main" id="main">{children}</main>
+      <main className="rd-main" id="main">{problem ?? children}</main>
       {tabs && <TabBar side={side} badge={badge} />}
       <Toasts />
     </div>
@@ -200,6 +232,7 @@ export function Flow({ side, title, step, of, onBack, onClose, children, footer,
   useTitle(title)
   const h = useRef<HTMLHeadingElement>(null)
   useEffect(() => { h.current?.focus() }, [title])
+  const problem = useFamilyProblem()
   return (
     <div className={`rd-app ${side} flow`}>
       <Banner />
@@ -217,9 +250,9 @@ export function Flow({ side, title, step, of, onBack, onClose, children, footer,
       </header>
       <main className="rd-main flowmain" id="main">
         <h1 className="flowh" tabIndex={-1} ref={h}>{title}</h1>
-        {children}
+        {problem ?? children}
       </main>
-      {footer && <div className="rd-footer">{footer}</div>}
+      {footer && !problem && <div className="rd-footer">{footer}</div>}
       <Toasts />
     </div>
   )
@@ -504,19 +537,31 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
   )
 }
 
-/** The same chart ranges everywhere. */
-export const RANGES = ['1M', '6M', '1Y', 'All'] as const
+/** The same chart ranges everywhere. There is one price a trading day, so there is no 1D chart until
+ *  prices within the day exist: it would have nothing to draw. */
+export const RANGES = ['5D', '1M', '6M', '1Y', '5Y', 'All'] as const
 export type Range = typeof RANGES[number]
-export function RangeChips({ value, onChange }: { value: Range; onChange: (v: Range) => void }) {
-  const label: Record<Range, string> = { '1M': '1 month', '6M': '6 months', '1Y': '1 year', All: 'All time' }
+/** Shown only when the data goes back far enough to differ from the range before it. Undefined: not
+ *  known yet; null: there is no data, so there are no ranges. */
+export function rangesSince(since: string | undefined): Range[] {
+  if (!since) return [...RANGES].filter((r) => r !== '5Y')
+  const days = (Date.now() - dms(since)) / 864e5
+  const need: Record<Range, number> = { '5D': 0, '1M': 7, '6M': 30, '1Y': 183, '5Y': 1460, All: 0 }
+  return RANGES.filter((r) => days > need[r])
+}
+export function RangeChips({ value, onChange, since }: { value: Range; onChange: (v: Range) => void; since?: string | null }) {
+  const label: Record<Range, string> = { '5D': '5 trading days', '1M': '1 month', '6M': '6 months', '1Y': '1 year', '5Y': '5 years', All: 'All time' }
+  if (since === null) return null
+  const list = rangesSince(since)
+  const on = list.includes(value) ? value : 'All'
   return (
     <div className="range" role="group" aria-label="Chart range">
-      {RANGES.map((r) => <button key={r} type="button" aria-pressed={value === r} title={label[r]} onClick={() => onChange(r)}>{r}</button>)}
+      {list.map((r) => <button key={r} type="button" aria-pressed={on === r} title={label[r]} onClick={() => onChange(r)}>{r}</button>)}
     </div>
   )
 }
 /** Days back for a range ("1M" is the same rolling month the fund list uses). */
-export const rangeDays = (r: Range) => (r === '1M' ? 30 : r === '6M' ? 183 : r === '1Y' ? 365 : 1e5)
+export const rangeDays = (r: Range) => (r === '5D' ? 7 : r === '1M' ? 30 : r === '6M' ? 183 : r === '1Y' ? 365 : r === '5Y' ? 1826 : 1e5)
 export function sliceRange<T extends { date: string }>(d: T[], r: Range): T[] {
   if (!d.length) return d
   const end = dms(d[d.length - 1].date)

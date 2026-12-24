@@ -1,4 +1,9 @@
-# Teen Investing App: Test App Scope and Data Model (27 Nov 2026)
+# Teen Investing App: the first scope (27 Nov 2026)
+
+> **History, not instructions.** This is what the first test app set out to be. Since then push messages,
+> deposits, withdrawals and account opening were built, the "practice money" wording was removed
+> (Stage 14), and selling comes in Stage 15. For how the app works
+> now read `CLAUDE.md`, `docs/decisions.md` and `docs/architecture.md`.
 
 Where this file and `CLAUDE.md` differ, `CLAUDE.md` wins. (For the test, parent two-step verification uses an authenticator app instead of SMS, and the teen PIN is handled through an Edge Function rather than a `pin_hash` column.)
 
@@ -27,7 +32,7 @@ The test app turns Prototype v6 into a real, installable app with logins and sav
 
 ### Both
 - Live sync: a change on one side shows on the other within seconds.
-- Installable from a link, with a feedback button on every screen.
+- Installable from a link, with feedback in the account menu and in Me.
 
 ## Out of scope for now
 | Left out | Why it waits |

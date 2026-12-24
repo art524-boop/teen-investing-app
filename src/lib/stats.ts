@@ -123,7 +123,7 @@ export const BADGES: { key: 'task' | 'mod' | 'mile' | 'dip' | 'cert' | 'six'; na
   { key: 'task', name: 'First task', emoji: '✅', how: 'Get a task approved' },
   { key: 'mod', name: 'First lesson passed', emoji: '📘', how: 'Pass any lesson' },
   { key: 'mile', name: 'First milestone', emoji: '⭐', how: 'Reach Level 1' },
-  { key: 'dip', name: 'Held through a dip', emoji: '🌦️', how: 'Stay invested through a cloudy month' },
+  { key: 'dip', name: 'Held for 3 months', emoji: '🌿', how: 'Keep an investment for 3 months' },
   { key: 'cert', name: 'First topic done', emoji: '🎓', how: 'Finish every lesson in a topic' },
   { key: 'six', name: 'Six months planted', emoji: '🌳', how: 'Six months since your first plant' },
 ]

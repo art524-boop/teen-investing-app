@@ -68,7 +68,7 @@ async function plant(page, k) {
   const pick = etfs.find((e) => !have.has(e.category)) ?? etfs[0]
   let id = ''
   if (!inv.market?.open) {
-    await page.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+    await page.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
       try {
         const r = await route.fetch(); const j = await r.json()
         for (const o of j.orders ?? []) if (id && o.id === id) { o.status = 'filled'; o.filled_at = new Date().toISOString(); for (const l of o.lines ?? []) { l.price = 1; l.units = l.amount } }

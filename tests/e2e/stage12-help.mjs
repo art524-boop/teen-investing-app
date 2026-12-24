@@ -214,7 +214,7 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [768, 1024], [844, 390
   await t.page.screenshot({ path: `${SHOTS}/empty-teen-activity-390.png` })
   await t.ctx.close()
   // Parent Orders with no orders: the empty state offers "Buy a fund".
-  const noOrders = async (page) => page.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+  const noOrders = async (page) => page.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
     try {
       const r = await route.fetch(); const j = await r.json()
       if (j) j.orders = []

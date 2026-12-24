@@ -17,7 +17,7 @@ import { useGarden } from '../../lib/gardenData'
 import { useInvest } from '../../lib/investData'
 import { BADGES, auDate, sydDay } from '../../lib/stats'
 import { AVATARS } from '../../lib/avatars'
-import { Avatar, Flow, Icon, Sheet, TimeChart, useBack, useMore, useUi } from '../../components/rd'
+import { Avatar, Flow, Icon, LoadProblem, RowsLoading, Sheet, TimeChart, useBack, useMore, useUi } from '../../components/rd'
 import { FeedbackSheet } from '../p/common'
 import { TeenLoading, useLevel, useMe } from './common'
 import { useGardenHome } from '../../garden/useGardenModel'
@@ -30,9 +30,9 @@ interface JourneyData { credits: { date: string; added: number; balance: number 
 function useLifetime(teenId: string) {
   const fam = useFamily()
   const key = `${fam.ledger.length}|${fam.ledger[0]?.id}`
-  const { data: jr } = useCached(teenId ? `journey:${teenId}:${key}` : null, () => rpc<JourneyData>('journey', { p_teen: teenId }))
+  const { data: jr, error } = useCached(teenId ? `journey:${teenId}:${key}` : null, () => rpc<JourneyData>('journey', { p_teen: teenId }))
   const credits = (jr?.credits ?? []).map((c) => ({ date: c.date, added: Number(c.added) }))
-  return { credits, lifetime: credits.length ? credits[credits.length - 1].added : 0, loaded: !!jr }
+  return { credits, lifetime: credits.length ? credits[credits.length - 1].added : 0, loaded: !!jr, error }
 }
 
 /** Garden sounds: on or off, saved with the garden. */
@@ -73,8 +73,8 @@ export default function Me() {
   const earnedN = BADGES.filter((b) => g.snap?.state.badges?.[b.key]).length
   const n = st.done.length
   const have = Math.min(st.credits, st.z)
-  const levelNow = st.pending ? `Level ${st.pending.level}` : n ? `Level ${n}` : 'Starting out'
-  const levelSub = st.pending ? 'waiting' : `${have} of ${st.z}`
+  const levelNow = invLoading ? '…' : st.pending ? `Level ${st.pending.level}` : n ? `Level ${n}` : 'Starting out'
+  const levelSub = invLoading ? 'loading' : st.pending ? 'waiting' : `${have} of ${st.z}`
   return (
     <Flow side="teen" title="Me" onBack={back}>
       <div className="me-head">
@@ -116,6 +116,7 @@ export default function Me() {
           <ul className="rows card me-rows">
             <li className="row-static" id="me-username"><span className="grow"><span className="muted small">Username</span><b className="one">{me.username}</b><span className="muted small">Forgot PIN? Ask your parent</span></span></li>
             {!fam.isDemo && <Row to="/teen/me/notifications" id="row-notifications">Notifications</Row>}
+            <Row to="/teen/me/own-name" id="row-turn-18">When I turn 18</Row>
             <Row to="/legal/teen_guide">Privacy and notifications</Row>
             <li><button type="button" className="row-link" id="me-logout" onClick={() => void signOut('/teen/login')}><span className="grow">Log out</span></button></li>
           </ul>
@@ -167,12 +168,14 @@ export function MeLevels() {
 /* ------------------------------------------------------------------ Badges */
 export function MeBadges() {
   const me = useMe()
+  const fam = useFamily()
   const back = useBack('/teen/me')
   const g = useGarden(me?.id ?? '', null)
   const [badge, setBadge] = useState<string | null>(null)
   const earned = g.snap?.state.badges ?? {}
   const b = BADGES.find((x) => x.key === badge)
   if (!me) return <TeenLoading />
+  if (!g.snap) return <Flow side="teen" title="Badges" onBack={back}>{g.error ? <LoadProblem retry={fam.reload} /> : <RowsLoading id="badges-loading" label="Loading your badges…" />}</Flow>
   return (
     <Flow side="teen" title="Badges" onBack={back}>
       <p className="muted" style={{ marginTop: -6 }}>{BADGES.filter((x) => earned[x.key]).length} of {BADGES.length} earned. Tap one to see how to earn it.</p>
@@ -196,10 +199,11 @@ export function MeCredits() {
   const fam = useFamily()
   const back = useBack('/teen/me')
   const teenId = me?.id ?? ''
-  const { credits, lifetime } = useLifetime(teenId)
+  const { credits, lifetime, loaded, error } = useLifetime(teenId)
   const ledger = fam.ledger.filter((l) => l.teen_id === teenId)
   const [shown, more] = useMore(ledger, 20)
-  if (!me) return <TeenLoading />
+  if (!me || fam.loading) return <TeenLoading />
+  if (!loaded) return <Flow side="teen" title="Credits history" onBack={back}>{error ? <LoadProblem retry={fam.reload} /> : <RowsLoading id="credits-loading" label="Loading your credits…" />}</Flow>
   return (
     <Flow side="teen" title="Credits history" onBack={back}>
       <section className="card" aria-labelledby="cr-h" id="lifetime">

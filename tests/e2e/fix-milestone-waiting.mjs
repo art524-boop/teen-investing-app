@@ -22,7 +22,7 @@ const ORDER = '00000000-0000-4000-8000-000000000001'
 
 /** One approved level (and, with `pending`, a second one ready to approve) whose order has `status`. */
 async function answers(ctx, status, pending) {
-  await ctx.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+  await ctx.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
     try {
       const r = await route.fetch()
       const j = await r.json()

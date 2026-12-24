@@ -35,6 +35,13 @@ export function bumpLive() {
   gen++
   store.clear()
   inflight.clear()
+  retryFailed()
+}
+
+/** Screens whose fetch failed: "Try again" and coming back online run them again. */
+const failed = new Set<() => void>()
+export function retryFailed() {
+  for (const again of [...failed]) again()
 }
 
 /** Fetch once per key (shared between screens and in-flight calls). */
@@ -65,6 +72,7 @@ export function useCached<T>(key: string | null, fetcher: () => Promise<T>): { d
   useEffect(() => {
     if (key == null || store.has(key)) return
     let live = true
+    const again = () => { failed.delete(again); setError(''); setRetry((x) => x + 1) }
     const started = gen
     cached(key, () => f.current()).then(
       () => {
@@ -73,9 +81,13 @@ export function useCached<T>(key: string | null, fetcher: () => Promise<T>): { d
         if (!store.has(key) && started !== gen) { setRetry((x) => x + 1); return }
         setError(''); force((x) => x + 1)
       },
-      (e: unknown) => { if (live) setError(errorText(e as { message?: string })) },
+      (e: unknown) => {
+        if (!live) return
+        setError(errorText(e as { message?: string }))
+        failed.add(again)
+      },
     )
-    return () => { live = false }
+    return () => { live = false; failed.delete(again) }
   }, [key, retry])
   if (hit) last.current = store.get(key!) as T
   return { data: hit ? (store.get(key!) as T) : last.current, fresh: hit, error }

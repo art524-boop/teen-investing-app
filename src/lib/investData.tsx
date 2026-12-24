@@ -4,6 +4,7 @@ import { useAuth } from './auth'
 import { useFamily } from './familyData'
 import { errorText } from './api'
 import { loadReference } from './cache'
+import { sydDay } from './stats'
 import type { Etf, EtfCategory, Holding, Market, Milestone, Order, OrderLine, Plan, Quote, Wallet } from './invest'
 
 /** One ETF line the parent is putting together before confirming. */
@@ -11,6 +12,7 @@ export interface BasketLine { etf_code: string; amount: string }
 
 interface InvestData {
   loading: boolean
+  loaded: boolean
   error: string
   etfs: Etf[]
   cats: EtfCategory[]
@@ -51,46 +53,58 @@ export function InvestProvider({ children }: { children: ReactNode }) {
   const { session, role, familyId } = useAuth()
   const userId = session?.user.id ?? ''
   const [state, setState] = useState<Omit<InvestData, 'reload' | 'teenId' | 'setTeenId' | 'basket' | 'setBasket'>>({
-    loading: true, error: '', etfs: [], cats: [], quotes: {}, minPerEtf: 50,
+    loading: true, loaded: false, error: '', etfs: [], cats: [], quotes: {}, minPerEtf: 50,
     market: { open: false, nextOpen: Date.now(), closesAt: null, offset: 0 },
     wallets: {}, plans: [], orders: [], milestones: [], holdings: [],
   })
-  const load = useCallback(async () => {
+  // Prices, their changes and small charts are the same for everyone and change once a trading day:
+  // they are read at the start, then only on a new day or when the market opens or closes. The
+  // family's own rows are small and are read again after every change.
+  const marketDay = useRef('')
+  const load = useCallback(async (withMarket = false) => {
     const t0 = Date.now()
-    // One call for the family's investing data (invest_snapshot) plus the reference data,
-    // which is fetched once per app start and shared with the family provider.
-    const [ref, snap] = await Promise.all([
+    const today = sydDay()
+    const needMarket = withMarket === true || marketDay.current !== today
+    const [ref, mkt, fam] = await Promise.all([
       loadReference().then((r) => ({ r, e: null }), (e: unknown) => ({ r: null, e })),
-      supabase.rpc('invest_snapshot'),
+      needMarket ? supabase.rpc('market_snapshot') : null,
+      supabase.rpc('family_investments'),
     ])
-    const err = snap.error ?? (ref.e as { message?: string } | null)
-    if (err || !ref.r || !snap.data) { setState((s) => ({ ...s, loading: false, error: errorText(err ?? { message: 'Could not load.' }) })); return }
-    const d = snap.data as {
-      market: { now: string; open: boolean; next_open: string; closes_at: string | null }
-      quotes: { etf_code: string; date: string; price: unknown; m1_pct: unknown; y1_pct: unknown; spark: unknown[] | null }[]
+    const err = mkt?.error ?? fam.error ?? (ref.e as { message?: string } | null)
+    if (err || !ref.r || !fam.data || (mkt && !mkt.data)) { setState((s) => ({ ...s, loading: false, error: errorText(err ?? { message: 'Could not load.' }) })); return }
+    let shared: Partial<Pick<InvestData, 'quotes' | 'market'>> = {}
+    if (mkt) {
+      const { market: m, quotes: qs } = mkt.data as {
+        market: { now: string; open: boolean; next_open: string; closes_at: string | null }
+        quotes: { etf_code: string; date: string; price: unknown; m1_pct: unknown; y1_pct: unknown; spark: unknown[] | null; spark_y1?: unknown[] | null; first_date?: string | null }[]
+      }
+      const quotes: Record<string, Quote> = {}
+      for (const q of qs) {
+        quotes[q.etf_code] = {
+          etf_code: q.etf_code, date: q.date, price: num(q.price), m1Pct: q.m1_pct == null ? null : num(q.m1_pct), y1Pct: q.y1_pct == null ? null : num(q.y1_pct),
+          spark: (q.spark ?? []).map(num), sparkY1: (q.spark_y1 ?? []).map(num), firstDate: q.first_date ?? null,
+        }
+      }
+      shared = { quotes, market: { open: m.open, nextOpen: new Date(m.next_open).getTime(), closesAt: m.closes_at ? new Date(m.closes_at).getTime() : null, offset: new Date(m.now).getTime() - (t0 + Date.now()) / 2 } }
+      marketDay.current = today
+    }
+    const d = fam.data as {
       wallets: { teen_id: string; free_cash: unknown; steady_cash: unknown }[]
       plans: (Omit<Plan, 'amount' | 'auto_amount'> & { amount: unknown; auto_amount: unknown })[]
       orders: (Omit<Order, 'amount' | 'lines'> & { amount: unknown; lines: { order_id: string; etf_code: string; amount: unknown; units: unknown; price: unknown }[] })[]
       milestones: (Omit<Milestone, 'amount'> & { amount: unknown })[]
       holdings: { teen_id: string; etf_code: string; units: unknown; invested: unknown; price: unknown; value: unknown }[]
     }
-    const m = d.market
-    const serverNow = new Date(m.now).getTime()
-    const offset = serverNow - (t0 + Date.now()) / 2
-
-    const quotes: Record<string, Quote> = {}
-    for (const q of d.quotes) {
-      quotes[q.etf_code] = { etf_code: q.etf_code, date: q.date, price: num(q.price), m1Pct: q.m1_pct == null ? null : num(q.m1_pct), y1Pct: q.y1_pct == null ? null : num(q.y1_pct), spark: (q.spark ?? []).map(num) }
-    }
     const r = ref.r
-    setState({
+    setState((s) => ({
+      ...s,
       loading: false,
+      loaded: true,
       error: '',
       etfs: r.etfs,
       cats: r.cats,
       minPerEtf: r.minPerEtf,
-      quotes,
-      market: { open: m.open, nextOpen: new Date(m.next_open).getTime(), closesAt: m.closes_at ? new Date(m.closes_at).getTime() : null, offset },
+      ...shared,
       wallets: Object.fromEntries(d.wallets.map((w) => [w.teen_id, { teen_id: w.teen_id, free_cash: num(w.free_cash), steady_cash: num(w.steady_cash) }])),
       plans: d.plans.map((p) => ({ ...p, amount: num(p.amount), auto_amount: p.auto_amount == null ? null : num(p.auto_amount) })) as Plan[],
       orders: d.orders.map((o) => ({
@@ -99,18 +113,19 @@ export function InvestProvider({ children }: { children: ReactNode }) {
       })) as Order[],
       milestones: d.milestones.map((x) => ({ ...x, amount: num(x.amount) })) as Milestone[],
       holdings: d.holdings.map((h) => ({ teen_id: h.teen_id, etf_code: h.etf_code, units: num(h.units), invested: num(h.invested), price: num(h.price), value: num(h.value) })),
-    })
+    }))
   }, [])
+  const reload = useCallback(() => load(true), [load])
 
-  // Live sync: a change to the family's investing rows refetches the snapshot once (debounced),
+  // Live sync: a change to the family's investing rows refetches them once (debounced),
   // because holdings and values are worked out on the server.
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => {
     if (!familyId || !role || !userId) return
-    void load().finally(firstScreenDone)
+    void load(true).finally(firstScreenDone)
     const schedule = () => {
       window.clearTimeout(timer.current)
-      timer.current = window.setTimeout(load, 150)
+      timer.current = window.setTimeout(() => void load(), 150)
     }
     // Catch up once each time the live connection is ready, the first time included: a change
     // made after the first load read the data but before the connection was listening would
@@ -144,7 +159,7 @@ export function InvestProvider({ children }: { children: ReactNode }) {
     if (!edge) return
     const wait = edge - (Date.now() + state.market.offset) + 20000 // the job runs each minute
     if (wait < 0 || wait > 7 * 86400000) return
-    const t = window.setTimeout(load, wait)
+    const t = window.setTimeout(() => void load(true), wait)
     return () => window.clearTimeout(t)
   }, [state.market, load])
 
@@ -187,7 +202,7 @@ export function InvestProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <Ctx.Provider value={{ ...state, reload: load, teenId, setTeenId, basket, setBasket }}>
+    <Ctx.Provider value={{ ...state, reload, teenId, setTeenId, basket, setBasket }}>
       {children}
     </Ctx.Provider>
   )

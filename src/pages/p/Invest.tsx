@@ -13,7 +13,7 @@ import {
 import { useMarketNow } from '../../components/invest'
 import { levelLine, plural, sydDay, teenLevel } from '../../lib/stats'
 import {
-  Confetti, Disclaimer, Empty, Flow, Icon, Info, MixBar, RangeChips, Sheet, Spark, TimeChart, sliceRange, useBack, useMore, useUi,
+  Confetti, Disclaimer, Empty, Flow, Icon, Info, LoadProblem as Trouble, MixBar, RangeChips, Sheet, Spark, TimeChart, sliceRange, useBack, useMore, useUi,
   type Range,
 } from '../../components/rd'
 import { Spinner } from '../../components/ui'
@@ -21,11 +21,11 @@ import { FirstTip } from '../../components/FirstTip'
 import { FundPlant, HowItWorks, PlantingScene, SeedPreview, WhatsInside, plantName } from '../../components/plant13'
 import { MilestoneShowMe, SteadyShowMe } from '../../components/ShowMe'
 import { aboutUnits, buysWords, openWords } from '../../lib/fundInside'
-import { AddMoneySheet, PShell, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
+import { AddMoneySheet, PShell, firstFill, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
 import { useOrderFee } from './cash'
 
 const RISK_ORDER = ['Lowest', 'Lower', 'Medium', 'Higher', 'Highest']
-const rangeWords: Record<Range, string> = { '1M': '1 month', '6M': '6 months', '1Y': '1 year', All: 'all time' }
+const rangeWords: Record<Range, string> = { '5D': '5 trading days', '1M': '1 month', '6M': '6 months', '1Y': '1 year', '5Y': '5 years', All: 'all time' }
 
 function NoTeen() {
   return <PShell title="Invest"><Empty icon="👋" title="Add your teen first" text="Each teen has their own investment account." action={<Link className="b pri wide" to="/parent/add-teen">Add a teen</Link>} /></PShell>
@@ -62,16 +62,7 @@ function CardsLoading({ id, label, cards = 2 }: { id: string; label: string; car
 function LoadProblem() {
   const inv = useInvest()
   const fam = useFamily()
-  const [busy, setBusy] = useState(false)
-  const again = async () => { setBusy(true); await Promise.all([inv.reload(), fam.error ? fam.reload() : null]); setBusy(false) }
-  const offline = typeof navigator !== 'undefined' && navigator.onLine === false
-  return (
-    <section className="card" id="load-problem" role="alert">
-      <h2 className="h3" style={{ marginTop: 0 }}>Couldn't load this screen</h2>
-      <p className="muted">{offline ? 'The phone looks offline.' : "The server didn't answer."} Nothing has changed: the money and orders are as they were.</p>
-      <button type="button" className="b wide" disabled={busy} onClick={again}>{busy ? 'Trying again…' : 'Try again'}</button>
-    </section>
-  )
+  return <Trouble retry={() => Promise.all([inv.reload(), fam.error ? fam.reload() : null])} />
 }
 
 /** Grey placeholders shaped like the Invest screen while it loads: no "$0.00", "Off" or empty
@@ -120,7 +111,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
           ? <TimeChart data={pts} series={[{ key: 'value', label: 'Value', colour: '#1f6b4f', fill: '#1f6b4f14' }, { key: 'put_in', label: 'Put in', colour: '#8a9a93', dash: true, step: true }]}
             summary={`Value over ${rangeWords[range]}: ${money(pts[0].value)} to ${money(pts[pts.length - 1].value)}, with ${money(pts[pts.length - 1].put_in)} put in.`} />
           : !hist ? <span className="skel" id="inv-chart-loading" aria-hidden="true" style={{ height: 196, marginTop: 8 }} /> : <p className="hint">The chart starts with the first investment.</p>}
-        <RangeChips value={range} onChange={setRange} />
+        <RangeChips value={range} onChange={setRange} since={firstFill(inv.orders, teen.id)} />
       </section>
 
       <button type="button" className="walletchip" onClick={() => setWallet(true)} aria-label={`Cash account: ${money(free)} free. Open the cash account`}><Icon n="wallet" size={18} />Cash account <b>{money(free)}</b> free<Icon n="chev" size={16} /></button>
@@ -247,13 +238,13 @@ function FundList({ pick, exclude = [] }: { pick?: (code: string) => void; exclu
 function FundRow({ e }: { e: Etf }) {
   const inv = useInvest()
   const q = inv.quotes[e.code]
-  const m1 = q?.m1Pct ?? null
+  const y1 = q?.y1Pct ?? null
   return (
     <>
       <FundPlant cat={e.category ?? ''} size={36} />
-      <span className="grow"><b>{e.short_name}</b><span className="muted one">{e.code} · {inv.cats.find((k) => k.code === e.category)?.title}</span></span>
-      {q && <Spark values={q.spark} />}
-      <span className="num"><b>{q ? money(q.price) : '—'}</b>{m1 != null && <span className={m1 >= 0 ? 'up' : 'down'}>{pctText(m1 / 100)} <span className="sr-only">over</span>1M</span>}</span>
+      <span className="grow"><b>{e.short_name}</b><span className="muted one">{e.fee.toFixed(2)}% fee · {e.risk} risk</span></span>
+      {q && <Spark values={q.sparkY1?.length ? q.sparkY1 : q.spark} />}
+      <span className="num"><b>{q ? money(q.price) : '—'}</b>{y1 != null && <span className={y1 >= 0 ? 'up' : 'down'}>{pctText(y1 / 100)} <span className="sr-only">over</span>1Y</span>}</span>
     </>
   )
 }
@@ -311,15 +302,15 @@ export function FundPage() {
   const e = inv.etfs.find((x) => x.code === code)
   const q = inv.quotes[code]
   const k = inv.cats.find((x) => x.code === e?.category)
-  const [range, setRange] = useState<Range>('1M')
+  const [range, setRange] = useState<Range>('1Y')
   const [moreFacts, setMoreFacts] = useState(false)
   const { data: prices } = useCached(e && q ? `prices:${code}:${q.date}` : null, () => priceHistory(code))
   if (inv.loading) return <Flow side="parent" title="Fund" onBack={back}><CardsLoading id="fund-loading" label="Loading the fund…" cards={3} /></Flow>
   if (inv.error) return <Flow side="parent" title="Fund" onBack={back}><LoadProblem /></Flow>
   if (!e || !q) return <Flow side="parent" title="Fund not found" onBack={back}><p className="muted">This fund isn't on the list.</p></Flow>
   const series = prices ? sliceRange(prices, range) : []
-  // Change #3: "1 month" is the same rolling 1-month change the fund list shows.
-  const ch = range === '1M' && q.m1Pct != null ? q.m1Pct / 100 : series.length > 1 ? series[series.length - 1].price / series[0].price - 1 : 0
+  // "1 month" and "1 year" are the same rolling changes the fund list shows.
+  const ch = range === '1M' && q.m1Pct != null ? q.m1Pct / 100 : range === '1Y' && q.y1Pct != null ? q.y1Pct / 100 : series.length > 1 ? series[series.length - 1].price / series[0].price - 1 : 0
   const held = teen ? inv.holdings.find((h) => h.teen_id === teen.id && h.etf_code === code) : undefined
   const buy = () => { inv.setBasket([{ etf_code: code, amount: String(Math.max(inv.minPerEtf, 100)) }]); navigate('/parent/invest/order') }
   return (
@@ -336,7 +327,7 @@ export function FundPage() {
       {series.length > 1
         ? <TimeChart data={series} unit="$" series={[{ key: 'price', label: 'Price', colour: ch >= 0 ? '#1f7a45' : '#b4382f', fill: ch >= 0 ? '#1f7a4512' : '#b4382f10' }]} summary={`${e.short_name} price over ${rangeWords[range]}: ${money(series[0].price)} to ${money(q.price)}.`} />
         : !prices && <span className="skel" id="fund-chart-loading" aria-hidden="true" style={{ height: 170, margin: '10px 0 4px' }} />}
-      <RangeChips value={range} onChange={setRange} />
+      <RangeChips value={range} onChange={setRange} since={prices?.[0]?.date ?? q.firstDate ?? undefined} />
       <p className="hint">Price for {sydDate(q.date)}. One price per trading day.</p>
       {held && <Link className="card soft heldrow" to="/parent/invest/holdings"><span>{teen?.nickname} holds <b>{money(held.value)}</b></span><Icon n="chev" size={16} /></Link>}
       <WhatsInside code={e.code} />

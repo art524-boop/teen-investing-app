@@ -20,7 +20,7 @@ export function PShell({ title, children, sub }: { title: string; children: Reac
   const [menu, setMenu] = useState(false)
   return (
     <Shell side="parent" title={title} sub={sub} badge={fam.pendingCount} avatar={<ParentAvatar onClick={() => setMenu(true)} />}>
-      {fam.error && <p className="err" role="alert">{fam.error}</p>}
+      {fam.error && fam.loaded && <p className="err" role="alert">{fam.error}</p>}
       {children}
       <AccountSheet open={menu} onClose={() => setMenu(false)} />
     </Shell>
@@ -178,4 +178,4 @@ export function WalletChip({ teen }: { teen: TeenLite }) {
 
 export { AddMoneySheet } from './cash'
 
-export { usePortfolio, usePortfolioHistory, pctText, type HistPoint } from '../../lib/portfolio'
+export { usePortfolio, usePortfolioHistory, pctText, firstFill, type HistPoint } from '../../lib/portfolio'

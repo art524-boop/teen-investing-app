@@ -349,7 +349,7 @@ begin
 
     -- ================================================= go-live switch: steady plan deposits
     perform pg_temp.as_admin();
-    select count(*) into n from cron.job where jobname = 'payments-tick' and active;
+    select count(*) into n from cron.job where jobname = 'minute-tick' and active;
     r := r || pg_temp.res(n = 1, 'the payments job runs every minute');
 
     -- ================================================= go-live review fixes

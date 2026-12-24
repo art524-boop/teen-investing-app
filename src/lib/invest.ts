@@ -12,7 +12,7 @@ export interface Etf {
 export interface EtfCategory { code: string; title: string; purpose: string; moves: string; sort_order: number }
 export interface PricePoint { date: string; price: number }
 /** One ETF's latest price (etf_quotes): the same price and date everywhere in the app. */
-export interface Quote { etf_code: string; date: string; price: number; m1Pct: number | null; y1Pct: number | null; spark: number[] }
+export interface Quote { etf_code: string; date: string; price: number; m1Pct: number | null; y1Pct: number | null; spark: number[]; sparkY1?: number[]; firstDate?: string | null }
 export interface Wallet { teen_id: string; free_cash: number; steady_cash: number }
 export type Split = Record<string, number>
 export interface Plan {

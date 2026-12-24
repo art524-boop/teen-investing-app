@@ -62,7 +62,7 @@ KEY=$(npx supabase status -o json 2>/dev/null | node -pe 'JSON.parse(require("fs
 printf 'VITE_SUPABASE_URL=http://127.0.0.1:54321\nVITE_SUPABASE_PUBLISHABLE_KEY=%s\n' "$KEY" >"$REPO/.env"
 cat >"$S15_HOME/env.sh" <<EOT
 . "$S15_HOME/secrets.sh"
-export DB=$DB PW_CHROMIUM=/opt/pw-browsers/chromium APP=http://localhost:4190 APP_URL=http://localhost:4190
+export DB=$DB $( [ -e /opt/pw-browsers/chromium ] && echo "PW_CHROMIUM=/opt/pw-browsers/chromium" ) APP=http://localhost:4190 APP_URL=http://localhost:4190
 EOT
 
 # 6. Prove it: a private demo copy opens

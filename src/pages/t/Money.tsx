@@ -10,16 +10,16 @@ import { useInvest } from '../../lib/investData'
 import { FREQ, money, signed, sydDate, units as fmtUnits } from '../../lib/invest'
 import { FLORA } from '../../lib/garden'
 import { useGarden } from '../../lib/gardenData'
-import { usePortfolio, usePortfolioHistory, pctText } from '../../lib/portfolio'
+import { firstFill, usePortfolio, usePortfolioHistory, pctText } from '../../lib/portfolio'
 import { feeWords, RISK_WORDS, sourceText, useTeenInvestments } from '../../lib/teenInvest'
 import { auDate, heldFor, plural, sydDay } from '../../lib/stats'
-import { Disclaimer, Empty, Flow, Icon, Info, MixBar, PlantArt, RangeChips, TimeChart, useBack, useMore, type Range } from '../../components/rd'
+import { Disclaimer, Empty, Flow, Icon, Info, LoadProblem, MixBar, PlantArt, RangeChips, TimeChart, useBack, useMore, type Range } from '../../components/rd'
 import { FirstTip } from '../../components/FirstTip'
 import { SourceSplit } from '../../components/SourceSplit'
 import { splitBySource } from '../../lib/sources'
 import { TShell, useMe } from './common'
 
-const rangeWords: Record<Range, string> = { '1M': 'the last month', '6M': 'the last 6 months', '1Y': 'the last year', All: 'all time' }
+const rangeWords: Record<Range, string> = { '5D': 'the last 5 trading days', '1M': 'the last month', '6M': 'the last 6 months', '1Y': 'the last year', '5Y': 'the last 5 years', All: 'all time' }
 const SERIES = [{ key: 'value', label: 'Value', colour: '#237a3c', fill: '#2f9a4f18' }, { key: 'put_in', label: 'Put in', colour: '#8a9a93', dash: true, step: true }]
 
 /** The chart's place while it loads: the chart's own box and legend line, so nothing moves. */
@@ -60,8 +60,9 @@ export default function Money() {
   // Until the numbers arrive, grey placeholders — never "No funds yet" or $0.00 for a moment.
   const fundsLoading = !ti.data && !ti.error
   const totalLoading = inv.loading
+  if (inv.error && !inv.loaded) return <TShell title="Money"><LoadProblem retry={inv.reload} /><Disclaimer /></TShell>
   return (
-    <TShell title="Money">
+    <TShell title="Money" own>
       {/* Stage 13: at the top from the first paint, so it never pushes the numbers down later. */}
       <FirstTip id="money" inline target="#money-total" text="Every dollar invested for you is here, and where it came from." />
       <section className="card" aria-labelledby="m-total" aria-busy={totalLoading}>
@@ -81,7 +82,7 @@ export default function Money() {
         {pts.length > 1
           ? <TimeChart data={pts} series={SERIES} summary={`Value over ${rangeWords[range]}: ${money(pts[0].value)} to ${money(pts[pts.length - 1].value)}, with ${money(pts[pts.length - 1].put_in)} put in.`} />
           : !hist || totalLoading ? <ChartLoading /> : <p className="hint">The chart starts with your first investment.</p>}
-        <RangeChips value={range} onChange={setRange} />
+        <RangeChips value={range} onChange={setRange} since={firstFill(inv.orders, teenId)} />
         {cats.length > 0 ? <div style={{ marginTop: 12 }}><MixBar parts={cats} /></div>
           : (totalLoading || fundsLoading) && (totalLoading || fam.loading || pf.holdings.length > 0 || pf.put > 0) && <div style={{ marginTop: 12, height: 62, overflow: 'hidden' }} aria-hidden="true" id="money-mix-loading"><span className="skel" style={{ height: 14, borderRadius: 999 }} /><span className="skel in" style={{ width: 200, marginTop: 10 }} /><br /><span className="skel in" style={{ width: 140 }} /></div>}
       </section>
@@ -118,12 +119,12 @@ export default function Money() {
           ))}
         </div>
         {more}
-      </> : <Empty icon="🌱" title="No funds yet" text={`Funds are where your money grows. Your first one arrives with your first milestone, when ${fam.parentName} invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
+      </> : ti.error ? <LoadProblem retry={inv.reload} /> : <Empty icon="🌱" title="No funds yet" text={`Funds are where your money grows. Your first one arrives with your first milestone, when ${fam.parentName} invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
 
       <div className="split2">
         <div className="card mini" aria-busy={totalLoading}><div className="lbl">Cash</div>{totalLoading
           ? <><b><span className="skel in" style={{ width: 90 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
-          : <><b>{money(w?.free_cash ?? 0)}</b><span className="muted small">ready for {fam.parentName} to invest</span></>}</div>
+          : <><b>{money(w?.free_cash ?? 0)}</b><span className="muted small">cash, not invested yet</span></>}</div>
         <div className="card mini" aria-busy={totalLoading}><div className="lbl">Steady plan</div>{totalLoading
           ? <><b><span className="skel in" style={{ width: 80 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
           : steady?.active

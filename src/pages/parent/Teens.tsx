@@ -15,6 +15,7 @@ interface Teen {
   avatar: string
   username: string | null
   locked_until: string | null
+  login_rests_until: string | null
 }
 
 interface Row extends Teen {
@@ -40,7 +41,7 @@ export default function Teens() {
     const [p, f, t, i] = await Promise.all([
       supabase.from('parents').select('display_name').maybeSingle(),
       supabase.from('families').select('name').maybeSingle(),
-      supabase.from('teens').select('id, nickname, age_band, avatar, username, locked_until').order('created_at'),
+      supabase.from('teens').select('id, nickname, age_band, avatar, username, locked_until, login_rests_until').order('created_at'),
       supabase.from('invites').select('code, teen_id, expires_at').is('used_at', null).gt('expires_at', nowIso).order('created_at', { ascending: false }),
     ])
     const err = p.error ?? f.error ?? t.error ?? i.error
@@ -58,7 +59,7 @@ export default function Teens() {
   }, [])
 
   // Reload whenever the live teen data changes: a teen added, joining (username), locked or unlocked.
-  const teensKey = fam.teens.map((t) => `${t.id}:${t.username}:${t.locked_until}`).join('|')
+  const teensKey = fam.teens.map((t) => `${t.id}:${t.username}:${t.locked_until}:${t.login_rests_until}`).join('|')
   useEffect(() => { load() }, [load, teensKey])
 
   const pendingFor = (teenId: string) =>
@@ -78,6 +79,15 @@ export default function Teens() {
     } finally {
       setBusyId('')
     }
+  }
+
+  const unlock = async (row: Row) => {
+    setBusyId(row.id)
+    setNotice('')
+    const { error: e } = await supabase.rpc('unlock_teen', { p_teen: row.id })
+    if (e) setNotice(errorText(e))
+    else await load()
+    setBusyId('')
   }
 
   return (
@@ -100,7 +110,8 @@ export default function Teens() {
             </div>
           )}
           {rows.map((row) => {
-            const locked = row.locked_until && row.locked_until > new Date().toISOString()
+            const until = [row.locked_until, row.login_rests_until].filter(Boolean).sort().pop()
+            const locked = until && until > new Date().toISOString()
             return (
               <div className="card" key={row.id}>
                 <div className="teen-row">
@@ -110,7 +121,7 @@ export default function Teens() {
                     <div className="lbl">Age {row.age_band}</div>
                   </div>
                   {row.username
-                    ? <span className={`chip ${locked ? 'no' : 'ok'}`}>{locked ? 'Locked' : 'Joined'}</span>
+                    ? <span className={`chip ${locked ? 'no' : 'ok'}`}>{locked ? 'Resting' : 'Joined'}</span>
                     : <span className="chip wait">Not joined yet</span>}
                 </div>
                 {row.username && (
@@ -132,7 +143,10 @@ export default function Teens() {
                   )
                 })()}
                 {locked && (
-                  <p className="warn">Locked after 5 wrong PINs until {fmtTime(row.locked_until!)}. Resetting the PIN unlocks it now.</p>
+                  <div className="warn">
+                    <p style={{ marginTop: 0 }}>{row.nickname}'s login is resting until {fmtTime(until)} after 5 wrong PINs. If that wasn't {row.nickname}, reset the PIN.</p>
+                    <button type="button" className="btn sm" disabled={busyId === row.id} onClick={() => unlock(row)}>Unlock now</button>
+                  </div>
                 )}
                 {!row.username && row.invite && (
                   <p className="fine">Invite code <b style={{ letterSpacing: '.1em' }}>{row.invite.code}</b> is waiting to be used.</p>

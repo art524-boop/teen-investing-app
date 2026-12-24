@@ -456,7 +456,8 @@ try {
   check(await t.getByText(/practice money/i).count() === 0, 'teen Money: no "practice money" wording')
   check(await seen(t.getByText('Growth since start')), 'teen Money: "Growth since start"')
   const chips = (await t.getByRole('group', { name: /range/i }).getByRole('button').allInnerTexts().catch(() => [])).map((s) => s.trim())
-  check(chips.join(' ') === '1M 6M 1Y All', `chart ranges: ${chips.join(' · ')}`)
+  // Only ranges with data behind them: none before the first order, never 1D or 5Y without the prices.
+  check(chips.length === 0 || (chips[0] === '5D' && chips.at(-1) === 'All' && !chips.includes('1D') && !chips.includes('5Y')), `chart ranges: ${chips.join(' · ') || 'none yet'}`)
   await shot(t, 't08-money')
   await axe(t, 'teen Money')
   await tTab('Tasks')

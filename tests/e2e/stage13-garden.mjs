@@ -215,7 +215,7 @@ async function planted(page, { size = '390×844', full = true } = {}) {
   if (!open) {
     // Outside market hours the order waits for the open. The test plays the fill: the app's next
     // investing load answers with this order filled, and the next garden load with its new plant.
-    await page.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+    await page.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
       const go = fillNow
       try {
         const r = await route.fetch(); const j = await r.json()
@@ -279,7 +279,7 @@ async function planted(page, { size = '390×844', full = true } = {}) {
   await page.waitForTimeout(6000); await closeCards(page)
   check(await count(page, /gl-cap/, from) === 1, `planted once (${await count(page, /gl-cap/, from)} caption)`)
   if (!open && orderId) await rpcAs(parent, 'cancel_order', { p_order: orderId }).catch(() => {})
-  await page.unroute('**/rest/v1/rpc/invest_snapshot').catch(() => {})
+  await page.unroute(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/).catch(() => {})
   await page.unroute('**/rest/v1/rpc/garden_state').catch(() => {})
 }
 await planted(A.page)

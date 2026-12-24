@@ -1,6 +1,5 @@
-# Runs every test suite that needs no secrets on each pull request and on main.
-# The end-to-end suites (tests/e2e) and the RLS SQL tests (supabase/tests) need the
-# live Supabase project and its keys, so they are not run here.
+# Every pull request: lint, build, unit tests, then the database and main browser suites against a
+# local copy of the back end. The longer walks (screens at every size, speed, taps) run by hand.
 name: CI
 
 on:
@@ -33,3 +32,57 @@ jobs:
         run: npm run build
       - name: Unit tests
         run: npm run test:unit
+
+  # The whole back end on the runner, with made-up data and throwaway settings (docs/handoff.md).
+  # Nothing here can reach the live project: LOCAL_ONLY refuses any other address.
+  database:
+    name: Database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Start the local back end
+        run: bash scripts/local-stack/up.sh .
+      - name: Database suites
+        run: bash scripts/test-db.sh
+      - name: Backup and restore rehearsal
+        run: bash scripts/backup/rehearse.sh
+
+  browser:
+    name: Browser tests (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: accounts
+            suites: stage1-ui stage12-signup stage14-api stage14-ui owner-ui stage1-api
+          - group: money
+            suites: stage13-order stage13-three-ways fix- stage12-buy-wait
+          - group: screens
+            suites: stage10-ui demo-ui stage13-ui stage13b-game stage12-start
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Start the local back end
+        run: bash scripts/local-stack/up.sh .
+      - name: Build against it
+        run: npm run build
+      - name: Browser suites
+        run: |
+          source /tmp/stage15-local/env.sh
+          JOBS=2 node scripts/test-e2e.mjs ${{ matrix.suites }}
+      - name: What failed
+        if: failure()
+        run: grep -hE '^\s*(FAIL|✗|not ok)|Error' /tmp/test-e2e/*.log | cut -c1-300 | head -60 || true

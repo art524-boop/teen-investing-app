@@ -145,7 +145,7 @@ export const DECOR: DecorDef[] = [
   { id: 'birdhouse', name: 'Birdhouse', size: 's', why: `finished ${TOPIC_NAMES[5]}`, has: topic(5), def: 'S4' },
   { id: 'flowers', name: 'Flower bed', size: 'l', why: `finished ${TOPIC_NAMES[6]}`, has: topic(6), def: 'L4' },
   { id: 'letterbox', name: 'Letterbox', size: 's', why: 'your first task was approved', has: (m) => !!m.badges.task, def: 'S1' },
-  { id: 'hammock', name: 'Hammock', size: 'l', why: 'you stayed invested through a cloudy month', has: (m) => !!m.badges.dip, def: 'L3' },
+  { id: 'hammock', name: 'Hammock', size: 'l', why: 'you held an investment for 3 months', has: (m) => !!m.badges.dip, def: 'L3' },
   { id: 'veggies', name: 'Veggie patch', size: 'l', why: 'you reached Level 4', has: (m) => m.level >= 4, def: 'L4' },
 ]
 /** Fixed extras (not movable). */

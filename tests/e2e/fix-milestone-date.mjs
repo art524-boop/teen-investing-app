@@ -30,7 +30,7 @@ try {
   for (const timezoneId of ['Australia/Sydney', 'Australia/Perth']) {
     for (const [what, at, want] of cases) {
       const ctx = await signedIn(b, parent, { viewport: { width: 390, height: 844 }, timezoneId })
-      await ctx.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+      await ctx.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
         try {
           const r = await route.fetch()
           const j = await r.json()

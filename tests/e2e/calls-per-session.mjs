@@ -26,7 +26,7 @@ async function session(as, device, screens) {
   let jsDone = false
   page.on('request', (r) => {
     const u = new URL(r.url())
-    if (counting && u.hostname.endsWith('supabase.co') && /^\/(rest|functions)\//.test(u.pathname)) calls.push(`${r.method()} ${u.pathname.replace('/rest/v1/', '')}`)
+    if (counting && !r.url().startsWith(APP) && /^\/(rest|functions)\//.test(u.pathname)) calls.push(`${r.method()} ${u.pathname.replace('/rest/v1/', '')}`)
   })
 
   await page.goto(`${APP}/demo?code=${CODE}&visit=${VISIT}&as=${as}`)
