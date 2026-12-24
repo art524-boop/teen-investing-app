@@ -87,3 +87,4 @@ The full set ran once after the last change to the app, on the local copy.
 - No real phone, real push alert or real 4G.
 - The load test (5,000 made-up families, no failed job) ran on a bigger machine than the live database has.
 - The payments list shows the day money was asked for, and statements the day it cleared. Around a month's end the two can look different.
+- Small points from the last walk that are still open: keyboard users reach the menu last on each page, and an old or mistyped tax-year link shows an error page.
