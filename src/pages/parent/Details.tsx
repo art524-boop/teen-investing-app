@@ -40,7 +40,7 @@ export default function Details() {
       <form onSubmit={save} noValidate>
         <Field label="Your name">{({ id }) => <input id={id} type="text" maxLength={40} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />}</Field>
         <Field label="Family name">{({ id }) => <input id={id} type="text" maxLength={40} value={family} onChange={(e) => setFamily(e.target.value)} />}</Field>
-        <div className="field"><div className="label">Email</div><div>{session?.user.email}</div><p className="fine" style={{ margin: 0 }}>To change your email, contact the app owners for now.</p></div>
+        <div className="field"><div className="label">Email</div><div>{session?.user.email}</div><p className="fine" style={{ margin: 0 }}><Link to="/parent/account/security">Change it in Security</Link></p></div>
         {msg && <p className={msg.ok ? 'ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
         <button className="btn pri wide" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
       </form>

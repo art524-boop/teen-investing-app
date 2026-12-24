@@ -25,6 +25,8 @@ begin
     cl_pb := jsonb_build_object('sub', pb, 'role', 'authenticated', 'aal', 'aal2', 'session_id', gen_random_uuid(), 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fb),
                                 'amr', jsonb_build_array(jsonb_build_object('method', 'totp', 'timestamp', old)));
     cl_pb_bad := cl_pb || jsonb_build_object('session_id', 'not-a-session-id');
+    -- Real sign-ins behind the made-up passes: a pass without one counts as logged out (Stage 15).
+    insert into auth.sessions (id, user_id, created_at, updated_at) select (c ->> 'session_id')::uuid, (c ->> 'sub')::uuid, now(), now() from (values (cl_pa), (cl_pb)) v(c);
     cl_ta := jsonb_build_object('sub', ta, 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'teen', 'family_id', fa));
     delete from public.parent_pins where parent_id = pa;  -- rolled back; start from "no PIN"
     insert into public.tasks (teen_id, title, category, credits, repeats, proof_type) values (ta, 'Rollback S13b task', 'Home', 5, 'weekly', 'none') returning id into tk;

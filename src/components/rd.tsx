@@ -1,5 +1,6 @@
 // Stage 10: the shared parts of the redesigned screens (one job per screen, cards, full-screen
 // flows, sheets for long text, calm rewards). Every Stage 10 screen renders inside .rd-app.
+import { Notice } from './Notice'
 import { useUnread } from '../lib/alerts'
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from '../lib/router'
@@ -124,6 +125,7 @@ export function Banner() {
       {fam?.isDemo
         ? <div className="rd-banner" role="note" id="top-banner"><b>Demo family</b> · {demoTail()}</div>
         : null}
+      <Notice />
       <Offline />
     </>
   )

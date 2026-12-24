@@ -5,6 +5,8 @@ import { Field, Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { errorText } from '../../lib/api'
+import { verifyCode } from '../../lib/mfa'
+import { LostAuthenticator } from './LostAuthenticator'
 import { track } from '../../lib/track'
 import '../signup.css'
 import { APP_NAME } from '../../lib/app'
@@ -55,6 +57,7 @@ export default function ParentTwoStep() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const started = useRef(false)
+  const [lost, setLost] = useState(false)
 
   useEffect(() => {
     if (loading || !session || (role !== 'parent' && role !== 'owner') || aal === 'aal2' || started.current) return
@@ -79,7 +82,11 @@ export default function ParentTwoStep() {
     if (mode.kind !== 'verify' && mode.kind !== 'enroll') return
     setError('')
     setBusy(true)
-    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: mode.factorId, code })
+    if (mode.kind === 'verify') {
+      const wrong = await verifyCode(code)
+      if (wrong) { setBusy(false); setCode(''); return setError(wrong) }
+    }
+    const { error } = mode.kind === 'verify' ? { error: null } : await supabase.auth.mfa.challengeAndVerify({ factorId: mode.factorId, code })
     setBusy(false)
     if (error) {
       setCode('')
@@ -98,6 +105,12 @@ export default function ParentTwoStep() {
   }
 
   const logOut = () => signOut('/')
+  // The old authenticator is gone: the session learns that, then a new one is set up here.
+  const replaced = async () => {
+    await supabase.auth.refreshSession()
+    setLost(false); setMode({ kind: 'loading' })
+    setMode(await setupOnce(true))
+  }
 
   const codeField = (
     <form onSubmit={submit} noValidate>
@@ -114,6 +127,7 @@ export default function ParentTwoStep() {
     </form>
   )
 
+  if (lost) return <Layout side="parent" title="Lost your authenticator"><LostAuthenticator onReplaced={replaced} onCancel={() => setLost(false)} /></Layout>
   return (
     <Layout side="parent" title="Two-step verification">
       <h1>{mode.kind === 'enroll' ? 'Set up two-step verification' : 'Enter your code'}</h1>
@@ -123,6 +137,7 @@ export default function ParentTwoStep() {
         <>
           <p className="lead">Open your authenticator app and enter the code for {APP_NAME}.</p>
           {codeField}
+          {role === 'parent' && <p className="center"><button type="button" className="linkish" id="lost-link" onClick={() => setLost(true)}>Lost your authenticator?</button></p>}
         </>
       )}
       {mode.kind === 'enroll' && (

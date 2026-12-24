@@ -49,6 +49,8 @@ try {
   await p.getByRole('button', { name: 'Continue' }).click()
   await p.getByRole('heading', { name: 'Owner', level: 1 }).waitFor()
   check(p.url().endsWith('/owner'), 'with the authenticator the owner lands on /owner')
+  check(await seen(p.locator('#owner-today')), 'the owner starts on Today (what needs a look)')
+  await p.getByRole('button', { name: 'Feedback' }).first().click()
   const fb = p.getByRole('button', { name: /Mark as (not )?done/ })
   await fb.or(p.getByText('No feedback yet.')).first().waitFor({ timeout: 15000 })
   const fam = p.getByText(/^From a (parent|teen)/)

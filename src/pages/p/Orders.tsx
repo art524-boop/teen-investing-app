@@ -6,7 +6,7 @@ import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { useInvest } from '../../lib/investData'
 import { usePaged } from '../../lib/paged'
-import { KIND, ORDER_STATUS, countdown, isOpenOrder, money, sydDate, sydWhen, units, type Etf, type Order } from '../../lib/invest'
+import { KIND, ORDER_STATUS, countdown, isOpenOrder, money, sydDate, sydWhen, unitPrice, units, type Etf, type Order } from '../../lib/invest'
 import { useMarketNow } from '../../components/invest'
 import { openWords } from '../../lib/fundInside'
 import { Disclaimer, Empty, Flow, Info, LoadProblem, RowsLoading, Sheet, useBack, useUi } from '../../components/rd'
@@ -35,7 +35,7 @@ const clean = (o: Row): Row => ({
 
 /** What this order did, line by line, in words. */
 export function orderLines(o: Order, name: (code: string) => string) {
-  return o.lines.map((l) => `${name(l.etf_code)}${l.price && l.units ? ` · ${units(Number(l.units))} units at ${money(Number(l.price))}` : o.kind === 'sell' && l.sell_units ? ` · ${units(l.sell_units)} units` : ''}`)
+  return o.lines.map((l) => `${name(l.etf_code)}${l.price && l.units ? ` · ${units(Number(l.units))} units at ${unitPrice(Number(l.price))}` : o.kind === 'sell' && l.sell_units ? ` · ${units(l.sell_units)} units` : ''}`)
 }
 
 export function OrderCard({ o, byCode, onCancel, onRetry, busy, again }: { o: Order; byCode: Record<string, Etf>; onCancel: () => void; onRetry: () => void; busy: boolean; again?: boolean }) {

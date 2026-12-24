@@ -38,7 +38,7 @@ export interface Plan {
   started?: boolean
   /** After a failed payment: the day it's tried again. */
   retry_on?: string | null
-  paused_reason?: 'payment_failed' | 'agreement' | 'needs_bank' | 'closing' | null
+  paused_reason?: 'payment_failed' | 'agreement' | 'needs_bank' | 'closing' | 'needs_documents' | 'own_name' | null
 }
 export interface OrderLine { order_id: string; etf_code: string; amount: number; units: number | null; price: number | null; filled_amount?: number; sell_units?: number | null }
 export type OrderStatus = 'waiting' | 'submitted' | 'part_filled' | 'filled' | 'cancelled' | 'rejected' | 'expired'
@@ -124,6 +124,8 @@ export const pct = (n: number) => `${n >= 0 ? '▲ +' : '▼ −'}${Math.abs(n *
 /** Units in lists: 3 decimals. */
 export const units = (n: number) => n.toLocaleString('en-AU', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 /** Units on an order's own detail: full precision (up to 6 decimals). */
+/** A unit price with up to 4 decimals, as orders fill, so units × price gives the amount beside it. */
+export const unitPrice = (n: number) => `$${n.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`
 export const unitsFull = (n: number) => n.toLocaleString('en-AU', { minimumFractionDigits: 3, maximumFractionDigits: 6 })
 export const cents = (n: number) => Math.round(n * 100) / 100
 

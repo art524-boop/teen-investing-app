@@ -58,6 +58,7 @@ export default function Family() {
       <h2 className="sec">Your data</h2>
       <ul className="rows card">
         {row('/parent/statements/download', 'list', 'Download your records', 'Statements, orders and every movement of money')}
+        {!isDemo && row('/parent/family/file', 'bell', 'If something happens to you', 'A page to print for your family papers')}
         {!isDemo && row('/parent/account/close', 'lock', 'Close your account', 'Sell, withdraw, save your records, then close')}
         {row('/parent/account/delete', 'close', "Delete our family's data", 'For a family with no money in the account. Cannot be undone.')}
       </ul>

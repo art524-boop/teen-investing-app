@@ -15,7 +15,7 @@ psql "$A/restore_rehearsal" -q -v ON_ERROR_STOP=1 >/dev/null 2>"$w/err" <<SQL ||
 create schema extensions; create schema vault;
 create extension if not exists pgcrypto schema extensions; create extension if not exists "uuid-ossp" schema extensions;
 create publication supabase_realtime;
-$(grep -v '^CREATE TRIGGER on_auth_user' "$w/auth.sql")
+$(grep -vE '^CREATE TRIGGER .* EXECUTE FUNCTION private\.' "$w/auth.sql")
 SQL
 export BACKUP_PASSPHRASE; BACKUP_PASSPHRASE=$(openssl rand -hex 16)
 s=$(date +%s)

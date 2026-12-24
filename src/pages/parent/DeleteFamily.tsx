@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { Field } from '../../components/ui'
+import { clearPhone } from '../../lib/device'
 import { supabase } from '../../lib/supabase'
 import { callFn, errorText } from '../../lib/api'
 import { useFamily } from '../../lib/familyData'
@@ -26,6 +27,7 @@ export default function DeleteFamily() {
     try {
       await callFn('delete-family', { password, code, family_name: confirm })
       await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+      clearPhone(true)
       window.location.replace('/?deleted=1')
     } catch (err) {
       setBusy(false)

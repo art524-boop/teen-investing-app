@@ -1,9 +1,9 @@
 // Stage 14: legal documents from the database (newest version of each), and the placeholder
 // PDS and TMD page for each fund.
-import { Link, Navigate, useNavigate, useParams } from '../lib/router'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from '../lib/router'
 import { Layout } from '../components/Layout'
 import { Spinner } from '../components/ui'
-import { DocBody, isDocKind, useLegalDocs, type DocKind } from '../lib/legal'
+import { DocBody, docVersions, isDocKind, useLegalDocs, type DocKind } from '../lib/legal'
 import { longDate } from '../lib/invest'
 
 function Back() {
@@ -36,8 +36,11 @@ export function LegalDocPage({ kind: fixed }: { kind?: DocKind }) {
   const params = useParams()
   const kind = fixed ?? params.kind
   const { docs, error } = useLegalDocs()
+  const v = Number(useSearchParams()[0].get('v'))
   if (!isDocKind(kind)) return <Navigate to="/legal" replace />
-  const d = docs?.find((x) => x.kind === kind)
+  const latest = docs?.find((x) => x.kind === kind)
+  const all = docs ? docVersions(kind) : []
+  const d = all.find((x) => x.version === v) ?? latest
   return (
     <Layout side="neutral" title={d?.title ?? 'Legal document'}>
       <Back />
@@ -47,8 +50,12 @@ export function LegalDocPage({ kind: fixed }: { kind?: DocKind }) {
       {d && (
         <article>
           <h1>{d.title}</h1>
-          <p className="muted">Version {d.version} · published {longDate(d.published_at)}</p>
+          <p className="muted">Version {d.version} · published {longDate(d.published_at)}{d.effective_on ? ` · in force from ${longDate(d.effective_on)}` : ''}</p>
+          {latest && d.version < latest.version && <p className="tip-card">This is an older version. <Link to={`/legal/${kind}`}>Read the current one</Link>.</p>}
+          {latest && d.version > latest.version && <p className="tip-card">This version hasn’t started yet. <Link to={`/legal/${kind}`}>Read the current one</Link>.</p>}
+          {d.changes && <section className="card soft" id="doc-changes"><h2 style={{ marginTop: 0 }}>What changed</h2><p style={{ whiteSpace: 'pre-line', margin: 0 }}>{d.changes}</p></section>}
           <DocBody body={d.body} />
+          {all.length > 1 && <details className="card" id="doc-versions"><summary><b>Every version</b></summary><ul className="plain-list">{all.map((x) => <li key={x.version}><Link to={`/legal/${kind}?v=${x.version}`}>Version {x.version}</Link> <span className="muted">· {longDate(x.published_at)}</span></li>)}</ul></details>}
           <p className="muted"><Link to="/legal">All legal documents</Link></p>
         </article>
       )}

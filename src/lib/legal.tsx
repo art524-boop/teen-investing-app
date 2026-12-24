@@ -6,21 +6,28 @@ import { errorText } from './api'
 import { withAppName } from './app'
 
 export type DocKind = 'fsg' | 'terms' | 'privacy' | 'advice_warning' | 'teen_guide'
-export interface LegalDoc { id: string; kind: DocKind; version: number; title: string; summary: string; body: string; published_at: string; needs_acceptance: boolean }
+export interface LegalDoc { id: string; kind: DocKind; version: number; title: string; summary: string; body: string; published_at: string; needs_acceptance: boolean; changes?: string | null; effective_on?: string | null }
 
 export const DOC_ORDER: DocKind[] = ['fsg', 'advice_warning', 'terms', 'privacy', 'teen_guide']
 export const isDocKind = (k: string | undefined): k is DocKind => !!k && (DOC_ORDER as string[]).includes(k)
 
 let all: Promise<LegalDoc[]> | null = null
+let versions: LegalDoc[] = []
+/** Every version of one document, newest first (after latestDocs has loaded). */
+export const docVersions = (kind: DocKind) => versions.filter((d) => d.kind === kind)
+export const docById = (id: string | null) => versions.find((d) => d.id === id)
+const started = (d: LegalDoc) => !d.effective_on || d.effective_on <= new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Sydney' }).format(new Date())
 /** The newest version of every document (cached for the session). */
 export function latestDocs(): Promise<LegalDoc[]> {
   all ??= (async () => {
     const { data, error } = await supabase.from('legal_documents')
-      .select('id, kind, version, title, summary, body, published_at, needs_acceptance').order('version', { ascending: false })
+      .select('id, kind, version, title, summary, body, published_at, needs_acceptance, changes, effective_on').order('version', { ascending: false })
     if (error) { all = null; throw error }
     const seen = new Map<string, LegalDoc>()
     // The text holds {{app_name}} where the app's name goes (app.config.json).
-    for (const d of (data ?? []) as LegalDoc[]) if (!seen.has(d.kind)) seen.set(d.kind, { ...d, title: withAppName(d.title), summary: withAppName(d.summary), body: withAppName(d.body) })
+    versions = ((data ?? []) as LegalDoc[]).map((d) => ({ ...d, title: withAppName(d.title), summary: withAppName(d.summary), body: withAppName(d.body), changes: d.changes ? withAppName(d.changes) : null }))
+    // The version in force today; one published for a later day is listed as coming.
+    for (const d of versions) if (!seen.has(d.kind) && started(d)) seen.set(d.kind, d)
     return DOC_ORDER.map((k) => seen.get(k)).filter((d): d is LegalDoc => !!d)
   })()
   return all

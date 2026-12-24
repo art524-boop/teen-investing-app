@@ -8,6 +8,7 @@
 //   session that came from the reset link (amr "recovery") and, if the parent has an
 //   authenticator, only after the 6-digit code (aal2). Logs it and signs out other phones.
 // Never logs emails, passwords or tokens.
+import { savePassword } from '../_shared/identity.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
 import { HttpError, ORIGINS, adminClient, clientIp, json, later, serve, sleep } from '../_shared/common.ts'
 import { resetRedirect } from '../_shared/network.ts'
@@ -66,13 +67,8 @@ async function complete(req: Request, body: Record<string, unknown>) {
   const twoStep = (f?.factors ?? []).some((x) => x.status === 'verified')
   if (twoStep && c.aal !== 'aal2') throw new HttpError(403, 'needs_two_step', 'Enter the 6-digit code from your authenticator app first.')
 
-  const { error: ue } = await admin.auth.admin.updateUserById(String(c.sub), { password })
-  if (ue) {
-    if (ue.code === 'weak_password' || ue.code === 'same_password') {
-      throw new HttpError(400, ue.code, ue.code === 'same_password' ? 'Choose a password you haven’t used here before.' : 'That password is too easy to guess. Try a longer one.')
-    }
-    throw ue
-  }
+  const refused = await savePassword(req, String(c.sub), password)
+  if (refused) throw new HttpError(400, refused, refused === 'same_password' ? 'Choose a password you haven’t used here before.' : 'That password is too easy to guess. Try a longer one.')
   const { error: le } = await admin.rpc('svc_password_reset_done', { p_user: c.sub, p_keep: c.session_id ?? null, p_two_step: twoStep })
   if (le) throw le
   return json(200, { ok: true, two_step: twoStep })

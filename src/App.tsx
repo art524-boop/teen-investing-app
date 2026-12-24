@@ -35,7 +35,12 @@ const LegalDocPage = screen(() => import('./pages/Legal').then((m) => ({ default
 const FundDocPage = screen(() => import('./pages/Legal').then((m) => ({ default: m.FundDocPage })))
 const OpenAccount = screen(() => import('./pages/p/Open'))
 const InvestingAccount = screen(() => import('./pages/p/Money').then((m) => ({ default: m.InvestingAccount })))
-const OwnNameParent = screen(() => import('./pages/p/Money').then((m) => ({ default: m.OwnNameParent })))
+const OwnNameParent = screen(() => import('./pages/p/OwnName'))
+const FamilyFile = screen(() => import('./pages/p/FamilyFile'))
+const Documents = screen(() => import('./pages/p/Documents'))
+const GetHelp = screen(() => import('./pages/GetHelp'))
+const Messages = screen(() => import('./pages/GetHelp').then((m) => ({ default: m.Messages })))
+const Unsubscribe = screen(() => import('./pages/Unsubscribe'))
 const Records = screen(() => import('./pages/p/Records').then((m) => ({ default: m.Records })))
 const FeesPage = screen(() => import('./pages/p/MoneyHome').then((m) => ({ default: m.FeesPage })))
 const MoneyPage = screen(() => import('./pages/p/MoneyHome').then((m) => ({ default: m.MoneyPage })))
@@ -43,7 +48,8 @@ const Statements = screen(() => import('./pages/p/Money').then((m) => ({ default
 const MonthStatement = screen(() => import('./pages/p/Money').then((m) => ({ default: m.MonthStatement })))
 const TaxSummaryView = screen(() => import('./pages/p/Money').then((m) => ({ default: m.TaxSummaryView })))
 const ConfirmationView = screen(() => import('./pages/p/Money').then((m) => ({ default: m.ConfirmationView })))
-const MeOwnName = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeOwnName })))
+const MePrivacy = screen(() => import('./pages/t/Privacy').then((m) => ({ default: m.MePrivacy })))
+const MeOwnName = screen(() => import('./pages/t/Privacy').then((m) => ({ default: m.MeOwnName })))
 /** Development and preview builds only. */
 const Gallery = __PREVIEW__ ? screen(() => import('./pages/Gallery')) : null
 const Demo = screen(() => import('./pages/Demo'))
@@ -192,6 +198,8 @@ export default function App() {
           <Route path="/privacy/teen" element={<Navigate to="/legal/teen_guide" replace />} />
           <Route path="/notice" element={<Navigate to="/legal/advice_warning" replace />} />
           <Route path="/help" element={<Help />} />
+          <Route path="/help/ask" element={<GetHelp />} />
+          <Route path="/unsubscribe" element={<Unsubscribe />} />
           <Route path="/owner" element={<Owner />} />
           {Gallery && <Route path="/gallery" element={<Gallery />} />}
           <Route path="/demo" element={<Demo />} />
@@ -223,6 +231,9 @@ export default function App() {
             <Route path="/parent/invest/fees" element={<FeesPage />} />
             <Route path="/parent/open" element={<OpenAccount />} />
             <Route path="/parent/account/investing" element={<InvestingAccount />} />
+            <Route path="/parent/documents" element={<Documents />} />
+            <Route path="/parent/help/messages" element={<Messages />} />
+            <Route path="/parent/family/file" element={<FamilyFile />} />
             <Route path="/parent/account/own-name" element={<OwnNameParent />} />
             <Route path="/parent/statements/download" element={<Records />} />
             <Route path="/parent/statements" element={<Statements />} />
@@ -265,6 +276,8 @@ export default function App() {
             <Route path="/teen/me/edit" element={<MeEdit />} />
             <Route path="/teen/me/garden-name" element={<MeGardenName />} />
             <Route path="/teen/me/visitors" element={<MeVisitors />} />
+            <Route path="/teen/me/privacy" element={<MePrivacy />} />
+            <Route path="/teen/help/messages" element={<Messages />} />
             <Route path="/teen/me/own-name" element={<MeOwnName />} />
             <Route path="/teen/tasks/history" element={<History />} />
             <Route path="/teen/alerts" element={<Alerts />} />

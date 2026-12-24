@@ -13,6 +13,9 @@ import { loadServerTour, readTour, useTour } from '../../tour/store'
 import { useStartTour } from '../../tour/Tour'
 import { TOURS } from '../../tour/tours'
 import { useAccount } from '../../lib/account'
+import { rpc, useCached } from '../../lib/cache'
+import { DocsNote } from './Documents'
+import { NewOwner, type Handover } from './OwnName'
 import { AddMoneySheet, PShell, TeenBar, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
 
 /* ------------------------------------------------------------------ getting started (until done) */
@@ -106,8 +109,27 @@ export default function ParentHome() {
   const [hidden, setHidden] = useState(false)
   if (fam.loading || inv.loading) return <PShell title={`Hi ${fam.parentName || 'there'}`}><Spinner /></PShell>
   if (inv.error && !inv.loaded) return <PShell title={`Hi ${fam.parentName || 'there'}`}><LoadProblem retry={inv.reload} /></PShell>
-  if ((c.show && !hidden) || !teen) return <ChecklistHome c={c} onHide={() => { c.hide(); setHidden(true) }} />
+  if (!teen) return <NoTeen c={c} />
+  if (c.show && !hidden) return <ChecklistHome c={c} onHide={() => { c.hide(); setHidden(true) }} />
   return <HomeBody teen={teen} />
+}
+
+/** No teen yet: a new family, or a young adult whose account is on its way into their own name. */
+function NoTeen({ c }: { c: ReturnType<typeof useChecklist> }) {
+  const fam = useFamily()
+  const [tick, setTick] = useState(0)
+  useEffect(() => { const t = window.setInterval(() => { if (!document.hidden) setTick((x) => x + 1) }, 20_000); return () => window.clearInterval(t) }, [])
+  const { data: own, error } = useCached(`own-name:${tick}`, async () => {
+    const { data, error: e } = await supabase.from('families').select('own_name').maybeSingle()
+    if (e) throw e
+    return data?.own_name ? rpc<Handover>('handover_state') : null
+  })
+  const moved = own?.status === 'done'
+  const reload = fam.reload
+  useEffect(() => { if (moved) void reload() }, [moved, reload])
+  if (own) return <PShell title={`Hi ${fam.parentName || 'there'}`}><NewOwner h={own} reload={() => setTick((x) => x + 1)} /></PShell>
+  if (own === undefined && !error) return <PShell title={`Hi ${fam.parentName || 'there'}`}><Spinner /></PShell>
+  return <ChecklistHome c={c} onHide={c.hide} />
 }
 
 function HomeBody({ teen }: { teen: TeenLite }) {
@@ -141,7 +163,7 @@ function HomeBody({ teen }: { teen: TeenLite }) {
     const plan = inv.plans.find((p) => p.teen_id === t.id && p.kind === 'steady')
     if (plan?.active && plan.retry_on) needs.push({ to: '/parent/invest/steady', icon: 'repeat', title: `${who}a steady plan payment didn’t go through`, sub: `We’ll try once more on ${sydDate(plan.retry_on)}` })
     else if (plan?.paused_reason === 'needs_bank') needs.push({ to: '/parent/invest/steady', icon: 'repeat', title: `${who}the steady plan needs a bank account`, sub: 'Add one and the plan carries on' })
-    else if (plan && !plan.active && plan.paused_reason && plan.paused_reason !== 'closing') needs.push({ to: '/parent/invest/steady', icon: 'repeat', title: `${who}the steady plan is paused`, sub: 'Tap to see why and start it again' })
+    else if (plan && !plan.active && plan.paused_reason && !['closing', 'needs_documents', 'own_name'].includes(plan.paused_reason)) needs.push({ to: '/parent/invest/steady', icon: 'repeat', title: `${who}the steady plan is paused`, sub: 'Tap to see why and start it again' })
   }
   for (const t of fam.teens) if (!t.username) needs.push({ to: '/parent/teens', icon: 'bell', title: `${t.nickname} hasn't joined yet`, sub: 'Share their invite code' })
 
@@ -161,6 +183,7 @@ function HomeBody({ teen }: { teen: TeenLite }) {
         <GardenCard teen={teen} progress={Math.min(1, st.credits / st.z)} />
       </>}>
       <TeenBar teen={teen} wallet />
+      <DocsNote />
       <FinishCard />
       <Link className="hero" to="/parent/invest">
         <div className="lbl">{teen.nickname}'s investments</div>

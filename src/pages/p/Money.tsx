@@ -8,7 +8,7 @@ import { Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { useInvest } from '../../lib/investData'
-import { KIND, longDate, money, unitsFull, type OrderKind } from '../../lib/invest'
+import { KIND, longDate, money, unitPrice, unitsFull, type OrderKind } from '../../lib/invest'
 import { IDENTITY_TEXT, bsbText, setAccount, useAccount, type AccountState } from '../../lib/account'
 import { makePdf, downloadPdf, type PdfLine } from '../../lib/pdf'
 import { BankSheet, DEP_STATUS, METHOD, WD_STATUS } from './cash'
@@ -43,6 +43,7 @@ export function InvestingAccount() {
         {row('Identity check', IDENTITY_TEXT[acct.identity], undefined, 'identity-row')}
         {acct.identity_at && row(acct.identity === 'verified' ? 'Confirmed on' : 'Last update', longDate(acct.identity_at))}
         {acct.identity_reason && row('Note', acct.identity_reason)}
+        {!['verified', 'not_started'].includes(acct.identity) && row('What to do', acct.identity === 'pending' || acct.identity === 'review' ? 'Nothing. We’ll tell you when it’s done.' : 'Check your details and send them again', <Link className="b sm" to="/parent/open?step=check" id="identity-next">Open</Link>)}
         {acct.parent && row('Your name', [acct.parent.legal_first_name, acct.parent.legal_middle_names, acct.parent.legal_last_name].filter(Boolean).join(' '),
           <Link className="b sm ghost" to="/parent/open?step=you">Change</Link>)}
       </ul>
@@ -66,6 +67,7 @@ export function InvestingAccount() {
       <ul className="rows card">
         <li><Link className="row-link" to="/parent/invest/money"><span className="grow"><b>Money in and out</b></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/parent/statements"><span className="grow"><b>Statements and confirmations</b></span><Icon n="chev" size={18} /></Link></li>
+        <li><Link className="row-link" to="/parent/documents"><span className="grow"><b>Your documents and what changed</b></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/parent/account/own-name"><span className="grow"><b>When your teen turns 18</b></span><Icon n="chev" size={18} /></Link></li>
       </ul>
       <BankSheet open={bank} onClose={() => setBank(false)} />
@@ -93,22 +95,6 @@ function TfnSheet({ acct, teenId, onClose }: { acct: AccountState; teenId: strin
       <button type="button" className="b pri wide" disabled={busy} onClick={() => void pick('provided')}>I’ll provide it</button>
       <button type="button" className="b wide" style={{ marginTop: 8 }} disabled={busy} onClick={() => void pick('not_provided')}>Don’t provide a TFN</button>
     </Sheet>
-  )
-}
-
-/** "When your teen turns 18": the parent's side of moving the account into the teen's name. */
-export function OwnNameParent() {
-  const back = useBack('/parent/account/investing')
-  return (
-    <Flow side="parent" title="When your teen turns 18" onBack={back}>
-      <p>You hold each account for your teen as trustee. When your teen turns 18, the account can move into their own name.</p>
-      <ol>
-        <li>Your teen confirms their identity and their own contact details.</li>
-        <li>They accept the account documents themselves.</li>
-        <li>The investments move into their name. Moving them isn't a sale.</li>
-      </ol>
-      <p className="hint">We'll remind you both before your teen's 18th birthday. Moving an account may have tax effects; a registered tax agent can explain them for your situation.</p>
-    </Flow>
   )
 }
 
@@ -188,7 +174,7 @@ export function docLines(doc: DocData): { title: string; file: string; lines: Pd
   const kv = (k: string, v: string, bold = false) => L.push({ text: k, right: v, bold })
   const holdings = (hs: Holding[]) => {
     if (!hs.length) { L.push({ text: 'No investments held.', muted: true }); return }
-    hs.forEach((h) => L.push({ text: `${h.etf_code} · ${h.name} · ${unitsFull(n(h.units))} units${h.price != null ? ` at ${money(n(h.price))}` : ''}`, right: money(n(h.value)) }))
+    hs.forEach((h) => L.push({ text: `${h.etf_code} · ${h.name} · ${unitsFull(n(h.units))} units${h.price != null ? ` at ${unitPrice(n(h.price))}` : ''}`, right: money(n(h.value)) }))
     kv('Total', money(hs.reduce((a, h) => a + n(h.value), 0)), true)
   }
   const distLines = (ds: Dist[]) => ds.forEach((d) => L.push({ text: `${longDate(d.paid_on)} · ${d.etf_code} · ${d.name} · ${unitsFull(n(d.units))} units at $${n(d.per_unit).toFixed(4)} · ${d.choice === 'reinvest' ? 'reinvested' : 'paid to cash'}`, right: money(n(d.amount)) }))
@@ -203,7 +189,7 @@ export function docLines(doc: DocData): { title: string; file: string; lines: Pd
     kv('Settlement date', longDate(c.settles_on))
     if (c.broker_ref) kv('Broker reference', c.broker_ref)
     sec(sold ? 'What was sold' : 'What was bought')
-    c.lines.forEach((l) => L.push({ text: `${l.etf_code} · ${l.name}: ${unitsFull(n(l.units))} units at ${money(n(l.price))}`, right: money(n(l.amount)) }))
+    c.lines.forEach((l) => L.push({ text: `${l.etf_code} · ${l.name}: ${unitsFull(n(l.units))} units at ${unitPrice(n(l.price))}`, right: money(n(l.amount)) }))
     kv(sold ? 'Amount sold' : 'Amount invested', money(n(c.amount)))
     kv('Fee', money(n(c.fee)))
     kv(sold ? `Paid to the cash account on ${longDate(c.settles_on)}` : 'Total paid from the cash account', money(n(c.total)), true)

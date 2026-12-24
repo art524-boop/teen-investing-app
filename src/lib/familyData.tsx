@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { firstScreenDone, liveChannel, supabase } from './supabase'
 import { useAuth } from './auth'
 import { errorText } from './api'
+import { clearPhone } from './device'
 import { bumpLive, clearCache, loadReference } from './cache'
 import type { RealtimePostgresChangesPayload } from '@supabase/realtime-js'
 
@@ -267,6 +268,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
       // The family was deleted (on another phone): sign this one out too.
       if (!snap.error && flags?.exists === false) {
         await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+        clearPhone(true)
         window.location.replace('/?deleted=1')
         return
       }

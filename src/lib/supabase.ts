@@ -4,6 +4,7 @@
 // It keeps supabase-js's storage key, so anyone already signed in stays signed in.
 import { AuthClient } from '@supabase/auth-js'
 import { PostgrestClient } from '@supabase/postgrest-js'
+import { clearPhone } from './device'
 import type { RealtimeChannel, RealtimeClient } from '@supabase/realtime-js'
 
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string
@@ -88,6 +89,29 @@ function nudgePush() {
   }, 1500)
 }
 
+// A log-out someone chose here is expected. Any other end of the session (another phone logged this
+// one out, or the password changed) is explained at the log-in screen.
+let leaving = false, chosen = false
+const endSession = auth.signOut.bind(auth)
+auth.signOut = (o) => { chosen = true; return endSession(o) }
+auth.onAuthStateChange((event) => {
+  if (event === 'SIGNED_IN') { chosen = false; try { sessionStorage.removeItem('logged-out') } catch { /* private mode */ } }
+  if (event === 'SIGNED_OUT' && !chosen && /^\/(parent|teen|owner)(?!\/(login|join|signup|forgot|reset))/.test(window.location.pathname)) signedOutElsewhere()
+})
+function signedOutElsewhere() {
+  if (leaving) return
+  leaving = true
+  const teen = window.location.pathname.startsWith('/teen')
+  void sessionToken().then(async (t) => {
+    let role = teen ? 'teen' : ''
+    try { role = JSON.parse(atob((t ?? '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).app_metadata?.role ?? role } catch { /* no token left */ }
+    await auth.signOut({ scope: 'local' }).catch(() => {})
+    clearPhone()
+    try { sessionStorage.setItem('logged-out', '1') } catch { /* private mode */ }
+    window.location.replace(role === 'teen' ? '/teen/login?out=1' : '/parent/login?out=1')
+  })
+}
+
 /** Every database call carries the signed-in user's token (or the publishable key when signed out). */
 const authFetch: typeof fetch = async (input, init) => {
   const send = async () => {
@@ -102,6 +126,11 @@ const authFetch: typeof fetch = async (input, init) => {
   let res: Response
   try { res = await send() } catch (e) { markStep(`${name} failed`); throw e }
   markStep(`${name} ${res.status}`)
+  // Logged out from another phone, or the password changed: start again at the log-in screen.
+  if (res.status === 401) {
+    const body = await res.clone().json().catch(() => null) as { hint?: string } | null
+    if (body?.hint === 'signed_out') signedOutElsewhere()
+  }
   if (res.status === 403) {
     const body = await res.clone().json().catch(() => null) as { hint?: string } | null
     if (body?.hint === 'totp_required') {

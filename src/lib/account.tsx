@@ -5,12 +5,13 @@ import { supabase } from './supabase'
 import { errorText } from './api'
 import { APP_NAME } from './app'
 
-export type Identity = 'not_started' | 'pending' | 'verified' | 'needs_more_info' | 'failed'
+export type Identity = 'not_started' | 'pending' | 'verified' | 'review' | 'needs_more_info' | 'failed' | 'expired'
 export type Missing = 'you' | 'teen' | 'tfn' | 'documents' | 'submit'
 export interface ParentLegal {
   legal_first_name: string; legal_middle_names: string | null; legal_last_name: string; date_of_birth: string
   address_line1: string; address_line2: string | null; suburb: string; state: string; postcode: string; mobile: string
   tax_resident_au: boolean; other_tax_countries: string | null
+  other_names?: string | null; public_role?: boolean | null
 }
 export interface TeenAccount {
   teen_id: string; nickname: string; legal_first_name: string | null; legal_last_name: string | null; date_of_birth: string | null
@@ -18,8 +19,8 @@ export interface TeenAccount {
 }
 export interface LegalDocLite { id: string; kind: string; version: number; title: string; summary: string; accepted_at: string | null }
 export interface AccountState {
-  demo: boolean; complete: boolean; missing: Missing[]
-  identity: Identity; identity_reason: string | null; identity_method: string | null; identity_at: string | null
+  demo: boolean; own_name?: boolean; complete: boolean; missing: Missing[]
+  identity: Identity; identity_reason: string | null; identity_method: string | null; identity_at: string | null; identity_needs?: 'details' | 'document' | null
   parent: ParentLegal | null; teens: TeenAccount[]; documents: LegalDocLite[]
   bank: { account_name: string; bsb: string; account_last3: string } | null
 }
@@ -56,7 +57,7 @@ export function useAccount() {
 }
 
 export const IDENTITY_TEXT: Record<Identity, string> = {
-  not_started: 'Not started', pending: 'Being checked', verified: 'Verified', needs_more_info: 'Needs more information', failed: 'Not verified',
+  not_started: 'Not started', pending: 'Being checked', verified: 'Verified', review: 'A person is checking', needs_more_info: 'Needs more information', failed: 'Not confirmed', expired: 'Needs checking again',
 }
 export const STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'] as const
 export const bsbText = (b: string) => `${b.slice(0, 3)}-${b.slice(3)}`
