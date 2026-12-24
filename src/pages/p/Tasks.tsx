@@ -48,8 +48,11 @@ type Seg = 'approve' | 'tasks' | 'ideas'
 export default function ParentTasks() {
   const fam = useFamily()
   const [params, setParams] = useSearchParams()
-  const seg = (['approve', 'tasks', 'ideas'].includes(params.get('s') ?? '') ? params.get('s') : 'approve') as Seg
   const approveN = fam.submissions.filter((x) => x.decision === 'pending').length + fam.progress.filter((p) => p.credit_status === 'pending').length
+  const lv = useLevelsWaiting().length
+  // Nothing to approve: open on the tasks themselves, and say so.
+  const clear = !fam.loading && !approveN && !lv
+  const seg = (['approve', 'tasks', 'ideas'].includes(params.get('s') ?? '') ? params.get('s') : clear ? 'tasks' : 'approve') as Seg
   const ideasN = fam.ideas.filter((x) => x.status === 'pending').length + fam.shoutouts.filter((x) => x.status === 'pending').length
   return (
     <PShell title="Tasks">
@@ -60,7 +63,7 @@ export default function ParentTasks() {
       ]} />
       <div role="tabpanel" aria-label={seg === 'approve' ? 'Approve' : seg === 'tasks' ? 'Tasks' : 'Ideas and shout-outs'}>
         {seg === 'approve' && <ToApprove />}
-        {seg === 'tasks' && <TaskList />}
+        {seg === 'tasks' && <>{clear && !params.get('s') && <Caught />}<TaskList title="Open tasks" /></>}
         {seg === 'ideas' && <IdeasShouts />}
       </div>
       <Link className="more-btn" to="/parent/tasks/history" id="tasks-history">Full history</Link>
@@ -69,6 +72,8 @@ export default function ParentTasks() {
 }
 
 /* ------------------------------------------------------------------ Approve */
+
+const Caught = () => <div className="caught" role="status"><Icon n="check" size={20} /><span><b>All caught up</b><span className="muted one">When your teen marks a task done, it waits here for your yes.</span></span></div>
 
 type Item = { kind: 'task'; at: string; sub: Submission } | { kind: 'module'; at: string; prog: Progress }
 
@@ -84,13 +89,8 @@ function ToApprove() {
   const levels = lv.map((l) => (
     <Link key={l.teen.id} className="card row-link gold levelcard" to={`/parent/invest/milestone?teen=${l.teen.id}`}><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>{l.teen.nickname} reached Level {l.level}</b><span className="muted one">Review it, then {whole(l.amount)} is invested</span></span><Icon n="chev" size={18} /></Link>
   ))
-  if (!items.length && levels.length) return <>{levels}<TaskList title="Open tasks" /></>
-  if (!items.length) return (
-    <>
-      <div className="caught" role="status"><Icon n="check" size={20} /><span><b>All caught up</b><span className="muted one">When your teen marks a task done, it shows up here.</span></span></div>
-      <TaskList title="Open tasks" />
-    </>
-  )
+  if (!items.length && levels.length) return <>{levels}</>
+  if (!items.length) return <Caught />
   const subs = items.flatMap((it) => (it.kind === 'task' ? [it.sub] : []))
   return (
     <>

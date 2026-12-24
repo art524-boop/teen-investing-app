@@ -215,7 +215,7 @@ try {
   // ------------------------------------------------------------------ C2 + C3: steady plan and milestones explained; Show me saves nothing
   for (const [path, id, sentence, title, show] of [
     ['/parent/invest/steady', 'steady', /^Adds the same amount on a schedule and invests it automatically\.$/, 'How the steady plan works', 'Show me how it builds up'],
-    ['/parent/invest/milestones', 'milestones', new RegExp(`^Invests a set amount each time ${T.nickname} earns enough credits\\.$`), 'How milestones work', 'Show me a level'],
+    ['/parent/invest/milestones', 'milestones', new RegExp(`^Invests a set amount each time ${T.nickname} earns enough credits\\.$`), 'How milestones work', 'See how a level works'],
   ]) {
     const writes = []
     const { ctx, page } = await open(parent, path, { route: (c) => c.route(/rpc\/(save_|approve_|invest_now|request_deposit|cancel_)/, (r) => { writes.push(r.request().url()); return r.continue() }) })

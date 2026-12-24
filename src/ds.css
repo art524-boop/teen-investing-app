@@ -395,3 +395,48 @@ html { scroll-padding: 76px 0 150px; }
 .me-rows .row-link { gap: 12px; }
 /* Money list: only a movement that needs a look gets a badge. */
 #money-moves .pill.st-cleared, #money-moves .pill.st-paid { background: none; color: var(--muted); padding: 0; font-weight: 400; }
+
+/* ---------- round 4 */
+.pathline path { stroke-width: 12px; }
+.nlabel { background: #fff; box-shadow: 0 1px 4px #5a410020; }
+.helphead { display: flex; align-items: center; gap: 14px; margin: -4px 0 14px; }
+.helphead p { margin: 0; }
+.helphead .art-pic { flex: none; }
+.under { margin-top: 10px; }
+.quickfacts { margin: 0 0 14px; padding: 4px 16px; }
+.quickfacts > div { display: grid; grid-template-columns: 116px 1fr; gap: 12px; padding: 10px 0; }
+.quickfacts > div + div { border-top: 1px solid var(--line); }
+.quickfacts dt { color: var(--muted); }
+.quickfacts dd { margin: 0; }
+.fundsub { margin: -6px 0 6px; }
+#fund-closed, #order-closed { margin-top: 14px; }
+.alertrow { display: flex; align-items: center; gap: 12px; }
+.alertrow .btn { flex: none; width: auto; margin: 0; }
+.caught + .row.listhead, .caught + .listhead { margin-top: 24px; }
+.app .btn:disabled { opacity: 1; background: #e3e9e5; border-color: #e3e9e5; color: #4d5d56; }
+.app .btn.pri:disabled { background: #e3e9e5; color: #4d5d56; }
+@media (max-width: 999px) {
+  .ownernav { display: none; }
+  .rd-app.flow .rd-footer { background: var(--page); border-top: 1px solid #1d4a3b14; }
+  .rd-app.teen.flow .rd-footer { background: var(--page-teen); }
+}
+@media (min-width: 1000px) {
+  .ownerpick { display: none; }
+  .rows .row-link .coin { margin-left: auto; }
+}
+.su-steps { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#owner-today .fld select, #owner-cases .fld select { min-height: 48px; border: 1px solid var(--field); border-radius: 12px; padding: 10px 12px; font-size: 16px; background: #fff; color: var(--ink); }
+#owner-today .row.gap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#owner-today textarea, #owner-today .fld input { width: 100%; box-sizing: border-box; }
+.filters { justify-content: flex-start; gap: 16px; }
+#money-moves .row-static { display: flex; align-items: center; gap: 12px; }
+#money-moves .art-pic { flex: none; }
+.teenbar:has(.walletchip) .tb-level, .teenbar:has(.wchip) .tb-level { margin-top: 2px; }
+.start-links { font-size: 14px; line-height: 2.1; }
+.st-demo small { font-size: 13px; }
+.timeline .one { text-wrap: balance; }
+.card .muted { text-wrap: pretty; }
+@media (max-width: 999px) { .sticky-cta { margin-inline: -16px; padding: 18px 16px 10px; background: linear-gradient(#eff4f000, var(--page) 34%); bottom: 60px; } }
+.quiz { margin-top: 12px; }
+.flowmain > .lesson-pic:has(+ .quiz) { height: 96px; }
+@media (min-width: 1000px) { .flowmain > .lesson-pic:has(+ .quiz) { height: 150px; } }

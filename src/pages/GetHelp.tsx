@@ -1,12 +1,13 @@
 // Stage 15 (C1, C2, L4): asking for help, complaining, and asking about personal information.
 // Works signed in (answers arrive in the app) and signed out (answers go to the email given).
-import { Fragment, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useSearchParams } from '../lib/router'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { callFn, errorText, fmtDate } from '../lib/api'
 import { sydDate } from '../lib/invest'
 import { Flow, LoadProblem, RowsLoading, useBack } from '../components/rd'
+import { Pic } from '../art/Art'
 import { Field, Spinner } from '../components/ui'
 
 type Kind = 'help' | 'complaint' | 'privacy'
@@ -72,16 +73,16 @@ export default function GetHelp() {
   )
   return (
     <Flow side={side} title={title} onBack={back}>
-      {kind === 'help' && <p className="muted" style={{ marginTop: -6 }}>We answer within 2 working days. Urgent messages come first.</p>}
+      {kind === 'help' && <div className="helphead"><Pic n="help" size={56} /><p className="muted">We read every message and answer within 2 working days. Urgent ones come first.</p></div>}
       {kind === 'complaint' && <Complaints teen={teen} />}
       {kind === 'privacy' && <p className="muted" style={{ marginTop: -6 }}>{teen ? 'You can ask to see what we know about you, fix it, or have it deleted. We answer within 30 days.' : 'You can ask to see, fix or delete personal information. We answer within 30 days. Records of money may have to be kept for some years by law.'}</p>}
       <form onSubmit={(e) => void send(e)} noValidate id="help-form">
         {list.length > 0 && <fieldset className="field" style={{ border: 0, padding: 0 }}>
           <legend className="lbl">{kind === 'privacy' ? 'What would you like?' : 'What is it about?'}</legend>
-          <div className="options twoup">{list.map((k) => (
-            <Fragment key={k}><label className={`opt ${about === k ? 'on' : ''}`}><input type="radio" name="about" value={k} checked={about === k} onChange={() => setAbout(k)} /><span className="grow"><b>{ABOUT[k]}</b></span></label>
-              {kind === 'help' && about === k && <div className="under"><Urgent about={about} who={who} /></div>}</Fragment>
+          <div className="options twoup" id="help-about">{list.map((k) => (
+            <label key={k} className={`opt ${about === k ? 'on' : ''}`}><input type="radio" name="about" value={k} checked={about === k} onChange={() => setAbout(k)} /><span className="grow"><b>{ABOUT[k]}</b></span></label>
           ))}</div>
+          {kind === 'help' && about && <div className="under"><Urgent about={about} who={who} /></div>}
         </fieldset>}
         {who === 'visitor' && <Field label="Your email" hint="We’ll answer here.">{({ id, describedBy }) => <input id={id} type="email" inputMode="email" autoComplete="email" aria-describedby={describedBy} value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>}
         <Field label={kind === 'complaint' ? 'What went wrong, and what would put it right?' : 'Tell us more'} hint="Never send a password, PIN or code.">

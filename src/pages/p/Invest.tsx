@@ -1,3 +1,4 @@
+import { WhyMoved } from '../../components/Moved'
 import { SinceStart } from '../../components/SinceStart'
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { tourEvent } from '../../tour/store'
@@ -202,7 +203,7 @@ export function Holdings() {
       {more}
       {!pf.holdings.length && <p className="muted">Nothing bought yet.</p>}
       </>}>
-      <div className="card"><div className="row"><div className="grow"><div className="lbl">Total</div><div className="big">{money(pf.value)}</div><SinceStart pf={pf} /><div className="muted">{money(pf.put)} put in</div></div>{pf.holdings.length > 0 && <button type="button" className="b sm" id="holdings-sell" onClick={() => setSell(true)}>Sell</button>}</div>{parts.length > 0 && <MixBar parts={parts} />}</div>
+      <div className="card"><div className="row"><div className="grow"><div className="lbl">Total</div><div className="big">{money(pf.value)}</div><SinceStart pf={pf} /><div className="muted">{money(pf.put)} put in</div>{teen && <WhyMoved teenId={teen.id} />}</div>{pf.holdings.length > 0 && <button type="button" className="b sm" id="holdings-sell" onClick={() => setSell(true)}>Sell</button>}</div>{parts.length > 0 && <MixBar parts={parts} />}</div>
       </Cols>
       <Sheet open={sell} onClose={() => setSell(false)} title="Which fund?">
         <ul className="rows card">{pf.holdings.map((h) => <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/sell/${h.etf_code}`}><FundPlant cat={byCode[h.etf_code]?.category ?? ''} size={36} /><span className="grow"><b>{byCode[h.etf_code]?.short_name ?? h.etf_code}</b><span className="muted one">{units(h.units)} units</span></span><b>{money(h.value)}</b></Link></li>)}</ul>
@@ -347,16 +348,16 @@ export function FundPage() {
           {k && <div className="wide"><span>How it moves</span><b className="norm">{k.moves}</b></div>}
         </>}
       </div>
-      <button type="button" className="more-btn" aria-expanded={moreFacts} onClick={() => setMoreFacts(!moreFacts)}>{moreFacts ? 'Less' : 'More'}</button>
+      <button type="button" className="more-btn" aria-expanded={moreFacts} onClick={() => setMoreFacts(!moreFacts)}>{moreFacts ? 'Show less' : 'What it’s for and how it moves'}</button>
       <ul className="rows card" id="fund-docs">
         <li><Link className="row-link" to={`/legal/fund/${e.code}/pds`}><span className="grow"><b>Product Disclosure Statement (PDS)</b><span className="muted one">From the fund issuer</span></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to={`/legal/fund/${e.code}/tmd`}><span className="grow"><b>Target Market Determination (TMD)</b><span className="muted one">Who the fund is designed for</span></span><Icon n="chev" size={18} /></Link></li>
       </ul>
       </>}>
+      <p className="muted fundsub">{e.code} · {e.name}</p>
       <div className="fundtop">
         <FundPlant cat={e.category} size={72} />
         <div className="grow">
-          <div className="muted fundsub">{e.code} · {e.name}</div>
           <div className="big">{money(q.price)}</div>
           <div className={ch >= 0 ? 'up' : 'down'}>{pctText(ch)} over {rangeWords[range]}</div>
           <div className="muted small">Grows as a {plantName(e.category).toLowerCase()} in the garden</div>
@@ -492,7 +493,7 @@ export function OrderFlow() {
       <button type="button" className="b dash wide" onClick={() => setAdding(true)}><Icon n="plus" size={18} />Add another fund</button>
       <p className="hint">Min {whole(inv.minPerEtf)} per fund · <b>{money(free)}</b> free in the cash account{over ? ' — that’s less than the total.' : ''}</p>
       {over && <button type="button" className="b wide" onClick={() => setAddMoney(true)}>Add money</button>}
-      <p className="hint">The seed shows what you'd plant. In the garden, plants grow with time held, not with the amount.</p>
+      {!mkt.open && <p className="note info" id="order-closed">The market is closed. This goes through {openWords(mkt.nextOpen, mkt.now)}, at the price then. You can cancel until it does.</p>}
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add a fund">
         <FundList exclude={basket.map((b) => b.etf_code)} pick={(code) => { setBasket([...basket, { etf_code: code, amount: String(inv.minPerEtf) }]); setAdding(false) }} />
       </Sheet>
@@ -673,9 +674,9 @@ export function Steady() {
       {plan.paused_reason === 'closing' && <p className="note info">This account is being closed, so the plan has stopped. <Link to="/parent/account/close">See where it’s up to</Link></p>}
       {plan.active && plan.retry_on && <p className="note warn" id="steady-retry">The last payment didn’t go through. No money moved. We’ll try once more on {sydDate(plan.retry_on)}.</p>}
       <div className="facts card">
-        {plan.active && <div className="wide"><div className="bar" role="progressbar" aria-label="Saved toward the next investment" aria-valuemin={0} aria-valuemax={plan.auto_amount ?? 100} aria-valuenow={Math.min(w.steady_cash, plan.auto_amount ?? 100)}><span style={{ width: `${Math.min(100, (w.steady_cash / (plan.auto_amount ?? 100)) * 100)}%` }} /></div></div>}
-        <div><span>Invests once it reaches</span><b>{money(plan.auto_amount ?? 100)}</b></div>
-        <div><span>Saved so far</span><b>{money(w.steady_cash)}</b></div>
+        {plan.active && <div className="wide"><b className="norm">{money(w.steady_cash)} of {money(plan.auto_amount ?? 100)} saved</b><div className="bar" role="progressbar" aria-label="Saved toward the next investment" aria-valuemin={0} aria-valuemax={plan.auto_amount ?? 100} aria-valuenow={Math.min(w.steady_cash, plan.auto_amount ?? 100)}><span style={{ width: `${Math.min(100, (w.steady_cash / (plan.auto_amount ?? 100)) * 100)}%` }} /></div></div>}
+        {!plan.active && <><div><span>Invests once it reaches</span><b>{money(plan.auto_amount ?? 100)}</b></div>
+        <div><span>Saved so far</span><b>{money(w.steady_cash)}</b></div></>}
         {plan.active && <div className="wide"><span>Still to go</span><b>{left > 0 ? `${money(left)} until it invests${nextBuy ? `, about ${sydDate(nextBuy)}` : ''}` : 'Invests on the next deposit day (9 am)'}</b></div>}
       </div>
       </Cols>
@@ -766,7 +767,7 @@ export function Milestones() {
       <div className={`card ms-now ${due ? 'gold' : ''}`}>
         <b>{levelLine(st)}</b>
         <div className="bar" role="progressbar" aria-label={`Credits toward Level ${st.done.length + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={Math.min(st.credits, st.z)}><span style={{ width: `${Math.min(100, (st.credits / st.z) * 100)}%` }} /></div>
-        <div className="muted">{due ? '' : `${whole(st.z - Math.min(st.credits, st.z)).replace('$', '')} credits to go. `}Each level invests {whole(st.z)} from the cash account, once you approve it{plan.perk ? ` · next perk: ${plan.perk}` : ''}</div>
+        <div className="muted">{due ? '' : `${whole(st.z - Math.min(st.credits, st.z)).replace('$', '')} credits to go. `}Each level invests {whole(st.z)} from the cash account, once you approve{plan.perk ? ` · next perk: ${plan.perk}` : ''}</div>
         {due && <Link className="b pri wide" to={`/parent/invest/milestone?teen=${teen.id}`} style={{ marginTop: 12 }}>Review and approve</Link>}
       </div>
       {noPlan && <p className="err">No milestone plan yet. Choose the funds each milestone buys.</p>}

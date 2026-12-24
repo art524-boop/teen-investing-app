@@ -55,7 +55,7 @@ export default function LearnPath() {
       {/* Stage 13: in the page above the path, so it never covers a topic. */}
       {topics.length > 0 && <FirstTip id="learn" inline target=".path .node.cur, .path .node.open" text="Start here: tap your next topic. Pass its lessons to earn credits." />}
       <div className="path" style={{ height: topics.length * step }}>
-        <svg className="pathline" viewBox={`0 0 ${W} ${topics.length * step}`} preserveAspectRatio="none" aria-hidden="true"><path d={path} fill="none" stroke="#e7dcb8" strokeWidth="10" strokeLinecap="round" strokeDasharray="2 16" /></svg>
+        <svg className="pathline" viewBox={`0 0 ${W} ${topics.length * step}`} preserveAspectRatio="none" aria-hidden="true"><path d={path} fill="none" stroke="#efe3bd" strokeWidth="14" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></svg>
         <ol>
           {topics.map((t, i) => {
             const s = state(t.id), cur = current?.id === t.id
@@ -137,7 +137,7 @@ export function ModuleCards() {
       <div className="muted" aria-live="polite">Key points · {i + 1} of {n}{n > 1 && <span className="touch-only"> · swipe</span>}</div>
       <div className="kp" data-tour="lesson-card" ref={ref} onScroll={onScroll} tabIndex={0} role="group" aria-label="Key points. Swipe or use the arrow keys."
         onKeyDown={(e) => { if (e.key === 'ArrowRight') to(Math.min(n - 1, i + 1)); if (e.key === 'ArrowLeft') to(Math.max(0, i - 1)) }}>
-        {m.key_points.map((k, j) => <div key={j} className="kpcard" aria-hidden={j !== i}><span className="kpn">{j + 1}</span><p>{k}</p></div>)}
+        {m.key_points.map((k, j) => <div key={j} className="kpcard" aria-hidden={j !== i}><p>{k}</p></div>)}
       </div>
       <div className="dots" aria-hidden="true">{m.key_points.map((_, j) => <i key={j} className={j === i ? 'on' : ''} />)}</div>
       {open && i < n - 1 && <button type="button" className="more-btn" onClick={() => navigate(`/teen/learn/quiz/${id}`)}>Skip to the quiz</button>}
@@ -257,15 +257,17 @@ export function QuizScreen() {
   return (
     <Flow side="teen" title={q.prompt} step={quiz.at + 1} of={quiz.questions.length} unit="Question"
       onBack={() => (quiz.at > 0 ? set({ ...quiz, at: quiz.at - 1 }) : leave())} onClose={leave}
-      footer={!fb ? <p className="muted center" style={{ margin: 0 }}>Pick an answer · your progress is saved</p>
+      footer={!fb ? undefined
         : last ? <button type="button" className="b pri wide" id="see-result" disabled={busy || answered < quiz.questions.length} onClick={submit}>{busy ? 'Checking…' : 'See my score'}</button>
           : <button type="button" className="b pri wide" id="quiz-next" onClick={() => set({ ...quiz, at: quiz.at + 1 })}>Next question</button>}>
+      <LessonPic topic={m.topic_id} />
       <div className="quiz" role="group" aria-label="Answers">
         {q.options.map((o, j) => {
           const state = !fb ? '' : chosen === o.i ? (fb.right ? 'right' : 'wrong') : 'dim'
           return <button key={o.i} type="button" className={`qopt ${state}`} disabled={!!fb || busy} aria-pressed={chosen === o.i} onClick={() => pick(o.i)}><span className="ql" aria-hidden="true">{'ABCD'[j]}</span><span className="grow">{o.text}</span>{state === 'right' && <Icon n="check" size={20} />}</button>
         })}
       </div>
+      {!fb && <p className="hint">Pick an answer. Your progress is saved.</p>}
       <div aria-live="polite">
         {fb && <div className={`feedback ${fb.right ? 'ok' : 'no'}`} id="quiz-feedback"><b>{fb.right ? 'Right!' : 'Not quite.'}</b><p>{fb.why}</p></div>}
       </div>
@@ -297,7 +299,7 @@ function QuizResult({ m, r, onRetry, busy }: { m: Module; r: Result & { before: 
             <p className="lead-big">+{r.credits} credits</p>
             <MovingRing from={r.before} to={after} max={r.max} level={r.level} size={110} />
           </> : r.first_pass && r.credit_status === 'pending' ? <p className="muted">Your {p?.credits ?? m.credits} credits are waiting for {parentName} to approve.</p>
-            : <p className="muted">Credits come with the first pass only. Nice practice!</p>
+            : <p className="muted">Credits come with the first pass only. Nice work!</p>
         ) : <p className="muted">You need {PASS} to pass. Nothing is lost. You can try again now, with new questions.</p>}
       </div>
       {r.passed && m.talk && <section className="card talk" id="talk"><div className="lbl">Talk about it with {parentName}</div><p style={{ margin: '4px 0 0' }}>{m.talk}</p></section>}

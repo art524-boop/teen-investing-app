@@ -1,6 +1,7 @@
 // Stage 15: everything about one teen's cash. What is free, held or settling; adding and withdrawing;
 // PayTo agreements; what happens to fund payments; stopping money going out; and every movement,
 // paged, by type and year.
+import { Pic, type PicName } from '../../art/Art'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from '../../lib/router'
 import { liveChannel, supabase } from '../../lib/supabase'
@@ -154,12 +155,14 @@ interface Move { id: string; type: 'deposit' | 'withdrawal' | 'distribution' | '
 const TYPES = [['', 'All'], ['deposit', 'Money in'], ['withdrawal', 'Money out'], ['sale', 'Sales'], ['distribution', 'Fund payments']] as const
 
 export function moveText(m: Move, fund: (c: string) => string): { title: string; sub: string; sign: string; status: string; tone: string } {
-  if (m.type === 'deposit') return { title: m.source === 'steady_plan' ? 'Steady plan money' : m.status === 'failed' ? `${METHOD[m.method ?? 'payto']} payment` : `Added by ${METHOD[m.method ?? 'payto']}`, sub: m.status === 'failed' && m.reason ? m.reason : `${m.method === 'payto' ? 'PayTo agreement' : 'Reference'} ${m.reference}`, sign: m.status === 'failed' ? '' : '+', status: DEP_STATUS[m.status as DepositStatus] ?? m.status, tone: m.status }
+  if (m.type === 'deposit') return { title: m.source === 'steady_plan' ? 'Steady plan money' : m.status === 'failed' ? `${METHOD[m.method ?? 'payto']} payment` : `Added by ${METHOD[m.method ?? 'payto']}`, sub: m.status === 'failed' && m.reason ? m.reason : m.method === 'payto' ? 'From your bank account' : `Reference ${m.reference}`, sign: m.status === 'failed' ? '' : '+', status: DEP_STATUS[m.status as DepositStatus] ?? m.status, tone: m.status }
   if (m.type === 'withdrawal') return { title: 'Withdrawal', sub: m.status === 'failed' && m.reason ? m.reason : m.hold ? 'We’re checking this one before it leaves. Usually within a business day.' : `To ${m.account}`, sign: m.status === 'failed' ? '' : '−', status: m.hold ? 'Being checked' : WD_STATUS[m.status as WithdrawalStatus] ?? m.status, tone: m.hold ? 'pending' : m.status }
   if (m.type === 'sale') return { title: `Sale of ${fund(m.etf_code ?? '')}`, sub: m.status === 'settling' && m.due_on ? `Reaches the cash account on ${sydDate(m.due_on)}` : 'Sold. The money is in the cash account', sign: '+', status: m.status === 'settling' ? 'Settling' : 'Cleared', tone: m.status === 'settling' ? 'pending' : 'cleared' }
   if (m.type === 'distribution') return { title: `Payment from ${fund(m.etf_code ?? '')}`, sub: m.choice === 'reinvest' ? 'Bought more of the same fund' : 'To the cash account', sign: '+', status: 'Paid', tone: 'paid' }
   return { title: 'Money added', sub: 'Before payment records were kept', sign: '+', status: 'Cleared', tone: 'cleared' }
 }
+
+const MOVE_PIC: Record<Move['type'], PicName> = { deposit: 'bank', older: 'bank', withdrawal: 'orders', sale: 'orders', distribution: 'gift' }
 
 export function MoneyPage() {
   const teen = useTeen()
@@ -214,13 +217,14 @@ export function MoneyPage() {
           <button type="button" className="b" id="money-withdraw" onClick={() => setOut(true)}>Withdraw</button>
         </div>
       </div>
-      <h2 className="sec">Every movement</h2>
-      <div className="chipsx" role="group" aria-label="Kind of movement">{TYPES.map(([v, l]) => <button key={v} type="button" aria-pressed={type === v} onClick={() => set('type', v)}>{l}</button>)}</div>
-      <div className="row sortrow"><span /><label className="sortsel"><span>Year</span><select value={year} onChange={(e) => set('year', e.target.value)}><option value="">All</option>{yearsSince(teen.created_at).map((y) => <option key={y} value={y}>{y}</option>)}</select></label></div>
+      <h2 className="sec">Payments</h2>
+      <div className="row sortrow filters"><label className="sortsel"><span>Show</span><select id="move-kind" value={type} onChange={(e) => set('type', e.target.value)}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+      <label className="sortsel"><span>Year</span><select value={year} onChange={(e) => set('year', e.target.value)}><option value="">All</option>{yearsSince(teen.created_at).map((y) => <option key={y} value={y}>{y}</option>)}</select></label></div>
       {list.error ? <LoadProblem retry={list.retry} /> : !list.rows ? <RowsLoading label="Loading money in and out…" /> : !list.rows.length ? <p className="muted" id="moves-none">{type || year ? 'Nothing matches.' : 'No money in or out yet.'}</p> : (
         <ul className="rows card" id="money-moves">
           {list.rows.map((m) => { const t = moveText(m, fund); return (
             <li key={`${m.type}${m.id}`} className="row-static">
+              <Pic n={MOVE_PIC[m.type]} size={32} />
               <span className="grow"><b>{t.title}</b><span className="muted" style={{ display: 'block', fontSize: 14 }}>{longDate(m.at)} · {t.sub}</span></span>
               <span style={{ textAlign: 'right' }}><b>{t.sign}{money(Number(m.amount))}</b><br /><span className={`pill st-${t.tone}`}>{t.status}</span></span>
             </li>) })}

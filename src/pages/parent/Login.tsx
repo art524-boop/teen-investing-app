@@ -58,14 +58,13 @@ export default function ParentLogin() {
         <button className="btn pri wide" type="submit" disabled={busy || !email || !password}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
       <p className="center" style={{ margin: '4px 0 0' }}><Link className="tap-link" to="/parent/forgot" id="forgot-link">Forgot password?</Link> · <Link className="tap-link" to="/help/ask?about=cant_login">Get help</Link></p>
-      <p className="fine">Next you'll enter the 6-digit code from your authenticator app.</p>
       <div className="card" style={{ marginTop: 20 }}>
         <b>New here?</b>
         <p className="fine" style={{ marginTop: 4 }}>Create a family account, then add your teen.</p>
         <Link className="btn wide" to="/parent/signup">Create family account</Link>
         <p className="fine" style={{ textAlign: 'center' }}>You’ll need an invite code for a new account.</p>
       </div>
-      <Assure lines={['Two locks on your account: your password and your authenticator app.', 'Only you can move or invest money. Your teen can look, never touch.']} />
+      <Assure lines={['Two locks: your password, then a 6-digit code from your authenticator app.', 'Only you can move or invest money. Your teen can look, never touch.']} />
     </Layout>
   )
 }

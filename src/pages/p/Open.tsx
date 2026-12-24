@@ -1,6 +1,7 @@
 // Stage 14: open the investment account. The parent holds each teen's account as trustee
 // ("Alex Smith ATF Jamie Smith"). Steps: you, your address, tax, your teen(s), tax file number,
 // documents, then check and submit (the identity check runs on submit).
+import { Pic } from '../../art/Art'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from '../../lib/router'
 import { Flow, Icon, Sheet, useBack } from '../../components/rd'
@@ -329,20 +330,20 @@ function CheckStep({ acct, p, go, hasTeens }: { acct: AccountState; p: ParentLeg
   )
   return (
     <>
-      <p>Check each line. Tap Change to fix one.</p>
+      <div className="helphead"><Pic n="sprig" size={56} /><p>Nearly there. Check each line, and tap Change to fix one.</p></div>
       <ul className="rows card">
         {row('Your name', [p.legal_first_name, p.legal_middle_names, p.legal_last_name].filter(Boolean).join(' '), 'you')}
         {row('Date of birth', p.date_of_birth ? longDate(p.date_of_birth) : '', 'you')}
-        {row('Mobile', p.mobile, 'you')}
+        {row('Mobile', p.mobile.replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3'), 'you')}
         {row('Address', [p.address_line1, p.address_line2, `${p.suburb} ${p.state} ${p.postcode}`].filter(Boolean).join(', '), 'address')}
         {row('Tax residency', p.tax_resident_au ? `Australia${p.other_tax_countries ? `, ${p.other_tax_countries}` : ''}` : p.other_tax_countries ?? '', 'tax')}
         {row('What the account is for', PURPOSES[p.account_purpose ?? ''] ?? 'Not chosen yet', 'tax')}
         {row('Where the money comes from', SOURCES[p.money_from ?? ''] ?? 'Not chosen yet', 'tax')}
-        {acct.teens.map((t) => row(`Account for ${t.nickname}`, t.account_name ?? 'Not added yet', 'teens'))}
+        {acct.teens.map((t) => row(`Account for ${t.nickname}`, t.account_name?.replace(' ATF ', ', in trust for ') ?? 'Not added yet', 'teens'))}
         {acct.teens.map((t) => row(`${t.nickname}'s tax file number`, t.tfn_choice === 'provided' ? 'Will be provided' : t.tfn_choice === 'not_provided' ? 'Not provided (it’s optional)' : 'Not chosen yet', 'tfn'))}
         {row('Documents', acct.documents.every((d) => d.accepted_at) ? 'All accepted' : 'Not all accepted yet', 'documents')}
       </ul>
-      {acct.teens.some((t) => t.account_name) && <p className="hint">“ATF” means “as trustee for”: you hold the account for your teen.</p>}
+      {acct.teens.some((t) => t.account_name) && <p className="hint">You hold the account in trust: it’s in your name, for your teen. Papers write this as “ATF”.</p>}
       {!hasTeens && !acct.own_name && <p className="hint">Add a teen to open an account for them. You can do it after this.</p>}
     </>
   )
