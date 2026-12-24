@@ -14,7 +14,7 @@ import AxeBuilder from '@axe-core/playwright'
 const APP = process.env.APP ?? 'http://localhost:4173'
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 const AXE = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']
 const GENERAL_INFO = 'General information, not advice. Past performance is not a reliable indicator of future performance.'

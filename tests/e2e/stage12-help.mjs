@@ -26,7 +26,7 @@ const { session: teen } = await demoCopy('teen', { code, visit })
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
 const seen = (loc, timeout = 8000) => loc.first().waitFor({ timeout }).then(() => true, () => false)
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']
 const axe = async (page, what) => {

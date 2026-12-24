@@ -85,4 +85,5 @@ jobs:
           JOBS=2 node scripts/test-e2e.mjs ${{ matrix.suites }}
       - name: What failed
         if: failure()
-        run: grep -hE '^\s*(FAIL|✗|not ok)|Error' /tmp/test-e2e/*.log | cut -c1-300 | head -60 || true
+        run: |
+          grep -lE '^\s*FAIL|Error' /tmp/test-e2e/*.log | while read -r f; do echo "== $f"; grep -E '^\s*FAIL' "$f" | cut -c1-300 | head -20; tail -25 "$f" | cut -c1-300; done

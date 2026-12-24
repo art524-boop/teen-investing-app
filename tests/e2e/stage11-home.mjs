@@ -25,7 +25,7 @@ const teenId = await ev.id()
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
 const seen = (loc, timeout = 5000) => loc.first().waitFor({ timeout }).then(() => true, () => false)
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 
 async function open(session, w, h, path, opts = {}) {
