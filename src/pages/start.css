@@ -165,13 +165,15 @@
 }
 /* Short phones: shorter pictures (their parts scaled to fit), cards only as tall as their words,
    and Back, dots and Next above the card, so none of it hides under the button bar. */
+@media (orientation: portrait) and (max-width: 699px) {
+  .st-deck { display: flex; flex-direction: column; }
+  .st-nav { order: -1; padding: 0 16px 2px; }
+}
 @media (orientation: portrait) and (max-width: 699px) and (max-height: 760px) {
   .s12 .st-brand { margin: 4px 0 2px; }
   .st-h { font-size: 21px; }
   .st-sub { margin: 2px 0 8px; font-size: 13.5px; }
   .st-slide { align-items: flex-start; padding-top: 2px; padding-bottom: 6px; }
-  .st-deck { display: flex; flex-direction: column; }
-  .st-nav { order: -1; padding: 0 16px 2px; }
   .st-scene, .st-scene-g { aspect-ratio: 360 / 132; flex: none; }
   .st-scene.st-scene-how { aspect-ratio: 360 / 150; }
   .st-jar-how { width: 14%; bottom: 4%; left: 6%; }
@@ -252,3 +254,5 @@
 
 /* The smallest phones: a wide fallback font must not push the counter out of its card. */
 @media (max-width: 340px) { .st-count { max-width: 100%; white-space: normal; font-size: 11px; padding: 1px 6px; } }
+.b.sample { background: #fff6dd; border-color: #c99400; color: #5a4100; }
+.b.sample:hover { background: #ffefc2; }

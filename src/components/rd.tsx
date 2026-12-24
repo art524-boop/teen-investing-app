@@ -219,7 +219,7 @@ export function TabBar({ side, badge, variant }: { side: 'parent' | 'teen'; badg
   const { pathname } = useLocation()
   const plain = !!useFamilyMaybe()?.teens[0]?.simple_home && side === 'teen'
   const tabs = side === 'parent' ? PARENT_TABS : plain ? TEEN_TABS.map((t) => (t[0] === '/teen' ? ['/teen', 'Home', 'home'] : t)) : TEEN_TABS
-  const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || (pathname === '/teen/garden' && to === '/teen') || (pathname.startsWith('/parent/teen-view') && to === '/parent') : pathname === to || pathname.startsWith(`${to}/`))
+  const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || (pathname === '/teen/garden' && to === '/teen') || (pathname.startsWith('/parent/teen-view') && to === '/parent') : (to === '/parent/invest' && pathname.startsWith('/parent/statements')) || pathname === to || pathname.startsWith(`${to}/`))
   return (
     <nav className={`rd-tabs ${variant ?? ''}`} aria-label="Main">
       {!variant && <span className="rail-brand" aria-hidden="true"><Logo size={34} />{APP_NAME}</span>}
@@ -450,7 +450,8 @@ export function Spark({ values, up }: { values: number[]; up?: boolean }) {
   return <svg className="spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><path d={d} fill="none" stroke={isUp ? 'var(--up)' : 'var(--down)'} strokeWidth="2" strokeLinejoin="round" /></svg>
 }
 
-export function MixBar({ parts }: { parts: { cat: string; title: string; value: number }[] }) {
+export function MixBar({ parts: given }: { parts: { cat: string; title: string; value: number }[] }) {
+  const parts = [...given].sort((a, b) => b.value - a.value || a.title.localeCompare(b.title)) // biggest first, everywhere
   const total = parts.reduce((a, p) => a + p.value, 0) || 1
   const pc = (v: number) => Math.round((v / total) * 100)
   return (

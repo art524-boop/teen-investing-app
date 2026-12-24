@@ -70,5 +70,6 @@
   ["parent", "c-open", "/parent/open"],
   ["teen", "c-me-privacy", "/teen/me/privacy"],
   ["teen", "c-me-18", "/teen/me/own-name"],
-  ["teen", "c-teen-help", "/help/ask"]
+  ["teen", "c-teen-help", "/help/ask"],
+  ["owner", "o-owner-today", "/owner"]
 ]

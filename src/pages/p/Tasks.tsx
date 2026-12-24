@@ -82,8 +82,7 @@ function ToApprove() {
   if (!items.length) return (
     <>
       <div className="caught" role="status"><Icon n="check" size={20} /><span><b>All caught up</b><span className="muted one">When your teen marks a task done, it shows up here.</span></span></div>
-      <h2 className="sec">Open tasks</h2>
-      <TaskList />
+      <TaskList title="Open tasks" />
     </>
   )
   const subs = items.flatMap((it) => (it.kind === 'task' ? [it.sub] : []))
@@ -229,7 +228,7 @@ function ModuleCard({ prog, module }: { prog: Progress; module: Module | undefin
 
 export const statusWord = (t: Task) => (t.status === 'submitted' ? 'waiting for you' : t.status === 'done' ? (t.repeats === 'weekly' ? 'done this week' : 'done') : t.status === 'archived' ? 'archived' : 'to do')
 
-function TaskList() {
+function TaskList({ title = 'Tasks' }: { title?: string }) {
   const fam = useFamily()
   const teen = useTeen()
   const [showArchived, setShowArchived] = useState(false)
@@ -241,7 +240,7 @@ function TaskList() {
   if (!teen) return <Empty icon="party" title="Add your teen first" action={<Link className="b pri wide" to="/parent/add-teen">Add a teen</Link>} />
   return (
     <>
-      <Link className="b pri wide" to="/parent/tasks/new"><Icon n="plus" size={18} />Add task</Link>
+      <div className="row listhead"><h2 className="sec">{title}</h2><Link className="b pri sm" to="/parent/tasks/new"><Icon n="plus" size={18} />Add task</Link></div>
       {fam.teens.length > 1 && <p className="hint">Showing {teen.nickname}'s tasks. Switch teen from Home or the account menu.</p>}
       {live.length ? (
         <ul className="rows card" style={{ marginTop: 12 }}>

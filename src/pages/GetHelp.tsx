@@ -20,7 +20,7 @@ export const ABOUT: Record<string, string> = {
   question: 'A privacy question', lost_authenticator: 'Replacing your authenticator',
 }
 const CHOICES: Record<'parent' | 'teen' | 'visitor', string[]> = {
-  parent: ['money', 'orders', 'tasks', 'account', 'login', 'not_me', 'lost_phone', 'other'], teen: ['tasks', 'orders', 'login', 'not_me', 'other'], visitor: ['cant_login', 'lost_phone', 'not_me', 'other'],
+  parent: ['not_me', 'lost_phone', 'money', 'orders', 'tasks', 'account', 'login', 'other'], teen: ['not_me', 'tasks', 'orders', 'login', 'other'], visitor: ['cant_login', 'not_me', 'lost_phone', 'other'],
 }
 const PRIVACY = ['see', 'correct', 'delete', 'question']
 
@@ -78,7 +78,7 @@ export default function GetHelp() {
       <form onSubmit={(e) => void send(e)} noValidate id="help-form">
         {list.length > 0 && <fieldset className="field" style={{ border: 0, padding: 0 }}>
           <legend className="lbl">{kind === 'privacy' ? 'What would you like?' : 'What is it about?'}</legend>
-          <div className="options">{list.map((k) => (
+          <div className="options twoup">{list.map((k) => (
             <label key={k} className={`opt ${about === k ? 'on' : ''}`}><input type="radio" name="about" value={k} checked={about === k} onChange={() => setAbout(k)} /><span className="grow"><b>{ABOUT[k]}</b></span></label>
           ))}</div>
         </fieldset>}

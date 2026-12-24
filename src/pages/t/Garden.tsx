@@ -193,7 +193,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
       <Link className="th-chip" to="/teen/tasks" id="chip-tasks"><Icon n="tasks" size={18} /><span>{ready ? `${plural(ready, 'task')} ready` : 'No tasks ready'}</span></Link>
       <Link className={`th-chip${brief ? ' brief' : ''}`} to={next ? `/teen/learn/m/${next.id}` : '/teen/learn'} id="chip-lesson">
         <Icon n="learn" size={18} />
-        <span>{next ? <>{brief ? <span className="sr-only">Next lesson: </span> : 'Next lesson: '}{next.title}</> : <>{brief ? <span className="sr-only">Lessons: </span> : 'Lessons: '}{brief ? 'All caught up' : 'all caught up'}</>}</span>
+        <span>{next ? <>{brief ? <>Next<span className="sr-only"> lesson</span>: </> : 'Next lesson: '}{next.title}</> : <>{brief ? <span className="sr-only">Lessons: </span> : 'Lessons: '}{brief ? 'All caught up' : 'all caught up'}</>}</span>
       </Link>
     </>
   )
@@ -373,7 +373,7 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
           {wk.modules > 0 && <li><Pic n="lesson" size={30} /><span>{plural(wk.modules, 'lesson')} passed</span></li>}
           {wk.invested > 0 && <li><Pic n="tree" size={30} /><span>{money(wk.invested)} invested</span></li>}
           {wk.waitingCount > 0 && <li><Pic n="seed" size={30} /><span>{money(wk.waiting)} waiting for the market ({plural(wk.waitingCount, 'order')})</span></li>}
-          {!wk.credits && !wk.tasks && !wk.modules && !wk.invested && !wk.waitingCount && <li><span>A quiet week so far. Tasks and lessons show up here.</span></li>}
+          {!wk.credits && !wk.tasks && !wk.modules && !wk.invested && !wk.waitingCount && <li><span>No tasks or lessons finished yet this week.</span></li>}
         </ul>
       </section>
 

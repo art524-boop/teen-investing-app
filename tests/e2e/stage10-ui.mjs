@@ -165,7 +165,7 @@ try {
   check(tabs.length === 4 && ['Garden', 'Tasks', 'Learn', 'Money'].every((n, i) => tabs[i]?.replace(/^\d+\s*/, '').startsWith(n)), `teen tabs: ${tabs.join(' | ')}`)
   check(await seen(t.locator('.gl-jar', { hasText: /0 of 100\s*to Level 1/ })) && await seen(t.locator('#chip-tasks', { hasText: /tasks? ready/ })), 'garden home: seed jar "0 of 100 to Level 1", tasks-ready chip')
   await t.locator('#sheet-toggle').click()
-  check(await seen(t.locator('#money-tip')) && await seen(t.locator('#your-week', { hasText: 'A quiet week so far' })), 'garden sheet: money tip and an empty "Your week"')
+  check(await seen(t.locator('#money-tip')) && await seen(t.locator('#your-week', { hasText: 'No tasks or lessons finished yet' })), 'garden sheet: money tip and an empty "Your week"')
   await t.keyboard.press('Escape')
   await shot(t, 't02-garden')
   await axe(t, 'teen Garden')

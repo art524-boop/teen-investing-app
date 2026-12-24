@@ -253,7 +253,7 @@ function Story({ shown, say, onFinished }: { shown: boolean; say: (m: string) =>
             <button key={c.key} type="button" className={`st-dot${i === idx ? ' on' : ''}${done[c.key] ? ' ok' : ''}`} onClick={() => goTo(i)} aria-label={`Card ${i + 1}: ${c.name}`} aria-current={i === idx ? 'true' : undefined}><i /></button>
           ))}
         </div>
-        <button type="button" className={`b sm pri st-next${done[cards[idx].key] ? ' go' : ''}`} onClick={next}>{last ? 'Done' : 'Next'}</button>
+        <button type="button" className={`b sm st-next${done[cards[idx].key] ? ' go' : ''}`} onClick={next}>{last ? 'Done' : 'Next'}</button>
       </div>
     </section>
   )
@@ -387,7 +387,7 @@ function HowCard({ done, onDone, say }: CardProps) {
           })}
         </ol>
         {phase >= 4 && <Status done>Done: $100 is invested, and the next learning topic unlocks.</Status>}
-        <button type="button" className={`b sm st-act ${phase >= 4 ? 'ghost' : 'pri'}`} onClick={act} aria-disabled={busy || undefined}>{label}</button>
+        <button type="button" className={`b sm st-act ${phase >= 4 ? 'ghost' : 'sample'}`} onClick={act} aria-disabled={busy || undefined}>{label}</button>
       </Body>
     </div>
   )

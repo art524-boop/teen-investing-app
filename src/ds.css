@@ -121,7 +121,7 @@ a.row-link.card:hover { background: #fbfdfb; }
 @media (min-width: 1000px) {
   body { font-size: 16px; }
   /* signed-in screens: a rail on the left, the page beside it */
-  .rd-app:not(.flow):not(.index) { max-width: none; margin: 0; padding-left: 248px; }
+  .rd-app:not(.flow):not(.index):not(.start) { max-width: none; margin: 0; padding-left: 248px; }
   .rd-app:not(.flow) > .rd-tabs:not(.glass):not(.rail) { left: 0; top: 0; bottom: 0; transform: none; width: 248px; max-width: none; display: flex; flex-direction: column; gap: 6px; padding: 28px 16px; background: #fff; border: 0; box-shadow: 1px 0 0 #1d4a3b14; }
   .teen:not(.flow) > .rd-tabs:not(.glass):not(.rail) { background: #fffdf5; }
   .rd-tabs:not(.glass):not(.rail) a { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 50px; padding: 0 12px; border-radius: 14px; font-size: 16px; color: #3c4c45; }
@@ -146,9 +146,9 @@ a.row-link.card:hover { background: #fbfdfb; }
   .rd-app.flow > :not(.rd-banner) { width: 100%; max-width: 680px; margin-inline: auto; }
   .rd-app.flow.two-pane > :not(.rd-banner) { max-width: 1120px; }
   .rd-app.flow > .rd-banner { width: 100%; max-width: none; margin-inline: 0; }
-  .rd-app.flow .rd-footer { position: sticky; left: auto; transform: none; max-width: none; margin-top: auto; padding-inline: max(24px, calc((100% - 632px) / 2)); }
+  .rd-app.flow .rd-footer { position: sticky; left: auto; transform: none; max-width: none; margin-top: 0; padding-inline: max(24px, calc((100% - 632px) / 2)); }
   .rd-app.flow.two-pane .rd-footer { padding-inline: 24px; }
-  .rd-app.flow .rd-main { padding-inline: 24px; padding-bottom: 40px; }
+  .rd-app.flow .rd-main { padding-inline: 24px; padding-bottom: 24px; flex: none; }
   .rd-app.flow .flowtop, .flowh { margin-top: 12px; }
   .flowh { font-size: 32px; }
 
@@ -216,7 +216,7 @@ a.row-link.card:hover { background: #fbfdfb; }
 
 /* ---------- start page, wide: what it is on the left, the working story on the right */
 @media (min-width: 1000px) {
-  .rd-app.s12 { max-width: none; background: linear-gradient(120deg, #eef8f0, var(--page-teen) 70%); }
+  .rd-app.start.s12 { max-width: none; background: linear-gradient(120deg, #eef8f0, var(--page-teen) 70%); }
   .s12 .startmain { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 40px; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 0 64px; align-content: center; }
   .s12 .startmain > * { grid-column: 1; }
   .s12 .startmain > .st-panel { grid-column: 2; grid-row: 1 / -1; align-self: center; }
@@ -330,3 +330,34 @@ html { scroll-padding: 76px 0 150px; }
 /* Beside the words on a wide screen, so the number never covers the picture. */
 @media (min-width: 1000px) { .rd-tabs:not(.glass):not(.rail) a { position: relative; } .rd-tabs:not(.glass):not(.rail) a .ic { position: static; } .rd-tabs:not(.glass):not(.rail) a .dot { top: 50%; right: 12px; left: auto; transform: translateY(-50%); } }
 @media (min-width: 700px) { .lesson-pic { height: 210px; } }
+
+/* ---------- a fund at a glance, and the lists it sits in */
+.facts.three { grid-template-columns: 1fr 1fr 1fr; margin: 4px 0 6px; padding: 12px 0; border-block: 1px solid var(--line); }
+.facts.three .risk { margin-top: 4px; }
+.risk-line { display: flex; align-items: center; white-space: nowrap; }
+.cashline { margin: 0 0 10px; }
+.row.listhead { align-items: center; margin-bottom: 8px; }
+.listhead .sec { margin: 0; }
+.garden.small.still-wait { aspect-ratio: 600 / 320; background: #e2f5fb; }
+.garden-card img.garden { display: block; width: 100%; height: auto; }
+
+/* ---------- Learn: the next lesson first */
+.nextup { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; margin-bottom: 14px; padding: 12px 14px; }
+.nextup .np { width: 84px; flex: none; }
+.nextup .np svg { display: block; width: 100%; height: auto; }
+.nextup .grow { display: grid; gap: 1px; }
+.nextup b { font-size: 17px; line-height: 1.25; }
+.nextup:hover { background: #fffdf5; }
+@media (min-width: 1000px) {
+  .fundchips { flex-wrap: wrap; overflow: visible; margin: 0; padding-inline: 0; }
+  .options.twoup { grid-template-columns: 1fr 1fr; }
+  .rd-app.teen .path { max-width: 520px; margin-inline: auto; }
+  .nextup { max-width: 640px; margin-inline: auto; }
+  .nextup .np { width: 120px; }
+}
+
+/* ---------- the garden's hills, along the bottom of full-screen steps on wide screens */
+@media (min-width: 1000px) and (min-height: 640px) {
+  .rd-app.flow::after { content: ''; order: 9; margin-top: auto; flex: none; width: 100%; height: 150px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 150' preserveAspectRatio='xMidYMax slice'%3E%3Cpath d='M0 70Q300 10 620 62T1440 40V150H0z' fill='%23dcebdf'/%3E%3Cpath d='M0 104Q380 58 760 100T1440 84V150H0z' fill='%23cfe3d4'/%3E%3Cg transform='translate(120 74) scale(1)'%3E%3Cpath d='M-2 0h4v-26h-4z' fill='%23b9a68c'/%3E%3Cellipse cy='-34' rx='17' ry='14' fill='%23a9cbb4'/%3E%3Cellipse cx='-10' cy='-26' rx='11' ry='9' fill='%23a9cbb4'/%3E%3Cellipse cx='11' cy='-27' rx='11' ry='9' fill='%23a9cbb4'/%3E%3C/g%3E%3Cg transform='translate(1290 60) scale(1.25)'%3E%3Cpath d='M-2 0h4v-26h-4z' fill='%23b9a68c'/%3E%3Cellipse cy='-34' rx='17' ry='14' fill='%23a9cbb4'/%3E%3Cellipse cx='-10' cy='-26' rx='11' ry='9' fill='%23a9cbb4'/%3E%3Cellipse cx='11' cy='-27' rx='11' ry='9' fill='%23a9cbb4'/%3E%3C/g%3E%3Cg transform='translate(1220 68) scale(0.8)'%3E%3Cpath d='M-2 0h4v-26h-4z' fill='%23b9a68c'/%3E%3Cellipse cy='-34' rx='17' ry='14' fill='%23a9cbb4'/%3E%3Cellipse cx='-10' cy='-26' rx='11' ry='9' fill='%23a9cbb4'/%3E%3Cellipse cx='11' cy='-27' rx='11' ry='9' fill='%23a9cbb4'/%3E%3C/g%3E%3Cg transform='translate(196 72) scale(0.7)'%3E%3Cpath d='M-2 0h4v-26h-4z' fill='%23b9a68c'/%3E%3Cellipse cy='-34' rx='17' ry='14' fill='%23a9cbb4'/%3E%3Cellipse cx='-10' cy='-26' rx='11' ry='9' fill='%23a9cbb4'/%3E%3Cellipse cx='11' cy='-27' rx='11' ry='9' fill='%23a9cbb4'/%3E%3C/g%3E%3Cpath d='M0 132Q400 112 800 130T1440 122V150H0z' fill='%23c3dbc9'/%3E%3C/svg%3E") center bottom / cover no-repeat; }
+  .rd-app.teen.flow::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 150' preserveAspectRatio='xMidYMax slice'%3E%3Cpath d='M0 70Q300 10 620 62T1440 40V150H0z' fill='%23eef0d0'/%3E%3Cpath d='M0 104Q380 58 760 100T1440 84V150H0z' fill='%23e2ebc4'/%3E%3Cg transform='translate(120 74) scale(1)'%3E%3Cpath d='M-2 0h4v-26h-4z' fill='%23c7ab84'/%3E%3Cellipse cy='-34' rx='17' ry='14' fill='%23b5d19c'/%3E%3Cellipse cx='-10' cy='-26' rx='11' ry='9' fill='%23b5d19c'/%3E%3Cellipse cx='11' cy='-27' rx='11' ry='9' fill='%23b5d19c'/%3E%3C/g%3E%3Cg transform='translate(1290 60) scale(1.25)'%3E%3Cpath d='M-2 0h4v-26h-4z' fill='%23c7ab84'/%3E%3Cellipse cy='-34' rx='17' ry='14' fill='%23b5d19c'/%3E%3Cellipse cx='-10' cy='-26' rx='11' ry='9' fill='%23b5d19c'/%3E%3Cellipse cx='11' cy='-27' rx='11' ry='9' fill='%23b5d19c'/%3E%3C/g%3E%3Cg transform='translate(1220 68) scale(0.8)'%3E%3Cpath d='M-2 0h4v-26h-4z' fill='%23c7ab84'/%3E%3Cellipse cy='-34' rx='17' ry='14' fill='%23b5d19c'/%3E%3Cellipse cx='-10' cy='-26' rx='11' ry='9' fill='%23b5d19c'/%3E%3Cellipse cx='11' cy='-27' rx='11' ry='9' fill='%23b5d19c'/%3E%3C/g%3E%3Cg transform='translate(196 72) scale(0.7)'%3E%3Cpath d='M-2 0h4v-26h-4z' fill='%23c7ab84'/%3E%3Cellipse cy='-34' rx='17' ry='14' fill='%23b5d19c'/%3E%3Cellipse cx='-10' cy='-26' rx='11' ry='9' fill='%23b5d19c'/%3E%3Cellipse cx='11' cy='-27' rx='11' ry='9' fill='%23b5d19c'/%3E%3C/g%3E%3Cpath d='M0 132Q400 112 800 130T1440 122V150H0z' fill='%23d5e4b8'/%3E%3C/svg%3E"); }
+}

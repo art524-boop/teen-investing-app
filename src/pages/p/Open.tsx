@@ -164,6 +164,7 @@ export default function OpenAccount() {
   const footer = (
     <>
       {err && <p className="err" role="alert" id="open-err">{err}</p>}
+      {step === 'check' && <p className="hint" id="open-declare">When you submit, we check your identity with these details, and tell you here when it’s done.</p>}
       <button type="button" className="b pri wide" id="open-next" disabled={busy} onClick={() => void onNext()}>
         {busy ? 'Saving…' : step === 'check' ? 'Submit' : 'Continue'}
       </button>
@@ -328,7 +329,7 @@ function CheckStep({ acct, p, go, hasTeens }: { acct: AccountState; p: ParentLeg
   )
   return (
     <>
-      <p>Check each line. When you submit, we check your identity with these details, and tell you here when it’s done.</p>
+      <p>Check each line. Tap Change to fix one.</p>
       <ul className="rows card">
         {row('Your name', [p.legal_first_name, p.legal_middle_names, p.legal_last_name].filter(Boolean).join(' '), 'you')}
         {row('Date of birth', p.date_of_birth ? longDate(p.date_of_birth) : '', 'you')}

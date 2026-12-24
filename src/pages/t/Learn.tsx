@@ -8,7 +8,7 @@ import { errorText } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { useFamily, type Module } from '../../lib/familyData'
 import { FEATURE_NAME } from '../../lib/garden'
-import { plural } from '../../lib/stats'
+import { nextModule, plural } from '../../lib/stats'
 import { Confetti, Flow, Icon, MovingRing, Sheet, useBack, useUi } from '../../components/rd'
 import { FirstTip } from '../../components/FirstTip'
 import { TShell, TeenLoading, useLevel, useMe } from './common'
@@ -35,12 +35,20 @@ export default function LearnPath() {
   const [locked, setLocked] = useState<number | null>(null)
   const state = (tid: number) => { const ms = mods(tid); const n = ms.filter((m) => passed.has(m.id)).length; return { n, total: ms.length, open: isOpen(tid), done: ms.length > 0 && n === ms.length } }
   const current = topics.find((t) => state(t.id).open && !state(t.id).done)
+  const next = me ? nextModule(me, fam.topics, fam.modules, fam.progress) : undefined
   const W = 340, step = 150, top = 44
   const xs = [0.5, 0.74, 0.5, 0.26, 0.5, 0.74, 0.5, 0.26].map((f) => f * W)
   const path = topics.map((_, i) => (i ? `C${xs[i - 1]} ${top + i * step - step / 2} ${xs[i]} ${top + (i - 1) * step + step / 2} ${xs[i]} ${top + i * step}` : `M${xs[0]} ${top}`)).join(' ')
   const lt = locked != null ? fam.topics.find((t) => t.id === locked) : null
   return (
     <TShell title="Learn" sub={fam.loaded ? `${passed.size} of ${fam.modules.length} lessons passed` : undefined}>
+      {next && (
+        <Link className="card nextup" id="learn-next" to={`/teen/learn/m/${next.id}`}>
+          <span className="np"><LessonPic topic={next.topic_id} /></span>
+          <span className="grow"><span className="lbl">{passed.size ? 'Next lesson' : 'Start here'}</span><b>{next.title}</b><span className="muted">{next.minutes} min · {plural(next.credits, 'credit')} when you pass</span></span>
+          <Icon n="chev" size={20} />
+        </Link>
+      )}
       {/* Stage 13: in the page above the path, so it never covers a topic. */}
       {topics.length > 0 && <FirstTip id="learn" inline target=".path .node.cur, .path .node.open" text="Start here: tap your next topic. Pass its lessons to earn credits." />}
       <div className="path" style={{ height: topics.length * step }}>

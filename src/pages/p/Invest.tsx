@@ -193,16 +193,19 @@ export function Holdings() {
   )
   if (inv.error) return <Flow side="parent" title="Holdings" onBack={back}><LoadProblem /><Disclaimer /></Flow>
   return (
-    <Flow side="parent" title="Holdings" onBack={back}>
-      <div className="card"><div className="row"><div className="grow"><div className="lbl">Total</div><div className="big">{money(pf.value)}</div><SinceStart pf={pf} /><div className="muted">{money(pf.put)} put in</div></div>{pf.holdings.length > 0 && <button type="button" className="b sm" id="holdings-sell" onClick={() => setSell(true)}>Sell</button>}</div>{parts.length > 0 && <MixBar parts={parts} />}</div>
-      <Sheet open={sell} onClose={() => setSell(false)} title="Which fund?">
-        <ul className="rows card">{pf.holdings.map((h) => <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/sell/${h.etf_code}`}><FundPlant cat={byCode[h.etf_code]?.category ?? ''} size={36} /><span className="grow"><b>{byCode[h.etf_code]?.short_name ?? h.etf_code}</b><span className="muted one">{units(h.units)} units</span></span><b>{money(h.value)}</b></Link></li>)}</ul>
-      </Sheet>
+    <Flow side="parent" wide title="Holdings" onBack={back}>
+      <Cols side={<>
       <ul className="rows card">
         {list.map((h) => { const e = byCode[h.etf_code]; return <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/etf/${h.etf_code}`}><FundPlant cat={e?.category ?? ''} size={36} /><span className="grow"><b>{e?.short_name ?? h.etf_code}</b><span className="muted one">{units(h.units)} units · put in {money(h.invested)}</span></span><span className="num"><b>{money(h.value)}</b><span className={h.value >= h.invested ? 'up' : 'down'}>{signed(h.value - h.invested)}</span></span></Link></li> })}
       </ul>
       {more}
       {!pf.holdings.length && <p className="muted">Nothing bought yet.</p>}
+      </>}>
+      <div className="card"><div className="row"><div className="grow"><div className="lbl">Total</div><div className="big">{money(pf.value)}</div><SinceStart pf={pf} /><div className="muted">{money(pf.put)} put in</div></div>{pf.holdings.length > 0 && <button type="button" className="b sm" id="holdings-sell" onClick={() => setSell(true)}>Sell</button>}</div>{parts.length > 0 && <MixBar parts={parts} />}</div>
+      </Cols>
+      <Sheet open={sell} onClose={() => setSell(false)} title="Which fund?">
+        <ul className="rows card">{pf.holdings.map((h) => <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/sell/${h.etf_code}`}><FundPlant cat={byCode[h.etf_code]?.category ?? ''} size={36} /><span className="grow"><b>{byCode[h.etf_code]?.short_name ?? h.etf_code}</b><span className="muted one">{units(h.units)} units</span></span><b>{money(h.value)}</b></Link></li>)}</ul>
+      </Sheet>
       <Disclaimer />
     </Flow>
   )
@@ -223,16 +226,18 @@ export function FundList({ pick, exclude = [] }: { pick?: (code: string) => void
     return l.sort((x, y) => sort === 'name' ? x.short_name.localeCompare(y.short_name) : sort === 'fee' ? x.fee - y.fee : sort === 'risk' ? RISK_ORDER.indexOf(x.risk) - RISK_ORDER.indexOf(y.risk) : (inv.quotes[y.code]?.m1Pct ?? 0) - (inv.quotes[x.code]?.m1Pct ?? 0))
   }, [q, c, sort, inv.etfs, inv.quotes, exclude])
   const [shown, more] = useMore(list, 6)
+  const asAt = list.map((e) => inv.quotes[e.code]?.date ?? '').sort().pop()
   if (inv.loading) return <CardsLoading id="funds-loading" label="Loading funds…" cards={3} />
   if (inv.error) return <LoadProblem />
   return (
     <>
       <label className="search"><Icon n="search" size={18} /><span className="sr-only">Search funds</span><input type="search" placeholder="Search funds" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-      <div className="chipsx" role="group" aria-label="Category">
+      <div className="chipsx fundchips" role="group" aria-label="Category">
         <button type="button" aria-pressed={c === 'all'} onClick={() => setC('all')}>All</button>
         {inv.cats.map((k) => <button key={k.code} type="button" aria-pressed={c === k.code} onClick={() => setC(k.code)}>{k.title}</button>)}
       </div>
       <div className="row sortrow"><span className="muted" role="status">{plural(list.length, 'fund')}</span><label className="sortsel"><span>Sort</span><select value={sort} onChange={(e) => setSort(e.target.value as keyof typeof SORTS)}>{Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label></div>
+      {asAt && <p className="hint" id="funds-asat">Prices as at {sydDate(asAt)}. 1Y is the change over the past year. Past performance is not a guide to the future.</p>}
       <ul className="rows card">
         {shown.map((e) => (
           <li key={e.code}>{pick
@@ -251,7 +256,7 @@ function FundRow({ e }: { e: Etf }) {
   return (
     <>
       <FundPlant cat={e.category ?? ''} size={36} />
-      <span className="grow"><b>{e.short_name}</b><span className="muted one">{cantBuy(e) ?? <>{e.fee.toFixed(2)}% fee<span className="risk" data-r={RISK_ORDER.indexOf(e.risk) + 1}><i /><i /><i /><i /><i />{e.risk} risk</span></>}</span></span>
+      <span className="grow"><b>{e.short_name}</b><span className="muted one">{cantBuy(e) ?? <>{e.fee.toFixed(2)}% fee<span className="risk-line"><Risk r={e.risk} />{e.risk} risk</span></>}</span></span>
       {q && <Spark values={q.sparkY1?.length ? q.sparkY1 : q.spark} />}
       <span className="num"><b>{q ? money(q.price) : '—'}</b>{y1 != null && <span className={y1 >= 0 ? 'up' : 'down'}>{pctText(y1 / 100)} <span className="sr-only">over</span>1Y</span>}</span>
     </>
@@ -297,7 +302,9 @@ export function useWays() {
 export function Funds() {
   const back = useBack('/parent/invest')
   const w = useWays().now
-  return <Flow side="parent" wide title="Choose a fund" onBack={back}><HowItWorks id="now" {...w} terms={['etf', 'market', 'waiting']} /><FundList /><Disclaimer /></Flow>
+  const teen = useTeen()
+  const cash = useInvest().wallets[teen?.id ?? '']
+  return <Flow side="parent" wide title="Choose a fund" onBack={back}><HowItWorks id="now" {...w} terms={['etf', 'market', 'waiting']} />{cash && <p className="cashline">Cash account: <b>{money(cash.free_cash)}</b></p>}<FundList /><Disclaimer /></Flow>
 }
 
 /* ------------------------------------------------------------------ fund page */
@@ -330,16 +337,12 @@ export function FundPage() {
       : <button type="button" className="b pri wide" disabled={!!stop} onClick={buy} data-tour="buy">Buy</button>}>
       {stop && <p className="note warn" id="fund-status">{stop} {held ? 'What’s already held stays as it is.' : ''}</p>}
       <Cols side={<>
-      <h2 className="sec">Key facts <Info title="What is an ETF?" terms={['etf', 'market', 'cash']}><p>An ETF (exchange-traded fund) is one investment that holds many companies or bonds at once, so the money is spread out.</p><p className="muted">General information, not advice. Read the fund's PDS and TMD before deciding.</p></Info></h2>
-      <div className={`facts card ${moreFacts ? '' : 'clamp'}`}>
-        <div><span>Type</span><b>{k?.title}</b></div>
-        <div><span>Risk</span><b><RiskMeter r={e.risk} /> {e.risk}</b></div>
-        <div><span>Yearly fee</span><b>{e.fee.toFixed(2)}% · {money(e.fee)} per $100</b></div>
+      <h2 className="sec">More about it <Info title="What is an ETF?" terms={['etf', 'market', 'cash']}><p>An ETF (exchange-traded fund) is one investment that holds many companies or bonds at once, so the money is spread out.</p><p className="muted">General information, not advice. Read the fund's PDS and TMD before deciding.</p></Info></h2>
+      <div className="facts card">
+        <div className="wide"><span>In short</span><b className="norm">{e.description}</b></div>
         {moreFacts && <>
-          <div className="wide"><span>In short</span><b className="norm">{e.description}</b></div>
           {k && <div className="wide"><span>What it's for</span><b className="norm">{k.purpose}</b></div>}
           {k && <div className="wide"><span>How it moves</span><b className="norm">{k.moves}</b></div>}
-          {q.y1Pct != null && <div><span>1-year change</span><b>{pctText(q.y1Pct / 100)}</b></div>}
         </>}
       </div>
       <button type="button" className="more-btn" aria-expanded={moreFacts} onClick={() => setMoreFacts(!moreFacts)}>{moreFacts ? 'Less' : 'More'}</button>
@@ -357,6 +360,11 @@ export function FundPage() {
           <div className="muted small">Grows as a {plantName(e.category).toLowerCase()} in the garden</div>
         </div>
       </div>
+      <div className="facts three" id="fund-facts">
+        <div><span>Yearly fee</span><b>{e.fee.toFixed(2)}%</b><span>{money(e.fee)} on each $100</span></div>
+        <div><span>Risk</span><b>{e.risk}</b><Risk r={e.risk} /></div>
+        <div><span>Kind</span><b>{k?.title}</b></div>
+      </div>
       {series.length > 1
         ? <TimeChart data={series} unit="$" series={[{ key: 'price', label: 'Price', colour: ch >= 0 ? '#1f7a45' : '#b4382f', fill: ch >= 0 ? '#1f7a4512' : '#b4382f10' }]} summary={`${e.short_name} price over ${rangeWords[range]}: ${money(series[0].price)} to ${money(q.price)}.`} />
         : !prices && <span className="skel" id="fund-chart-loading" aria-hidden="true" style={{ height: 214, margin: '10px 0 4px' }} />}
@@ -370,9 +378,9 @@ export function FundPage() {
     </Flow>
   )
 }
-function RiskMeter({ r }: { r: string }) {
-  const n = RISK_ORDER.indexOf(r) + 1
-  return <span className="meter" aria-hidden="true">{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= n ? 'on' : ''} />)}</span>
+/** Five blocks, filled up to the fund's risk level. The words always sit next to it. */
+function Risk({ r }: { r: string }) {
+  return <span className="risk" data-r={RISK_ORDER.indexOf(r) + 1} aria-hidden="true"><i /><i /><i /><i /><i /></span>
 }
 
 /* ------------------------------------------------------------------ order flow: amount → review → done */
@@ -629,8 +637,19 @@ export function Steady() {
   const left = Math.max(0, (plan.auto_amount ?? 100) - w.steady_cash)
   const fundNames = (split: Split) => Object.keys(split ?? {}).map((c) => byCode[c]?.short_name ?? c).join(' and ')
   return (
-    <Flow side="parent" title="Steady plan" onBack={back}>
+    <Flow side="parent" wide title="Steady plan" onBack={back}>
       <HowItWorks id="steady" {...ways.steady} terms={['steady', 'autoinvest', 'cash']} />
+      <Cols side={<>
+      <SteadyShowMe amount={plan.amount || 25} freq={plan.frequency ?? 'fortnightly'} auto={plan.auto_amount ?? 100} start={plan.active ? plan.next_due : null} funds={fundNames(plan.etf_split)} saved={plan.active ? w.steady_cash : 0} />
+      {canResume
+        ? <>
+          <button type="button" className="b pri wide" disabled={busy} data-net onClick={() => void resume()} data-tour="steady-on">{busy ? 'Turning on…' : 'Turn on again'}</button>
+          <button type="button" className="more-btn" onClick={() => setEdit(true)}>Change plan</button>
+        </>
+        : <button type="button" className="b pri wide" onClick={() => setEdit(true)} data-tour="steady-on">{plan.active ? 'Change plan' : 'Set up and turn on'}</button>}
+      {plan.active && <button type="button" className="more-btn" disabled={busy} onClick={() => void save(false)}>Pause the plan</button>}
+      {err && !edit && <p className="err" role="alert">{err}</p>}
+      </>}>
       <div className="card" data-tour="steady">
         {plan.active ? (
           <>
@@ -649,19 +668,12 @@ export function Steady() {
       {plan.paused_reason === 'closing' && <p className="note info">This account is being closed, so the plan has stopped. <Link to="/parent/account/close">See where it’s up to</Link></p>}
       {plan.active && plan.retry_on && <p className="note warn" id="steady-retry">The last payment didn’t go through. No money moved. We’ll try once more on {sydDate(plan.retry_on)}.</p>}
       <div className="facts card">
+        {plan.active && <div className="wide"><div className="bar" role="progressbar" aria-label="Saved toward the next investment" aria-valuemin={0} aria-valuemax={plan.auto_amount ?? 100} aria-valuenow={Math.min(w.steady_cash, plan.auto_amount ?? 100)}><span style={{ width: `${Math.min(100, (w.steady_cash / (plan.auto_amount ?? 100)) * 100)}%` }} /></div></div>}
         <div><span>Invests once it reaches</span><b>{money(plan.auto_amount ?? 100)}</b></div>
         <div><span>Saved so far</span><b>{money(w.steady_cash)}</b></div>
         {plan.active && <div className="wide"><span>Still to go</span><b>{left > 0 ? `${money(left)} until it invests` : 'Invests on the next deposit day (9 am)'}</b></div>}
       </div>
-      <SteadyShowMe amount={plan.amount || 25} freq={plan.frequency ?? 'fortnightly'} auto={plan.auto_amount ?? 100} start={plan.active ? plan.next_due : null} funds={fundNames(plan.etf_split)} saved={plan.active ? w.steady_cash : 0} />
-      {canResume
-        ? <>
-          <button type="button" className="b pri wide" disabled={busy} data-net onClick={() => void resume()} data-tour="steady-on">{busy ? 'Turning on…' : 'Turn on again'}</button>
-          <button type="button" className="more-btn" onClick={() => setEdit(true)}>Change plan</button>
-        </>
-        : <button type="button" className="b pri wide" onClick={() => setEdit(true)} data-tour="steady-on">{plan.active ? 'Change plan' : 'Set up and turn on'}</button>}
-      {plan.active && <button type="button" className="more-btn" disabled={busy} onClick={() => void save(false)}>Pause the plan</button>}
-      {err && !edit && <p className="err" role="alert">{err}</p>}
+      </Cols>
       <Disclaimer />
       <Sheet open={edit} onClose={() => setEdit(false)} title="Steady plan">
         <label className="fld"><span>Add each time</span><span className="money-in"><span aria-hidden="true">$</span><input inputMode="decimal" value={d.amount} onChange={(e) => setD({ ...d, amount: e.target.value.replace(/[^\d.]/g, '') })} /></span></label>
@@ -724,8 +736,18 @@ export function Milestones() {
   const noPlan = Object.keys(plan.etf_split ?? {}).length === 0
   const done = [...st.done].reverse()
   return (
-    <Flow side="parent" title="Milestones" onBack={back}>
+    <Flow side="parent" wide title="Milestones" onBack={back}>
       <HowItWorks id="milestones" {...ways.milestones} terms={['milestone', 'credits']} />
+      <Cols side={<>
+      <MilestoneShowMe credits={Math.min(st.credits, st.z)} z={st.z} level={st.done.length + 1} teen={teen.nickname} funds={Object.keys(plan.etf_split ?? {}).map((c) => byCode[c]?.short_name ?? c).join(' and ')} />
+      <button type="button" className={`b wide ${noPlan ? 'pri' : ''}`} onClick={() => setEdit(true)}>{noPlan ? 'Set up the milestone plan' : 'Milestone settings'}</button>
+      {done.length > 0 && <>
+        <h2 className="sec">Reached</h2>
+        <ol className="timeline">
+          {done.map((m) => <li key={m.id}><span className="tl-dot" aria-hidden="true"><Icon n="check" size={14} /></span><span><b>Level {m.level}</b><span className="muted one">{money(m.amount)} {milestoneMoneyWord(m, inv.orders)}{m.perk ? ` · ${m.perk}` : ''}{m.approved_at ? ` · ${sydDate(sydDay(m.approved_at))}` : ''}</span></span></li>)}
+        </ol>
+      </>}
+      </>}>
       <div className={`card ms-now ${due ? 'gold' : ''}`}>
         <b>{levelLine(st)}</b>
         <div className="bar" role="progressbar" aria-label={`Credits toward Level ${st.done.length + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={Math.min(st.credits, st.z)}><span style={{ width: `${Math.min(100, (st.credits / st.z) * 100)}%` }} /></div>
@@ -739,14 +761,7 @@ export function Milestones() {
         <div><span>Perk</span><b>{plan.perk || 'None yet'}</b></div>
         <div className="wide"><span>Each level buys</span><b className="norm">{noPlan ? 'Not set' : Object.entries(plan.etf_split).map(([c, p]) => `${p}% ${byCode[c]?.short_name ?? c}`).join(' · ')}</b></div>
       </div>
-      <MilestoneShowMe credits={Math.min(st.credits, st.z)} z={st.z} level={st.done.length + 1} teen={teen.nickname} funds={Object.keys(plan.etf_split ?? {}).map((c) => byCode[c]?.short_name ?? c).join(' and ')} />
-      <button type="button" className={`b wide ${noPlan ? 'pri' : ''}`} onClick={() => setEdit(true)}>{noPlan ? 'Set up the milestone plan' : 'Milestone settings'}</button>
-      {done.length > 0 && <>
-        <h2 className="sec">Reached</h2>
-        <ol className="timeline">
-          {done.map((m) => <li key={m.id}><span className="tl-dot" aria-hidden="true"><Icon n="check" size={14} /></span><span><b>Level {m.level}</b><span className="muted one">{money(m.amount)} {milestoneMoneyWord(m, inv.orders)}{m.perk ? ` · ${m.perk}` : ''}{m.approved_at ? ` · ${sydDate(sydDay(m.approved_at))}` : ''}</span></span></li>)}
-        </ol>
-      </>}
+      </Cols>
       <Disclaimer />
       <Sheet open={edit} onClose={() => setEdit(false)} title="Milestone settings">
         <label className="fld"><span>Amount per level (at least $100, no upper limit)</span><span className="money-in"><span aria-hidden="true">$</span><input inputMode="numeric" value={d.amount} onChange={(e) => setD({ ...d, amount: e.target.value.replace(/[^\d]/g, '') })} /></span></label>

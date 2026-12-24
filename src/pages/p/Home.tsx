@@ -1,5 +1,5 @@
 import { SinceStart } from '../../components/SinceStart'
-import { useMemo, useEffect, useState } from 'react'
+import { Suspense, lazy, useMemo, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Link, useSearchParams } from '../../lib/router'
 import { useAuth } from '../../lib/auth'
@@ -8,7 +8,7 @@ import { useInvest } from '../../lib/investData'
 import { isOpenOrder, money, sydDate, sydDayTime, whole } from '../../lib/invest'
 import { useGarden } from '../../lib/gardenData'
 import { plural, teenLevel, weekStats } from '../../lib/stats'
-import { Cols, GardenPic, Icon, LoadProblem, Spark } from '../../components/rd'
+import { Cols, Icon, LoadProblem, Spark } from '../../components/rd'
 import { Spinner } from '../../components/ui'
 import { loadServerTour, readTour, useTour } from '../../tour/store'
 import { useStartTour } from '../../tour/Tour'
@@ -176,14 +176,14 @@ function HomeBody({ teen }: { teen: TeenLite }) {
       <Cols side={<>
         <section className="card" aria-labelledby="wk" id="this-week">
           <div className="row"><h2 id="wk" className="h3">This week</h2><span className="muted">{wk.label}</span></div>
-          {!wk.credits && !wk.tasks && !wk.invested ? <p className="wk-none">Nothing yet this week. {openTasks ? <>{teen.nickname} has {plural(openTasks, 'open task')}.</> : <><Link to="/parent/tasks/new">Add a task</Link> to get started.</>}</p> : <div className="stats3">
+          {!wk.credits && !wk.tasks && !wk.invested ? <p className="wk-none">No tasks or lessons finished yet this week. {openTasks ? <>{teen.nickname} has {plural(openTasks, 'open task')}.</> : <><Link to="/parent/tasks/new">Add a task</Link> to get started.</>}</p> : <div className="stats3">
             <div><b>+{wk.credits}</b><span>credits earned</span></div>
             <div><b>{wk.tasks}</b><span>{wk.tasks === 1 ? 'task' : 'tasks'} approved</span></div>
             <div><b>{money(wk.invested)}</b><span>invested</span></div>
           </div>}
           {wk.waitingCount > 0 && <p className="hint" style={{ marginBottom: 0 }}>Plus {money(wk.waiting)} waiting for the market ({plural(wk.waitingCount, 'order')}).</p>}
         </section>
-        <GardenCard teen={teen} progress={Math.min(1, st.credits / st.z)} />
+        <GardenCard teen={teen} />
       </>}>
       <TeenBar teen={teen} wallet />
       <DocsNote />
@@ -234,12 +234,13 @@ function HomeBody({ teen }: { teen: TeenLite }) {
   )
 }
 
-function GardenCard({ teen, progress }: { teen: TeenLite; progress: number }) {
+const GardenStill = lazy(() => import('../../garden/GardenStill'))
+function GardenCard({ teen }: { teen: TeenLite }) {
   const g = useGarden(teen.id, null)
   const plants = g.snap?.state.plants.length ?? 0
   return (
     <Link className="card garden-card" to={`/parent/teen-view/${teen.id}`}>
-      {g.snap ? <GardenPic g={g.snap.state} weather={g.snap.weather.weather} progress={progress} small label={`${teen.nickname}'s garden: ${plants ? plural(plants, 'plant') : 'nothing planted yet'}`} /> : <div className="garden small" style={{ aspectRatio: '400 / 190', background: '#e2f5fb' }} />}
+      <Suspense fallback={<div className="garden small still-wait" />}><GardenStill teen={teen} label={`${teen.nickname}'s garden${g.snap ? `: ${plants ? plural(plants, 'plant') : 'nothing planted yet'}` : ''}`} /></Suspense>
       <div className="row"><span><b>Visit {teen.nickname}'s garden</b><span className="muted one">See their garden, tasks, lessons and money</span></span><Icon n="chev" size={18} /></div>
     </Link>
   )

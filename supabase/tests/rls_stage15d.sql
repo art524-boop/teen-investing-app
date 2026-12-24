@@ -38,6 +38,7 @@ begin
 
   -- ------------------------------------------------------------------ the bank
   r := r || pg_temp.res((select min(c) = 25 and max(c) = 25 and count(*) = 12 from (select count(*) c from public.questions group by module_id) z), 'every lesson has 25 questions');
+  r := r || pg_temp.res((select count(*) filter (where length(q.options[a.correct_index + 1]) > (select max(length(o)) from unnest(q.options) with ordinality t(o, pos) where pos <> a.correct_index + 1)) * 5 < count(*) * 2 from public.questions q join public.question_answers a on a.question_id = q.id), 'picking the longest answer is no better than guessing');
   r := r || pg_temp.res((select count(*) from public.questions q left join public.question_answers a on a.question_id = q.id where a.why is null or a.checked_on is null or a.correct_index >= array_length(q.options, 1) or array_length(q.options, 1) <> 3) = 0, 'each has three answers, a reason and the day it was checked');
   r := r || pg_temp.res((select count(*) from public.questions q where (select count(distinct lower(o)) from unnest(q.options) o) < 3) = 0 and (select count(distinct (module_id, lower(prompt))) from public.questions) = 300, 'no repeated question or answer');
   r := r || pg_temp.res((select count(*) from public.modules where talk is null or array_length(key_points, 1) < 7) = 0, 'every lesson has its key points and a question to talk about');

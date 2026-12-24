@@ -57,7 +57,7 @@ export default function ParentLogin() {
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn pri wide" type="submit" disabled={busy || !email || !password}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
-      <p className="center" style={{ margin: '4px 0 0' }}><Link className="tap-link" to="/parent/forgot" id="forgot-link">Forgot password?</Link> · <Link className="tap-link" to="/help/ask?about=cant_login">Can’t log in?</Link></p>
+      <p className="center" style={{ margin: '4px 0 0' }}><Link className="tap-link" to="/parent/forgot" id="forgot-link">Forgot password?</Link> · <Link className="tap-link" to="/help/ask?about=cant_login">Get help</Link></p>
       <p className="fine">Next you'll enter the 6-digit code from your authenticator app.</p>
       <div className="card" style={{ marginTop: 20 }}>
         <b>New here?</b>
