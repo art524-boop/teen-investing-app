@@ -27,7 +27,7 @@ returns jsonb language sql as $$
   select jsonb_object_agg(q.id, case when q.sort_order <= p_right then a.correct_index
                                      else (a.correct_index + 1) % array_length(q.options, 1) end)
   from public.questions q join public.question_answers a on a.question_id = q.id
-  where q.module_id = p_module
+  where q.module_id = p_module and q.sort_order <= 10
 $$;
 
 create or replace function pg_temp.run_stage3_tests()
@@ -73,7 +73,7 @@ begin
     -- ---------------------------------------------------------- content and answers
     perform pg_temp.as_user(c_ta1);
     select (select count(*) from public.topics) * 10000 + (select count(*) from public.modules) * 1000 + (select count(*) from public.questions) into n;
-    r := r || pg_temp.res(n = 72120, 'teen reads 6 topics, 12 modules, 120 questions (' || n || ')');
+    r := r || pg_temp.res(n = 72300, 'teen reads 6 topics, 12 modules, 300 questions (' || n || ')');
     begin
       perform count(*) from public.question_answers;
       r := r || text 'FAIL | teen must not read correct answers';
@@ -101,16 +101,11 @@ begin
     r := r || pg_temp.res(jsonb_array_length(j -> 'questions') = 10, 'start_quiz returns 10 questions');
     r := r || pg_temp.res(position('correct' in j::text) = 0, 'start_quiz response contains no correct answers');
     r := r || pg_temp.res(jsonb_array_length(j -> 'questions' -> 0 -> 'options') = 3, 'each question has its 3 options');
-    -- A retake reshuffles (two different orders out of three tries is near-certain)
     j2 := public.start_quiz('m1');
-    if (select string_agg(x ->> 'id', ',') from jsonb_array_elements(j -> 'questions') x)
-       = (select string_agg(x ->> 'id', ',') from jsonb_array_elements(j2 -> 'questions') x) then
-      j2 := public.start_quiz('m1');
-    end if;
     r := r || pg_temp.res(
       (select string_agg(x ->> 'id', ',') from jsonb_array_elements(j -> 'questions') x)
-      <> (select string_agg(x ->> 'id', ',') from jsonb_array_elements(j2 -> 'questions') x),
-      'a retake shows the questions in a new order');
+      = (select string_agg(x ->> 'id', ',') from jsonb_array_elements(j2 -> 'questions') x),
+      'starting again before finishing gives the same questions');
     begin
       perform public.start_quiz('m5');
       r := r || text 'FAIL | a locked topic must not start';
@@ -125,6 +120,8 @@ begin
     end;
 
     -- ---------------------------------------------------------- submit_quiz (automatic credits on)
+    -- The fixed answers below are for the lesson's first ten questions, as on phones that began before attempts were kept.
+    perform pg_temp.as_admin(); delete from private.quiz_runs where teen_id = ta1; perform pg_temp.as_user(c_ta1);
     j := public.submit_quiz('m1', ans7);
     r := r || pg_temp.res((j ->> 'score')::int = 7 and not (j ->> 'passed')::boolean, '7/10 is "Not yet"');
     r := r || pg_temp.res((j ->> 'credits')::int = 0 and (select count(*) from public.credit_ledger where teen_id = ta1) = 0,
