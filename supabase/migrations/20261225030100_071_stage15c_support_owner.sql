@@ -167,6 +167,11 @@ begin
 end $$;
 revoke all on function public.unsubscribe(uuid) from public;
 grant execute on function public.unsubscribe(uuid) to anon, authenticated;
+-- The link works without logging in, and from someone else's phone, so the family is only stamped on a person's own row
+-- (row-level security already refuses any other).
+drop trigger notification_prefs_family on public.notification_prefs;
+create trigger notification_prefs_family before insert or update on public.notification_prefs
+  for each row when (new.user_id = auth.uid()) execute function private.set_family_from_jwt();
 
 -- A teen, or a parent who hasn't asked for news, never gets a marketing email. The address is read at the last moment.
 create or replace function public.svc_email_claim(p_limit integer default 50)

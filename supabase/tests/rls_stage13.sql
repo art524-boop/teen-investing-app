@@ -24,6 +24,8 @@ begin
                                 'amr', jsonb_build_array(jsonb_build_object('method', 'totp', 'timestamp', old)));
     cl_pb := jsonb_build_object('sub', pb, 'role', 'authenticated', 'aal', 'aal2', 'session_id', gen_random_uuid(), 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fb),
                                 'amr', jsonb_build_array(jsonb_build_object('method', 'totp', 'timestamp', old)));
+    -- Real sign-ins behind the made-up passes: a pass without one counts as logged out (Stage 15).
+    insert into auth.sessions (id, user_id, created_at, updated_at) select (c ->> 'session_id')::uuid, (c ->> 'sub')::uuid, now(), now() from (values (cl_pa), (cl_pb)) v(c);
     cl_ta := jsonb_build_object('sub', ta, 'role', 'authenticated', 'app_metadata', jsonb_build_object('role', 'teen', 'family_id', fa));
 
     -- ------------------------------------------------ RLS on every new table
@@ -183,7 +185,9 @@ begin
     insert into public.parent_unlocks (session_id, parent_id, device_id) values ((cl_pa ->> 'session_id')::uuid, pa, 'rls13device000000001');
     begin perform hooks.pre_request(); r := r || text 'PASS | after the PIN (this sign-in, last 5 min) Add money works';
     exception when others then r := r || text 'FAIL | after the PIN (this sign-in, last 5 min) Add money works'; end;
-    perform set_config('request.jwt.claims', (cl_pa || jsonb_build_object('session_id', gen_random_uuid()))::text, true);
+    cl_pa := cl_pa || jsonb_build_object('session_id', gen_random_uuid());
+    insert into auth.sessions (id, user_id, created_at, updated_at) values ((cl_pa ->> 'session_id')::uuid, pa, now(), now());
+    perform set_config('request.jwt.claims', cl_pa::text, true);
     begin perform hooks.pre_request(); r := r || text 'FAIL | an unlock on one sign-in doesn''t open another';
     exception when others then r := r || text 'PASS | an unlock on one sign-in doesn''t open another'; end;
     -- settings (migration 039): family, parent and teen changes need the PIN; reading them and tasks don't

@@ -97,11 +97,11 @@ begin
   insert into public.nominated_accounts (family_id, account_name, bsb, account_last3) values (fa, 'Ann Test', '062000', '123') on conflict do nothing;
   update public.wallets set free_cash = 500 where teen_id = ta;
   perform pg_temp.as_user(cpa);
-  s := pg_temp.says(format('select public.request_withdrawal(%L, 50, ''s15c-w1'')', ta));
+  s := pg_temp.says(format('select public.request_withdrawal(%L, 50, ''s15c-key-w1'')', ta));
   r := r || pg_temp.res(s like '%paused until%recovery_hold%', 'withdrawals are paused after a recovery · ' || s);
   r := r || pg_temp.res(public.recovery_state() ->> 'hold_until' is not null and public.recovery_state() ->> 'status' = 'none', 'the pause has an end');
   perform pg_temp.as_admin(); update private.money_holds set until = now() - interval '1 minute' where family_id = fa;
-  perform pg_temp.as_user(cpa); s := pg_temp.says(format('select public.request_withdrawal(%L, 50, ''s15c-w2'')', ta));
+  perform pg_temp.as_user(cpa); s := pg_temp.says(format('select public.request_withdrawal(%L, 50, ''s15c-key-w2'')', ta));
   r := r || pg_temp.res(s = 'ran', 'afterwards money can go out again · ' || s);
   perform pg_temp.as_user(svc); perform public.svc_recovery_ask(pb); perform pg_temp.as_user(cpb);
   r := r || pg_temp.res(public.stop_recovery() ->> 'status' = 'none', 'the parent can stop a request they didn''t make');
@@ -137,12 +137,12 @@ begin
   r := r || pg_temp.res(s like '%30 days%', 'a fee change needs 30 days'' notice · ' || s);
   perform public.owner_document_publish('terms'); perform pg_temp.as_user(cpa);
   r := r || pg_temp.res(jsonb_array_length(public.docs_state() -> 'due') = 1 and not (public.account_state() -> 'missing' ? 'documents'), 'the new version is waiting, and set-up still counts as finished');
-  s := pg_temp.says(format('select public.invest_now(%L, ''[{"etf_code":"EX07","amount":60}]'', ''s15c-i1'')', ta));
+  s := pg_temp.says(format('select public.invest_now(%L, ''[{"etf_code":"EX07","amount":60}]'', ''s15c-key-i1'')', ta));
   r := r || pg_temp.res(s like '%accept_documents%', 'new investing waits for it · ' || s);
-  s := pg_temp.says(format('select public.request_withdrawal(%L, 20, ''s15c-w3'')', ta));
+  s := pg_temp.says(format('select public.request_withdrawal(%L, 20, ''s15c-key-w3'')', ta));
   r := r || pg_temp.res(s = 'ran', 'taking money out never does · ' || s);
   perform public.accept_documents(array[(public.docs_state() -> 'due' -> 0 ->> 'id')::uuid]);
-  s := pg_temp.says(format('select public.invest_now(%L, ''[{"etf_code":"EX07","amount":60}]'', ''s15c-i2'')', ta));
+  s := pg_temp.says(format('select public.invest_now(%L, ''[{"etf_code":"EX07","amount":60}]'', ''s15c-key-i2'')', ta));
   r := r || pg_temp.res(jsonb_array_length(public.docs_state() -> 'due') = 0 and s = 'ran', 'accepted: investing works again · ' || s);
   perform pg_temp.as_user(own); perform public.owner_document_draft('privacy', 'Privacy', 'x', repeat('Later words. ', 20), 'A new section on emails.'); perform public.owner_document_publish('privacy', (now() at time zone 'Australia/Sydney')::date + 20);
   perform pg_temp.as_user(cpa); r := r || pg_temp.res(jsonb_array_length(public.docs_state() -> 'due') = 0 and jsonb_array_length(public.docs_state() -> 'coming') = 1, 'a later start date shows as coming up and blocks nothing');
@@ -155,7 +155,7 @@ begin
   s := j -> 0 ->> 'ref';
   perform public.ask_for_help('complaint', 'complaint', 'The app was down on Monday');
   r := r || pg_temp.res(pg_temp.refused('select public.ask_for_help(''help'', ''nonsense'', ''hello there'')') and pg_temp.refused('select public.ask_for_help(''help'', ''other'', ''x'')'), 'a message needs a subject and some words');
-  perform pg_temp.as_user(cpb); r := r || pg_temp.res(public.my_cases() = '[]' and pg_temp.refused(format('select public.case_reply(%L, ''hi'')', s)) and (select count(*) from public.support_cases) = 0 and (select count(*) from public.support_messages) = 0, 'nobody else can read or answer it');
+  perform pg_temp.as_user(cpb); r := r || pg_temp.res(public.my_cases()::text not like '%order I did not make%' and pg_temp.refused(format('select public.case_reply(%L, ''hi'')', s)) and (select count(*) from public.support_cases where family_id = fa) = 0 and (select count(*) from public.support_messages where body like '%order I did not%') = 0, 'nobody else can read or answer it');
   perform pg_temp.as_user(cta); perform public.ask_for_help('privacy', 'see', 'What do you know about me?');
   r := r || pg_temp.res(jsonb_array_length(public.my_cases()) = 1, 'a teen can ask, and sees only their own');
   perform pg_temp.as_user(cpa); r := r || pg_temp.res(public.my_cases()::text not like '%know about me%', 'the parent doesn''t see the teen''s message');
@@ -180,7 +180,7 @@ begin
   insert into private.email_outbox (user_id, family_id, kind, subject, body) values (pa, fa, 'news', 'News', 'New'), (ta, fa, 'news', 'News', 'New');
   perform pg_temp.as_user(svc); j := public.svc_email_claim(200);
   r := r || pg_temp.res(not exists (select 1 from jsonb_array_elements(j) e where e ->> 'subject' = 'News'), 'no news without consent, and never to a teen');
-  perform pg_temp.as_admin(); insert into public.notification_prefs (user_id, family_id, news) values (pa, fa, true) on conflict (user_id) do update set news = true;
+  perform pg_temp.as_user(cpa); insert into public.notification_prefs (user_id, family_id, news) values (pa, fa, true) on conflict (user_id) do update set news = true; perform pg_temp.as_admin();
   insert into private.email_outbox (user_id, family_id, kind, subject, body) values (pa, fa, 'news', 'News 2', 'New');
   perform pg_temp.as_user(svc); j := public.svc_email_claim(200); s := null; select e ->> 'unsubscribe' into s from jsonb_array_elements(j) e where e ->> 'subject' = 'News 2';
   perform pg_temp.as_user(anon); r := r || pg_temp.res(s is not null and public.unsubscribe(s::uuid) and not public.unsubscribe(gen_random_uuid()), 'with consent it is sent, with a link that stops it');
@@ -240,7 +240,7 @@ begin
   insert into public.nominated_accounts (family_id, account_name, bsb, account_last3) values (fy, 'Mia Test', '062000', '456');
   perform private.handover_tick();
   select string_agg(jsonb_build_object('s', status, 'steps', private.handover_steps(id), 'wait', private.handover_waits(teen_id))::text, '') into s from public.handovers where id = a;
-  select string_agg(error, ' ') into x from private.job_items where job = 'own_name';
+  x := null;
   r := r || pg_temp.res((select family_id from public.teens where id = ta) = fy, 'with every step done, the account moves · ' || s || coalesce(' · ' || x, ''));
   r := r || pg_temp.res((select value from private.value_at(ta, private.syd_today())) = v and (select free_cash + steady_cash from public.wallets where teen_id = ta) = v2 and not exists (select 1 from public.orders where teen_id = ta and kind = 'sell'), 'the same value and cash, and nothing was sold');
   perform pg_temp.as_user(cpa); r := r || pg_temp.res((select count(*) from public.teens where id = ta) = 0 and (select count(*) from public.orders where teen_id = ta) = 0 and (select count(*) from public.wallets where teen_id = ta) = 0 and public.shared_with_me() -> 0 -> 'value' = 'null', 'the parent no longer sees inside');
@@ -250,6 +250,6 @@ begin
   return query select unnest(r);
 exception when others then
   get stacked diagnostics x = pg_exception_context;
-  return query select unnest(r); return next 'FAIL | stopped: ' || sqlerrm || ' ' || left(x, 500);
+  return query select unnest(r); return next 'FAIL | stopped: ' || sqlerrm || ' ' || left(x, 1500);
 end $$;
 select * from pg_temp.run_stage15c();

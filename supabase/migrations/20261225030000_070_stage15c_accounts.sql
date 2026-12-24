@@ -21,12 +21,18 @@ create or replace function hooks.pre_request()
 returns void language plpgsql stable security definer set search_path = '' as $$
 declare v_path text; v_guarded boolean; v_live boolean;
 begin
+  -- A fault in this check must never skip the PIN check below it.
+  begin
+    v_live := private.session_live();
+  exception when others then
+    raise warning 'pre_request: session check failed (sqlstate %)', sqlstate;
+    v_live := true;
+  end;
   begin
     v_path := current_setting('request.path', true);
     if v_path = '/rpc/graphql' then
       raise exception using errcode = '42501', message = 'GraphQL is switched off for this app.', hint = 'graphql_off';
     end if;
-    v_live := private.session_live();
     v_guarded := v_path is not null and (private.pin_guarded(v_path) or private.pin_guarded_write(v_path, current_setting('request.method', true)));
   exception
     when insufficient_privilege then raise;
@@ -807,7 +813,7 @@ returns jsonb language plpgsql stable security definer set search_path = '' as $
 declare v_family uuid := private.require_parent();
 begin
   return (select coalesce(jsonb_agg(jsonb_build_object('nickname', t.nickname, 'moved_on', h.done_at, 'value',
-            case when h.share then private.value_at(t.id, private.syd_today()) end)), '[]'::jsonb)
+            case when h.share then (select x.value from private.value_at(t.id, private.syd_today()) x) end)), '[]'::jsonb)
     from public.handovers h join public.teens t on t.id = h.teen_id where h.family_id = v_family and h.status = 'done');
 end $$;
 revoke all on function public.handover_state(uuid), public.agree_handover(uuid, boolean), public.share_with_parent(boolean), public.shared_with_me() from public, anon;
