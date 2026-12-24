@@ -7,11 +7,11 @@ import { useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest, type BasketLine } from '../../lib/investData'
 import { priceHistory, useCached } from '../../lib/cache'
 import {
-  FREQ, cents, countdown, money, newKey, parseAmount, signed, splitParts, splitTotal, sydDate, sydDayTime, sydWhen, units, whole,
+  FREQ, cents, countdown, milestoneMoneyWord, money, newKey, parseAmount, signed, splitParts, splitTotal, sydDate, sydDayTime, sydWhen, units, whole,
   type Etf, type Order, type Split,
 } from '../../lib/invest'
 import { useMarketNow } from '../../components/invest'
-import { levelLine, plural, teenLevel } from '../../lib/stats'
+import { levelLine, plural, sydDay, teenLevel } from '../../lib/stats'
 import {
   Confetti, Disclaimer, Empty, Flow, Icon, Info, MixBar, RangeChips, Sheet, Spark, TimeChart, sliceRange, useBack, useMore, useUi,
   type Range,
@@ -782,7 +782,7 @@ export function Milestones() {
       {done.length > 0 && <>
         <h2 className="sec">Reached</h2>
         <ol className="timeline">
-          {done.map((m) => <li key={m.id}><span className="tl-dot" aria-hidden="true"><Icon n="check" size={14} /></span><span><b>Level {m.level}</b><span className="muted one">{money(m.amount)} invested{m.perk ? ` · ${m.perk}` : ''}{m.approved_at ? ` · ${sydDate(m.approved_at.slice(0, 10))}` : ''}</span></span></li>)}
+          {done.map((m) => <li key={m.id}><span className="tl-dot" aria-hidden="true"><Icon n="check" size={14} /></span><span><b>Level {m.level}</b><span className="muted one">{money(m.amount)} {milestoneMoneyWord(m, inv.orders)}{m.perk ? ` · ${m.perk}` : ''}{m.approved_at ? ` · ${sydDate(sydDay(m.approved_at))}` : ''}</span></span></li>)}
         </ol>
       </>}
       <Disclaimer />
@@ -816,7 +816,7 @@ export function MilestoneFlow() {
   const [addMoney, setAddMoney] = useState(false)
   const [done, setDone] = useState<{ level: number; amount: number; perk: string | null; topic: string | null; status: Order['status'] } | null>(null)
   const home = () => navigate('/parent', { replace: true })
-  useEffect(() => { if (done) speak(`Level ${done.level} reached! ${money(done.amount)} invested for ${teen?.nickname}.${done.perk ? ` ${done.perk} unlocked.` : ''}`) }, [done]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (done) speak(`Level ${done.level} reached! ${money(done.amount)} ${done.status === 'waiting' ? 'will be invested' : 'invested'} for ${teen?.nickname}.${done.perk ? ` ${done.perk} unlocked.` : ''}`) }, [done]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!teen || inv.loading) return <Flow side="parent" title="Milestone" onBack={home}><Spinner /></Flow>
   const plan = inv.plans.find((p) => p.teen_id === teen.id && p.kind === 'milestone')
   const st = teenLevel(teen.id, fam.balances[teen.id] ?? 0, inv.plans, inv.milestones)
@@ -827,7 +827,7 @@ export function MilestoneFlow() {
       <div className="done-hero celebrate">
         <Confetti />
         <div className="lvl-badge" aria-hidden="true"><span>{done.level}</span></div>
-        <p className="lead-big">{money(done.amount)} invested for {teen.nickname}</p>
+        <p className="lead-big">{money(done.amount)} {done.status === 'waiting' ? 'will be invested' : 'invested'} for {teen.nickname}</p>
         <p className="muted">{[done.perk && `${done.perk} unlocked`, done.topic && `New topic: ${done.topic}`, done.status === 'waiting' && `Buys ${sydDayTime(inv.market.nextOpen)}`].filter(Boolean).join(' · ')}</p>
         <p className="live-note"><span className="pulse" aria-hidden="true" />{teen.nickname}'s phone is celebrating too</p>
       </div>

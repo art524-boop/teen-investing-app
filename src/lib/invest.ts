@@ -153,5 +153,10 @@ export function milestoneState(credits: number, plan: Plan | undefined, ms: Mile
   }
 }
 
+/** An approved level's money is only "invested" once its order has bought. Outside market hours the
+ *  order waits for the next open, so until then say so. */
+export const milestoneMoneyWord = (m: Milestone, orders: Order[]) =>
+  orders.some((o) => o.id === m.order_id && o.status === 'waiting') ? 'approved, waiting to buy' : 'invested'
+
 /** A fresh key for one order attempt; the server turns a repeat of the same key into the same order. */
 export const newKey = () => crypto.randomUUID()

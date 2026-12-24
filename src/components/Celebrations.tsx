@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { useFamily } from '../lib/familyData'
 import { useInvest } from '../lib/investData'
-import { money } from '../lib/invest'
+import { milestoneMoneyWord, money } from '../lib/invest'
 import { FLORA } from '../lib/garden'
 import { useGarden } from '../lib/gardenData'
 import { BADGES, plural, teenLevel } from '../lib/stats'
@@ -90,7 +90,7 @@ export function Celebrations() {
         `${name(ms.teen_id)} reached Level ${ms.level}`, true)
       if (ms.approved_at) {
         const topic = fam.topics.find((t) => t.unlock_level === ms.level)
-        const lines = [`${money(Number(ms.amount))} invested`]
+        const lines = [`${money(Number(ms.amount))} ${milestoneMoneyWord(ms, inv.orders)}`]
         if (ms.perk) lines.push(`Perk: ${ms.perk}`)
         if (topic) lines.push(`New topic: ${topic.title}`)
         add(`mileok:${ms.id}`, ms.approved_at, { kind: 'milestone', title: `Level ${ms.level} approved!`, sub: `${fam.parentName} approved your milestone.`, lines },
