@@ -300,6 +300,7 @@ begin
     'opening_value', v_opening, 'closing_value', v_closing.value, 'put_in_total', v_closing.put_in,
     'cash_opening', private.cash_on(p_teen, v_from - 1), 'cash_closing', private.cash_on(p_teen, v_day),
     'cash_now', case when v_to >= private.syd_today() then (select free_cash + steady_cash from public.wallets where teen_id = p_teen) end,
+    'saved_now', case when v_to >= private.syd_today() then (select steady_cash from public.wallets where teen_id = p_teen) end,
     'older_money', private.older_money(p_teen, v_from, v_to),
     'deposits', (select coalesce(jsonb_agg(jsonb_build_object('date', (coalesce(d.cleared_at, d.requested_at) at time zone 'Australia/Sydney')::date,
                     'method', d.method, 'source', d.source, 'amount', d.amount, 'status', d.status) order by coalesce(d.cleared_at, d.requested_at)), '[]'::jsonb)
@@ -339,7 +340,7 @@ begin
   if (v_month + interval '1 month')::date > private.syd_today() then raise exception 'That month isn''t over yet.'; end if;
   perform pg_advisory_xact_lock(hashtextextended('statement:' || p_teen || v_month, 0));
   select * into s from public.statements where teen_id = p_teen and month = v_month order by version desc limit 1;
-  v := private.statement_data(p_teen, v_month) - 'cash_now';
+  v := private.statement_data(p_teen, v_month) - 'cash_now' - 'saved_now';
   if found and private.statement_core(s.data) = private.statement_core(v) then return s; end if;
   insert into public.statements (teen_id, family_id, month, version, number, data, reason)
   select t.id, t.family_id, v_month, coalesce(s.version, 0) + 1,

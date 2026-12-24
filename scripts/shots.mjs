@@ -15,7 +15,7 @@ fs.mkdirSync(out, { recursive: true })
 const DB = process.env.DB, PORT = Number(process.env.PORT ?? 4195)
 let APP = process.env.SHOTS_URL
 if (!APP) {
-  const s = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: process.env.FROM ?? '.', stdio: 'ignore', detached: true })
+  const s = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: process.env.FROM ?? '.', stdio: 'ignore', detached: true })
   process.on('exit', () => { try { process.kill(-s.pid) } catch { /* gone */ } })
   APP = `http://localhost:${PORT}`
   for (let i = 0; i < 100 && !(await fetch(APP).then((r) => r.ok, () => false)); i++) await new Promise((r) => setTimeout(r, 200))

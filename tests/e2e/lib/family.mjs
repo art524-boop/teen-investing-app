@@ -60,7 +60,14 @@ export async function makeFamily({ teens = [{ nickname: 'Mia', age: 14, avatar: 
   // Payments are stamped with the real clock; move the ones this step made to the step's moment.
   const stamp = (when) => `update public.deposits set requested_at = m, cleared_at = case when cleared_at is null then null else m end from (select ('${when}'::timestamp at time zone 'Australia/Sydney') m) z where family_id = '${fam}' and requested_at >= '${real}';
     update public.withdrawals set requested_at = m, paid_at = case when paid_at is null then null else m end from (select ('${when}'::timestamp at time zone 'Australia/Sydney') m) z where family_id = '${fam}' and requested_at >= '${real}';
-    update public.notifications set created_at = ('${when}'::timestamp at time zone 'Australia/Sydney') where family_id = '${fam}' and created_at >= '${real}';`
+    update public.notifications set created_at = ('${when}'::timestamp at time zone 'Australia/Sydney') where family_id = '${fam}' and created_at >= '${real}';
+    update public.milestones set approved_at = ('${when}'::timestamp at time zone 'Australia/Sydney') where family_id = '${fam}' and approved_at >= '${real}';
+    update public.credit_ledger set created_at = ('${when}'::timestamp at time zone 'Australia/Sydney') where teen_id in (select id from public.teens where family_id = '${fam}') and created_at >= '${real}';
+    update public.settlements set created_at = ('${when}'::timestamp at time zone 'Australia/Sydney') where family_id = '${fam}' and created_at >= '${real}';
+    update public.milestones set reached_at = ('${when}'::timestamp at time zone 'Australia/Sydney') where family_id = '${fam}' and reached_at >= '${real}';
+    set local session_replication_role = replica; -- the audit log refuses edits; this is only the test copy's clock
+    update public.audit_log set created_at = ('${when}'::timestamp at time zone 'Australia/Sydney') where family_id = '${fam}' and created_at >= '${real}';
+    set local session_replication_role = origin;`
   /** The server's jobs at a moment, for the whole local copy (they skip what isn't due). */
   const tick = (when, jobs = ['settle_tick', 'steady_tick', 'distribution_tick', 'fill_waiting_orders', 'payments_tick']) => sql(`begin; select set_config('app.now', ('${when}'::timestamp at time zone 'Australia/Sydney')::text, true); ${jobs.map((j) => `select private.${j}();`).join(' ')} ${stamp(when)} commit;`)
   const credits = (teen, n, reason, when) => sql(`insert into public.credit_ledger (teen_id, change, reason, source_type, created_at) values ('${teen}', ${n}, ${lit(reason)}, 'task', '${when}'::timestamp at time zone 'Australia/Sydney')`)
@@ -90,7 +97,7 @@ export async function moneyFamily() {
   f.act('2026-09-01 10:30', [['save_nominated_account', ['Ann Test', '062-000', '123']], ['request_deposit', [mia, 900, 'payto', k()]],
     ['invest_now', [mia, [{ etf_code: 'EX07', amount: 300 }, { etf_code: 'EX01', amount: 150 }], k()]], ['save_steady_plan', [mia, 50, 'fortnightly', { EX07: 50, EX21: 50 }, 100, true]], ['save_milestone_plan', [mia, 100, { EX07: 50, EX15: 50 }, 'Movie night']]])
   sql(`insert into public.distributions (etf_code, ex_date, pay_date, per_unit) values ('EX07', '2026-10-01', '2026-10-16', 0.62) on conflict do nothing`)
-  for (const d of ['2026-09-15', '2026-09-29', '2026-10-13', '2026-10-27', '2026-11-10', '2026-11-24', '2026-12-08', '2026-12-22']) { f.tick(`${d} 09:01`); f.tick(`${d} 10:01`) }
+  for (const d of ['2026-09-15', '2026-09-29', '2026-10-13', '2026-10-27', '2026-11-10', '2026-11-24', '2026-12-08', '2026-12-22', '2026-12-23']) { f.tick(`${d} 09:01`); f.tick(`${d} 10:01`) }
   for (const [n, why, d] of [[20, 'Clean your room', '2026-09-06'], [30, 'Mow the lawn', '2026-09-19'], [25, 'Cook dinner', '2026-10-02'], [30, 'Passed: What is a share?', '2026-10-11']]) f.credits(mia, n, why, `${d} 16:00`)
   f.act('2026-10-12 11:00', [['approve_milestone', [mia]]])
   for (const [n, why, d] of [[20, 'Clean your room', '2026-11-01'], [25, 'Help with the shopping', '2026-11-22'], [12, 'Water the plants', '2026-12-12']]) f.credits(mia, n, why, `${d} 16:00`)
@@ -105,5 +112,10 @@ export async function moneyFamily() {
   f.tick('2026-12-16 15:00', ['payments_tick', 'payments_tick'])
   for (const d of ['2026-10-01', '2026-11-01', '2026-12-01']) f.tick(`${d} 07:30`, ['statement_tick'])
   f.act('2026-12-21 11:05', [['request_deposit', [leo, 70.13, 'payto', k()]], ['request_deposit', [leo, 250, 'payto', k()]], ['invest_now', [leo, [{ etf_code: 'EX08', amount: 120 }], k()]]])
+  // Alerts are listed by number, so number them in the order of the story.
+  sql(`begin; create temp table moved on commit drop as select * from public.notifications where family_id = '${f.id}';
+    delete from public.notifications where family_id = '${f.id}';
+    update moved m set id = z.new from (select a.id, b.id as new from (select id, row_number() over (order by created_at, id) n from moved) a join (select id, row_number() over (order by id) n from moved) b using (n)) z where z.id = m.id;
+    insert into public.notifications overriding system value select * from moved; commit;`)
   return f
 }
