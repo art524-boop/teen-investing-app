@@ -6,6 +6,7 @@ import { useFamilyMaybe } from '../lib/familyData'
 import { useOnline } from './Layout'
 import { applyUpdate, useUpdateReady } from '../lib/pwa'
 import { avatarFor } from '../lib/avatars'
+import { Animal, Logo, Pic, type PicName } from '../art/Art'
 import { FLORA, gardenSVG, plantArt, type GardenState, type Weather } from '../lib/garden'
 import { demoTail } from '../lib/demo'
 import { retryFailed } from '../lib/cache'
@@ -204,6 +205,7 @@ export function TabBar({ side, badge, variant }: { side: 'parent' | 'teen'; badg
   const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || pathname.startsWith('/parent/teen-view') && to === '/parent' : pathname === to || pathname.startsWith(`${to}/`))
   return (
     <nav className={`rd-tabs ${variant ?? ''}`} aria-label="Main">
+      {!variant && <span className="rail-brand" aria-hidden="true"><Logo size={34} />{APP_NAME}</span>}
       {tabs.map(([to, label, icon]) => (
         <Link key={to} to={to} className={active(to) ? 'on' : undefined} aria-current={active(to) ? 'page' : undefined}>
           <span className="ic"><Icon n={icon} />{label === 'Tasks' && !!badge && <span className="dot" aria-hidden="true">{badge}</span>}</span>
@@ -225,16 +227,18 @@ export function useBack(fallback: string) {
 }
 
 /** Full-screen flow step: Back, a progress bar ("Step 2 of 3") and an optional close. No tabs. */
-export function Flow({ side, title, step, of, onBack, onClose, children, footer, unit = 'Step', noBack }: {
+export function Flow({ side, title, step, of, onBack, onClose, children, footer, unit = 'Step', noBack, wide }: {
   side: 'parent' | 'teen'; title: string; step?: number; of?: number; onBack: () => void; onClose?: () => void
   children: ReactNode; footer?: ReactNode; unit?: string; noBack?: boolean
+  /** Two panes from 1000 px (with <Cols> inside). */
+  wide?: boolean
 }) {
   useTitle(title)
   const h = useRef<HTMLHeadingElement>(null)
   useEffect(() => { h.current?.focus() }, [title])
   const problem = useFamilyProblem()
   return (
-    <div className={`rd-app ${side} flow`}>
+    <div className={`rd-app ${side} flow${wide ? ' two-pane' : ''}`}>
       <Banner />
       <header className="rd-flowtop">
         {noBack ? <span style={{ width: 44 }} /> : <button type="button" className="icon-btn" onClick={onBack} aria-label="Back"><Icon n="back" /></button>}
@@ -256,6 +260,11 @@ export function Flow({ side, title, step, of, onBack, onClose, children, footer,
       <Toasts />
     </div>
   )
+}
+
+/** Two panes from 1000 px; one after the other on a phone (main first). */
+export function Cols({ children, side }: { children: ReactNode; side: ReactNode }) {
+  return <div className="cols"><div className="col-main">{children}</div><div className="col-side">{side}</div></div>
 }
 
 export function Toasts() {
@@ -377,7 +386,7 @@ export function Disclaimer() {
 
 export function Avatar({ avatar, size = 40, onClick, label }: { avatar: string; size?: number; onClick?: () => void; label?: string }) {
   const a = avatarFor(avatar)
-  const inner = <span className="rd-av" style={{ width: size, height: size, fontSize: size * 0.55, background: a.bg }} aria-hidden={onClick ? true : undefined} role={onClick ? undefined : 'img'} aria-label={onClick ? undefined : a.label}><span aria-hidden="true">{a.emoji}</span></span>
+  const inner = <span className="rd-av" style={{ width: size, height: size, background: a.bg }} aria-hidden={onClick ? true : undefined} role={onClick ? undefined : 'img'} aria-label={onClick ? undefined : a.label}><Animal k={a.key} size="100%" /></span>
   return onClick ? <button type="button" className="av-btn" onClick={onClick} aria-label={label}>{inner}</button> : inner
 }
 
@@ -432,10 +441,10 @@ export function MixBar({ parts }: { parts: { cat: string; title: string; value: 
   )
 }
 
-export function Empty({ icon, title, text, action, id }: { icon: string; title: string; text?: ReactNode; action?: ReactNode; id?: string }) {
+export function Empty({ icon, title, text, action, id }: { icon: PicName; title: string; text?: ReactNode; action?: ReactNode; id?: string }) {
   return (
     <div className="empty card" id={id}>
-      <span className="ei" aria-hidden="true">{icon}</span>
+      <span className="ei" aria-hidden="true"><Pic n={icon} size={72} /></span>
       <b>{title}</b>
       {text && <p className="muted">{text}</p>}
       {action}
@@ -651,7 +660,7 @@ function RewardArt({ r, avatar, live }: { r: Reward; avatar?: string; live?: { c
   }
   if (r.kind === 'order') return <SeedPlanting />
   if ((r.kind === 'filled' || r.kind === 'plant') && r.cat) return <div className="r-plant"><div className="grow-in"><PlantArt c={r.cat} st={r.kind === 'plant' ? 2 : 5} size={140} /></div>{r.kind === 'plant' && <span className="chip-new">New: {FLORA[r.cat]?.plant}</span>}</div>
-  if (r.kind === 'badge') return <div className="r-badge"><span className="badge-big" aria-hidden="true">{r.badge ?? '🏅'}</span></div>
-  if (r.kind === 'many') return <div className="r-badge"><span className="badge-big" aria-hidden="true">🎉</span></div>
-  return <div className="r-mile"><span className="lvl-big" aria-hidden="true">{avatar ? avatarFor(avatar).emoji : '⭐'}</span></div>
+  if (r.kind === 'badge') return <div className="r-badge"><span className="badge-big" aria-hidden="true"><Pic n={(r.badge as PicName) ?? 'level'} size={104} /></span></div>
+  if (r.kind === 'many') return <div className="r-badge"><span className="badge-big" aria-hidden="true"><Pic n="party" size={104} /></span></div>
+  return <div className="r-mile"><span className="lvl-big" aria-hidden="true">{avatar ? <Avatar avatar={avatar} size={108} /> : <Pic n="level" size={108} />}</span></div>
 }

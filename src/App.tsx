@@ -42,6 +42,8 @@ const MonthStatement = screen(() => import('./pages/p/Money').then((m) => ({ def
 const TaxSummaryView = screen(() => import('./pages/p/Money').then((m) => ({ default: m.TaxSummaryView })))
 const ConfirmationView = screen(() => import('./pages/p/Money').then((m) => ({ default: m.ConfirmationView })))
 const MeOwnName = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeOwnName })))
+/** Development and preview builds only. */
+const Gallery = __PREVIEW__ ? screen(() => import('./pages/Gallery')) : null
 const Demo = screen(() => import('./pages/Demo'))
 const ParentSignUp = screen(() => import('./pages/parent/SignUp'))
 const ParentLogin = screen(() => import('./pages/parent/Login'))
@@ -185,6 +187,7 @@ export default function App() {
           <Route path="/notice" element={<Navigate to="/legal/advice_warning" replace />} />
           <Route path="/help" element={<Help />} />
           <Route path="/owner" element={<Owner />} />
+          {Gallery && <Route path="/gallery" element={<Gallery />} />}
           <Route path="/demo" element={<Demo />} />
           <Route path="/parent/signup" element={<ParentSignUp />} />
           <Route path="/parent/login" element={<ParentLogin />} />

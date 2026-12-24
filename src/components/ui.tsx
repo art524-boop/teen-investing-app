@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { AVATARS, avatarFor } from '../lib/avatars'
+import { Animal } from '../art/Art'
 
 /** A labelled form field. The label is always tied to the input (screen readers). */
 export function Field(props: {
@@ -53,8 +54,8 @@ export function PinInput(props: {
 export function Avatar({ avatar, size = 44 }: { avatar: string; size?: number }) {
   const a = avatarFor(avatar)
   return (
-    <span className="av" style={{ width: size, height: size, background: a.bg, fontSize: size * 0.55 }} role="img" aria-label={a.label}>
-      <span aria-hidden="true">{a.emoji}</span>
+    <span className="av" style={{ width: size, height: size, background: a.bg }} role="img" aria-label={a.label}>
+      <Animal k={a.key} size="100%" />
     </span>
   )
 }
@@ -71,9 +72,9 @@ export function AvatarPicker({ value, onChange }: { value: string; onChange: (v:
             aria-pressed={value === a.key}
             aria-label={a.label}
             onClick={() => onChange(a.key)}
-            style={{ fontSize: 30 }}
+            style={{ background: a.bg }}
           >
-            <span aria-hidden="true">{a.emoji}</span>
+            <Animal k={a.key} size="86%" />
           </button>
         ))}
       </div>

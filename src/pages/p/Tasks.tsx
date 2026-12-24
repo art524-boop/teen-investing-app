@@ -78,7 +78,7 @@ function ToApprove() {
   ].sort((a, b) => a.at.localeCompare(b.at))
   const [list, more] = useMore(items)
   if (fam.loading) return <Spinner />
-  if (!items.length) return <Empty icon="✅" title="All caught up" text="When your teen marks a task done, it shows up here." />
+  if (!items.length) return <Empty icon="task" title="All caught up" text="When your teen marks a task done, it shows up here." />
   const subs = items.flatMap((it) => (it.kind === 'task' ? [it.sub] : []))
   return (
     <>
@@ -231,7 +231,7 @@ function TaskList() {
   const live = mine.filter((t) => t.status !== 'archived')
   const archived = mine.filter((t) => t.status === 'archived')
   const [list, more] = useMore(live)
-  if (!teen) return <Empty icon="👋" title="Add your teen first" action={<Link className="b pri wide" to="/parent/add-teen">Add a teen</Link>} />
+  if (!teen) return <Empty icon="party" title="Add your teen first" action={<Link className="b pri wide" to="/parent/add-teen">Add a teen</Link>} />
   return (
     <>
       <Link className="b pri wide" to="/parent/tasks/new"><Icon n="plus" size={18} />Add task</Link>
@@ -245,7 +245,7 @@ function TaskList() {
             </Link></li>
           ))}
         </ul>
-      ) : <Empty icon="📝" title="No tasks yet" text={`Tasks are jobs ${teen.nickname} does to earn credits toward a milestone. Add the first one, or start from a template.`} action={<Link className="b pri wide" to="/parent/tasks/new">Add a first task</Link>} />}
+      ) : <Empty icon="notes" title="No tasks yet" text={`Tasks are jobs ${teen.nickname} does to earn credits toward a milestone. Add the first one, or start from a template.`} action={<Link className="b pri wide" to="/parent/tasks/new">Add a first task</Link>} />}
       {more}
       {archived.length > 0 && <button type="button" className="more-btn" aria-expanded={showArchived} onClick={() => setShowArchived(!showArchived)}>{showArchived ? 'Hide archived' : `Archived (${archived.length})`}</button>}
       {showArchived && (
@@ -266,7 +266,7 @@ function IdeasShouts() {
   const all = [...shouts.map((s) => ({ at: s.created_at, s })), ...ideas.map((i) => ({ at: i.created_at, i }))].sort((a, b) => a.at.localeCompare(b.at))
   const [list, more] = useMore(all)
   if (fam.loading) return <Spinner />
-  if (!all.length) return <Empty icon="💡" title="Nothing new" text="Your teen's task ideas and shout-outs show up here." />
+  if (!all.length) return <Empty icon="idea" title="Nothing new" text="Your teen's task ideas and shout-outs show up here." />
   return (
     <>
       {list.map((x) => ('s' in x && x.s ? <ShoutCard key={x.s.id} shout={x.s} /> : 'i' in x && x.i ? <IdeaCard key={x.i.id} idea={x.i} /> : null))}

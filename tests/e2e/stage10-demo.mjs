@@ -68,7 +68,8 @@ try {
   await screen(p, '/parent/tasks?s=ideas')
   const inv = await screen(p, '/parent/invest', { money: true })
   const chips = (await p.getByRole('group', { name: 'Chart range' }).first().getByRole('button').allInnerTexts()).map((s) => s.trim())
-  check(chips.join(' ') === '1M 6M 1Y All', `Invest chart ranges: ${chips.join(' · ')}`)
+  // Only ranges with data behind them (the demo garden is about 100 days old).
+  check(chips[0] === '5D' && chips.at(-1) === 'All' && chips.includes('1M') && !chips.includes('5Y'), `Invest chart ranges: ${chips.join(' · ')}`)
   check(/Value/.test(inv.text) && /Put in/.test(inv.text), 'Invest chart legend: "Value" and "Put in"')
   await screen(p, '/parent/invest/funds', { money: true })
   await p.getByRole('searchbox').fill('EX07')

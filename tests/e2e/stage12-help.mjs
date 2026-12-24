@@ -82,7 +82,7 @@ const covered = (page, id) => page.evaluate((id) => {
   // It now sits in the page at the top (nothing to cover) and its words point at the button.
   const inl = await page.locator('.ft[data-tip="invest"]').evaluate((el) => ({ inline: el.classList.contains('ft-inline'), pos: getComputedStyle(el).position }))
   check(inl.inline && ['static', 'relative'].includes(inl.pos), 'Invest tip sits in the page (not floating over rows)', JSON.stringify(inl))
-  check(/Tap Invest at the bottom/.test(box?.text ?? ''), `Invest tip names the Invest button: "${box?.text}"`)
+  check(/Tap Invest to choose/.test(box?.text ?? ''), `Invest tip names the Invest button: "${box?.text}"`)
   const cov = await covered(page, 'invest')
   check(!!cov && cov.length === 0, 'Invest tip covers no button or row (the Milestones row is clear)', JSON.stringify(cov))
   check(await page.evaluate(() => !document.activeElement || document.activeElement === document.body || !document.activeElement.closest('.ft')), 'tip does not take focus')

@@ -315,8 +315,9 @@ for (const [w, h] of [[320, 568], [844, 390]]) {
   const rowText = ((await row.textContent()) ?? '').replace(/\s+/g, ' ').trim()
   const n = Number(/(\d+) of 8 arrived/.exec(rowText)?.[1] ?? -1)
   check(n === Math.min(8, levelNow) || (levelNow === 0 && n >= 0), `row: "${rowText}" (Level ${levelNow})`)
-  const fit = await page.evaluate(() => ({ sh: document.scrollingElement.scrollHeight, ih: innerHeight }))
-  check(fit.sh <= fit.ih, `Me still fits on one screen at 390×844 (${fit.sh} of ${fit.ih} px)`)
+  // Stage 15: Me is one column of full rows, so it scrolls; nothing may be cut off sideways.
+  const fit = await page.evaluate(() => ({ sw: document.scrollingElement.scrollWidth, iw: innerWidth }))
+  check(fit.sw <= fit.iw, 'Me has no sideways scroll at 390×844')
   await row.click()
   check(await page.waitForURL(/\/teen\/me\/visitors/, { timeout: 5000 }).then(() => true, () => false), 'the row opens Garden visitors')
   await page.locator('.vis-list').first().waitFor({ timeout: 10000 }).catch(() => {})

@@ -7,7 +7,7 @@ import { useInvest } from '../../lib/investData'
 import { money, signed, sydDayTime, whole } from '../../lib/invest'
 import { useGarden } from '../../lib/gardenData'
 import { plural, teenLevel, weekStats } from '../../lib/stats'
-import { GardenPic, Icon, LoadProblem, Spark } from '../../components/rd'
+import { Cols, GardenPic, Icon, LoadProblem, Spark } from '../../components/rd'
 import { Spinner } from '../../components/ui'
 import { useTour } from '../../tour/store'
 import { useStartTour } from '../../tour/Tour'
@@ -134,6 +134,18 @@ function HomeBody({ teen }: { teen: TeenLite }) {
   const spark = (hist ?? []).map((h) => h.value - h.put_in)
   return (
     <PShell title={`Hi ${fam.parentName || 'there'}`}>
+      <Cols side={<>
+        <section className="card" aria-labelledby="wk" id="this-week">
+          <div className="row"><h2 id="wk" className="h3">This week</h2><span className="muted">{wk.label}</span></div>
+          <div className="stats3">
+            <div><b>+{wk.credits}</b><span>credits earned</span></div>
+            <div><b>{wk.tasks}</b><span>{wk.tasks === 1 ? 'task' : 'tasks'} approved</span></div>
+            <div><b>{money(wk.invested)}</b><span>invested</span></div>
+          </div>
+          {wk.waitingCount > 0 && <p className="hint" style={{ marginBottom: 0 }}>Plus {money(wk.waiting)} waiting for the market ({plural(wk.waitingCount, 'order')}).</p>}
+        </section>
+        <GardenCard teen={teen} progress={Math.min(1, st.credits / st.z)} />
+      </>}>
       <TeenBar teen={teen} wallet />
       <FinishCard />
       <Link className="hero" to="/parent/invest">
@@ -171,17 +183,7 @@ function HomeBody({ teen }: { teen: TeenLite }) {
       </div>
       <AddMoneySheet open={addMoney} onClose={() => setAddMoney(false)} teen={teen} />
 
-      <section className="card" aria-labelledby="wk" id="this-week">
-        <div className="row"><h2 id="wk" className="h3">This week</h2><span className="muted">{wk.label}</span></div>
-        <div className="stats3">
-          <div><b>+{wk.credits}</b><span>credits earned</span></div>
-          <div><b>{wk.tasks}</b><span>{wk.tasks === 1 ? 'task' : 'tasks'} approved</span></div>
-          <div><b>{money(wk.invested)}</b><span>invested</span></div>
-        </div>
-        {wk.waitingCount > 0 && <p className="hint" style={{ marginBottom: 0 }}>Plus {money(wk.waiting)} waiting for the market ({plural(wk.waitingCount, 'order')}).</p>}
-      </section>
-
-      <GardenCard teen={teen} progress={Math.min(1, st.credits / st.z)} />
+      </Cols>
     </PShell>
   )
 }

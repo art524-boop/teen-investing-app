@@ -9,6 +9,7 @@ import { AVATARS } from '../lib/avatars'
 import { CAN_SVG, POT_SVG, SPECIES, STAGE_NAMES, bedSVG, jarSVG, plantSVG, SEED_SVG, type Cat } from '../garden/art'
 import './start.css'
 import { APP_NAME } from '../lib/app'
+import { Animal, Logo } from '../art/Art'
 
 /** The teens' game is only loaded once "For teens" is chosen. If it can't load (offline before
  *  the app has been saved on this phone), a short note and "Try again" show instead. */
@@ -107,7 +108,7 @@ function StartScreen() {
           <p className="okbox" role="status">Your family's data has been deleted and you've been signed out.</p>
         )}
         <div className="st-top">
-          <div className="brand st-brand"><span className="logo" aria-hidden="true">🌱</span>{APP_NAME}</div>
+          <div className="brand st-brand"><Logo size={34} />{APP_NAME}</div>
           <h1 className="st-h">Earn. Learn. Invest. Grow.</h1>
           <p className="st-sub">A family investing app for Australian teens.</p>
           <div className="st-side" role="tablist" aria-label="Show the cards" onKeyDown={onKey}>
@@ -364,7 +365,7 @@ function HowCard({ done, onDone, say }: CardProps) {
       <div className="st-scene st-scene-how" ref={scene}>
         <Sky />
         <div className={`st-note${phase >= 4 ? ' ok' : ''}`} ref={note} aria-hidden="true">
-          <span className="st-note-av" style={{ background: KANGAROO.bg }}>{KANGAROO.emoji}</span>
+          <span className="st-note-av" style={{ background: KANGAROO.bg }}><Animal k="kangaroo" size="100%" /></span>
           <span className="st-note-t">{msg}</span>
         </div>
         <div className={`st-jar st-jar-how${phase === 2 ? ' full' : ''}`} ref={jar}>
@@ -509,7 +510,7 @@ function ControlCard({ shown, done, onDone }: CardProps) {
       <div className="st-scene st-scene-ctl">
         <Sky />
         <div className="st-profile" aria-hidden="true">
-          <span className="st-prof-av" style={{ background: KANGAROO.bg }}>{KANGAROO.emoji}</span>
+          <span className="st-prof-av" style={{ background: KANGAROO.bg }}><Animal k="kangaroo" size="100%" /></span>
           <span className="st-prof-t"><b>Jamie</b><span>Age 14 · @jamie_k</span></span>
           <span className="st-prof-lock"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="#2f9a4f" /><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" fill="none" stroke="#2f9a4f" strokeWidth="2.2" /></svg></span>
         </div>

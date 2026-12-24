@@ -1,5 +1,6 @@
 // Stage 10: numbers that appear on more than one screen are worked out once, here, so the parent
 // and the teen always see the same thing (the level line, "This week" / "Your week", tips).
+import type { PicName } from '../art/Art'
 import type { LedgerRow, Module, Progress, Submission, TeenLite, Topic } from './familyData'
 import type { Milestone, Order, Plan } from './invest'
 import { milestoneState } from './invest'
@@ -119,13 +120,13 @@ export function weekTip(topicId: number | undefined, now = Date.now()) {
 
 /* ------------------------------------------------------------------ badges (garden_state decides when each is earned) */
 
-export const BADGES: { key: 'task' | 'mod' | 'mile' | 'dip' | 'cert' | 'six'; name: string; emoji: string; how: string }[] = [
-  { key: 'task', name: 'First task', emoji: '✅', how: 'Get a task approved' },
-  { key: 'mod', name: 'First lesson passed', emoji: '📘', how: 'Pass any lesson' },
-  { key: 'mile', name: 'First milestone', emoji: '⭐', how: 'Reach Level 1' },
-  { key: 'dip', name: 'Held for 3 months', emoji: '🌿', how: 'Keep an investment for 3 months' },
-  { key: 'cert', name: 'First topic done', emoji: '🎓', how: 'Finish every lesson in a topic' },
-  { key: 'six', name: 'Six months planted', emoji: '🌳', how: 'Six months since your first plant' },
+export const BADGES: { key: 'task' | 'mod' | 'mile' | 'dip' | 'cert' | 'six'; name: string; pic: PicName; how: string }[] = [
+  { key: 'task', name: 'First task', pic: 'task', how: 'Get a task approved' },
+  { key: 'mod', name: 'First lesson passed', pic: 'lesson', how: 'Pass any lesson' },
+  { key: 'mile', name: 'First milestone', pic: 'level', how: 'Reach Level 1' },
+  { key: 'dip', name: 'Held for 3 months', pic: 'sprig', how: 'Keep an investment for 3 months' },
+  { key: 'cert', name: 'First topic done', pic: 'topic', how: 'Finish every lesson in a topic' },
+  { key: 'six', name: 'Six months planted', pic: 'tree', how: 'Six months since your first plant' },
 ]
 
 /* ------------------------------------------------------------------ small words */

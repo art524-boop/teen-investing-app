@@ -13,7 +13,7 @@ import { useGarden } from '../../lib/gardenData'
 import { firstFill, usePortfolio, usePortfolioHistory, pctText } from '../../lib/portfolio'
 import { feeWords, RISK_WORDS, sourceText, useTeenInvestments } from '../../lib/teenInvest'
 import { auDate, heldFor, plural, sydDay } from '../../lib/stats'
-import { Disclaimer, Empty, Flow, Icon, Info, LoadProblem, MixBar, PlantArt, RangeChips, TimeChart, useBack, useMore, type Range } from '../../components/rd'
+import { Cols, Disclaimer, Empty, Flow, Icon, Info, LoadProblem, MixBar, PlantArt, RangeChips, TimeChart, useBack, useMore, type Range } from '../../components/rd'
 import { FirstTip } from '../../components/FirstTip'
 import { SourceSplit } from '../../components/SourceSplit'
 import { splitBySource } from '../../lib/sources'
@@ -65,7 +65,24 @@ export default function Money() {
     <TShell title="Money" own>
       {/* Stage 13: at the top from the first paint, so it never pushes the numbers down later. */}
       <FirstTip id="money" inline target="#money-total" text="Every dollar invested for you is here, and where it came from." />
-      <section className="card" aria-labelledby="m-total" aria-busy={totalLoading}>
+      <Cols side={<>
+      <div className="split2" id="money-cash">
+        <div className="card mini" aria-busy={totalLoading}><div className="lbl">Cash</div>{totalLoading
+          ? <><b><span className="skel in" style={{ width: 90 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
+          : <><b>{money(w?.free_cash ?? 0)}</b><span className="muted small">cash, not invested yet</span></>}</div>
+        <div className="card mini" aria-busy={totalLoading}><div className="lbl">Steady plan</div>{totalLoading
+          ? <><b><span className="skel in" style={{ width: 80 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
+          : steady?.active
+          ? <><b>{money(Number(steady.amount))}</b><span className="muted small">{FREQ[steady.frequency ?? 'fortnightly'].toLowerCase()}{steady.next_due ? ` · next ${sydDate(steady.next_due)}` : ''}{(w?.steady_cash ?? 0) > 0 ? ` · ${money(w?.steady_cash ?? 0)} saved` : ''}</span></>
+          : (w?.steady_cash ?? 0) > 0
+          ? <><b>Paused</b><span className="muted small" id="steady-paused-teen">{money(w?.steady_cash ?? 0)} saved stays in the plan until it’s back on</span></>
+          : <><b>Off</b><span className="muted small">{fam.parentName} can start one</span></>}</div>
+      </div>
+
+      <Link className="row-link card" to="/teen/money/activity" id="money-activity"><span className="grow"><b>Activity</b><span className="muted one">Every order, deposit and milestone</span></span><span className="muted">See all</span><Icon n="chev" size={18} /></Link>
+      <Link className="row-link card" style={{ marginTop: 12 }} to="/teen/me/own-name" id="row-own-name"><span className="grow"><b>When I turn 18</b><span className="muted one">Move this account into your name</span></span><Icon n="chev" size={18} /></Link>
+      </>}>
+      <section className="card total" aria-labelledby="m-total" aria-busy={totalLoading}>
         <div className="lbl" id="m-total">Your investments</div>
         {/* Stage 13: the placeholders take the same lines and heights as the numbers, so nothing
             below moves when they arrive (the chart, range buttons and mix bar keep their places). */}
@@ -119,23 +136,9 @@ export default function Money() {
           ))}
         </div>
         {more}
-      </> : ti.error ? <LoadProblem retry={inv.reload} /> : <Empty icon="🌱" title="No funds yet" text={`Funds are where your money grows. Your first one arrives with your first milestone, when ${fam.parentName} invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
+      </> : ti.error ? <LoadProblem retry={inv.reload} /> : <Empty icon="seed" title="No funds yet" text={`Funds are where your money grows. Your first one arrives with your first milestone, when ${fam.parentName} invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
 
-      <div className="split2">
-        <div className="card mini" aria-busy={totalLoading}><div className="lbl">Cash</div>{totalLoading
-          ? <><b><span className="skel in" style={{ width: 90 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
-          : <><b>{money(w?.free_cash ?? 0)}</b><span className="muted small">cash, not invested yet</span></>}</div>
-        <div className="card mini" aria-busy={totalLoading}><div className="lbl">Steady plan</div>{totalLoading
-          ? <><b><span className="skel in" style={{ width: 80 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
-          : steady?.active
-          ? <><b>{money(Number(steady.amount))}</b><span className="muted small">{FREQ[steady.frequency ?? 'fortnightly'].toLowerCase()}{steady.next_due ? ` · next ${sydDate(steady.next_due)}` : ''}{(w?.steady_cash ?? 0) > 0 ? ` · ${money(w?.steady_cash ?? 0)} saved` : ''}</span></>
-          : (w?.steady_cash ?? 0) > 0
-          ? <><b>Paused</b><span className="muted small" id="steady-paused-teen">{money(w?.steady_cash ?? 0)} saved stays in the plan until it’s back on</span></>
-          : <><b>Off</b><span className="muted small">{fam.parentName} can start one</span></>}</div>
-      </div>
-
-      <Link className="row-link card" to="/teen/money/activity" id="money-activity"><span className="grow"><b>Activity</b><span className="muted one">Every order, deposit and milestone</span></span><span className="muted">See all</span><Icon n="chev" size={18} /></Link>
-      <Link className="row-link card" style={{ marginTop: 12 }} to="/teen/me/own-name" id="row-own-name"><span className="grow"><b>When I turn 18</b><span className="muted one">Move this account into your name</span></span><Icon n="chev" size={18} /></Link>
+      </Cols>
       <Disclaimer />
     </TShell>
   )
@@ -227,7 +230,7 @@ export function TeenActivity() {
     <Flow side="teen" title="Activity" onBack={back}>
       {error && <p className="err" role="alert">{error}</p>}
       {!rows && !error && <p className="loading" role="status">Loading…</p>}
-      {rows?.length === 0 && <Empty icon="🧾" title="No activity yet" text={`Every deposit, order and milestone shows up here. Nothing has happened yet — your first plant arrives with your first milestone.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
+      {rows?.length === 0 && <Empty icon="orders" title="No activity yet" text={`Every deposit, order and milestone shows up here. Nothing has happened yet — your first plant arrives with your first milestone.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
       {rows && rows.length > 0 && (
         <ul className="rows card act" id="teen-activity">
           {rows.map((r) => (

@@ -23,6 +23,7 @@ import type { Fence } from '../../garden/art'
 import { useGardenModel } from '../../garden/useGardenModel'
 import { useGardenEvents } from '../../garden/reactions'
 import { useMe, useReady } from './common'
+import { Pic } from '../../art/Art'
 import '../../garden/home.css'
 
 export default function Garden() {
@@ -246,9 +247,9 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
 
       <Sheet open={menu} onClose={() => setMenu(false)} title="Edit garden">
         <div className="th-menu">
-          <button type="button" className="b wide" onClick={() => { setMenu(false); setArrange(true) }}><span aria-hidden="true">🪴</span> Arrange decorations and fence</button>
-          <button type="button" className="b wide" onClick={() => void makePostcard()}><span aria-hidden="true">🖼️</span> Make a postcard</button>
-          <button type="button" className="b wide" onClick={() => { setMenu(false); setRename(true) }}><span aria-hidden="true">🪧</span> Rename the garden</button>
+          <button type="button" className="b wide" onClick={() => { setMenu(false); setArrange(true) }}>Arrange decorations and fence</button>
+          <button type="button" className="b wide" onClick={() => void makePostcard()}>Make a postcard</button>
+          <button type="button" className="b wide" onClick={() => { setMenu(false); setRename(true) }}>Rename the garden</button>
         </div>
       </Sheet>
       {model && <NameSheet open={rename} name={model.name} onClose={() => setRename(false)} onSave={(n) => { setRename(false); void save({ name: n }) }} />}
@@ -355,7 +356,7 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
           ? `${money(waitSum)} ${byCode[waiting[0].lines?.[0]?.etf_code ?? '']?.short_name ?? ''} on its way`.replace('  ', ' ')
           : `${plural(waiting.length, 'order')} on their way · ${money(waitSum)}`
         const sub = open ? 'Buying now: the market is open' : `Ready to plant when the market opens ${sydDayTime(inv.market.nextOpen)} · in ${countdown(Math.max(0, inv.market.nextOpen - now))}`
-        const body = <><span className="seedico" aria-hidden="true">🌱</span><span className="grow"><b>{head}</b><span className="muted one">{sub}</span></span></>
+        const body = <><Pic n="seed" size={30} /><span className="grow"><b>{head}</b><span className="muted one">{sub}</span></span></>
         return readOnly ? <div className="waitbanner" id="waiting-banner">{body}</div> : <Link className="waitbanner" id="waiting-banner" to="/teen/money">{body}</Link>
       })()}
 
@@ -363,10 +364,10 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
         <div className="row"><h2 id="recap-h" className="h3">Your week</h2><span className="muted small">{wk.label}</span></div>
         <ul className="recap-list">
           {wk.credits > 0 && <li><Coin n={wk.credits} /><span>credits earned</span></li>}
-          {wk.tasks > 0 && <li><span className="seedico" aria-hidden="true">✅</span><span>{plural(wk.tasks, 'task')} approved</span></li>}
-          {wk.modules > 0 && <li><span className="seedico" aria-hidden="true">📘</span><span>{plural(wk.modules, 'lesson')} passed</span></li>}
-          {wk.invested > 0 && <li><span className="seedico" aria-hidden="true">🌳</span><span>{money(wk.invested)} invested</span></li>}
-          {wk.waitingCount > 0 && <li><span className="seedico" aria-hidden="true">🌱</span><span>{money(wk.waiting)} waiting for the market ({plural(wk.waitingCount, 'order')})</span></li>}
+          {wk.tasks > 0 && <li><Pic n="task" size={30} /><span>{plural(wk.tasks, 'task')} approved</span></li>}
+          {wk.modules > 0 && <li><Pic n="lesson" size={30} /><span>{plural(wk.modules, 'lesson')} passed</span></li>}
+          {wk.invested > 0 && <li><Pic n="tree" size={30} /><span>{money(wk.invested)} invested</span></li>}
+          {wk.waitingCount > 0 && <li><Pic n="seed" size={30} /><span>{money(wk.waiting)} waiting for the market ({plural(wk.waitingCount, 'order')})</span></li>}
           {!wk.credits && !wk.tasks && !wk.modules && !wk.invested && !wk.waitingCount && <li><span>A quiet week so far. Tasks and lessons show up here.</span></li>}
         </ul>
       </section>

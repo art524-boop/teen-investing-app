@@ -4,7 +4,7 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.1
 import { networkAddress, originAllowed, type OriginRules } from './network.ts'
 import { pinDecision, type PinState } from './pinDecision.ts'
 
-export const AVATARS = ['koala', 'kangaroo', 'turtle', 'owl', 'dolphin', 'fox', 'frog', 'sunflower'] as const
+export const AVATARS = ['koala', 'kangaroo', 'turtle', 'owl', 'dolphin', 'fox', 'frog', 'sunflower', 'wombat', 'platypus', 'echidna', 'quoll', 'cockatoo', 'wattle'] as const
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? ''
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
