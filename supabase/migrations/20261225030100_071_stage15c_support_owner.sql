@@ -107,7 +107,8 @@ begin
      or p_category not in ('money', 'orders', 'tasks', 'login', 'account', 'not_me', 'lost_phone', 'other', 'complaint', 'see', 'correct', 'delete', 'question') then raise exception 'Choose what this is about.'; end if;
   if (select count(*) from public.support_cases where user_id = auth.uid() and created_at > now() - interval '1 day') >= 10 then raise exception 'You''ve sent a lot today. Reply inside an open message, or try again tomorrow.'; end if;
   v_ref := private.open_case(p_kind, p_category, p_body, auth.uid(), private.jwt_family_id(), v_who, null);
-  perform private.audit(private.jwt_family_id(), 'help_asked', null, jsonb_strip_nulls(jsonb_build_object('ref', v_ref, 'kind', p_kind, 'teen_id', case when v_who = 'teen' then null end)));
+  -- A parent can read the family's history, and a teen's message to us is their own.
+  if v_who = 'parent' then perform private.audit(private.jwt_family_id(), 'help_asked', null, jsonb_build_object('ref', v_ref, 'kind', p_kind)); end if;
   return public.my_cases();
 end $$;
 
@@ -379,6 +380,10 @@ declare r private.recoveries;
 begin
   perform private.require_owner();
   if char_length(btrim(coalesce(p_note, ''))) < 10 then raise exception 'Write how you checked who asked.'; end if;
+  -- The real owner must have had the chance to stop it, so the warning email has to have gone out.
+  if p_yes and not exists (select 1 from private.recoveries q join private.email_outbox o on o.user_id = q.parent_id and o.created_at >= q.asked_at and o.subject like 'Someone asked%' and o.result = 'sent' where q.id = p_id) then
+    raise exception 'The warning email to this parent hasn''t been sent yet, so they couldn''t have stopped it. Check that emails are going out first.';
+  end if;
   update private.recoveries set status = case when p_yes then 'approved' else 'refused' end, decided_at = now(), decided_by = auth.uid(), note = left(btrim(p_note), 500),
          ready_at = case when p_yes then now() + make_interval(hours => greatest(coalesce(private.setting('recovery_wait_hours'), 72), 1)::integer) end where id = p_id and status = 'asked' returning * into r;
   if not found then raise exception 'That was already decided or stopped.'; end if;

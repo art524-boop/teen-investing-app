@@ -4,6 +4,7 @@
 //   password        current password + code + new password → changed, other phones logged out
 //   email           current password + code + new address → a link to BOTH addresses; both must be opened
 //   codes           current password + code → ten one-time backup codes, shown once, stored hashed
+//   add             current password + code → a second authenticator may be added in the next 15 minutes
 //   remove          current password + code + authenticator id → that one removed (never the last)
 //   use_code        after the password step: a backup code → the old authenticator removed, so a new one can be set up
 //   ask             after the password step: ask us to replace the authenticator (identity checked by a person, then a wait)
@@ -64,6 +65,14 @@ serve(async (req, body) => {
       // The same answer whether or not another account has this address.
       if (error && error.code !== 'email_exists') throw error
     } finally { await client.auth.signOut({ scope: 'local' }) }
+    return json(200, { ok: true })
+  }
+
+  // Checked here; the page then adds the new authenticator itself (the server refuses it without this step).
+  if (action === 'add') {
+    const { client } = await checkPerson(parent.id, body.password, body.code)
+    await client.auth.signOut({ scope: 'local' })
+    await svc('svc_factor_allow', { p_parent: parent.id })
     return json(200, { ok: true })
   }
 

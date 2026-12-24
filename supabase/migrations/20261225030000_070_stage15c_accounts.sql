@@ -77,6 +77,11 @@ begin
   if v_user is null or v_session is null or coalesce(p_device, '') !~* '^[0-9a-f-]{36}$' then return false; end if;
   if private.jwt_role() = 'parent' and coalesce(auth.jwt() ->> 'aal', '') <> 'aal2' then return false; end if;
   if not exists (select 1 from auth.sessions where id = v_session and user_id = v_user) then return false; end if;
+  -- Logging in with the authenticator after asking for a new one shows it isn't lost, so the request ends.
+  if private.jwt_role() = 'parent' then
+    update private.recoveries set status = 'stopped', done_at = now() where parent_id = v_user and status in ('asked', 'approved')
+       and extract(epoch from asked_at) < (select max((a ->> 'timestamp')::numeric) from jsonb_array_elements(coalesce(auth.jwt() -> 'amr', '[]'::jsonb)) a where a ->> 'method' = 'totp');
+  end if;
   v_first := not exists (select 1 from private.known_devices where user_id = v_user);
   v_known := exists (select 1 from private.known_devices where user_id = v_user and device_hash = private.sha(p_device || v_user));
   insert into private.known_devices (user_id, device_hash) values (v_user, private.sha(p_device || v_user))
@@ -228,6 +233,7 @@ begin
   perform private.require_service();
   if v_family is null then raise exception 'Not a parent'; end if;
   if (select count(*) from private.recoveries where parent_id = p_parent and asked_at > now() - interval '7 days') >= 3 then return 'limited'; end if;
+  update private.recoveries set status = 'stopped', done_at = now() where parent_id = p_parent and status = 'approved' and ready_at <= now() - interval '7 days';
   insert into private.recoveries (parent_id, family_id) values (p_parent, v_family) on conflict do nothing;
   if found then
     insert into public.audit_log (family_id, actor, action, details) values (v_family, p_parent, 'recovery_asked', '{}');
@@ -241,7 +247,7 @@ create or replace function public.svc_recovery_ready(p_parent uuid)
 returns boolean language plpgsql security definer set search_path = '' as $$
 begin
   perform private.require_service();
-  return exists (select 1 from private.recoveries where parent_id = p_parent and status = 'approved' and ready_at <= now());
+  return exists (select 1 from private.recoveries where parent_id = p_parent and status = 'approved' and ready_at <= now() and ready_at > now() - interval '7 days');
 end $$;
 
 -- After the old authenticator is gone: other phones out, money out paused, parent told.
@@ -277,7 +283,7 @@ returns jsonb language plpgsql stable security definer set search_path = '' as $
 declare r private.recoveries; v_user uuid := auth.uid();
 begin
   if v_user is null or private.jwt_role() <> 'parent' then raise exception 'Only a parent can do this.' using errcode = '42501'; end if;
-  select * into r from private.recoveries where parent_id = v_user and status in ('asked', 'approved') order by asked_at desc limit 1;
+  select * into r from private.recoveries where parent_id = v_user and status in ('asked', 'approved') and coalesce(ready_at, now()) > now() - interval '7 days' order by asked_at desc limit 1;
   return jsonb_build_object('status', coalesce(r.status, 'none'), 'asked_at', r.asked_at, 'ready_at', r.ready_at,
     'codes_left', (select count(*) from private.backup_codes where parent_id = v_user and used_at is null),
     'codes_made_at', (select max(made_at) from private.backup_codes where parent_id = v_user),
@@ -296,6 +302,30 @@ revoke all on function public.recovery_state(), public.stop_recovery(), public.s
 grant execute on function public.recovery_state(), public.stop_recovery() to authenticated;
 grant execute on function public.svc_backup_codes_set(uuid, text[]), public.svc_backup_code_use(uuid, text), public.svc_recovery_ask(uuid),
   public.svc_recovery_ready(uuid), public.svc_authenticator_replaced(uuid, text, uuid), public.svc_security_changed(uuid, text, uuid) to service_role;
+
+-- ------------------------------------------------------------------ a second authenticator
+-- Once there is one authenticator, another can only be added right after the password and a code
+-- from the first were checked. Otherwise a borrowed, unlocked phone could add its own.
+create table private.factor_allowed (parent_id uuid primary key references auth.users(id) on delete cascade, at timestamptz not null default now());
+alter table private.factor_allowed enable row level security;
+create or replace function public.svc_factor_allow(p_parent uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_service();
+  insert into private.factor_allowed (parent_id) values (p_parent) on conflict (parent_id) do update set at = now();
+end $$;
+revoke all on function public.svc_factor_allow(uuid) from public, anon, authenticated;
+grant execute on function public.svc_factor_allow(uuid) to service_role;
+create or replace function private.second_factor_check()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.status::text <> 'verified' or (tg_op = 'UPDATE' and old.status::text = 'verified') then return new; end if;
+  if not exists (select 1 from auth.mfa_factors where user_id = new.user_id and status = 'verified' and id <> new.id) then return new; end if;
+  delete from private.factor_allowed where parent_id = new.user_id and at > now() - interval '15 minutes';
+  if not found then raise exception 'Add an authenticator from Account, Security.' using errcode = '42501'; end if;
+  return new;
+end $$;
+create trigger second_factor_check before insert or update of status on auth.mfa_factors for each row execute function private.second_factor_check();
 
 -- ------------------------------------------------------------------ changing the email
 alter table private.email_outbox add column to_email text; -- for an address that no longer belongs to the account, or never had one
@@ -435,7 +465,7 @@ returns trigger language plpgsql security definer set search_path = '' as $$
 declare v_fields text[]; v_part text := case tg_table_name when 'teen_legal' then 'teen' else 'parent' end;
 begin
   select array_agg(k order by k) into v_fields from jsonb_object_keys(to_jsonb(new)) k
-   where k not in ('updated_at', 'created_at', 'family_id', 'parent_id', 'teen_id', 'tfn_choice', 'tfn_choice_at') and to_jsonb(new) -> k is distinct from to_jsonb(old) -> k;
+   where k not in ('updated_at', 'created_at', 'family_id', 'parent_id', 'teen_id', 'tfn_choice', 'tfn_choice_at', 'relationship') and to_jsonb(new) -> k is distinct from to_jsonb(old) -> k;
   if v_fields is null then return null; end if;
   insert into private.legal_changes (family_id, part, fields) values (new.family_id, v_part, v_fields);
   if old.family_id = new.family_id then
@@ -656,6 +686,15 @@ begin
 end $$;
 revoke all on function private.birthday_tick() from public, anon, authenticated;
 
+-- The person taking over must be the teen the account was opened for: the same legal name and birth date.
+create or replace function private.handover_same_person(p_teen uuid, p_family uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.teen_legal t join public.parent_legal p on p.family_id = p_family
+    where t.teen_id = p_teen and p.date_of_birth = t.date_of_birth
+      and lower(btrim(p.legal_first_name)) = lower(btrim(t.legal_first_name)) and lower(btrim(p.legal_last_name)) = lower(btrim(t.legal_last_name)))
+$$;
+revoke all on function private.handover_same_person(uuid, uuid) from public, anon, authenticated;
+
 -- What is done and what is left, for all three people who can look.
 create or replace function private.handover_steps(p_id uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
@@ -663,7 +702,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'login', h.new_parent is not null,
     'email', exists (select 1 from auth.users u where u.id = h.new_parent and u.email_confirmed_at is not null),
     'authenticator', exists (select 1 from auth.mfa_factors m where m.user_id = h.new_parent and m.status = 'verified'),
-    'identity', h.new_family is not null and private.family_verified(h.new_family),
+    'identity', h.new_family is not null and private.family_verified(h.new_family) and private.handover_same_person(h.teen_id, h.new_family),
     'documents', h.new_family is not null and not exists (select 1 from private.docs_to_accept() d where not exists (select 1 from public.document_acceptances a where a.family_id = h.new_family and a.document_id = d.id)),
     'bank', exists (select 1 from public.nominated_accounts n where n.family_id = h.new_family),
     'parent', h.agreed_at is not null)
@@ -693,7 +732,8 @@ begin
   select (date_of_birth + interval '18 years')::date into v_day from public.teen_legal where teen_id = v_teen;
   return jsonb_build_object('as', v_as, 'nickname', v_nick, 'day18', v_day, 'can_start', v_day is not null and v_day <= private.syd_today(),
     'status', coalesce(h.status, 'none'), 'steps', case when h.id is null then null else private.handover_steps(h.id) end,
-    'waiting_on_money', h.id is not null and private.handover_waits(v_teen), 'share', coalesce(h.share, false), 'done_at', h.done_at);
+    'waiting_on_money', h.id is not null and private.handover_waits(v_teen), 'share', coalesce(h.share, false), 'done_at', h.done_at,
+    'details_differ', h.new_family is not null and private.family_verified(h.new_family) and not private.handover_same_person(v_teen, h.new_family));
 end $$;
 
 -- The young adult's new login, made by the server function after it checked them.
@@ -706,7 +746,15 @@ begin
    where t.id = p_teen and not f.is_demo and private.age_on(l.date_of_birth, private.syd_today()) >= 18;
   if v_family is null then raise exception 'You can do this from your 18th birthday.'; end if;
   select * into h from public.handovers where teen_id = p_teen and status in ('started', 'done');
-  if h.new_parent is not null then raise exception 'You already have a login. Use it to carry on.'; end if;
+  if (select count(*) from private.login_tries where key = 'own:' || p_teen and at > now() - interval '1 hour') >= 5 then raise exception 'You''ve tried a few times. Please wait an hour, or ask us for help.'; end if;
+  insert into private.login_tries (key) values ('own:' || p_teen);
+  if h.new_parent is not null then
+    if exists (select 1 from auth.users where id = h.new_parent and email_confirmed_at is not null) then raise exception 'You already have a login. Use it to carry on.'; end if;
+    -- The email was never confirmed (a typo, perhaps): that login goes, and they start again.
+    update public.handovers set new_parent = null, new_family = null where id = h.id;
+    perform private.delete_family(h.new_family);
+    delete from auth.users where id = h.new_parent;
+  end if;
   if h.id is null then
     insert into public.handovers (teen_id, family_id) values (p_teen, v_family) returning id into v_id;
     insert into public.audit_log (family_id, actor, action, details) values (v_family, p_teen, 'own_name_started', jsonb_build_object('teen_id', p_teen));
@@ -719,6 +767,8 @@ create or replace function public.svc_handover_login(p_id uuid, p_user uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform private.require_service();
+  -- Only a login this request just made. An address someone else is part-way through signing up with is left alone.
+  if not exists (select 1 from auth.users where id = p_user and email_confirmed_at is null and created_at > now() - interval '1 minute') then raise exception 'Not valid'; end if;
   update public.handovers set new_parent = p_user, new_family = (select family_id from public.parents where id = p_user) where id = p_id and new_parent is null;
   if not found then raise exception 'Not valid'; end if;
   update public.families set own_name = true where id = (select family_id from public.parents where id = p_user);
@@ -736,7 +786,7 @@ begin
   select * into h from public.handovers where id = p_id and status = 'started' for update;
   if not found or h.new_family is null then return false; end if;
   if exists (select 1 from jsonb_each(private.handover_steps(p_id)) s where s.value <> 'true'::jsonb) or private.handover_waits(h.teen_id) then return false; end if;
-  if private.frozen(h.family_id) then return false; end if;
+  if private.frozen(h.family_id) or exists (select 1 from private.money_holds where family_id in (h.family_id, h.new_family) and until > now()) then return false; end if;
   perform 1 from public.wallets where teen_id = h.teen_id for update;
   select nickname into v_nick from public.teens where id = h.teen_id;
   -- The old bank arrangement ends: it was the parent's account.
@@ -750,6 +800,9 @@ begin
   end loop;
   update public.teen_legal set relationship = 'self' where teen_id = h.teen_id;
   update public.notifications set family_id = h.new_family where user_id = h.teen_id;
+  -- The parent may know the garden's old PIN or hold an unused invite code. Neither works any more; the new owner sets a new PIN.
+  delete from public.invites where teen_id = h.teen_id;
+  update auth.users set encrypted_password = '' where id = h.teen_id;
   -- Alerts for the phone are switched on again at the next log-in; the choices are kept.
   delete from public.push_subscriptions where user_id = h.teen_id;
   select * into pr from public.notification_prefs where user_id = h.teen_id;
@@ -765,11 +818,11 @@ begin
   insert into public.audit_log (family_id, actor, action, amount, details, created_at)
   select h.new_family, l.actor, l.action, l.amount, l.details, l.created_at from public.audit_log l where l.family_id = h.family_id and l.details ->> 'teen_id' = h.teen_id::text order by l.id;
   update auth.users set raw_app_meta_data = raw_app_meta_data || jsonb_build_object('family_id', h.new_family) where id = h.teen_id;
-  delete from auth.sessions where user_id = h.teen_id; -- the garden login works again straight away, with the new family
+  delete from auth.sessions where user_id = h.teen_id;
   update public.handovers set status = 'done', done_at = now() where id = p_id;
   insert into public.audit_log (family_id, actor, action, details) values (h.family_id, null, 'own_name_done', jsonb_build_object('teen_id', h.teen_id)), (h.new_family, null, 'own_name_done', jsonb_build_object('teen_id', h.teen_id));
-  perform private.push_parents(h.family_id, 'birthday', v_nick || '''s account is now in their own name', 'You no longer control it or see inside it. Your past statements are in Activity.', null, '/parent/account/own-name');
-  perform private.push_parents(h.new_family, 'birthday', 'It''s yours', 'Your investments and history are now in your own name. Nothing was sold.', null, '/parent');
+  perform private.push_parents(h.family_id, 'birthday', v_nick || '''s account is now in their own name', 'You no longer control it or see inside it. Need a record from your years as trustee? Ask us from Help.', null, '/parent/account/own-name');
+  perform private.push_parents(h.new_family, 'birthday', 'It''s yours', 'Your investments and history are now in your own name. Nothing was sold. Set a new PIN to open your garden.', null, '/parent/teens');
   return true;
 end $$;
 create or replace function private.handover_tick()

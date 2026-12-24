@@ -65,12 +65,13 @@ export function MeOwnName() {
         <button type="button" className="b pri wide" id="own-name-start" disabled={!h.can_start} onClick={() => setForm(true)}>Start moving my account</button>
         <p className="hint center">{h.can_start ? 'It takes about 10 minutes. You’ll need your ID.' : h.day18 ? `This opens on ${longDate(h.day18)}, your 18th birthday. We’ll remind you and your parent.` : 'This opens on your 18th birthday. We’ll remind you and your parent.'}</p>
       </>}
-      {h && !started && form && <NewLogin name={me?.nickname ?? ''} onDone={() => { setForm(false); void load() }} />}
-      {h && started && h.status === 'started' && <>
+      {h && form && !h.steps?.email && <NewLogin name={me?.nickname ?? ''} onDone={() => { setForm(false); void load() }} />}
+      {h && started && h.status === 'started' && !form && <>
         <p id="own-next">{h.steps?.email ? 'Log in with your new email to do the rest.' : 'Open the email we sent you and tap the link. Then log in with your new email and password.'}</p>
+        {!h.steps?.email && <p><button type="button" className="linkish" id="own-again" onClick={() => setForm(true)}>Wrong email? Start again</button></p>}
         <Steps h={h} words={MINE} />
         {h.waiting_on_money && <p className="hint">An order or payment is still on its way. The move waits for it.</p>}
-        <p className="hint">Log in with your email from the start screen, under Parents. You can keep using this garden with your username and PIN.</p>
+        <p className="hint">Log in with your email from the start screen, under Parents. Your garden stays here. After the move you set a new PIN for it.</p>
       </>}
     </Flow>
   )

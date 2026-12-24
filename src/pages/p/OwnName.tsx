@@ -11,7 +11,7 @@ import { useCached, rpc } from '../../lib/cache'
 export interface Handover {
   as: 'teen' | 'parent' | 'new_owner'; nickname: string; day18: string | null; can_start: boolean; status: 'none' | 'started' | 'done'
   steps: Record<'login' | 'email' | 'authenticator' | 'identity' | 'documents' | 'bank' | 'parent', boolean> | null
-  waiting_on_money: boolean; share: boolean; done_at: string | null
+  details_differ?: boolean; waiting_on_money: boolean; share: boolean; done_at: string | null
 }
 export const STEP: [keyof NonNullable<Handover['steps']>, string][] = [
   ['login', 'Their own login'], ['email', 'Email confirmed'], ['authenticator', 'Authenticator set up'], ['identity', 'Identity checked'], ['documents', 'Documents accepted'], ['bank', 'Bank account added'], ['parent', 'You agree'],
@@ -67,7 +67,7 @@ export default function OwnNameParent() {
               {h.waiting_on_money && <p className="hint">An order or payment is still on its way. The move waits for it.</p>}
               {h.steps?.parent
                 ? <button type="button" className="b wide" disabled={busy} onClick={() => void agree(t.id, false)}>Pause the move</button>
-                : <><p className="hint">After the move, {t.nickname} controls the account. You won’t see inside it unless {t.nickname} shares it. You keep your past records.</p>
+                : <><p className="hint">After the move, {t.nickname} controls the account. You won’t see inside it unless {t.nickname} shares it. <Link to="/parent/statements/download">Save a copy of your records first.</Link></p>
                   <button type="button" className="b pri wide" id="own-agree" disabled={busy} onClick={() => void agree(t.id, true)}>{busy ? 'Saving…' : `Agree to move ${t.nickname}’s account`}</button></>}
             </>}
           </section>
@@ -109,6 +109,7 @@ export function NewOwner({ h, reload }: { h: Handover; reload: () => void }) {
         ? <li className="row-static" key={k}><span className="ri"><Icon n="check" size={20} /></span><span className="grow"><b>{label}</b></span><span className="muted">Done</span></li>
         : <li key={k}><Link className="row-link" to={to}><span className="grow"><b>{label}</b><span className="muted" style={{ display: 'block' }}>{sub}</span></span><Icon n="chev" size={18} /></Link></li>)}
         <li className="row-static"><span className="ri"><Icon n={h.steps?.parent ? 'check' : 'clock'} size={20} /></span><span className="grow"><b>Your parent agrees</b></span><span className="muted">{h.steps?.parent ? 'Done' : 'Waiting'}</span></li></ul>
+      {h.details_differ && <p className="note warn" id="details-differ"><span><b>Your details don’t match this account.</b> Your legal name and birth date must be the same as the ones it was opened with. <Link to="/parent/open">Check yours</Link>, or <Link to="/help/ask?about=account">ask us to help</Link>.</span></p>}
       {h.waiting_on_money && <p className="hint">An order or payment is still on its way. The move waits for it.</p>}
       <label className="switch-row card"><span className="grow"><b>Let my parent see the total value</b><span className="muted" style={{ display: 'block' }}>Only the total. You can change this at any time.</span></span><input type="checkbox" role="switch" checked={h.share} disabled={busy} onChange={(e) => void share(e.target.checked)} /></label>
       {error && <p className="err" role="alert">{error}</p>}

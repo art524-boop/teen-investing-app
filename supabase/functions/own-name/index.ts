@@ -37,6 +37,6 @@ serve(async (req, body) => {
   // An address that already has an account comes back without an identity.
   if (se || !made.user || !(made.user.identities ?? []).length) throw new HttpError(400, 'email_used', 'Use a different email. This one can’t be used for a new login.')
   const { error: le } = await admin.rpc('svc_handover_login', { p_id: id, p_user: made.user.id })
-  if (le) throw le
+  if (le) throw new HttpError(400, 'email_used', 'Use a different email. This one can’t be used for a new login.')
   return json(200, { ok: true })
 })

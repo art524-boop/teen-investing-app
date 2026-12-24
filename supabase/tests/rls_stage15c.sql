@@ -89,10 +89,16 @@ begin
   r := r || pg_temp.res(public.recovery_state() ->> 'status' = 'asked' and (public.recovery_state() ->> 'codes_left')::int = 9, 'the parent sees the state before the code step');
   perform pg_temp.as_user(cpb); r := r || pg_temp.res(pg_temp.refused(format('select public.owner_recovery(%L, true, ''checked by email'')', a)), 'a parent can''t approve a recovery');
   perform pg_temp.as_user(own); r := r || pg_temp.res(pg_temp.refused(format('select public.owner_recovery(%L, true, ''ok'')', a)), 'approving needs a note on how it was checked');
+  s := pg_temp.says(format('select public.owner_recovery(%L, true, ''Answered from the email on file'')', a));
+  r := r || pg_temp.res(s like '%warning email%', 'nor before the warning email has gone out · ' || s);
+  perform pg_temp.as_admin(); update private.email_outbox set sent_at = now(), result = 'sent' where user_id = pa and subject like 'Someone asked%'; perform pg_temp.as_user(own);
   perform public.owner_recovery(a, true, 'Answered from the email on file'); perform pg_temp.as_user(svc);
   r := r || pg_temp.res(not public.svc_recovery_ready(pa), 'after approval it still waits');
   perform pg_temp.as_admin(); update private.recoveries set ready_at = now() - interval '1 minute' where id = a; perform pg_temp.as_user(svc);
   r := r || pg_temp.res(public.svc_recovery_ready(pa), 'then it is ready');
+  perform pg_temp.as_admin(); update private.recoveries set ready_at = now() - interval '8 days' where id = a; perform pg_temp.as_user(svc);
+  r := r || pg_temp.res(not public.svc_recovery_ready(pa), 'for a week, not forever');
+  perform pg_temp.as_admin(); update private.recoveries set ready_at = now() - interval '1 minute' where id = a; perform pg_temp.as_user(svc);
   perform public.svc_authenticator_replaced(pa, 'recovery', s1); perform pg_temp.as_admin();
   insert into public.nominated_accounts (family_id, account_name, bsb, account_last3) values (fa, 'Ann Test', '062000', '123') on conflict do nothing;
   update public.wallets set free_cash = 500 where teen_id = ta;
@@ -105,6 +111,18 @@ begin
   r := r || pg_temp.res(s = 'ran', 'afterwards money can go out again · ' || s);
   perform pg_temp.as_user(svc); perform public.svc_recovery_ask(pb); perform pg_temp.as_user(cpb);
   r := r || pg_temp.res(public.stop_recovery() ->> 'status' = 'none', 'the parent can stop a request they didn''t make');
+
+  perform public.stop_recovery(); perform pg_temp.as_user(svc); perform public.svc_recovery_ask(pb); perform pg_temp.as_admin(); update private.recoveries set asked_at = now() - interval '1 hour' where parent_id = pb and status = 'asked';
+  insert into auth.sessions (id, user_id, created_at, updated_at, aal) values ((cpb ->> 'session_id')::uuid, pb, now(), now(), 'aal2') on conflict do nothing;
+  perform pg_temp.as_user(cpb || jsonb_build_object('amr', jsonb_build_array(jsonb_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))); perform public.seen_device('33333333-3333-4333-8333-333333333333');
+  r := r || pg_temp.res(public.recovery_state() ->> 'status' = 'none', 'logging in with the authenticator ends a request for a new one');
+
+  -- a second authenticator
+  perform pg_temp.as_admin(); insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at) values (gen_random_uuid(), pb, 'one', 'totp', 'verified', now(), now()), (own_id, pb, 'two', 'totp', 'unverified', now(), now());
+  r := r || pg_temp.res(pg_temp.says(format('update auth.mfa_factors set status = ''verified'' where id = %L', own_id)) like '%Account, Security%', 'a borrowed phone can''t add its own authenticator');
+  perform pg_temp.as_user(cpb); r := r || pg_temp.res(pg_temp.refused(format('select public.svc_factor_allow(%L)', pb)), 'and can''t allow itself to');
+  perform pg_temp.as_user(svc); perform public.svc_factor_allow(pb); perform pg_temp.as_admin();
+  r := r || pg_temp.res(pg_temp.says(format('update auth.mfa_factors set status = ''verified'' where id = %L', own_id)) = 'ran', 'after the password and a code, it can be added');
 
   -- ------------------------------------------------------------------ identity
   perform pg_temp.as_user(cpa);
@@ -158,6 +176,7 @@ begin
   perform pg_temp.as_user(cpb); r := r || pg_temp.res(public.my_cases()::text not like '%order I did not make%' and pg_temp.refused(format('select public.case_reply(%L, ''hi'')', s)) and (select count(*) from public.support_cases where family_id = fa) = 0 and (select count(*) from public.support_messages where body like '%order I did not%') = 0, 'nobody else can read or answer it');
   perform pg_temp.as_user(cta); perform public.ask_for_help('privacy', 'see', 'What do you know about me?');
   r := r || pg_temp.res(jsonb_array_length(public.my_cases()) = 1, 'a teen can ask, and sees only their own');
+  perform pg_temp.as_admin(); r := r || pg_temp.res(not exists (select 1 from public.audit_log where family_id = fa and actor = ta and action = 'help_asked'), 'and the family history doesn''t mention it');
   perform pg_temp.as_user(cpa); r := r || pg_temp.res(public.my_cases()::text not like '%know about me%', 'the parent doesn''t see the teen''s message');
   r := r || pg_temp.res(pg_temp.refused('insert into public.support_messages (case_id, body) select id, ''x'' from public.support_cases') and pg_temp.refused('update public.support_cases set outcome = null'), 'messages only change through the app''s own steps');
   perform pg_temp.as_user(own);
@@ -225,9 +244,14 @@ begin
   update public.settlements set settled_at = now() where teen_id = ta and settled_at is null;
   select value into v from private.value_at(ta, private.syd_today()); select free_cash + steady_cash into v2 from public.wallets where teen_id = ta;
   perform pg_temp.as_user(cta); r := r || pg_temp.res((public.handover_state() ->> 'can_start')::boolean, 'the young adult can start');
-  perform pg_temp.as_user(svc); a := public.svc_handover_begin(ta, 'mia-s15c@example.com'); perform pg_temp.as_admin();
-  insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at) values (ya, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'mia-s15c@example.com', '', now(), '{"provider":"email","test_account":true}', '{"family_name":"Mia","display_name":"Mia","consent":"true"}', now(), now());
-  perform pg_temp.as_user(svc); perform public.svc_handover_login(a, ya); perform pg_temp.as_admin(); select family_id into fy from public.parents where id = ya;
+  c := gen_random_uuid(); perform pg_temp.as_user(svc); a := public.svc_handover_begin(ta, 'typo-s15c@example.com'); perform pg_temp.as_admin();
+  insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at) values (c, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'typo-s15c@example.com', '{"provider":"email","test_account":true}', '{"family_name":"Mia","display_name":"Mia","consent":"true"}', now() - interval '1 hour', now());
+  perform pg_temp.as_user(svc); r := r || pg_temp.res(pg_temp.refused(format('select public.svc_handover_login(%L, %L)', a, c)), 'an address someone else is signing up with is never taken over');
+  perform pg_temp.as_admin(); update auth.users set created_at = now() where id = c; perform pg_temp.as_user(svc); perform public.svc_handover_login(a, c);
+  a := public.svc_handover_begin(ta, 'mia-s15c@example.com'); perform pg_temp.as_admin();
+  r := r || pg_temp.res(not exists (select 1 from auth.users where id = c) and exists (select 1 from public.handovers where id = a and new_parent is null), 'a mistyped email can be started again');
+  insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at) values (ya, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'mia-s15c@example.com', '', null, '{"provider":"email","test_account":true}', '{"family_name":"Mia","display_name":"Mia","consent":"true"}', now(), now());
+  perform pg_temp.as_user(svc); perform public.svc_handover_login(a, ya); perform pg_temp.as_admin(); update auth.users set email_confirmed_at = now() where id = ya; select family_id into fy from public.parents where id = ya;
   r := r || pg_temp.res((select own_name from public.families where id = fy), 'the new family is in their own name');
   perform private.handover_tick(); r := r || pg_temp.res((select family_id from public.teens where id = ta) = fa, 'nothing moves while steps are left');
   cya := jsonb_build_object('sub', ya, 'role', 'authenticated', 'aal', 'aal2', 'session_id', gen_random_uuid(), 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fy), 'amr', cpa -> 'amr');
@@ -238,6 +262,14 @@ begin
   insert into public.identity_checks (parent_id, family_id, status, method, decided_at) values (ya, fy, 'verified', 'stub_auto', now());
   insert into public.document_acceptances (parent_id, family_id, document_id) select ya, fy, d.id from private.docs_to_accept() d;
   insert into public.nominated_accounts (family_id, account_name, bsb, account_last3) values (fy, 'Mia Test', '062000', '456');
+  insert into public.parent_legal (parent_id, family_id, legal_first_name, legal_last_name, date_of_birth, address_line1, suburb, state, postcode, mobile, tax_resident_au) select ya, fy, 'Ann', 'Test', '1980-01-01', '1 Test St', 'Sydney', 'NSW', '2000', '0400000000', true;
+  perform private.handover_tick(); perform pg_temp.as_user(cya);
+  r := r || pg_temp.res(not exists (select 1 from public.teens) and (public.handover_state() ->> 'details_differ')::boolean, 'somebody else''s identity can''t take the account over');
+  perform pg_temp.as_admin(); update public.parent_legal p set legal_first_name = upper(t.legal_first_name), legal_last_name = t.legal_last_name, date_of_birth = t.date_of_birth from public.teen_legal t where p.parent_id = ya and t.teen_id = ta;
+  update public.identity_checks set status = 'verified' where family_id = fy;
+  insert into private.money_holds (family_id, until, why) values (fa, now() + interval '1 day', 'recovery') on conflict (family_id) do update set until = excluded.until;
+  perform private.handover_tick(); r := r || pg_temp.res((select family_id from public.teens where id = ta) = fa, 'nor during the pause after a new authenticator'); delete from private.money_holds where family_id = fa;
+  insert into public.invites (teen_id, code, expires_at) values (ta, 'ZZZZ99', now() + interval '1 day');
   perform private.handover_tick();
   select string_agg(jsonb_build_object('s', status, 'steps', private.handover_steps(id), 'wait', private.handover_waits(teen_id))::text, '') into s from public.handovers where id = a;
   x := null;
@@ -246,7 +278,7 @@ begin
   perform pg_temp.as_user(cpa); r := r || pg_temp.res((select count(*) from public.teens where id = ta) = 0 and (select count(*) from public.orders where teen_id = ta) = 0 and (select count(*) from public.wallets where teen_id = ta) = 0 and public.shared_with_me() -> 0 -> 'value' = 'null', 'the parent no longer sees inside');
   perform pg_temp.as_user(cya); perform public.share_with_parent(true); perform pg_temp.as_user(cpa); r := r || pg_temp.res((public.shared_with_me() -> 0 ->> 'value')::numeric is not null, 'unless the young adult shares the total');
   perform pg_temp.as_user(cya); r := r || pg_temp.res((select count(*) from public.teens) = 1 and (select count(*) from public.audit_log where details ->> 'teen_id' = ta::text) > 1, 'the new owner has the account and its history');
-  perform pg_temp.as_admin(); r := r || pg_temp.res((select raw_app_meta_data ->> 'family_id' from auth.users where id = ta) = fy::text and exists (select 1 from private.kept_records), 'the garden login follows, and the trustee years are kept on record');
+  perform pg_temp.as_admin(); r := r || pg_temp.res((select raw_app_meta_data ->> 'family_id' from auth.users where id = ta) = fy::text and exists (select 1 from private.kept_records) and not exists (select 1 from public.invites where teen_id = ta) and (select encrypted_password from auth.users where id = ta) = '', 'the garden login follows, its old PIN and invites end, and the trustee years are kept on record');
   return query select unnest(r);
 exception when others then
   get stacked diagnostics x = pg_exception_context;

@@ -220,19 +220,23 @@ function CodesSheet({ open, have, email, onClose }: { open: boolean; have: boole
 }
 
 function AddSheet({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
+  const me = usePerson(open)
+  const [asked, setAsked] = useState(false) // password and code checked
   const [f, setF] = useState<{ id: string; qr: string; secret: string } | null>(null)
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    if (!open) { setF(null); setCode(''); setError(''); return }
+    if (!open) { setF(null); setCode(''); setError(''); setAsked(false); return }
+    if (!asked) return
     let live = true
     void supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Authenticator ${new Date().toISOString()}`, issuer: APP_NAME }).then(({ data, error: e }) => {
       if (!live) return
       if (e || !data) setError(errorText(e)); else setF({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret })
     })
     return () => { live = false }
-  }, [open])
+  }, [open, asked])
+  const first = async (e: FormEvent) => { e.preventDefault(); if (await me.run({ action: 'add' })) setAsked(true) }
   const go = async (e: FormEvent) => {
     e.preventDefault()
     if (!f) return
@@ -245,8 +249,12 @@ function AddSheet({ open, onClose, onDone }: { open: boolean; onClose: () => voi
   const close = () => { if (f) void supabase.auth.mfa.unenroll({ factorId: f.id }); onClose() }
   return (
     <Sheet open={open} onClose={close} title="Add a second authenticator">
-      <p style={{ marginTop: 0 }}>On another phone or tablet, open an authenticator app and scan this. Either one can log you in.</p>
-      {!f && !error && <RowsLoading rows={2} label="Getting ready…" />}
+      <p style={{ marginTop: 0 }}>{asked ? 'On another phone or tablet, open an authenticator app and scan this. Either one can log you in.' : 'First, check it’s you. Then you scan a code on the second phone or tablet.'}</p>
+      {!asked && <form onSubmit={(e) => void first(e)} noValidate>
+        {me.fields}
+        <button className="b pri wide" type="submit" disabled={me.busy || !me.ready}>{me.busy ? 'Checking…' : 'Next'}</button>
+      </form>}
+      {asked && !f && !error && <RowsLoading rows={2} label="Getting ready…" />}
       {f && <form onSubmit={(e) => void go(e)} noValidate>
         <img className="qr" src={f.qr} alt={`QR code to add ${APP_NAME} to a second authenticator app`} />
         <p className="hint">Can’t scan? Type this key: <span className="secret" style={{ display: 'block' }}>{f.secret}</span></p>

@@ -44,7 +44,9 @@ export default function OpenAccount() {
   const back = useBack('/parent')
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const steps = useMemo<Step[]>(() => (fam.teens.length ? ['you', 'address', 'tax', 'teens', 'tfn', 'documents', 'check'] : ['you', 'address', 'tax', 'documents', 'check']), [fam.teens.length])
+  // Someone 18 or over looks after their own details, so only the under-18s have a step here.
+  const kids = useMemo(() => (acct?.own_name ? [] : fam.teens.filter((t) => t.age_band < 18)), [fam.teens, acct?.own_name])
+  const steps = useMemo<Step[]>(() => (kids.length ? ['you', 'address', 'tax', 'teens', 'tfn', 'documents', 'check'] : ['you', 'address', 'tax', 'documents', 'check']), [kids.length])
   const [step, setStep] = useState<Step | null>(null)
   const [p, setP] = useState<ParentLegal>(EMPTY)
   const [teens, setTeens] = useState<Record<string, TeenForm>>({})
@@ -107,7 +109,7 @@ export default function OpenAccount() {
     if (step === 'tax' && p.public_role == null) return 'Answer the question about public roles.'
     if (step === 'tax' && !p.tax_resident_au && !(p.other_tax_countries ?? '').trim()) return 'Tell us which country you are a tax resident of.'
     if (step === 'teens') {
-      for (const t of fam.teens) {
+      for (const t of kids) {
         const f = teens[t.id]
         if (!f?.first.trim() || !f.last.trim()) return `Enter ${t.nickname}'s first and last name as they appear on their ID.`
         if (!f.dob) return `Enter ${t.nickname}'s date of birth.`
@@ -116,7 +118,7 @@ export default function OpenAccount() {
         if (!f.rel) return `Choose how you are related to ${t.nickname}.`
       }
     }
-    if (step === 'tfn') for (const t of fam.teens) if (!tfn[t.id]) return `Choose an option for ${t.nickname}.`
+    if (step === 'tfn') for (const t of kids) if (!tfn[t.id]) return `Choose an option for ${t.nickname}.`
     if (step === 'documents' && acct.documents.some((d) => !ticks[d.id])) return 'Tick each document to accept it.'
     return ''
   }
@@ -125,10 +127,10 @@ export default function OpenAccount() {
       return run(() => rpc('save_parent_details', { p: { ...p, mobile: p.mobile.replace(/[\s()-]/g, '') } }))
     }
     if (step === 'teens') {
-      return run(async () => { for (const t of fam.teens) { const f = teens[t.id]; await rpc('save_teen_legal', { p_teen: t.id, p: { legal_first_name: f.first, legal_last_name: f.last, date_of_birth: f.dob, relationship: f.rel } }) } })
+      return run(async () => { for (const t of kids) { const f = teens[t.id]; await rpc('save_teen_legal', { p_teen: t.id, p: { legal_first_name: f.first, legal_last_name: f.last, date_of_birth: f.dob, relationship: f.rel } }) } })
     }
     if (step === 'tfn') {
-      return run(async () => { for (const t of fam.teens) await rpc('save_tfn_choice', { p_teen: t.id, p_choice: tfn[t.id] }) })
+      return run(async () => { for (const t of kids) await rpc('save_tfn_choice', { p_teen: t.id, p_choice: tfn[t.id] }) })
     }
     if (step === 'documents') {
       const ids = acct.documents.filter((d) => !d.accepted_at).map((d) => d.id)
@@ -197,7 +199,7 @@ export default function OpenAccount() {
           <p className="hint">For example a politician, senior judge, ambassador, or military leader, here or overseas. We ask everyone.</p>
         </>
       )}
-      {step === 'teens' && fam.teens.map((t) => {
+      {step === 'teens' && kids.map((t) => {
         const f = teens[t.id] ?? { first: '', last: '', dob: '', rel: '' }
         const setT = (patch: Partial<TeenForm>) => setTeens((x) => ({ ...x, [t.id]: { ...f, ...patch } }))
         const preview = fullName(p.legal_first_name, p.legal_last_name) && fullName(f.first, f.last)
@@ -218,7 +220,7 @@ export default function OpenAccount() {
       {step === 'tfn' && (
         <>
           <p className="muted">A tax file number (TFN) isn't required. Without a TFN or an exemption, tax may be taken at the highest rate from some income, such as fund distributions. We don't store the number itself, only whether one has been provided.</p>
-          {fam.teens.map((t) => (
+          {kids.map((t) => (
             <Choice key={t.id} legend={`${t.nickname}'s tax file number`} value={tfn[t.id] ?? ''} onChange={(v) => setTfn((x) => ({ ...x, [t.id]: v as 'provided' | 'not_provided' }))}
               items={[
                 { v: 'provided', label: 'I’ll provide it', hint: 'We record that a TFN will be provided for this account.' },

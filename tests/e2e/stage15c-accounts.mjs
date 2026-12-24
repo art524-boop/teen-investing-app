@@ -104,7 +104,7 @@ const security = part('security', async () => {
   await teen.goto(`${APP}/teen/tasks`).catch(() => {})
   check(await teen.waitForURL(/\/teen\/login/, { timeout: 12000 }).then(() => true, () => false), 'and it stops working at once', teen.url())
 
-  await p.click('#sec-add'); await p.locator('.secret').waitFor()
+  await p.click('#sec-add'); await person(); await btn(p, 'Next').click(); await p.locator('.secret').waitFor()
   const second = (await p.locator('.secret').textContent()).trim()
   await p.getByLabel('Code from the second authenticator').fill(totp(second)); await btn(p, 'Add it').click()
   check(await seen(p.getByText('Authenticator 2')), 'a second authenticator is added')
@@ -162,7 +162,9 @@ const own18 = part('turning 18', async () => {
   check(home.includes(money), 'the new owner’s Home shows the full value', home)
   const h2 = await go(n, '/parent/invest/holdings'); check(/World Shares/.test(h2) && /Total/.test(h2), 'and the holdings', h2)
   check(!/NaN|undefined/.test(await go(n, '/parent/account/history').catch(() => '')), 'and the history opens')
-  const t2 = await open(await m.teenSession()); await go(t2, '/teen'); check(/Mia's garden/.test(await text(t2)) && /flourishing/.test(await text(t2)), 'the garden is still there, as grown as before', `${t2.url()} ${await text(t2)}`)
+  check(await m.teenSession().then(() => false, () => true), 'the garden’s old PIN no longer works')
+  const g2 = await go(n, `/parent/teen-view/${mia}`); check(/Mia's garden/.test(g2) && /flourishing/.test(g2), 'the garden is still there, as grown as before', g2)
+  await go(n, '/parent/teens'); await btn(n, /PIN/).first().click(); check(await seen(n.locator('dialog, [role=dialog]')), 'and the new owner can set a new PIN for it', await text(n))
   const old = await go(p, '/parent'); check(!/\bMia\b/.test(old) && /Leo/.test(old), 'the parent keeps the other teen and no longer sees this one', old)
 })
 
@@ -177,6 +179,7 @@ await part('lost everything but the email', async () => {
   await again(); check(true, 'the reset link asks for the authenticator, with a way out')
   await p.click('#ask-recovery')
   check(await seen(p.locator('#recovery-asked')), 'the request is sent')
+  sql(`update private.email_outbox set sent_at = now(), result = 'sent' where user_id = '${g.parentId}'`) // no email sender is connected on this copy
   await own.goto(`${APP}/owner`); await btn(own, 'Family').first().click()
   await own.fill('#find-text', g.email); await own.locator('#owner-family button[type=submit]').first().click(); await own.locator('#owner-family .act button').first().click()
   await own.fill('#why', 'Lost authenticator'); await btn(own, 'Open the family').click()
