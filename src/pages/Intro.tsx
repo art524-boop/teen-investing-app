@@ -42,7 +42,7 @@ const CARDS: Record<'parent' | 'teen', [Art, string, string][]> = {
   ],
   teen: [
     ['tasks', 'Do tasks, earn credits', 'Mark a task done and your parent approves it. “Not yet” never costs you anything.'],
-    ['learn', 'Learn and level up', 'Short lessons with a 10-question quiz. Pass with 8 to earn 3 credits.'],
+    ['learn', 'Learn and level up', 'Short lessons with a 10-question quiz. Pass with 8 to earn credits.'],
     ['garden', 'Grow your garden', 'Every level invests money for you, and a plant appears in your garden.'],
   ],
 }

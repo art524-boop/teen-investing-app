@@ -45,7 +45,9 @@ export const gardenOf = (name: string) => (name.trim() ? `${name.trim()}'s garde
 /* ------------------------------------------------------------------ sound (only after a tap) */
 
 let ac: AudioContext | null = null
+let quiet = (() => { try { return localStorage.getItem('game-quiet') === '1' } catch { return false } })()
 function audio(): AudioContext | null {
+  if (quiet) return null
   try {
     if (!ac) {
       const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
@@ -111,6 +113,8 @@ interface Fly { id: number; x: number; y: number; dx: number; dy: number; delay:
 /* ------------------------------------------------------------------ the game */
 
 export default function Game({ shown, onExit, onFinished }: { shown: boolean; onExit: () => void; onFinished: () => void }) {
+  const [mute, setMute] = useState(quiet)
+  const flip = () => { quiet = !mute; setMute(quiet); try { localStorage.setItem('game-quiet', quiet ? '1' : '0') } catch { /* private mode */ } }
   const [step, setStep] = useState(0)
   const [name, setName] = useState(() => cleanName(load(NAME_KEY)))
   const [animal, setAnimal] = useState(() => { const k = load(ANIMAL_KEY); return ANIMALS.some((a) => a.key === k) ? k : '' })
@@ -324,6 +328,7 @@ export default function Game({ shown, onExit, onFinished }: { shown: boolean; on
       <div className="gm-dots" role="progressbar" aria-label="Game progress" aria-valuemin={1} aria-valuemax={N} aria-valuenow={step + 1} aria-valuetext={`Step ${step + 1} of ${N}: ${STEPS[step].name}`}>
         {STEPS.map((s, i) => <i key={s.key} className={i === step ? 'on' : i < step ? 'ok' : ''} aria-hidden="true" />)}
       </div>
+      <button type="button" className="gm-mute" id="game-mute" aria-pressed={mute} onClick={flip}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" fill="currentColor" />{mute ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />}</svg><span className="sr-only">Mute sounds</span></button>
       <div className="gm-card">
         <div className={`gm-scene gm-s-${key}`} ref={scene}>
           <Svg className="gm-bg" vb="0 0 360 200" html={HILLS} fill />

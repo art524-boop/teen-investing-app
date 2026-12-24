@@ -2,6 +2,7 @@
 // the live connection (realtime-js) loads on first use, after the first screen is drawn.
 // Storage and the rest of supabase-js aren't used, so they aren't downloaded at all.
 // It keeps supabase-js's storage key, so anyone already signed in stays signed in.
+import { OFFLINE_WORDS, offline } from './net'
 import { AuthClient } from '@supabase/auth-js'
 import { PostgrestClient } from '@supabase/postgrest-js'
 import { clearPhone } from './device'
@@ -122,6 +123,8 @@ const authFetch: typeof fetch = async (input, init) => {
     return fetch(input, { ...init, headers })
   }
   const name = stepName(input, init?.method ?? 'GET')
+  // Offline: answer at once. Nothing waits to be sent later.
+  if (offline() && (init?.method ?? 'GET') !== 'GET') return new Response(JSON.stringify({ message: OFFLINE_WORDS, hint: 'offline', code: 'offline' }), { status: 503, headers: { 'Content-Type': 'application/json' } })
   markStep(`${name} start`)
   let res: Response
   try { res = await send() } catch (e) { markStep(`${name} failed`); throw e }

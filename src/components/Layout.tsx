@@ -9,6 +9,7 @@ import { useFamilyMaybe } from '../lib/familyData'
 import { demoTail } from '../lib/demo'
 import { APP_NAME } from '../lib/app'
 import { Notice } from './Notice'
+import { offlineLine } from '../lib/net'
 import { Logo } from '../art/Art'
 
 const EntrySide = lazy(() => import('./EntrySide'))
@@ -71,7 +72,7 @@ export function useOnline() {
 export function OfflineBanner() {
   const online = useOnline()
   if (online) return null
-  return <div className="offline" role="status">You're offline — changes will sync when you're back.</div>
+  return <div className="offline" role="status">{offlineLine()}</div>
 }
 
 export function UpdateBanner() {

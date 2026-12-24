@@ -64,7 +64,8 @@ export function buildScene(m: M.GardenModel, night: boolean, s: number): Scene {
   // The gate's name label is a button (rename); keep its area clear (≈ 7.8 px a letter at 13 px).
   const gw = (m.name.length * 7.8 + 28) / s, gh = 46 / s
   used.push({ l: M.GATE[0] - gw / 2, r: M.GATE[0] + gw / 2, t: GATE_LABEL_Y - gh, b: GATE_LABEL_Y })
-  const locks = M.BEDS.filter((b) => m.level < b.level).map((b) => { take(b.x, b.y - 4, 46, 46); return { b } })
+  // Only the next bed has a sign, so nobody reads a far one as their own level.
+  const locks = M.BEDS.filter((b) => m.level < b.level).slice(0, 1).map((b) => { take(b.x, b.y - 4, 46, 46); return { b } })
   const stones = M.EXTRAS.stones.has(m), lights = M.EXTRAS.lights.has(m)
   if (stones) take(STONES_PAD[0], STONES_PAD[1], 40, 24)
   if (lights) take(LIGHTS_PAD[0], LIGHTS_PAD[1], 40, 24)

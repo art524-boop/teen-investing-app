@@ -102,7 +102,7 @@ export function Sell() {
 
   if (step === 1) return (
     <Flow side="parent" title={`Sell ${name}`} step={1} of={3} onBack={back}
-      footer={<button type="button" className="b pri wide" id="sell-next" disabled={busy || bad || paused || !most} onClick={() => void review()}>{busy ? 'Checking…' : 'Review'}</button>}>
+      footer={<button type="button" className="b pri wide" id="sell-next" data-net disabled={busy || bad || paused || !most} onClick={() => void review()}>{busy ? 'Checking…' : 'Review'}</button>}>
       <div className="card row gap">
         <FundPlant cat={e!.category} size={48} />
         <div className="grow"><b>{money(h!.value)} held</b><div className="muted small">{units(h!.units)} units · {money(h!.invested)} put in</div></div>
@@ -123,7 +123,7 @@ export function Sell() {
   const cost = Math.round(h!.invested * share * 100) / 100
   return (
     <Flow side="parent" title="Check the sale" step={2} of={3} onBack={() => setStep(1)}
-      footer={<button type="button" className="b pri wide" id="sell-confirm" disabled={busy} onClick={() => void go()}>{busy ? 'Placing…' : `Sell ${money(q!.gross)}`}</button>}>
+      footer={<button type="button" className="b pri wide" id="sell-confirm" data-net disabled={busy} onClick={() => void go()}>{busy ? 'Placing…' : `Sell ${money(q!.gross)}`}</button>}>
       <section className="card review" id="sell-review">
         <div className="review-head"><FundPlant cat={e!.category} size={56} /><div className="grow"><h2 className="h3" style={{ margin: 0 }}>{name}</h2><div className="review-amt">{money(q!.gross)}</div><span className="muted small one">{unitsFull(q!.units)} units at {money(q!.price)}{q!.all ? ' · all of it' : ''}</span></div></div>
         <dl>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Link, useSearchParams } from '../../lib/router'
 import { useAuth } from '../../lib/auth'
@@ -198,7 +198,8 @@ function HomeBody({ teen }: { teen: TeenLite }) {
         <Icon n="chev" size={18} />
       </Link>
 
-      <WeeklyCard />
+      <WeeklyCard teen={teen} />
+      <TalkCard />
 
       {needs.length > 0 && (
         <section aria-labelledby="needs">
@@ -238,12 +239,35 @@ function GardenCard({ teen, progress }: { teen: TeenLite; progress: number }) {
 
 /* ------------------------------------------------------------------ Stage 13: Sunday weekly summary */
 
+/** After each lesson: one question for the family. The newest from the last week, until "Done". */
+function TalkCard() {
+  const { progress, modules, teens } = useFamily()
+  const [gone, setGone] = useState(0)
+  const p = useMemo(() => {
+    let last = ''
+    try { last = localStorage.getItem('talk-done') ?? '' } catch { /* private mode */ }
+    return progress.filter((x) => x.passed_at && x.passed_at > last && Date.now() - new Date(x.passed_at).getTime() < 7 * 864e5).sort((a, b) => b.passed_at!.localeCompare(a.passed_at!))[0]
+  }, [progress, gone]) // eslint-disable-line react-hooks/exhaustive-deps
+  const m = modules.find((x) => x.id === p?.module_id)
+  if (!p || !m?.talk) return null
+  const done = () => { try { localStorage.setItem('talk-done', p.passed_at!) } catch { /* private mode */ } setGone(gone + 1) }
+  return (
+    <section className="card" id="talk-card" aria-labelledby="talk-h">
+      <h2 id="talk-h" className="h3" style={{ marginTop: 0 }}>Talk about it</h2>
+      <p style={{ margin: '4px 0 8px' }}>{m.talk}</p>
+      <div className="row"><span className="muted small">{teens.find((t) => t.id === p.teen_id)?.nickname} passed “{m.title}”</span><button type="button" className="b sm" onClick={done}>Done</button></div>
+    </section>
+  )
+}
+
 interface Weekly { week_start?: string; live?: boolean; starter?: string; teens: { teen_id: string; nickname: string; credits: number; tasks: number; lessons: number; planted: number; levels: number }[] }
 const weeklyKey = (wk: string) => `weekly-seen:${wk}`
 
 /** The summary made on Sunday at 6 pm (Sydney): what each teen did, plus one thing to talk about.
  *  Shows until the parent taps "Got it" (or always when opened from the notification). */
-function WeeklyCard() {
+function WeeklyCard({ teen }: { teen: TeenLite }) {
+  const { sideBySide } = useFamily()
+  const [who, setWho] = useState('')
   const [params] = useSearchParams()
   const forced = params.get('weekly') === '1'
   const [w, setW] = useState<Weekly | null>(null)
@@ -259,11 +283,14 @@ function WeeklyCard() {
   try { seen = localStorage.getItem(k) === '1' } catch { /* private mode */ }
   if (seen && !forced) return null
   const hide = () => { try { localStorage.setItem(k, '1') } catch { /* private mode */ } setGone(true) }
+  // One teen at a time unless the parent chose side by side.
+  const one = !sideBySide && w.teens.length > 1 ? (w.teens.find((t) => t.teen_id === (who || teen.id)) ?? w.teens[0]) : null
   return (
     <section className="card weekly" aria-labelledby="weekly-h" id="weekly-card">
       <div className="row"><h2 id="weekly-h" className="h3">Your week</h2><span className="muted">Sunday summary</span></div>
+      {one && <div className="chipsx" role="group" aria-label="Teen">{w.teens.map((t) => <button key={t.teen_id} type="button" aria-pressed={t.teen_id === one.teen_id} onClick={() => setWho(t.teen_id)}>{t.nickname}</button>)}</div>}
       <ul className="weekly-teens">
-        {w.teens.map((t) => (
+        {(one ? [one] : w.teens).map((t) => (
           <li key={t.teen_id}><b>{t.nickname}</b>: +{t.credits} credits · {plural(t.tasks, 'task')} · {plural(t.lessons, 'lesson')}{t.levels > 0 ? ` · ${plural(t.levels, 'level')} reached` : ''}{t.planted > 0 ? ` · ${money(t.planted)} planted` : ''}</li>
         ))}
       </ul>

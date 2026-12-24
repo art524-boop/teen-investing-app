@@ -134,7 +134,7 @@ function StartScreen() {
           <Link className="b ghost wide st-demo" to="/demo"><span>Try the demo family</span><small>your own private copy</small></Link>
         </div>
         <p className="start-links st-links">
-          <Link to="/legal/privacy">Privacy policy</Link> · <Link to="/legal/teen_guide">Teen guide</Link> · <Link to="/legal">Legal documents</Link><br />
+          <Link to="/legal/privacy">Privacy policy</Link> · <Link to="/legal/teen_guide">Teen guide</Link> · <Link to="/legal">Legal documents</Link> · <Link to="/accessibility">Accessibility</Link><br />
           General information only, not financial advice.
         </p>
       </main>

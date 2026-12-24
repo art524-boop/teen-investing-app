@@ -1,4 +1,5 @@
 import { SUPABASE_KEY, SUPABASE_URL, askPin, supabase } from './supabase'
+import { OFFLINE_WORDS, offline } from './net'
 import { reportError } from './errors'
 
 export class ApiError extends Error {
@@ -49,6 +50,7 @@ async function callFnOnce<T>(name: string, body: Record<string, unknown>): Promi
   const dev = deviceId()
   if (dev) headers['x-device-id'] = dev
 
+  if (offline()) throw new ApiError(0, 'offline', OFFLINE_WORDS)
   let res: Response
   try {
     res = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, { method: 'POST', headers, body: JSON.stringify(body) })

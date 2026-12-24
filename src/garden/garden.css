@@ -162,9 +162,11 @@
 /* labels: overlays at 12–13 px on every screen, placed and kept on screen by the garden */
 .gl-labels { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 22; }
 .gl-lbl { position: absolute; left: 0; top: 0; white-space: nowrap; font: inherit; font-weight: 700; color: #5a3a1e; background: #f6e7c4; border: 2px solid #b9925c; border-radius: 7px; box-shadow: 0 2px 5px #0003; pointer-events: none; }
-.gl-lbl.lock { font-size: 12.5px; padding: 1px 7px; background: #fffdf5; border-width: 1.5px; }
+.gl-lbl.lock { display: flex; align-items: center; gap: 4px; font-size: 12.5px; padding: 1px 7px; background: #fffdf5; border-width: 1.5px; }
 .gl-lbl.gate { height: 44px; padding: 0; display: flex; align-items: flex-end; background: none; border: 0; box-shadow: none; pointer-events: auto; cursor: pointer; }
 .gl-lbl.gate > span { font-size: 13.5px; line-height: 1; padding: 7px 10px; background: #f6e7c4; border: 2px solid #b9925c; border-radius: 7px; box-shadow: 0 2px 5px #0003; }
+.gl-lbl.gate > span { max-width: 230px; text-align: center; white-space: normal; }
+.gl-lbl.gate small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.2; font-weight: 600; }
 .gl-lbl.gate:focus-visible { outline: none; }
 .gl-lbl.gate:focus-visible > span { outline: 3px solid #fff; box-shadow: 0 0 0 6px #1f6b4f; }
 .gl-gate { position: absolute; pointer-events: none; }

@@ -23,6 +23,59 @@ interface Kept { kept: number; next_goes: string | null; keep_years: number }
 const words = (s: string) => { const t = s.replace(/_/g, ' '); return t[0]?.toUpperCase() + t.slice(1) }
 const detail = (d: Record<string, unknown>) => Object.entries(d).map(([k, v]) => `${words(k)}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ')
 
+interface Fund { code: string; name: string; short_name: string; category: string; fee: number; risk: string; description: string; status: string; status_note: string | null; documents_version: number; holders: number }
+interface FundsLook { funds: Fund[]; categories: { code: string; title: string }[]; history: { id: number; code: string; at: string; was: Record<string, unknown>; now: Record<string, unknown>; note: string }[] }
+const RISKS = ['Lowest', 'Lower', 'Medium', 'Higher', 'Highest']
+const STATUS: [string, string][] = [['open', 'Open'], ['closed_to_new', 'Closed to new money'], ['suspended', 'Trading paused'], ['closed', 'Closed']]
+const changes = (was: Record<string, unknown>, now: Record<string, unknown>) => Object.keys(now).map((k) => <li key={k}>{words(k)}: <s>{String(was[k] ?? 'none')}</s> → <b>{String(now[k] ?? 'none')}</b></li>)
+
+/** Fund details: look at the change first, then save it with a reason. Every old value is kept. */
+function Funds() {
+  const [d, setD] = useState<FundsLook | null>(null)
+  const [f, setF] = useState<Fund | null>(null)
+  const [docs, setDocs] = useState(false)
+  const [note, setNote] = useState('')
+  const [look, setLook] = useState<{ was: Record<string, unknown>; now: Record<string, unknown> } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const load = useCallback(async () => { const { data, error: e } = await supabase.rpc('owner_funds'); if (e) setError(errorText(e)); else setD(data as FundsLook) }, [])
+  useEffect(() => { void load() }, [load])
+  const set = (x: Partial<Fund>) => { setLook(null); setF((v) => v && { ...v, ...x }) }
+  const send = async (p_look: boolean) => {
+    if (!f) return
+    setBusy(true); setError('')
+    const { name, short_name, category, fee, risk, description, status, status_note } = f
+    const { data, error: e } = await supabase.rpc('owner_fund_save', { p_code: f.code, p_change: { name, short_name, category, fee: Number(fee), risk, description, status, status_note: status_note || null, new_documents: docs }, p_note: note, p_look })
+    setBusy(false)
+    if (e) { setError(errorText(e)); return }
+    if (p_look) { setLook(data as { was: Record<string, unknown>; now: Record<string, unknown> }); return }
+    setLook(null); setF(null); setNote(''); setDocs(false); await load()
+  }
+  const text = (k: 'name' | 'short_name' | 'description' | 'status_note', label: string, max: number) => <label className="fld"><span>{label}</span><input value={f?.[k] ?? ''} maxLength={max} onChange={(e) => set({ [k]: e.target.value })} /></label>
+  const pick = (k: 'category' | 'risk' | 'status', label: string, items: [string, string][]) => <label className="fld"><span>{label}</span><select value={f?.[k]} onChange={(e) => set({ [k]: e.target.value })}>{items.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+  return (
+    <div className="card" id="owner-funds">
+      <b>Fund details</b>
+      <p className="fine">Families see a change the next time they open the app. A fund closed to new money keeps its holders.</p>
+      <label className="fld"><span>Fund</span><select id="fund-pick" value={f?.code ?? ''} onChange={(e) => { setLook(null); setError(''); setF(d?.funds.find((x) => x.code === e.target.value) ?? null) }}><option value="">Choose a fund</option>{d?.funds.map((x) => <option key={x.code} value={x.code}>{x.code} · {x.short_name}{x.status !== 'open' ? ` (${STATUS.find((s) => s[0] === x.status)?.[1]})` : ''}</option>)}</select></label>
+      {f && <>
+        <p className="fine">{f.holders} {f.holders === 1 ? 'teen holds' : 'teens hold'} it. Documents version {f.documents_version}.</p>
+        {text('name', 'Full name', 80)}{text('short_name', 'Short name', 40)}
+        {pick('category', 'Category', (d?.categories ?? []).map((c) => [c.code, c.title]))}
+        <label className="fld"><span>Yearly fee (% of value)</span><input inputMode="decimal" id="fund-fee" value={String(f.fee)} onChange={(e) => set({ fee: e.target.value.replace(/[^0-9.]/g, '') as unknown as number })} /></label>
+        {pick('risk', 'Risk', RISKS.map((r) => [r, r]))}{text('description', 'What it holds', 400)}
+        {pick('status', 'Status', STATUS)}{text('status_note', 'What families are told about the status', 200)}
+        <label className="switch"><input type="checkbox" checked={docs} onChange={(e) => { setLook(null); setDocs(e.target.checked) }} /><span>The issuer has new documents: ask parents to look again before the next order</span></label>
+        <label className="fld"><span>Why (kept in the history)</span><input id="fund-note" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} /></label>
+        {look && <div className="note info" id="fund-look"><div><b>This would change</b><ul>{changes(look.was, look.now)}</ul></div></div>}
+        <button type="button" className="btn sm pri" id="fund-save" disabled={busy} onClick={() => void send(!look)}>{look ? 'Save this change' : 'See what would change'}</button>
+      </>}
+      {error && <p className="err" role="alert">{error}</p>}
+      {!!d?.history.length && <details><summary>History ({d.history.length})</summary>{d.history.map((h) => <div className="act" key={h.id}><b>{h.code} · {fmtDate(h.at)}</b><div className="lbl">{h.note}</div><ul>{changes(h.was, h.now)}</ul></div>)}</details>}
+    </div>
+  )
+}
+
 export default function OwnerMoney() {
   const [d, setD] = useState<Look | null>(null)
   const [kept, setKept] = useState<Kept | null>(null)
@@ -88,6 +141,7 @@ export default function OwnerMoney() {
         </div>
         <button type="button" className="btn" disabled={busy || !cal.day || !cal.name.trim()} onClick={() => void run('owner_calendar_save', { p_day: cal.day, p_name: cal.name.trim(), p_closes_at: cal.closes || null }).then((x) => x && setCal({ day: '', name: '', closes: '' }))}>Save this day</button>
       </Part>
+      <Funds />
       <Part title="Fees">
         <table className="tbl"><thead><tr><th scope="col">Order</th><th scope="col">Fee</th><th scope="col">From</th></tr></thead><tbody>{fees.map((f) => <tr key={f.kind + f.starts_on}><td>{f.kind === 'now' ? 'Buy' : 'Sell'}</td><td>{money(Number(f.flat))} + {Number(f.percent)}%</td><td>{sydDate(f.starts_on)}</td></tr>)}</tbody></table>
         <p className="fine">A new fee starts at least 30 days from today, and every parent is told. Steady plan and milestone orders have no order fee.</p>

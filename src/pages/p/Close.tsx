@@ -74,7 +74,7 @@ export default function Close() {
           <p className="note info">Starting this turns off the steady plan and any PayTo agreement{teen ? ` for ${teen.nickname}` : ''}. Nothing is sold or withdrawn until you do it.</p>
           <p className="muted">Selling can mean a capital gain or loss to report. That’s general information, not advice.</p>
           {err && <p className="err" role="alert">{err}</p>}
-          <button type="button" className="b pri wide" id="close-start" disabled={busy} onClick={() => void run('start_closing')}>{busy ? 'One moment…' : 'Start closing'}</button>
+          <button type="button" className="b pri wide" id="close-start" data-net disabled={busy} onClick={() => void run('start_closing')}>{busy ? 'One moment…' : 'Start closing'}</button>
           {!teen && fam.teens.length > 1 && <p className="muted">Only one teen? You can close a single teen’s account from <Link to="/parent/teens">Usernames, PINs and invite codes</Link>.</p>}
         </>
       ) : s.status === 'cooling' ? (
@@ -95,7 +95,7 @@ export default function Close() {
             <Step k={4} title="Confirm" done={false}><span className="muted" style={{ display: 'block' }}>With your authenticator code. Then {s.cooling_days} days to change your mind.</span></Step>
           </ol>
           {err && <p className="err" role="alert">{err}</p>}
-          <button type="button" className="b danger wide" id="close-confirm" disabled={busy || !s.clear} onClick={() => setSure(true)}>Close {what}</button>
+          <button type="button" className="b danger wide" id="close-confirm" data-net disabled={busy || !s.clear} onClick={() => setSure(true)}>Close {what}</button>
           {!s.clear && <p className="muted center">Finish steps 1 and 2 first.</p>}
           <button type="button" className="b wide" id="close-stop" style={{ marginTop: 8 }} disabled={busy} onClick={() => void run('stop_closing', 'Closing stopped. The account stays open.')}>Keep the account open</button>
         </>
@@ -103,7 +103,7 @@ export default function Close() {
       <Sheet open={sure} onClose={() => setSure(false)} title={`Close ${what}?`}>
         <p style={{ marginTop: 0 }}>In {s?.cooling_days} days {teen ? `${teen.nickname}’s sign-in, tasks, credits and garden are` : 'every sign-in, task, credit and garden in your family is'} deleted for good. Money records, with your names, birth dates and home address, are kept for {s?.keep_years} years.</p>
         {err && <p className="err" role="alert">{err}</p>}
-        <button type="button" className="b danger wide" id="close-sure" disabled={busy} onClick={() => void run('confirm_closing')}>{busy ? 'One moment…' : 'Yes, close it'}</button>
+        <button type="button" className="b danger wide" id="close-sure" data-net disabled={busy} onClick={() => void run('confirm_closing')}>{busy ? 'One moment…' : 'Yes, close it'}</button>
         <button type="button" className="b wide" style={{ marginTop: 8 }} onClick={() => setSure(false)}>Not now</button>
       </Sheet>
     </Flow>

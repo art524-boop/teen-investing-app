@@ -11,7 +11,7 @@ self.addEventListener('push', (event) => {
     tag: d.tag || undefined,
     data: { url: d.url || '/' },
     icon: '/icons/pwa-192.png',
-    badge: '/icons/pwa-192.png',
+    badge: '/icons/badge-96.png' // one colour on clear, as Android asks,
   }))
 })
 

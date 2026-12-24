@@ -461,7 +461,7 @@ export function OrderFlow() {
 
   if (step === 1) return (
     <Flow side="parent" title="How much?" step={1} of={3} onBack={back} onClose={close}
-      footer={<><div className="foot-sum"><span>Total</span><b>{money(total)}</b></div><button type="button" className="b pri wide" disabled={bad || over || !total} onClick={() => large.ask(total, () => setStep(2))} data-tour="order-next">Review</button></>}>
+      footer={<><div className="foot-sum"><span>Total</span><b>{money(total)}</b></div><button type="button" className="b pri wide" disabled={bad || over || !total} data-net onClick={() => large.ask(total, () => setStep(2))} data-tour="order-next">Review</button></>}>
       {basket.map((b, i) => {
         const e = byCode[b.etf_code]
         const n = parseAmount(b.amount)
@@ -512,7 +512,7 @@ export function OrderFlow() {
   const problem = err ? orderProblem(err) : null
   return (
     <Flow side="parent" title="Check and confirm" step={2} of={3} onBack={() => setStep(1)} onClose={close}
-      footer={<button type="button" className="b pri wide" disabled={busy || !acks.ok || bad || over} onClick={confirm} data-tour="order-next">{busy ? 'Placing…' : `Confirm ${money(total + fee.fee)}`}</button>}>
+      footer={<button type="button" className="b pri wide" disabled={busy || !acks.ok || bad || over} data-net onClick={confirm} data-tour="order-next">{busy ? 'Placing…' : `Confirm ${money(total + fee.fee)}`}</button>}>
       <section className="card review" id="order-review" aria-labelledby="rev-h">
         <div className="review-head">
           <FundPlant cat={e1?.category ?? byCode[lines[0]?.etf_code]?.category ?? ''} size={64} />
@@ -655,7 +655,7 @@ export function Steady() {
       <SteadyShowMe amount={plan.amount || 25} freq={plan.frequency ?? 'fortnightly'} auto={plan.auto_amount ?? 100} start={plan.active ? plan.next_due : null} funds={fundNames(plan.etf_split)} saved={plan.active ? w.steady_cash : 0} />
       {canResume
         ? <>
-          <button type="button" className="b pri wide" disabled={busy} onClick={() => void resume()} data-tour="steady-on">{busy ? 'Turning on…' : 'Turn on again'}</button>
+          <button type="button" className="b pri wide" disabled={busy} data-net onClick={() => void resume()} data-tour="steady-on">{busy ? 'Turning on…' : 'Turn on again'}</button>
           <button type="button" className="more-btn" onClick={() => setEdit(true)}>Change plan</button>
         </>
         : <button type="button" className="b pri wide" onClick={() => setEdit(true)} data-tour="steady-on">{plan.active ? 'Change plan' : 'Set up and turn on'}</button>}
@@ -670,7 +670,7 @@ export function Steady() {
         <SplitEditor split={d.split} onChange={(split) => setD({ ...d, split })} amount={au > 0 ? au : 0} />
         {acks.box}
         {(problem || err) && <p className="err" role="alert">{err || problem}</p>}
-        <button type="button" className="b pri wide" disabled={busy || !!problem || !acks.ok} onClick={() => large.ask(Math.max(a, au), () => void save(true))}>{busy ? 'Saving…' : plan.active ? 'Save plan' : 'Turn on'}</button>
+        <button type="button" className="b pri wide" disabled={busy || !!problem || !acks.ok} data-net onClick={() => large.ask(Math.max(a, au), () => void save(true))}>{busy ? 'Saving…' : plan.active ? 'Save plan' : 'Turn on'}</button>
       </Sheet>
       {large.sheet}
       <BankSheet open={bank} onClose={() => { setBank(false); void inv.reload() }} />
@@ -680,7 +680,7 @@ export function Steady() {
 function SegFreq({ value, onChange }: { value: 'weekly' | 'fortnightly' | 'monthly'; onChange: (v: 'weekly' | 'fortnightly' | 'monthly') => void }) {
   return (
     <div className="rd-seg" role="radiogroup" aria-label="How often" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
-      {(['weekly', 'fortnightly', 'monthly'] as const).map((f) => <button key={f} type="button" role="radio" aria-checked={value === f} aria-selected={value === f} onClick={() => onChange(f)}>{FREQ[f]}</button>)}
+      {(['weekly', 'fortnightly', 'monthly'] as const).map((f) => <button key={f} type="button" role="radio" aria-checked={value === f} onClick={() => onChange(f)}>{FREQ[f]}</button>)}
     </div>
   )
 }
@@ -754,7 +754,7 @@ export function Milestones() {
         <SplitEditor split={d.split} onChange={(split) => setD({ ...d, split })} amount={a > 0 ? a : 0} />
         {acks.box}
         {(problem || err) && <p className="err" role="alert">{err || problem}</p>}
-        <button type="button" className="b pri wide" disabled={busy || !!problem || !acks.ok} onClick={() => large.ask(a, () => void save())}>{busy ? 'Saving…' : 'Save'}</button>
+        <button type="button" className="b pri wide" disabled={busy || !!problem || !acks.ok} data-net onClick={() => large.ask(a, () => void save())}>{busy ? 'Saving…' : 'Save'}</button>
       </Sheet>
       {large.sheet}
     </Flow>
@@ -836,7 +836,7 @@ export function MilestoneFlow() {
   }
   return (
     <Flow side="parent" title="Confirm" step={2} of={3} onBack={() => setStep(1)} onClose={home}
-      footer={<button type="button" className="b pri wide" disabled={busy || !!problem || !acks.ok} onClick={approve}>{busy ? 'Approving…' : `Approve and invest ${money(amount)}`}</button>}>
+      footer={<button type="button" className="b pri wide" disabled={busy || !!problem || !acks.ok} data-net onClick={approve}>{busy ? 'Approving…' : `Approve and invest ${money(amount)}`}</button>}>
       <div className="facts card">
         <div><span>From the cash account</span><b>{money(amount)}</b></div>
         <div><span>Cash account after</span><b>{money(free - amount)}</b></div>
