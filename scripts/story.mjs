@@ -65,21 +65,23 @@ await Promise.all(Object.entries(STORY).filter(([who]) => !only || who === only)
   })
   let on = false
   for (const [path, words, act] of steps) {
-    await p.goto(APP + path)
+    // Moves the way a tap does, so the film has no blank page between screens.
+    if (!on) await p.goto(APP + path); else await p.evaluate((x) => { document.querySelectorAll('[data-cap]').forEach((c) => c.remove()); history.pushState({}, '', x); dispatchEvent(new PopStateEvent('popstate')) }, path)
+    await p.waitForTimeout(250)
     await p.waitForFunction(() => document.querySelector('h1, .gl-stage') && !document.querySelector('.skel, [aria-busy=true], .loading'), null, { timeout: 10000 })
     if (!on) { on = true; await film.send('Page.startScreencast', { format: 'jpeg', quality: 82, maxWidth: size.width * 2, maxHeight: size.height * 2 }) }
     await p.evaluate((t) => {
-      const c = document.createElement('div'); c.textContent = t; c.setAttribute('aria-hidden', 'true')
+      const c = document.createElement('div'); c.textContent = t; c.setAttribute('aria-hidden', 'true'); c.dataset.cap = ''
       Object.assign(c.style, { position: 'fixed', left: '12px', right: '12px', bottom: '92px', zIndex: '9999', padding: '10px 14px', borderRadius: '12px', background: '#10231c', color: '#fff', font: '600 15px/1.35 system-ui', textAlign: 'center', pointerEvents: 'none' })
       document.documentElement.append(c)
     }, words)
-    await p.waitForTimeout(4600)
+    await p.waitForTimeout(5200)
     if (act) await act(p)
     await p.evaluate(async () => {
       const far = Math.min(document.documentElement.scrollHeight - innerHeight, 900)
       for (let y = 0; y < far; y += 5) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 16)) }
     })
-    await p.waitForTimeout(2200)
+    await p.waitForTimeout(3200)
   }
   await film.send('Page.stopScreencast'); await ctx.close()
   fs.writeFileSync(`${dir}/list.txt`, frames.map(([n, t], i) => `file '${n}'\nduration ${Math.max(0.001, (frames[i + 1]?.[1] ?? t + 1) - t).toFixed(4)}`).join('\n'))
