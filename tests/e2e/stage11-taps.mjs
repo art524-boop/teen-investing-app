@@ -31,7 +31,7 @@ const SIZES = [
   { w: 320, h: 568, mode: 'night' }, { w: 390, h: 844, mode: 'rain' },
   { w: 430, h: 932, mode: 'night' }, { w: 844, h: 390, mode: 'rain' },
 ]
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const phones = []
 for (const z of SIZES) {
   const ctx = await signedIn(b, teen, { viewport: { width: z.w, height: z.h }, deviceScaleFactor: 1, hasTouch: true, isMobile: z.w < 700 || z.h < 500 })

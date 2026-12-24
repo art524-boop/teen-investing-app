@@ -50,7 +50,7 @@ const parentName = (await read(parent, 'family_snapshot')).family?.parent_name ?
 
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 const k = () => `e2e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 
