@@ -25,6 +25,7 @@ const STORY = {
   parent: [
     ['/parent', 'Home: what each teen has, and what needs you'],
     ['/parent/tasks', 'Tasks your teen has finished, waiting for a yes'],
+    ['/parent/family', 'You decide what a lesson is worth'],
     ['/parent/invest', 'Invest: three ways, in dollars'],
     ['/parent/invest/holdings', 'What Mia owns, fund by fund'],
     ['/parent/invest/orders', 'Every order, with its price, units and settlement day'],
@@ -33,6 +34,7 @@ const STORY = {
     }],
     ['/parent/invest/money', 'Money in and out of the cash account'],
     ['/parent/statements', 'A statement every month, and a tax summary each year'],
+    ['/parent/account/security', 'Every signed-in phone, and a way back in if one is lost'],
     ['/parent/alerts', 'Anything that needs a look is kept here'],
   ],
   teen: [
@@ -40,6 +42,8 @@ const STORY = {
     ['/teen/tasks', 'Tasks earn credits'],
     ['/teen/learn', 'Short lessons earn credits too'],
     ['/teen/learn/m/m1', 'One idea at a time'],
+    ['/teen/learn/quiz/m1', 'Ten questions, and each answer explains itself', async (p) => { await p.locator('.qopt').nth(1).click(); await p.waitForSelector('#quiz-feedback'); await p.waitForTimeout(3500) }],
+    ['/teen/me/garden-name', 'Their own goal on the garden sign', async (p) => { await p.locator('#ggoal').pressSequentially('My first car', { delay: 90 }); await p.waitForTimeout(700); await p.getByRole('button', { name: 'Save' }).click(); await p.waitForTimeout(1500) }],
     ['/teen/money', 'Everything they own, in dollars. They can look, not trade'],
     ['/teen/money/activity', 'Every order, with the parent’s reason'],
     ['/teen/me/levels', 'What each level takes'],
@@ -69,13 +73,13 @@ await Promise.all(Object.entries(STORY).filter(([who]) => !only || who === only)
       Object.assign(c.style, { position: 'fixed', left: '12px', right: '12px', bottom: '92px', zIndex: '9999', padding: '10px 14px', borderRadius: '12px', background: '#10231c', color: '#fff', font: '600 15px/1.35 system-ui', textAlign: 'center', pointerEvents: 'none' })
       document.documentElement.append(c)
     }, words)
-    await p.waitForTimeout(2600)
+    await p.waitForTimeout(4600)
     if (act) await act(p)
     await p.evaluate(async () => {
       const far = Math.min(document.documentElement.scrollHeight - innerHeight, 900)
-      for (let y = 0; y < far; y += 9) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 16)) }
+      for (let y = 0; y < far; y += 5) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 16)) }
     })
-    await p.waitForTimeout(1300)
+    await p.waitForTimeout(2200)
   }
   await film.send('Page.stopScreencast'); await ctx.close()
   fs.writeFileSync(`${dir}/list.txt`, frames.map(([n, t], i) => `file '${n}'\nduration ${Math.max(0.001, (frames[i + 1]?.[1] ?? t + 1) - t).toFixed(4)}`).join('\n'))

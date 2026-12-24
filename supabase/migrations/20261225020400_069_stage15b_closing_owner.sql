@@ -143,7 +143,7 @@ begin
   if not exists (select 1 from unnest(v_ids) i cross join lateral private.cash_lines(i) c) then return null; end if;
   select jsonb_build_object(
     'reason', 'Money records kept after an account closed. Needs legal review: what is kept and for how long.',
-    'parent', (select jsonb_agg(to_jsonb(x) - 'parent_id' - 'family_id' - 'mobile' - 'public_role' - 'tax_resident_au' - 'other_tax_countries' - 'other_names') from public.parent_legal x where x.family_id = p_family),
+    'parent', (select jsonb_agg(to_jsonb(x) - 'parent_id' - 'family_id' - 'mobile' - 'public_role' - 'tax_resident_au' - 'other_tax_countries' - 'other_names' - 'account_purpose' - 'money_from') from public.parent_legal x where x.family_id = p_family),
     'teens', (select jsonb_agg(to_jsonb(x) - 'family_id' - 'tfn_choice' - 'tfn_choice_at' - 'relationship') from public.teen_legal x where x.teen_id = any (v_ids)),
     'orders', (select jsonb_agg(to_jsonb(x) - 'family_id' - 'note' order by x.placed_at) from public.orders x where x.teen_id = any (v_ids)),
     'order_lines', (select jsonb_agg(to_jsonb(x) - 'family_id') from public.order_lines x where x.teen_id = any (v_ids)),

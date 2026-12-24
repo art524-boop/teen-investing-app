@@ -30,6 +30,8 @@ function screen<T extends ComponentType<any>>(load: () => Promise<{ default: T }
 }
 const Start = screen(() => import('./pages/Start'))
 const TourHost = lazy(() => import('./tour/Tour').then((m) => ({ default: m.TourHost })))
+const pub = (k: 'How' | 'Safety' | 'Cost' | 'About' | 'Invitation') => screen(() => import('./pages/Public').then((m) => ({ default: m[k] })))
+const How = pub('How'), Safety = pub('Safety'), Cost = pub('Cost'), About = pub('About'), Invitation = pub('Invitation')
 const LegalIndex = screen(() => import('./pages/Legal'))
 const Accessibility = screen(() => import('./pages/Legal').then((m) => ({ default: m.Accessibility })))
 const LegalDocPage = screen(() => import('./pages/Legal').then((m) => ({ default: m.LegalDocPage })))
@@ -192,6 +194,11 @@ export default function App() {
         <Suspense fallback={<Spinner />}>
         <Routes>
           <Route path="/" element={<Start />} />
+          <Route path="/how-it-works" element={<How />} />
+          <Route path="/safety" element={<Safety />} />
+          <Route path="/cost" element={<Cost />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/invitation" element={<Invitation />} />
           <Route path="/accessibility" element={<Accessibility />} />
           <Route path="/legal" element={<LegalIndex />} />
           <Route path="/legal/fund/:code/:doc" element={<FundDocPage />} />

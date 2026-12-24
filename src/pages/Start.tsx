@@ -131,9 +131,10 @@ function StartScreen() {
         <div className="start-btns st-btns" id="st-start">
           <Link className="b pri wide" to="/parent/login">I'm a parent</Link>
           <Link className="b wide teenbtn" to={last === 'teen' ? '/teen/login' : '/teen/join'}>I'm a teen</Link>
-          <Link className="b ghost wide st-demo" to="/demo"><span>Try the demo family</span><small>your own private copy</small></Link>
+          <Link className="b ghost wide st-demo" to="/demo"><span>I have a demo code</span><small>look around with a made-up family</small></Link>
         </div>
         <p className="start-links st-links">
+          <Link to="/how-it-works">How it works</Link> · <Link to="/safety">Safety</Link> · <Link to="/cost">What it costs</Link> · <Link to="/about">About us</Link><br />
           <Link to="/legal/privacy">Privacy policy</Link> · <Link to="/legal/teen_guide">Teen guide</Link> · <Link to="/legal">Legal documents</Link> · <Link to="/accessibility">Accessibility</Link><br />
           General information only, not financial advice.
         </p>
