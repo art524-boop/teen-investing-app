@@ -4,6 +4,7 @@
 insert into public.app_settings (key, value, note) values
   ('recovery_wait_hours', 72, 'Wait after an authenticator reset is approved by hand, so the parent has time to stop it'),
   ('recovery_hold_hours', 72, 'Money out is paused for this long after an authenticator is replaced'),
+  ('recovery_requests', 0, '1 lets a parent without backup codes ask us to replace their authenticator. Needs an email sender: the warning email is what lets the real owner stop it'),
   ('identity_tries_day', 5, 'Identity checks a parent can send in one day'),
   ('identity_months', 0, 'Months until an identity check needs doing again. 0 = never. The licensee decides')
 on conflict (key) do nothing;
@@ -226,12 +227,19 @@ begin
   return case when found then 'ok' else 'no' end;
 end $$;
 
+-- Off until the owner turns it on and an email sender is connected.
+create or replace function private.recovery_open()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce(private.setting('recovery_requests'), 0) = 1 and private.provider('email') <> 'stub' $$;
+revoke all on function private.recovery_open() from public, anon, authenticated;
+
 create or replace function public.svc_recovery_ask(p_parent uuid)
 returns text language plpgsql security definer set search_path = '' as $$
 declare v_family uuid := (select family_id from public.parents where id = p_parent);
 begin
   perform private.require_service();
   if v_family is null then raise exception 'Not a parent'; end if;
+  if not private.recovery_open() then return 'closed'; end if;
   if (select count(*) from private.recoveries where parent_id = p_parent and asked_at > now() - interval '7 days') >= 3 then return 'limited'; end if;
   update private.recoveries set status = 'stopped', done_at = now() where parent_id = p_parent and status = 'approved' and ready_at <= now() - interval '7 days';
   insert into private.recoveries (parent_id, family_id) values (p_parent, v_family) on conflict do nothing;
@@ -284,7 +292,7 @@ declare r private.recoveries; v_user uuid := auth.uid();
 begin
   if v_user is null or private.jwt_role() <> 'parent' then raise exception 'Only a parent can do this.' using errcode = '42501'; end if;
   select * into r from private.recoveries where parent_id = v_user and status in ('asked', 'approved') and coalesce(ready_at, now()) > now() - interval '7 days' order by asked_at desc limit 1;
-  return jsonb_build_object('status', coalesce(r.status, 'none'), 'asked_at', r.asked_at, 'ready_at', r.ready_at,
+  return jsonb_build_object('can_ask', private.recovery_open(), 'status', coalesce(r.status, 'none'), 'asked_at', r.asked_at, 'ready_at', r.ready_at,
     'codes_left', (select count(*) from private.backup_codes where parent_id = v_user and used_at is null),
     'codes_made_at', (select max(made_at) from private.backup_codes where parent_id = v_user),
     'hold_until', (select until from private.money_holds h join public.parents p on p.family_id = h.family_id where p.id = v_user and until > now()));

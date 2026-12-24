@@ -118,10 +118,11 @@ async function stuck(req: Request, body: Record<string, unknown>, action: string
   }
   if (action === 'ask') {
     const r = await svc('svc_recovery_ask', { p_parent: p.id })
+    if (r === 'closed') throw new HttpError(403, 'closed', 'We can’t replace an authenticator from here yet. A backup code still works.')
     if (r === 'limited') throw new HttpError(429, 'limited', 'You have asked several times this week. We will answer the message you sent.')
     return json(200, { ok: true })
   }
-  if (!(await svc('svc_recovery_ready', { p_parent: p.id }))) throw new HttpError(403, 'not_ready', 'This isn’t ready yet. We’ll email you when it is.')
+  if (!(await svc('svc_recovery_ready', { p_parent: p.id }))) throw new HttpError(403, 'not_ready', 'This isn’t ready yet.')
   await removeAuthenticators(p.id)
   await svc('svc_authenticator_replaced', { p_parent: p.id, p_how: 'recovery', p_keep: p.sessionId })
   return json(200, { ok: true })

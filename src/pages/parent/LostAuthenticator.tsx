@@ -6,7 +6,7 @@ import { Field, Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { callFn, errorText, fmtDate } from '../../lib/api'
 
-export interface Recovery { status: 'none' | 'asked' | 'approved'; asked_at: string | null; ready_at: string | null; codes_left: number; codes_made_at: string | null; hold_until: string | null }
+export interface Recovery { can_ask?: boolean; status: 'none' | 'asked' | 'approved'; asked_at: string | null; ready_at: string | null; codes_left: number; codes_made_at: string | null; hold_until: string | null }
 export async function loadRecovery(): Promise<Recovery> {
   const { data, error } = await supabase.rpc('recovery_state')
   if (error) throw error
@@ -43,7 +43,16 @@ export function LostAuthenticator({ onReplaced, onCancel }: { onReplaced: () => 
           </form>
           <div className="card">
             <h2 style={{ marginTop: 0 }}>No backup codes?</h2>
-            {state.status === 'none' && <>
+            {state.status === 'none' && !state.can_ask && <div id="recovery-closed">
+              <p className="fine">We can’t replace a lost authenticator for you yet, so without a code from it, or a backup code, you can’t log in. These can still get you in:</p>
+              <ul className="fine">
+                <li><b>Your old phone.</b> If it still turns on, the authenticator app on it still works, even without a SIM.</li>
+                <li><b>A new phone.</b> Install the same authenticator app and sign in to it with the account you used before. If it was backed up, your codes come back.</li>
+                <li><b>Another phone or computer where you’re still logged in.</b> It keeps working, except for changes to your security. Don’t log out there.</li>
+              </ul>
+              <p className="fine">If none of these work, tell us from Get help. We’ll have your message, but we can’t let you in until this is ready. Your account and its investments stay as they are, and your teen can still log in.</p>
+            </div>}
+            {state.status === 'none' && state.can_ask && <>
               <p className="fine">We’ll check it’s really you, then wait 3 days before the change, so nobody else can take over your account quickly. We email you at every step.</p>
               <button type="button" className="btn wide" id="ask-recovery" disabled={busy} onClick={() => void run({ action: 'ask' }, load)}>Ask us to replace it</button>
             </>}

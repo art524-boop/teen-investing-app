@@ -171,6 +171,7 @@ export default function ParentTwoStep() {
           <p className="fine">Can't scan? On this phone, choose “enter a setup key” in the app and type:</p>
           <p className="secret" aria-label="Setup key">{mode.secret}</p>
           {codeField}
+          <p className="fine">Once you’re in, save your backup codes in Account, Security. They let you log in if you lose this phone.</p>
         </>
       )}
       <button type="button" className="btn ghost wide" onClick={logOut}>Log out</button>

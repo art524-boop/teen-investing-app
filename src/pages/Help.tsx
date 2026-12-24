@@ -15,7 +15,7 @@ const QA: [string, string][] = [
   ['I forgot my password.', 'On the parent log-in screen, tap “Forgot password?” and enter the email you signed up with. If it has an account, we email you a link (it works for 1 hour). Open it, choose a new password, then enter the 6-digit code from your authenticator app as usual: a new password always needs the code. Any other phone signed in to your account is logged out. No email? Check spam, and ask again after a minute.'],
   ['My teen forgot their PIN.', 'Account → Family settings → Your teens. Choose a new PIN and tell them in person.'],
   ['My teen forgot their username.', 'Account → Family settings → Your teens shows each teen\'s username, next to Reset PIN and New invite code.'],
-  ['I lost my authenticator app.', 'Log in with your email and password, then tap “Lost your authenticator?”. A backup code works straight away. Without one, we check it’s you and wait 3 days before the change. Save your backup codes now, in Account → Security.'],
+  ['I lost my authenticator app.', 'Log in with your email and password, then tap “Lost your authenticator?”. A backup code works straight away. Without one, that screen shows what else can get you in. We can’t always replace a lost authenticator, so save your backup codes now, in Account → Security.'],
   ['I lost a phone.', 'On another phone or computer, log in and open Account → Security. Tap “Log out” next to the lost phone. It stops working straight away. For a teen’s phone, do the same under their name, then give them a new PIN. If your authenticator was on it, use a backup code to log in.'],
   ['How do I delete everything?', 'Account → Family settings → Delete our family\'s data. You\'ll need your password and an authenticator code.'],
 ]

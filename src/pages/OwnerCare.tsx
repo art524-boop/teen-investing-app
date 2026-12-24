@@ -75,7 +75,7 @@ export function OwnerToday({ go }: { go: (tab: 'messages' | 'money' | 'errors') 
 
 interface OCase {
   id: string; ref: string; kind: string; category: string; who: string; family: string | null; family_id: string | null; urgent: boolean; status: string; created_at: string
-  ack_due: string | null; acked_at: string | null; due_on: string; closed_at: string | null; outcome: string | null; by_email: boolean; messages: { us: boolean; body: string; at: string }[]
+  ack_due: string | null; acked_at: string | null; due_on: string; closed_at: string | null; outcome: string | null; by_email: boolean; write_to?: string | null; messages: { us: boolean; body: string; at: string }[]
 }
 interface Cases { counts: { waiting: number; late: number; complaints: number; to_acknowledge: number }; cases: OCase[] }
 export function OwnerCases({ openFamily }: { openFamily: (id: string) => void }) {
@@ -106,6 +106,7 @@ function OneCase({ c, busy, send, openFamily }: { c: OCase; busy: boolean; send:
       {c.family_id && <button type="button" className="btn sm" onClick={() => openFamily(c.family_id!)}>Open the family</button>}
       {c.status !== 'closed' && <>
         <label className="fld"><span>Your answer{c.by_email || c.kind === 'recovery' ? ' (sent by email)' : ''}</span><textarea rows={3} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} /></label>
+        {c.write_to && <p className="warn">No email service is connected, so this answer won’t be sent. Write to <b>{c.write_to}</b> from your own mailbox, then save the same answer here.</p>}
         {c.kind === 'complaint' && <label className="fld"><span>How it ended (needed to close)</span><input maxLength={1000} value={outcome} onChange={(e) => setOutcome(e.target.value)} /></label>}
         <div className="two"><button type="button" className="btn pri" disabled={busy || !body.trim()} onClick={() => void send(body, false, outcome).then((x) => { if (x) setBody('') })}>Send</button>
           <button type="button" className="btn" disabled={busy || (c.kind === 'complaint' && outcome.trim().length < 5)} onClick={() => void send(body, true, outcome)}>{body.trim() ? 'Send and close' : 'Close'}</button></div>

@@ -87,7 +87,9 @@ declare v_family uuid := (select family_id from public.parents where id = p_pare
 begin
   perform private.require_service();
   if v_family is null then raise exception 'Not a parent'; end if;
+  if not private.recovery_open() then return 'closed'; end if;
   if (select count(*) from private.recoveries where parent_id = p_parent and asked_at > now() - interval '7 days') >= 3 then return 'limited'; end if;
+  update private.recoveries set status = 'stopped', done_at = now() where parent_id = p_parent and status = 'approved' and ready_at <= now() - interval '7 days';
   insert into private.recoveries (parent_id, family_id) values (p_parent, v_family) on conflict do nothing;
   if found then
     perform private.open_case('recovery', 'lost_authenticator', 'Asked to replace the authenticator. Check who asked before approving.', p_parent, v_family, 'parent', null);
@@ -283,6 +285,8 @@ begin
                  'complaints', count(*) filter (where kind = 'complaint' and status <> 'closed'), 'to_acknowledge', count(*) filter (where kind = 'complaint' and acked_at is null and status <> 'closed')) from public.support_cases),
     'cases', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'ref', c.ref, 'kind', c.kind, 'category', c.category, 'who', c.who, 'family', private.family_code(c.family_id), 'family_id', c.family_id, 'urgent', c.urgent,
          'status', c.status, 'created_at', c.created_at, 'ack_due', c.ack_due, 'acked_at', c.acked_at, 'due_on', c.due_on, 'closed_at', c.closed_at, 'outcome', c.outcome, 'by_email', c.email is not null,
+         -- With no email service, the owner answers from their own mailbox, so they need the address.
+         'write_to', case when private.provider('email') = 'stub' then c.email end,
          'messages', (select jsonb_agg(jsonb_build_object('us', m.from_us, 'body', m.body, 'at', m.at) order by m.id) from public.support_messages m where m.case_id = c.id)) order by c.status = 'closed', c.urgent desc, c.due_on)
        from (select * from public.support_cases c where case p_status when 'waiting' then c.status = 'open' when 'complaints' then c.kind = 'complaint' when 'closed' then c.status = 'closed' else true end
              order by c.created_at desc limit 200) c), '[]'::jsonb));

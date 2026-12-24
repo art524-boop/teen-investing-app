@@ -781,3 +781,18 @@ begin
   call private.run_step('payments', 'select private.payments_tick()'); commit;
   call private.run_step('push', 'select 1 from (select private.push_kick()) x'); commit;
 end $$;
+
+-- Plans that are already on, in families with no bank account: tell the parent now, before a payment
+-- is missed. The app shows the same thing on Home and on the plan.
+do $$
+declare p record;
+begin
+  for p in update public.plans pl set paused_reason = 'needs_bank'
+            where pl.kind = 'steady' and pl.active and pl.paused_reason is null
+              and not exists (select 1 from public.nominated_accounts n where n.family_id = pl.family_id)
+              and not exists (select 1 from public.families f where f.id = pl.family_id and f.is_demo)
+            returning pl.family_id
+  loop
+    perform private.push_parents(p.family_id, 'steady', 'Steady plan needs your bank account', 'Add your bank account before the next payment, so the plan can collect it.', null, '/parent/invest/money');
+  end loop;
+end $$;
