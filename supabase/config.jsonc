@@ -283,6 +283,15 @@
       //   "sender_name": "Admin"
       // },
 
+      // Our own words (supabase/templates, made by scripts/email-templates.mjs). On the live project these
+      // are pasted into Authentication > Emails; this file only sets the local copy.
+      "template": {
+        "confirmation": { "subject": "Confirm your email", "content_path": "./supabase/templates/confirmation.html" },
+        "recovery": { "subject": "Set a new password", "content_path": "./supabase/templates/recovery.html" },
+        "email_change": { "subject": "Confirm your new email", "content_path": "./supabase/templates/email_change.html" },
+        "reauthentication": { "subject": "Your code", "content_path": "./supabase/templates/reauthentication.html" }
+      },
+
       // Uncomment to customize email template
       // "template": {
       //   "invite": {
@@ -488,7 +497,11 @@
     "provider-webhook": { "verify_jwt": false },
     "demo-login": { "verify_jwt": false },
     "delete-family": { "verify_jwt": false },
-    "signup-code": { "verify_jwt": false }
+    "signup-code": { "verify_jwt": false },
+    "account-security": { "verify_jwt": false },
+    "own-name": { "verify_jwt": false },
+    "visitor-help": { "verify_jwt": false },
+    "email-dispatch": { "verify_jwt": false }
   },
 
   // Experimental features may be deprecated any time

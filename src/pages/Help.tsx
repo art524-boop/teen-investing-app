@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useNavigate } from '../lib/router'
+import { Link, useNavigate } from '../lib/router'
 import { useAuth } from '../lib/auth'
-import { Flow, GlossarySheet, useBack, useUi } from '../components/rd'
+import { Flow, GlossarySheet, Icon, useBack, useUi } from '../components/rd'
 import { resetTips } from '../components/FirstTip'
 import { resetFirstRun, startTour, useTour } from '../tour/store'
 
@@ -13,9 +13,12 @@ const QA: [string, string][] = [
   ['I forgot my password.', 'On the parent log-in screen, tap “Forgot password?” and enter the email you signed up with. If it has an account, we email you a link (it works for 1 hour). Open it, choose a new password, then enter the 6-digit code from your authenticator app as usual: a new password always needs the code. Any other phone signed in to your account is logged out. No email? Check spam, and ask again after a minute.'],
   ['My teen forgot their PIN.', 'Account → Family settings → Your teens. Choose a new PIN and tell them in person.'],
   ['My teen forgot their username.', 'Account → Family settings → Your teens shows each teen\'s username, next to Reset PIN and New invite code.'],
-  ['I lost my authenticator app.', 'For now, contact the app owners so they can reset it.'],
+  ['I lost my authenticator app.', 'Log in with your email and password, then tap “Lost your authenticator?”. A backup code works straight away. Without one, we check it’s you and wait 3 days before the change. Save your backup codes now, in Account → Security.'],
+  ['I lost a phone.', 'On another phone or computer, log in and open Account → Security. Tap “Log out” next to the lost phone. It stops working straight away. For a teen’s phone, do the same under their name, then give them a new PIN. If your authenticator was on it, use a backup code to log in.'],
   ['How do I delete everything?', 'Account → Family settings → Delete our family\'s data. You\'ll need your password and an authenticator code.'],
 ]
+
+const ANCHOR: Record<string, string> = { 'I forgot my password.': 'forgot-password', 'I lost a phone.': 'lost-phone', 'I lost my authenticator app.': 'lost-authenticator' }
 
 /** Help: the tour again (or resume it), the glossary, and a short FAQ. */
 export default function Help() {
@@ -33,7 +36,13 @@ export default function Help() {
   const canResume = !!tour && tour.tour === me && tour.status !== 'finished'
   return (
     <Flow side={side} title="Help" onBack={back}>
-      <p className="muted" style={{ marginTop: -6 }}>Short answers to common questions. Still stuck? Send feedback from the account menu.</p>
+      <p className="muted" style={{ marginTop: -6 }}>Short answers to common questions. </p>
+      <ul className="rows card" id="help-ways">
+        <li><Link className="row-link" to="/help/ask" id="get-help"><span className="grow"><b>Get help</b><span className="muted" style={{ display: 'block' }}>Ask us anything. We answer within 2 working days</span></span><Icon n="chev" size={18} /></Link></li>
+        {me && <li><Link className="row-link" to={me === 'teen' ? '/teen/help/messages' : '/parent/help/messages'}><span className="grow"><b>My messages</b></span><Icon n="chev" size={18} /></Link></li>}
+        <li><Link className="row-link" to="/help/ask?about=not_me"><span className="grow"><b>I don’t recognise something</b></span><Icon n="chev" size={18} /></Link></li>
+        <li><Link className="row-link" to="/help/ask?kind=complaint"><span className="grow"><b>Make a complaint</b></span><Icon n="chev" size={18} /></Link></li>
+      </ul>
       {me && (
         <div className="help-tour">
           {canResume && <button type="button" className="b pri wide" onClick={() => go(tour!.step, !!tour!.all)} id="resume-tour">Resume tour</button>}
@@ -42,7 +51,7 @@ export default function Help() {
       )}
       <button type="button" className="b wide" onClick={() => setWords(true)} style={{ margin: '8px 0 12px' }} id="open-glossary">Words to know (glossary)</button>
       {QA.map(([q, a]) => (
-        <details className="card" key={q} id={q === 'I forgot my password.' ? 'forgot-password' : undefined} open={q === 'I forgot my password.' && window.location.hash === '#forgot-password' ? true : undefined}>
+        <details className="card" key={q} id={ANCHOR[q]} open={ANCHOR[q] && window.location.hash === `#${ANCHOR[q]}` ? true : undefined}>
           <summary><b>{q}</b></summary>
           <p style={{ marginBottom: 0 }}>{a}</p>
         </details>

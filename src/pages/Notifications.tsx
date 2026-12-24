@@ -36,7 +36,7 @@ export default function Notifications() {
   const support = pushSupport()
   useEffect(() => {
     void currentSubscription().then((s) => setOn(!!s))
-    void loadPrefs().then(setPrefs).catch(() => setPrefs({ off: [], show_amounts: false, quiet_from: null, quiet_to: null }))
+    void loadPrefs().then(setPrefs).catch(() => setPrefs({ off: [], show_amounts: false, quiet_from: null, quiet_to: null, news: false }))
   }, [])
   const toggleDevice = async () => {
     setBusy(true); setMsg(null)
@@ -104,6 +104,12 @@ export default function Notifications() {
             <label className="fld grow"><span>To</span><select value={prefs.quiet_to ?? 7} onChange={(e) => void save({ ...prefs, quiet_to: Number(e.target.value) })}>{HOURS}</select></label>
           </div>}
         </fieldset>
+      )}
+      {prefs && !fam.isDemo && !teen && (
+        <label className="switch-row card" id="news-row">
+          <span className="grow"><b>News by email</b><span className="muted" style={{ display: 'block' }}>What’s new in the app, now and then. Off unless you turn it on, and every email has a link to stop them.</span></span>
+          <input type="checkbox" role="switch" checked={prefs.news} onChange={() => void save({ ...prefs, news: !prefs.news })} />
+        </label>
       )}
       {!fam.isDemo && <Delivered />}
       <p><Link to={teen ? '/teen/alerts' : '/parent/alerts'}>See all your alerts</Link></p>

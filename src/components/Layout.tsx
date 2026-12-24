@@ -8,6 +8,7 @@ import { applyUpdate, useUpdateReady } from '../lib/pwa'
 import { useFamilyMaybe } from '../lib/familyData'
 import { demoTail } from '../lib/demo'
 import { APP_NAME } from '../lib/app'
+import { Notice } from './Notice'
 import { Logo } from '../art/Art'
 
 const EntrySide = lazy(() => import('./EntrySide'))
@@ -37,6 +38,7 @@ export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen
     <div className={`app ${side === 'teen' ? 'teen' : ''} ${tabs ? 'has-tabs' : ''}${entry ? ' entry' : ''}`}>
       {entry && wide && <Suspense fallback={<div className="entry-side" />}><EntrySide side={side} /></Suspense>}
       <TopBanner />
+      <Notice />
       <OfflineBanner />
       <UpdateBanner />
       <main className="scr" ref={mainRef} id="main">

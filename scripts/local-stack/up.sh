@@ -40,6 +40,9 @@ if [ ! -f "$S15_HOME/fn.env" ]; then
    printf 'TEEN_PIN_SECRET=local-%s\nPARENT_PIN_SECRET=local-%s\n' "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" >"$S15_HOME/fn.env"
    printf 'export DEMO_CODE=LOCAL%s\nexport E2E_PASSWORD=Lt-%s\n' "$(openssl rand -hex 4 | tr a-f A-F)" "$(openssl rand -hex 12)" >"$S15_HOME/secrets.sh")
 fi
+# Emails from the queue go to the local mail catcher (http://127.0.0.1:54324), never outside.
+grep -q EMAIL_PROVIDER "$S15_HOME/fn.env" || printf 'EMAIL_PROVIDER=mailpit\nEMAIL_URL=http://%s:8025\n' "$(docker ps --format '{{.Names}}' | grep '^supabase_inbucket_' | head -1)" >>"$S15_HOME/fn.env"
+psql "$DB" -qAt -c "update private.providers set provider = 'mailpit', live = true where kind = 'email'" >/dev/null 2>&1 || true
 . "$S15_HOME/secrets.sh"
 psql "$DB" -qAt -v h="$(printf %s "$DEMO_CODE" | sha256sum | cut -d' ' -f1)" >/dev/null <<'SQL'
 insert into private.demo_family (id, code_hash) values (1, :'h') on conflict (id) do update set code_hash = excluded.code_hash;

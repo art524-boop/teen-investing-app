@@ -274,3 +274,24 @@ a.row-link.card:hover { background: #fbfdfb; }
 .pill.st-filled, .pill.st-good { background: #e3f4ea; color: #17603a; }
 .pill.st-waiting, .pill.st-wait, .pill.st-part_filled { background: #fff3d6; color: #7a5300; }
 .pill.st-rejected, .pill.st-bad { background: #fde8e6; color: #9b2c22; }
+
+/* ---------- Stage 15c: security, help, documents and the owner console */
+.rd-app .qr { display: block; width: 200px; height: 200px; margin: 8px auto; background: #fff; padding: 8px; border-radius: 12px; border: 1px solid var(--line); }
+.rd-app .secret { font-family: ui-monospace, Menlo, monospace; word-break: break-all; color: var(--ink); }
+.codes { list-style: none; margin: 12px 0; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; background: var(--soft); border-radius: 14px; font: 600 16px/1.6 ui-monospace, Menlo, monospace; }
+.case > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; }
+.case > summary::-webkit-details-marker { display: none; }
+.talk { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
+.talk li { background: var(--soft); border-radius: 14px 14px 14px 4px; padding: 10px 14px; margin-right: 24px; }
+.talk li.us { background: #e4f5e8; border-radius: 14px 14px 4px 14px; margin: 0 0 0 24px; }
+.talk p { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.app-notice { padding: 10px 16px; text-align: center; font-size: 15px; background: var(--calm); color: #1d4558; }
+.app-notice.problem { background: #fdecea; color: #7d231c; font-weight: 600; }
+a.note { text-decoration: none; }
+.note a { color: inherit; font-weight: 600; }
+.warnbox { background: #fff1c7; border-color: #e6c25a; color: var(--warn-ink); }
+.sheet#family-file { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+.diff ins, .diff del { display: block; text-decoration: none; padding: 4px 8px; margin: 2px 0; border-radius: 6px; font-size: 14px; }
+.diff ins { background: #e4f5e8; color: #1d5a35; } .diff ins::before { content: '+ '; }
+.diff del { background: #fdecea; color: #7d231c; } .diff del::before { content: '\2212  '; }
+@media print { .noprint { display: none !important; } .sheet#family-file { border: 0; padding: 0; } }

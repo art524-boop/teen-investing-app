@@ -4,6 +4,7 @@
 // It keeps supabase-js's storage key, so anyone already signed in stays signed in.
 import { AuthClient } from '@supabase/auth-js'
 import { PostgrestClient } from '@supabase/postgrest-js'
+import { clearPhone } from './device'
 import type { RealtimeChannel, RealtimeClient } from '@supabase/realtime-js'
 
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string
@@ -88,6 +89,19 @@ function nudgePush() {
   }, 1500)
 }
 
+let leaving = false
+function signedOutElsewhere() {
+  if (leaving) return
+  leaving = true
+  void sessionToken().then(async (t) => {
+    let role = ''
+    try { role = JSON.parse(atob((t ?? '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).app_metadata?.role } catch { /* no token left */ }
+    await auth.signOut({ scope: 'local' }).catch(() => {})
+    clearPhone()
+    window.location.replace(role === 'teen' ? '/teen/login?out=1' : '/parent/login?out=1')
+  })
+}
+
 /** Every database call carries the signed-in user's token (or the publishable key when signed out). */
 const authFetch: typeof fetch = async (input, init) => {
   const send = async () => {
@@ -102,6 +116,11 @@ const authFetch: typeof fetch = async (input, init) => {
   let res: Response
   try { res = await send() } catch (e) { markStep(`${name} failed`); throw e }
   markStep(`${name} ${res.status}`)
+  // Logged out from another phone, or the password changed: start again at the log-in screen.
+  if (res.status === 401) {
+    const body = await res.clone().json().catch(() => null) as { hint?: string } | null
+    if (body?.hint === 'signed_out') signedOutElsewhere()
+  }
   if (res.status === 403) {
     const body = await res.clone().json().catch(() => null) as { hint?: string } | null
     if (body?.hint === 'totp_required') {
