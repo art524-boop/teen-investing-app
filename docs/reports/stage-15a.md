@@ -33,5 +33,5 @@ address must be added to the function setting `APP_ORIGINS`.
   calculation. All 7 were fixed and have tests.
 
 ## Undo
-The migrations (061 to 064) only add things, and version 0.10.0 keeps working on them. To go back, publish the last
+The migrations (062 to 064) only add things, and version 0.10.0 keeps working on them. To go back, publish the last
 Netlify deploy and run `supabase/golive/stage15a_golive_undo.sql`.
