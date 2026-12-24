@@ -249,3 +249,6 @@
 /* ---------- teens: the build-your-garden game (Stage 13b) loads in here; game.css has the rest */
 .st-game-wait { min-height: 320px; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; text-align: center; }
 .st-game-wait p { margin: 0; color: var(--muted); }
+
+/* The smallest phones: a wide fallback font must not push the counter out of its card. */
+@media (max-width: 340px) { .st-count { max-width: 100%; white-space: normal; font-size: 11px; padding: 1px 6px; } }

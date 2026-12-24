@@ -236,7 +236,9 @@ if (PIN_ON) {
     check(pr?.[0]?.off?.includes('weekly'), 'turning one kind off is saved', JSON.stringify(pr))
   } else check(false, 'a Weekly summary switch is listed')
   await shot(p, 'notifications-parent')
-  await p.locator('#push-toggle').click()
+  // Some test browsers can't show notifications at all: the button is off and the screen says what to do.
+  await p.waitForFunction(() => !/Checking/.test(document.querySelector('#push-toggle')?.closest('.card')?.textContent ?? 'Checking'), null, { timeout: 10000 }).catch(() => {})
+  if (await p.locator('#push-toggle').isEnabled()) await p.locator('#push-toggle').click()
   const msg = p.locator('.ok-msg, .err').first()
   await msg.waitFor({ state: 'visible', timeout: 20000 }).catch(() => {})
   const said = (await msg.textContent().catch(() => ""))?.trim() ?? ""
