@@ -480,3 +480,5 @@ html { scroll-padding: 76px 0 150px; }
   .rows.taskgrid > li, .teen .rows.taskgrid > li, .rd-app.two-pane .rows.fundgrid > li { border-top: 0; border-bottom: 1px solid #1d4a3b14; }
   .rows.taskgrid > li:last-child, .rows.taskgrid > li:nth-last-child(2):nth-child(odd), .rows.fundgrid > li:last-child, .rows.fundgrid > li:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
 }
+.nb { white-space: nowrap; }
+.waitnote { margin: 10px 0 0; }

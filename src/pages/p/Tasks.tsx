@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { PROOF_LABEL, useFamily, type Idea, type Module, type Progress, type Proof, type Shoutout, type Submission, type Task, type TeenLite } from '../../lib/familyData'
-import { auDate, dueWords, sydDay } from '../../lib/stats'
+import { auDate, dueWords, sydDay, plural } from '../../lib/stats'
 import { Avatar, Coin, Empty, Flow, Icon, Segments, Sheet, useBack, useMore, useUi } from '../../components/rd'
 import { PShell, TeenBar, useLevelsWaiting, useTeen } from './common'
 import { whole } from '../../lib/invest'
@@ -247,13 +247,13 @@ function TaskList({ title = 'Tasks' }: { title?: string }) {
   if (!teen) return <Empty icon="party" title="Add your teen first" action={<Link className="b pri wide" to="/parent/add-teen">Add a teen</Link>} />
   return (
     <>
-      <div className="row listhead"><h2 className="sec">{title}</h2><Link className="b pri sm" to="/parent/tasks/new"><Icon n="plus" size={18} />Add task</Link></div>
+      <div className="row listhead"><h2 className="sec" tabIndex={-1}>{title}</h2><Link className="b pri sm" to="/parent/tasks/new"><Icon n="plus" size={18} />Add task</Link></div>
       {fam.teens.length > 1 && <TeenBar teen={teen} />}
       {live.length ? (
         <ul className="rows card taskgrid" style={{ marginTop: 12 }}>
           {list.map((t) => (
             <li key={t.id}><Link className="row-link" to={`/parent/tasks/${t.id}`}>
-              <span className="grow"><b>{t.title}</b><span className="muted one">{t.repeats === 'weekly' ? 'Weekly' : 'One-off'} · {statusWord(t)}{t.due_date ? ` · due ${auDate(t.due_date)}` : ''}</span></span>
+              <span className="grow"><b>{t.title}</b><span className="muted one">{plural(t.credits, 'credit')} · {t.repeats === 'weekly' ? 'weekly' : 'one-off'} · {statusWord(t)}{t.due_date ? ` · due ${auDate(t.due_date)}` : ''}</span></span>
               <Coin n={t.credits} /><Icon n="chev" size={18} />
             </Link></li>
           ))}
@@ -423,6 +423,8 @@ export function AddTaskFlow() {
     say(`Task added — ${teen.nickname} can see it now`)
     tourEvent('task-added')
     close()
+    // The form is gone: keyboard and screen-reader users land on the list's heading, not at the top of the page.
+    window.setTimeout(() => document.querySelector<HTMLElement>('.rd-main h2, h1')?.focus(), 80)
   }
   const footer = step === 1
     ? <button type="button" className="b pri wide" disabled={!t.title.trim() || !teen} onClick={() => setStep(2)}>Next</button>

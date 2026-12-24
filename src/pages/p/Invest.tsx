@@ -97,6 +97,8 @@ function InvestBody({ teen }: { teen: TeenLite }) {
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const hold = [...pf.holdings].sort((a, b) => b.value - a.value)
   const waiting = inv.orders.filter((o) => o.teen_id === teen.id && isOpenOrder(o))
+  const waitingSum = waiting.filter((o) => o.kind !== 'sell').reduce((s, o) => s + Number(o.amount), 0)
+  const mkt = useMarketNow()
   const steady = inv.plans.find((p) => p.teen_id === teen.id && p.kind === 'steady')
   const st = teenLevel(teen.id, fam.balances[teen.id] ?? 0, inv.plans, inv.milestones)
   const free = inv.wallets[teen.id]?.free_cash ?? 0
@@ -121,6 +123,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
         <div className="lbl" id="inv-total">{teen.nickname}'s investments</div>
         <div className="big">{money(pf.value)}</div>
         <SinceStart pf={pf} />
+        {waitingSum > 0 && <p className="note info waitnote" id="invest-waiting"><Link to="/parent/invest/orders">{money(waitingSum)} waiting to buy</Link>. {mkt.open ? 'It goes through shortly.' : `It goes through ${openWords(mkt.nextOpen, mkt.now)}.`}</p>}
         {pts.length > 1
           ? <TimeChart data={pts} series={[{ key: 'value', label: 'Value', colour: '#1f6b4f', fill: '#1f6b4f14' }, { key: 'put_in', label: 'Money put in', colour: '#8a9a93', dash: true, step: true }]}
             summary={`Value over ${rangeWords[range]}: ${money(pts[0].value)} to ${money(pts[pts.length - 1].value)}, with ${money(pts[pts.length - 1].put_in)} put in.`} />
@@ -141,7 +144,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
           </ul>
           {hold.length > 0 && <Link className="more-btn" to="/parent/invest/holdings">See all holdings{hold.length > 4 ? ` (${hold.length})` : ''}</Link>}
         </>
-      ) : <p className="muted">Nothing bought yet. Tap <b>Buy a fund</b> to start.</p>}
+      ) : <p className="muted">{waitingSum > 0 ? 'The first fund shows here once the order goes through.' : <>Nothing bought yet. Tap <b>Buy a fund</b> to start.</>}</p>}
 
       </Cols>
       <Disclaimer />
@@ -198,10 +201,10 @@ export function Holdings() {
       {teen && <p className="muted forteen">For {teen.nickname}</p>}
       <Cols swap side={<>
       <ul className="rows card">
-        {list.map((h) => { const e = byCode[h.etf_code]; return <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/etf/${h.etf_code}`}><FundPlant cat={e?.category ?? ''} size={36} /><span className="grow"><b>{e?.short_name ?? h.etf_code}</b><span className="muted one">{units(h.units)} units · put in {money(h.invested)}</span></span><span className="num"><b>{money(h.value)}</b><span className={h.value >= h.invested ? 'up' : 'down'}>{signed(h.value - h.invested)}</span></span><Icon n="chev" size={16} /></Link></li> })}
+        {list.map((h) => { const e = byCode[h.etf_code]; return <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/etf/${h.etf_code}`}><FundPlant cat={e?.category ?? ''} size={36} /><span className="grow"><b>{e?.short_name ?? h.etf_code}</b><span className="muted one"><span className="nb">{units(h.units)} units</span> · <span className="nb">put in {money(h.invested)}</span></span></span><span className="num"><b>{money(h.value)}</b><span className={h.value >= h.invested ? 'up' : 'down'}>{signed(h.value - h.invested)}</span></span><Icon n="chev" size={16} /></Link></li> })}
       </ul>
       {more}
-      {!pf.holdings.length && <p className="muted">Nothing bought yet.</p>}
+      {!pf.holdings.length && <p className="muted">{inv.orders.some((o) => o.teen_id === teen?.id && o.kind !== 'sell' && isOpenOrder(o)) ? <>An order is waiting for the market to open. <Link to="/parent/invest/orders">See it</Link></> : 'Nothing bought yet.'}</p>}
       </>}>
       <div className="card"><div className="row"><div className="grow"><div className="lbl">Total</div><div className="big">{money(pf.value)}</div><SinceStart pf={pf} /><div className="muted">{money(pf.put)} put in</div>{teen && <WhyMoved teenId={teen.id} />}</div>{pf.holdings.length > 0 && <button type="button" className="b sm" id="holdings-sell" onClick={() => setSell(true)}>Sell a fund</button>}</div>{parts.length > 0 && <MixBar parts={parts} />}</div>
       </Cols>
@@ -491,7 +494,11 @@ export function OrderFlow() {
           </div>
         )
       })}
-      {basket.length === 1 && inv.quotes[basket[0].etf_code] && <p className="hint" id="order-price">Last price {money(inv.quotes[basket[0].etf_code].price)}, {sydDate(inv.quotes[basket[0].etf_code].date)}{total > 0 ? ` · ${aboutUnits(total, inv.quotes[basket[0].etf_code].price)}` : ''} · {fee.label} {money(fee.fee)}</p>}
+      {basket.length === 1 && inv.quotes[basket[0].etf_code] && <dl className="card quickfacts" id="order-price">
+        <div><dt>Last price</dt><dd>{money(inv.quotes[basket[0].etf_code].price)}, {sydDate(inv.quotes[basket[0].etf_code].date)}</dd></div>
+        {total > 0 && <div><dt>You’d get</dt><dd>{aboutUnits(total, inv.quotes[basket[0].etf_code].price)}</dd></div>}
+        <div><dt>{fee.label}</dt><dd>{money(fee.fee)}</dd></div>
+      </dl>}
       <button type="button" className="b dash wide" onClick={() => setAdding(true)}><Icon n="plus" size={18} />Add another fund</button>
       <p className="hint">Min {whole(inv.minPerEtf)} per fund · <b>{money(free)}</b> free in the cash account{over ? ' — that’s less than the total.' : ''}</p>
       {over && <button type="button" className="b wide" onClick={() => setAddMoney(true)}>Add money</button>}
@@ -556,7 +563,7 @@ export function OrderFlow() {
 
 /* ------------------------------------------------------------------ plan editor (steady plan and milestones) */
 
-function SplitEditor({ split, onChange, amount }: { split: Split; onChange: (s: Split) => void; amount: number }) {
+function SplitEditor({ split, onChange, amount, per }: { split: Split; onChange: (s: Split) => void; amount: number; per: string }) {
   const inv = useInvest()
   const [add, setAdd] = useState(false)
   const ids = Object.keys(split).sort()
@@ -571,7 +578,7 @@ function SplitEditor({ split, onChange, amount }: { split: Split; onChange: (s: 
       {ids.map((id) => (
         <div className="splitrow" key={id}>
           <FundPlant cat={byCode[id]?.category ?? ''} size={36} />
-          <span className="grow"><b>{byCode[id]?.short_name ?? id}</b><span className="muted one">{money((amount * split[id]) / 100)} each time</span></span>
+          <span className="grow"><b>{byCode[id]?.short_name ?? id}</b><span className="muted one">{money((amount * split[id]) / 100)} {per}</span></span>
           <button type="button" className="icon-btn" aria-label={`Less ${byCode[id]?.short_name}`} disabled={split[id] <= 0} onClick={() => set(id, split[id] - 10)}>−</button>
           <label className="pcin"><span className="sr-only">Percent for {byCode[id]?.short_name}</span><input inputMode="numeric" value={split[id]} onChange={(e) => set(id, Number(e.target.value.replace(/\D/g, '')) || 0)} />%</label>
           <button type="button" className="icon-btn" aria-label={`More ${byCode[id]?.short_name}`} disabled={split[id] >= 100} onClick={() => set(id, split[id] + 10)}>+</button>
@@ -688,7 +695,7 @@ export function Steady() {
         <div className="lbl">How often</div>
         <div className="segwrap"><SegFreq value={d.freq} onChange={(freq) => setD({ ...d, freq })} /></div>
         <label className="fld"><span>Invest once it reaches (at least $100)</span><span className="money-in"><span aria-hidden="true">$</span><input inputMode="decimal" value={d.auto} onChange={(e) => setD({ ...d, auto: e.target.value.replace(/[^\d.]/g, '') })} /></span></label>
-        <SplitEditor split={d.split} onChange={(split) => setD({ ...d, split })} amount={au > 0 ? au : 0} />
+        <SplitEditor split={d.split} onChange={(split) => setD({ ...d, split })} amount={au > 0 ? au : 0} per={`of each ${whole(au > 0 ? au : 100)}`} />
         {acks.box}
         {(problem || err) && <p className="err" role="alert">{err || problem}</p>}
         <button type="button" className="b pri wide" disabled={busy || !!problem || !acks.ok} data-net onClick={() => large.ask(Math.max(a, au), () => void save(true))}>{busy ? 'Saving…' : plan.active ? 'Save plan' : 'Turn on'}</button>
@@ -785,7 +792,7 @@ export function Milestones() {
         <label className="fld"><span>Amount per level (at least $100, no upper limit)</span><span className="money-in"><span aria-hidden="true">$</span><input inputMode="numeric" value={d.amount} onChange={(e) => setD({ ...d, amount: e.target.value.replace(/[^\d]/g, '') })} /></span></label>
         <p className="hint">Each level needs that many credits, and invests that amount from the cash account.</p>
         <label className="fld"><span>Family perk for the next level</span><input value={d.perk} maxLength={60} placeholder="For example, movie night" onChange={(e) => setD({ ...d, perk: e.target.value })} /></label>
-        <SplitEditor split={d.split} onChange={(split) => setD({ ...d, split })} amount={a > 0 ? a : 0} />
+        <SplitEditor split={d.split} onChange={(split) => setD({ ...d, split })} amount={a > 0 ? a : 0} per="each level" />
         {acks.box}
         {(problem || err) && <p className="err" role="alert">{err || problem}</p>}
         <button type="button" className="b pri wide" disabled={busy || !!problem || !acks.ok} data-net onClick={() => large.ask(a, () => void save())}>{busy ? 'Saving…' : 'Save'}</button>
@@ -831,8 +838,9 @@ export function MilestoneFlow() {
   )
 
   if (!st.pending) return (
-    <Flow side="parent" title="Not reached yet" onBack={() => navigate('/parent/invest/milestones', { replace: true })}>
-      <p className="muted">{levelLine(st)}.</p>
+    <Flow side="parent" title={st.done.length ? `Level ${st.done.length} is done` : 'Not reached yet'} onBack={() => navigate('/parent/invest/milestones', { replace: true })}>
+      <p>{st.done.length > 0 && <>You approved it, so there’s nothing to do here. </>}{levelLine(st)}.</p>
+      {st.done.length > 0 && <Link className="b pri wide" style={{ marginBottom: 8 }} to="/parent/invest/milestones">See milestones</Link>}
       <Link className="b wide" to="/parent/tasks?s=approve">Go to Tasks</Link>
     </Flow>
   )

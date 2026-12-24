@@ -22,13 +22,16 @@ export function MovedList({ list }: { list: MonthWeather['categories'] }) {
 /** "Why it moved": a link that opens the list, with the reminder that ups and downs are normal. */
 export function WhyMoved({ teenId }: { teenId: string }) {
   const [open, setOpen] = useState(false)
-  const list = useGarden(teenId, null).snap?.weather.categories
+  const wx = useGarden(teenId, null).snap?.weather
+  const list = wx?.categories
+  // The month the figures are for, by name: "last month" would be wrong while a month is still running.
+  const month = wx?.month ? new Intl.DateTimeFormat('en-AU', { month: 'long', timeZone: 'UTC' }).format(new Date(`${wx.month.slice(0, 7)}-15T00:00:00Z`)) : 'the last month'
   if (!list?.length) return null
   return (
     <>
       <button type="button" className="linkish" id="why-moved" onClick={() => setOpen(true)}>Why it moved</button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Why it moved">
-        <p>Prices change every trading day as people buy and sell. Falls are normal, and nothing is lost for good unless it’s sold for less. Here is how each kind of fund you hold did last month.</p>
+        <p>Prices change every trading day as people buy and sell. Falls are normal, but a fund may not recover. Here is how each kind of fund held did in {month}. The change “since start” counts what is held now, without past sales or fund payments.</p>
         <MovedList list={list} />
       </Sheet>
     </>

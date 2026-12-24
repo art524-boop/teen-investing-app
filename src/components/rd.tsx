@@ -252,7 +252,7 @@ export function Flow({ side, title, step, of, onBack, onClose, children, footer,
 }) {
   useTitle(title)
   const h = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { h.current?.focus() }, [title])
+  useEffect(() => { if (!document.querySelector('.reward')) h.current?.focus() }, [title])
   const problem = useFamilyProblem()
   return (
     <div className={`rd-app ${side} flow${wide ? ' two-pane' : ''}`}>

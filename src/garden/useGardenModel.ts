@@ -96,6 +96,7 @@ export function useGardenModel(teen: TeenLite | undefined) {
         putIn: fs.length ? fs.reduce((a, f) => a + f.put_in, 0) : undefined,
         lesson: mod ? { id: mod.id, title: mod.title } : undefined,
         fed: fed.length ? fed : undefined,
+        sold: inv.orders.filter((o) => o.teen_id === id && o.kind === 'sell' && o.status === 'filled').flatMap((o) => o.lines).filter((l) => cat[l.etf_code] === p.category).reduce((a, l) => a + Number(l.amount), 0) || undefined,
         fedBy: fed.length ? splitBySource(inv.sources, id, px, fam.parentName, { only: (code) => cat[code] === p.category, total: value }) : undefined,
       }
     })

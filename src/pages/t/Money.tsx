@@ -172,13 +172,27 @@ export function TeenFund() {
     if (!all || !f) return []
     const fills = inv.orders.filter((o) => o.teen_id === teenId && o.status === 'filled' && o.filled_at)
       .flatMap((o) => o.lines.filter((l) => l.etf_code === code).map((l) => ({ d: sydDay(o.filled_at!), u: (o.kind === 'sell' ? -1 : 1) * Number(l.units ?? 0), a: Number(l.amount) })))
-    return all.filter((p) => p.date >= f.first_bought && p.date <= f.price_date).map((p) => {
-      const held = fills.filter((x) => x.d <= p.date)
-      return { date: p.date, value: Math.round(held.reduce((s, x) => s + x.u, 0) * p.price * 100) / 100, put_in: held.reduce((s, x) => s + x.a, 0) }
-    })
+    fills.sort((a, b) => a.d.localeCompare(b.d))
+    // A sale uses up the oldest units first, as the server does, so "put in" falls by what those units cost.
+    const cost = (day: string) => {
+      const lots: { u: number; a: number }[] = []
+      for (const x of fills) {
+        if (x.d > day) break
+        if (x.u >= 0) { lots.push({ u: x.u, a: x.a }); continue }
+        let left = -x.u
+        while (left > 1e-9 && lots.length) {
+          const l = lots[0], k = Math.min(left, l.u)
+          l.a -= l.a * (k / l.u); l.u -= k; left -= k
+          if (l.u <= 1e-9) lots.shift()
+        }
+      }
+      return Math.round(lots.reduce((s, l) => s + l.a, 0) * 100) / 100
+    }
+    return all.filter((p) => p.date >= f.first_bought && p.date <= f.price_date).map((p) => ({
+      date: p.date, value: Math.round(fills.filter((x) => x.d <= p.date).reduce((s, x) => s + x.u, 0) * p.price * 100) / 100, put_in: cost(p.date),
+    }))
   }, [all, f, inv.orders, teenId, code])
-  // Once some was sold, "put in" on past days isn't the sum of the buys: the line is left out.
-  const sold = inv.orders.some((o) => o.teen_id === teenId && o.kind === 'sell' && o.status === 'filled' && o.lines.some((l) => l.etf_code === code))
+  const sales = inv.orders.filter((o) => o.teen_id === teenId && o.kind === 'sell' && o.status === 'filled' && o.filled_at && o.lines.some((l) => l.etf_code === code))
   if (ti.data && !f) return <Navigate to="/teen/money" replace />
   const mod = fam.modules.find((m) => m.id === f?.learn_module)
   const modOpen = !!mod && (fam.topics.find((t) => t.id === mod.topic_id)?.unlock_level ?? 99) <= (me?.unlocked_level ?? 0)
@@ -195,7 +209,8 @@ export function TeenFund() {
           </div>
         </div>
         {pts.length > 1 && <div className="card"><div className="lbl">Since you first bought it</div>
-          <TimeChart data={pts} series={sold ? SERIES.slice(0, 1) : SERIES} summary={`${f.short_name} from ${auDate(pts[0].date)} (${money(pts[0].value)}) to ${auDate(pts[pts.length - 1].date)} (${money(pts[pts.length - 1].value)}).`} /></div>}
+          <TimeChart data={pts} series={SERIES} summary={`${f.short_name} from ${auDate(pts[0].date)} (${money(pts[0].value)}) to ${auDate(pts[pts.length - 1].date)} (${money(pts[pts.length - 1].value)}).`} />
+          {sales.map((o) => <p className="hint" key={o.id}>{fam.parentName} sold {money(o.amount)} on {auDate(sydDay(o.filled_at!))}. That’s the step down on the chart, not a fall in price.</p>)}</div>}
         <div className="facts card" style={{ marginTop: 12 }}>
           <div className="wide"><span>What it is</span><b className="norm">{f.description || f.what}</b></div>
           <div><span>Type</span><b>{f.category_title}</b></div>
@@ -246,7 +261,7 @@ export function TeenActivity() {
         <ul className="rows card act" id="teen-activity">
           {rows.map((r) => (
             <li key={r.id} className="row-static">
-              <span className="grow"><b className="clamp2">{r.title}</b><span className="muted clamp2">{auDate(sydDay(r.at))}{r.status ? ` · ${r.status === 'Filled' ? (/sale|sold/i.test(r.title) ? 'Sold' : 'Bought') : r.status === 'Waiting' ? 'Waiting for the market' : r.status}` : ''}{r.sub ? ` · ${r.sub}` : ''}</span></span>
+              <span className="grow"><b className="clamp2">{r.title}</b><span className="muted clamp2">{auDate(sydDay(r.at))}{r.status ? ` · ${r.status === 'Filled' ? (/sale|sold/i.test(r.title) ? 'Sold' : 'Bought') : r.status === 'Waiting' ? 'Waiting for the market' : /not placed|out of time/i.test(r.status) ? 'Didn’t go through, so the money is back in cash' : r.status}` : ''}{r.sub ? ` · ${r.sub}` : ''}</span></span>
               {r.amount && <span className="amt">{r.amount}</span>}
             </li>
           ))}

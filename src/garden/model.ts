@@ -19,6 +19,8 @@ export interface GPlant {
   value?: number
   putIn?: number
   fed?: { label: string; amount: number; date: string }[]
+  /** Dollars of this kind of fund sold since. */
+  sold?: number
   /** false: the fund was sold. The plant stays as grown. */
   held?: boolean
   /** Stage 13: the plant's value split by where the money came from (milestones, steady plan, extras). */
