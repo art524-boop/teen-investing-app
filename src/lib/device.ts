@@ -12,6 +12,11 @@ export function clearPhone(everything = false) {
   }
 }
 
+/** Was this phone logged out from somewhere else? Remembered until someone logs in or this tab closes. */
+export const loggedOutElsewhere = () => {
+  try { return /[?&]out=1\b/.test(window.location.search) || sessionStorage.getItem('logged-out') === '1' } catch { return false }
+}
+
 /** "Safari on iPhone": which phone or browser this is, in words a person recognises. */
 export function phoneName(agent: string | null): string {
   const a = agent ?? ''

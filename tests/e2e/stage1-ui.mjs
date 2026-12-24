@@ -218,6 +218,7 @@ try {
   // Account: password change screen exists
   await p.goto(`${APP}/parent/account`)
   await p.getByRole('link', { name: /Security/ }).click()
+  await p.locator('#sec-password').click()
   check(await seen(p.getByLabel('New password')), 'Account → Security has change password')
 
   // PWA bits

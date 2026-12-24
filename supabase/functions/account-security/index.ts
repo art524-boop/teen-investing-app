@@ -10,7 +10,7 @@
 //   finish          after that wait: the old authenticator removed
 // Never logs emails, passwords, codes or tokens.
 import { HttpError, ORIGINS, adminClient, json, requireParent, serve } from '../_shared/common.ts'
-import { checkPerson, parentAnyLevel, removeAuthenticators } from '../_shared/identity.ts'
+import { checkPerson, parentAnyLevel, removeAuthenticators, savePassword } from '../_shared/identity.ts'
 import { originAllowed } from '../_shared/network.ts'
 
 const ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
@@ -44,13 +44,10 @@ serve(async (req, body) => {
     const next = typeof body.new_password === 'string' ? body.new_password : ''
     if (next.length < 10 || next.length > 128) throw new HttpError(400, 'weak_password', 'Please use a password of at least 10 characters.')
     const { client } = await checkPerson(parent.id, body.password, body.code)
-    const { error } = await admin.auth.admin.updateUserById(parent.id, { password: next })
-    await client.auth.signOut({ scope: 'local' })
-    if (error) {
-      if (error.code === 'same_password') throw new HttpError(400, 'same_password', 'That’s the password you already have. Choose a new one.')
-      if (error.code === 'weak_password') throw new HttpError(400, 'weak_password', 'That password is too easy to guess. Try a longer one.')
-      throw error
-    }
+    const refused = await savePassword(req, parent.id, next)
+    await client.auth.signOut({ scope: 'local' }).catch(() => {}) // the change may have ended it already
+    if (refused === 'same_password') throw new HttpError(400, refused, 'That’s the password you already have. Choose a new one.')
+    if (refused) throw new HttpError(400, refused, 'That password is too easy to guess. Try a longer one.')
     await svc('svc_security_changed', { p_parent: parent.id, p_what: 'password_changed', p_keep: sessionId })
     return json(200, { ok: true })
   }

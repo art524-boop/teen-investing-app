@@ -722,6 +722,8 @@ begin
   update public.handovers set new_parent = p_user, new_family = (select family_id from public.parents where id = p_user) where id = p_id and new_parent is null;
   if not found then raise exception 'Not valid'; end if;
   update public.families set own_name = true where id = (select family_id from public.parents where id = p_user);
+  -- The parents' tour and first-steps list start with adding a teen, which isn't what they came for.
+  insert into public.tour_progress (user_id, tour, step, status) values (p_user, 'parent', 6, 'finished') on conflict (user_id) do nothing;
 end $$;
 revoke all on function public.svc_handover_begin(uuid, text), public.svc_handover_login(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.svc_handover_begin(uuid, text), public.svc_handover_login(uuid, uuid) to service_role;

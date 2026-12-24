@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { loggedOutElsewhere } from '../../lib/device'
 import { Link, Navigate, useNavigate } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { Assure, Field, PinInput, Spinner } from '../../components/ui'
@@ -39,7 +40,7 @@ export default function TeenLogin() {
     <Layout side="teen" title="Teen log in">
       <p><Link to="/">← Back</Link></p>
       <h1>Welcome back</h1>
-      {/[?&]out=1\b/.test(window.location.search) && <p className="tip-card" role="status" id="out-note">You were logged out on this phone. Log in to carry on.</p>}
+      {loggedOutElsewhere() && <p className="tip-card" role="status" id="out-note">You were logged out on this phone. Log in to carry on.</p>}
       <form onSubmit={submit} noValidate>
         <Field label="Username">
           {({ id }) => (

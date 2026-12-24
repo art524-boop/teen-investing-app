@@ -56,3 +56,21 @@ export async function removeAuthenticators(userId: string, only?: string) {
     if (e) throw e
   }
 }
+
+/**
+ * Save a new password with the person's own sign-in, which keeps the phone they are holding logged in
+ * and ends every other session. An older sign-in the service won't accept for this falls back to the
+ * admin route: then every phone is logged out, this one too. Returns the refusal code, or null.
+ */
+export async function savePassword(req: Request, userId: string, password: string): Promise<string | null> {
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', apikey: ANON_KEY, Authorization: req.headers.get('Authorization') ?? '' }, body: JSON.stringify({ password }),
+  })
+  if (r.ok) return null
+  const code = String(((await r.json().catch(() => null)) as { error_code?: string } | null)?.error_code ?? r.status)
+  if (code === 'same_password' || code === 'weak_password') return code
+  const { error } = await adminClient().auth.admin.updateUserById(userId, { password })
+  if (!error) return null
+  if (error.code === 'same_password' || error.code === 'weak_password') return error.code
+  throw error
+}

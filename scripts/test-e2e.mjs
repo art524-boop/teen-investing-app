@@ -32,17 +32,18 @@ const code = (expired) => {
   return c
 }
 
-const VISIT = ['stage11-perf', 'stage10-demo', 'stage13-screens', 'stage12-help', 'stage12b', 'stage11-home', 'stage13-garden', 'stage13-order', 'stage13-three-ways', 'stage12-buy-wait', 'stage12-live-gap', 'stage12-tours', 'calls-per-session', 'fix-month-statement', 'fix-milestone-waiting', 'fix-milestone-date', 'fix-statement-total', 'demo-ui', 'stage11-taps']
+const VISIT = ['stage11-perf', 'stage10-demo', 'stage13-screens', 'stage12-help', 'stage12b', 'stage11-home', 'stage13-garden', 'stage13-order', 'stage13-three-ways', 'stage12-buy-wait', 'stage12-live-gap', 'stage12-tours', 'calls-per-session', 'fix-month-statement', 'fix-milestone-waiting', 'fix-milestone-date', 'fix-statement-total', 'fix-unit-price', 'demo-ui', 'stage11-taps']
 const needs = {
   'stage1-ui': () => ({ E2E_PARENT_C: parent() }), 'stage10-ui': () => ({ E2E_PARENT_C: parent() }), 'stage12-tour-late': () => ({ E2E_PARENT_C: parent() }),
   'stage13-api': () => ({ E2E_PARENT_A: parent(), E2E_PARENT_B: parent() }), 'stage13-ui': () => ({ E2E_PARENT_A: parent() }),
   'stage14-api': () => ({ E2E_PARENT_A: parent(), S14_CODE: code(), S14_CODE_EXPIRED: code(true) }), 'stage14-ui': () => ({ E2E_PARENT_A: parent(), S14_CODE_UI: code() }),
   'stage15a-api': () => ({ E2E_PARENT_A: parent() }),
-  'owner-ui': () => ({ E2E_OWNER: owner() }),
+  'owner-ui': () => ({ E2E_OWNER: owner() }), 'stage15c-accounts': () => ({ E2E_OWNER: owner() }),
   'stage1-api': () => ({ E2E_PARENT_A: parent(), E2E_PARENT_B: parent() }),
 }
-// One at a time, after everything else: it blocks joining from this machine, and it measures speed.
-const ALONE = ['stage11-perf', 'stage1-api']
+// One at a time, after everything else: they show a message to everyone, use up this machine's
+// sign-ins, measure speed, or block joining from here.
+const ALONE = ['stage15c-accounts', 'stage11-perf', 'stage15a-api', 'stage1-api']
 const skip = new Set(['make-splash'])
 const want = process.argv.slice(2)
 const all = fs.readdirSync('tests/e2e').filter((f) => f.endsWith('.mjs')).map((f) => f.slice(0, -4)).filter((n) => !skip.has(n) && (!want.length || want.some((w) => n.includes(w))))

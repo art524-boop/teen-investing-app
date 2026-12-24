@@ -89,15 +89,25 @@ function nudgePush() {
   }, 1500)
 }
 
-let leaving = false
+// A log-out someone chose here is expected. Any other end of the session (another phone logged this
+// one out, or the password changed) is explained at the log-in screen.
+let leaving = false, chosen = false
+const endSession = auth.signOut.bind(auth)
+auth.signOut = (o) => { chosen = true; return endSession(o) }
+auth.onAuthStateChange((event) => {
+  if (event === 'SIGNED_IN') { chosen = false; try { sessionStorage.removeItem('logged-out') } catch { /* private mode */ } }
+  if (event === 'SIGNED_OUT' && !chosen && /^\/(parent|teen|owner)(?!\/(login|join|signup|forgot|reset))/.test(window.location.pathname)) signedOutElsewhere()
+})
 function signedOutElsewhere() {
   if (leaving) return
   leaving = true
+  const teen = window.location.pathname.startsWith('/teen')
   void sessionToken().then(async (t) => {
-    let role = ''
-    try { role = JSON.parse(atob((t ?? '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).app_metadata?.role } catch { /* no token left */ }
+    let role = teen ? 'teen' : ''
+    try { role = JSON.parse(atob((t ?? '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).app_metadata?.role ?? role } catch { /* no token left */ }
     await auth.signOut({ scope: 'local' }).catch(() => {})
     clearPhone()
+    try { sessionStorage.setItem('logged-out', '1') } catch { /* private mode */ }
     window.location.replace(role === 'teen' ? '/teen/login?out=1' : '/parent/login?out=1')
   })
 }

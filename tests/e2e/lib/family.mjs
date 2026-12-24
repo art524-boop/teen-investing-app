@@ -23,8 +23,8 @@ export function totp(secret, t = Date.now()) {
 const client = () => { const { url, key } = env(); return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) }
 
 /** teens: [{ nickname, age, avatar }]. since: the day the family joined (yyyy-mm-dd). */
-export async function makeFamily({ teens = [{ nickname: 'Mia', age: 14, avatar: 'koala' }], since = '2026-09-01', parent = 'Ann', name = 'The Test family' } = {}) {
-  const tag = randomUUID().slice(0, 8), pw = `T1-${randomBytes(12).toString('hex')}`, email = `e2e-fam-${tag}@example.com`, pid = randomUUID()
+export async function makeFamily({ teens = [{ nickname: 'Mia', age: 14, avatar: 'koala' }], since = '2026-09-01', parent = 'Ann', name = 'The Test family', domain = 'example.com' } = {}) {
+  const tag = randomUUID().slice(0, 8), pw = `T1-${randomBytes(12).toString('hex')}`, email = `e2e-fam-${tag}@${domain}`, pid = randomUUID()
   const list = teens.map((t) => ({ ...t, id: randomUUID(), username: `${t.nickname.toLowerCase()}_${tag.slice(0, 5)}` }))
   const at = `('${since} 09:00'::timestamp at time zone 'Australia/Sydney')`
   const user = (id, mail, app, meta) => `insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change, email_change_token_new)

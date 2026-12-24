@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { loggedOutElsewhere } from '../../lib/device'
 import { Link, Navigate, useNavigate } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { Assure, Field, Spinner } from '../../components/ui'
@@ -45,7 +46,7 @@ export default function ParentLogin() {
       <p><Link to="/">← Back</Link></p>
       <h1>Parent log in</h1>
       {/[?&]pin=forgot\b/.test(window.location.search) && <p className="tip-card" role="status" id="pin-forgot-note">Forgot your parent PIN? Log in with your password and authenticator code. Then you can set a new PIN.</p>}
-      {/[?&]out=1\b/.test(window.location.search) && <p className="tip-card" role="status" id="out-note">You were logged out on this phone. Log in to carry on.</p>}
+      {loggedOutElsewhere() && <p className="tip-card" role="status" id="out-note">You were logged out on this phone. Log in to carry on.</p>}
       <form onSubmit={submit} noValidate>
         <Field label="Email" hint="Use the email you signed up with.">
           {({ id, describedBy }) => <input id={id} type="email" autoComplete="username" inputMode="email" value={email} aria-describedby={describedBy} onChange={(e) => setEmail(e.target.value)} required />}
