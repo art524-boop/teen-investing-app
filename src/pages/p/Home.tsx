@@ -163,7 +163,7 @@ function HomeBody({ teen }: { teen: TeenLite }) {
     const plan = inv.plans.find((p) => p.teen_id === t.id && p.kind === 'steady')
     if (plan?.active && plan.retry_on) needs.push({ to: '/parent/invest/steady', icon: 'repeat', title: `${who}a steady plan payment didn’t go through`, sub: `We’ll try once more on ${sydDate(plan.retry_on)}` })
     else if (plan?.paused_reason === 'needs_bank') needs.push({ to: '/parent/invest/steady', icon: 'repeat', title: `${who}the steady plan needs a bank account`, sub: 'Add one and the plan carries on' })
-    else if (plan && !plan.active && plan.paused_reason && plan.paused_reason !== 'closing') needs.push({ to: '/parent/invest/steady', icon: 'repeat', title: `${who}the steady plan is paused`, sub: 'Tap to see why and start it again' })
+    else if (plan && !plan.active && plan.paused_reason && !['closing', 'needs_documents', 'own_name'].includes(plan.paused_reason)) needs.push({ to: '/parent/invest/steady', icon: 'repeat', title: `${who}the steady plan is paused`, sub: 'Tap to see why and start it again' })
   }
   for (const t of fam.teens) if (!t.username) needs.push({ to: '/parent/teens', icon: 'bell', title: `${t.nickname} hasn't joined yet`, sub: 'Share their invite code' })
 

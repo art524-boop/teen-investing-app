@@ -644,6 +644,7 @@ export function Steady() {
       {plan.paused_reason === 'needs_bank' && <div className="note warn" id="steady-needs-bank"><span className="grow"><b>Add your bank account to start.</b> The plan collects each payment from it. Nothing is taken until then.<button type="button" className="b sm" style={{ marginTop: 8 }} onClick={() => setBank(true)}>Add your bank account</button></span></div>}
       {plan.paused_reason === 'payment_failed' && !plan.active && <p className="note warn" id="steady-failed">The payment didn’t go through twice, so the plan is paused. No money moved. Check your bank account, then turn it on again.</p>}
       {plan.paused_reason === 'agreement' && !plan.active && <p className="note info">The PayTo agreement for this plan ended, so the plan is paused. Turning it on asks for a new one.</p>}
+      {plan.paused_reason === 'needs_documents' && <p className="note warn" id="steady-documents"><span>Our documents have changed, so the plan is waiting for you. <Link to="/parent/documents">Read what’s new</Link></span></p>}
       {plan.paused_reason === 'closing' && <p className="note info">This account is being closed, so the plan has stopped. <Link to="/parent/account/close">See where it’s up to</Link></p>}
       {plan.active && plan.retry_on && <p className="note warn" id="steady-retry">The last payment didn’t go through. No money moved. We’ll try once more on {sydDate(plan.retry_on)}.</p>}
       <div className="facts card">
