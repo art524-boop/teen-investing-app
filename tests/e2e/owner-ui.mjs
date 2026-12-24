@@ -5,6 +5,7 @@
 // Needs a confirmed owner login with no authenticator yet (README.md, "Owner account") and:
 //   APP_URL (default http://localhost:4173), E2E_PASSWORD, E2E_OWNER
 // Run: npm run build && npm run preview, then node tests/e2e/owner-ui.mjs
+import './lib/guard.mjs'
 import { chromium, devices } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { createHmac } from 'node:crypto'

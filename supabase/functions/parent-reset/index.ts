@@ -2,48 +2,43 @@
 //
 // action 'request' (signed out): { email, redirect } → always { ok: true }, whether or not the
 //   email has an account. The database decides (svc_password_reset_request) whether a reset email
-//   is sent: rate limits, parents only, never a demo family; a sent link goes to audit_log. The
-//   answer takes the same time either way, so it doesn't give away who has an account.
+//   is sent: rate limits, parents only, never a demo family; a sent link goes to audit_log. All of
+//   that runs after the answer, so the answer doesn't give away who has an account.
 // action 'complete' (from the email link): { password } → sets the new password, but only for a
 //   session that came from the reset link (amr "recovery") and, if the parent has an
 //   authenticator, only after the 6-digit code (aal2). Logs it and signs out other phones.
 // Never logs emails, passwords or tokens.
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2'
-import { HttpError, adminClient, clientIp, json, serve } from '../_shared/common.ts'
+import { HttpError, ORIGINS, adminClient, clientIp, json, later, serve, sleep } from '../_shared/common.ts'
+import { resetRedirect } from '../_shared/network.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? ''
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/
-// Where the email link may send people: the live site, its deploy previews, and a local build.
-const REDIRECT_OK = /^https:\/\/((deploy-preview-\d+--)?teeninvest8\.netlify\.app)\/parent\/reset$|^http:\/\/localhost:\d{2,5}\/parent\/reset$/
-const LIVE_REDIRECT = 'https://teeninvest8.netlify.app/parent/reset'
-const MIN_MS = 1200
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
 serve(async (req, body) => {
   if (body.action === 'request') return await request(req, body)
   if (body.action === 'complete') return await complete(req, body)
   throw new HttpError(400, 'bad_request', 'Unknown action.')
 })
 
+// Every address gets the same answer straight away. Looking the account up, the limits and the
+// email all happen after the answer, so neither the words nor the time say who has an account.
 async function request(req: Request, body: Record<string, unknown>) {
-  const t0 = Date.now()
   const email = typeof body.email === 'string' ? body.email.trim() : ''
   if (!EMAIL_RE.test(email)) throw new HttpError(400, 'bad_email', 'Enter the email you signed up with.')
-  const redirect = typeof body.redirect === 'string' && REDIRECT_OK.test(body.redirect) ? body.redirect : LIVE_REDIRECT
-  const { data, error } = await adminClient().rpc('svc_password_reset_request', { p_email: email, p_ip: clientIp(req) })
-  if (error) throw error
-  const d = (data ?? {}) as { send?: boolean; reason?: string }
-  if (d.send) {
-    // The anon client sends Supabase's own reset email (no paid email service).
-    const anon = createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false, flowType: 'implicit' } })
-    const { error: e } = await anon.auth.resetPasswordForEmail(email, { redirectTo: redirect })
-    if (e) console.error('reset email not sent:', String(e.code ?? e.status ?? 'error'))
-  }
-  const wait = MIN_MS - (Date.now() - t0)
-  if (wait > 0) await sleep(wait)
+  later(sendReset(email, clientIp(req), resetRedirect(body.redirect, req.headers.get('origin'), ORIGINS)))
+  await sleep(250)
   return json(200, { ok: true })
+}
+
+async function sendReset(email: string, ip: string, redirect: string) {
+  const { data, error } = await adminClient().rpc('svc_password_reset_request', { p_email: email, p_ip: ip })
+  if (error) throw error
+  if (!(data as { send?: boolean } | null)?.send) return
+  // The anon client sends Supabase's own reset email (no paid email service).
+  const anon = createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false, flowType: 'implicit' } })
+  const { error: e } = await anon.auth.resetPasswordForEmail(email, { redirectTo: redirect })
+  if (e) console.error('reset email not sent:', String(e.code ?? e.status ?? 'error'))
 }
 
 async function complete(req: Request, body: Record<string, unknown>) {

@@ -12,6 +12,7 @@
 // Run: npm run build && npm run preview, then
 //   DEMO_CODE=<the demo code> [VISIT=<private copy token>] node tests/e2e/stage11-perf.mjs
 // Uses a private demo copy, never the shared demo family.
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright'
@@ -29,7 +30,7 @@ const ev = driver(parent, teen)
 
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 
 async function phone({ mode = 'day', reduced = false } = {}) {
   const ctx = await signedIn(b, teen, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, reducedMotion: reduced ? 'reduce' : 'no-preference' })
@@ -67,7 +68,7 @@ async function plant(page, k) {
   const pick = etfs.find((e) => !have.has(e.category)) ?? etfs[0]
   let id = ''
   if (!inv.market?.open) {
-    await page.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+    await page.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
       try {
         const r = await route.fetch(); const j = await r.json()
         for (const o of j.orders ?? []) if (id && o.id === id) { o.status = 'filled'; o.filled_at = new Date().toISOString(); for (const l of o.lines ?? []) { l.price = 1; l.units = l.amount } }

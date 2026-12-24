@@ -1,6 +1,6 @@
 // Stage 13 Part C1: the three ways to invest, end to end, on a private demo copy (never the shared
 // demo family or a real one). Real server calls as the copy's parent and teen (rpcAs), and the
-// browser with the market's clock moved (the invest_snapshot answer is rewritten, as sceneTime does)
+// browser with the market's clock moved (the market answer is rewritten, as sceneTime does)
 // to show market open, closed, a weekday evening and a weekend.
 //
 //   Invest now: market open / closed / weekend wording, wallet too short, under the minimum,
@@ -15,6 +15,7 @@
 //
 // Run: npm run build && npx vite preview --port 4183, then
 //   DEMO_CODE=<code> [VISIT=<private copy>] APP=http://localhost:4183 node tests/e2e/stage13-three-ways.mjs
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import { demoCopy, rpcAs, signedIn } from './lib/session.mjs'
@@ -189,7 +190,7 @@ try {
   for (const c of cases) {
     const ctx = await signedIn(b, parent, { viewport: { width: 390, height: 844 } })
     const t0 = Date.now()
-    await ctx.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+    await ctx.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
       try {
         const r = await route.fetch(); const j = await r.json()
         if (j?.market) Object.assign(j.market, { now: new Date(c.now + Date.now() - t0).toISOString(), open: c.open, next_open: new Date(c.next).toISOString(), closes_at: c.closes ? new Date(c.closes).toISOString() : null })

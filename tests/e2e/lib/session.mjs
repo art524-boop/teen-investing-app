@@ -52,7 +52,7 @@ export function sydneyPast(hour) {
  *  market answer in invest_snapshot), so the test moves that answer, not the browser clock. */
 export async function sceneTime(page, hour) {
   const base = sydneyPast(hour).getTime(), t0 = Date.now()
-  await page.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+  await page.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
     // The page can close while a load is on its way (the app also reads again when its live
     // connection joins): then there is nothing left to answer, so let it go quietly.
     try {

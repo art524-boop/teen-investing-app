@@ -7,6 +7,7 @@
 // first lesson → finish.
 // Also: skip a step, pause with Escape and resume from Help, focus and screen-reader text,
 // no credits given by the tour, 320×568 and landscape, axe on a spotlight.
+import './lib/guard.mjs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
 import { demoCopy, signedIn, rpcAs } from './lib/session.mjs'

@@ -12,6 +12,7 @@
 // the order has been filled by hand in the database for the made-up family; it then checks the
 // trade confirmation and its PDF.
 // Never prints PINs, tokens, passwords or codes.
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import { createClient } from '@supabase/supabase-js'

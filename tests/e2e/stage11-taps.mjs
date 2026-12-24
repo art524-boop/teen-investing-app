@@ -11,6 +11,7 @@
 // Run: npm run build && npm run preview, then
 //   DEMO_CODE=<the demo code> [VISIT=<private copy token>] [MINUTES=5] node tests/e2e/stage11-taps.mjs
 // Never uses the shared demo family: everything happens in a private copy (24 hours).
+import './lib/guard.mjs'
 import { chromium } from 'playwright'
 import { demoCopy, signedIn, sceneTime } from './lib/session.mjs'
 import { driver } from './lib/events.mjs'
@@ -30,7 +31,7 @@ const SIZES = [
   { w: 320, h: 568, mode: 'night' }, { w: 390, h: 844, mode: 'rain' },
   { w: 430, h: 932, mode: 'night' }, { w: 844, h: 390, mode: 'rain' },
 ]
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const phones = []
 for (const z of SIZES) {
   const ctx = await signedIn(b, teen, { viewport: { width: z.w, height: z.h }, deviceScaleFactor: 1, hasTouch: true, isMobile: z.w < 700 || z.h < 500 })

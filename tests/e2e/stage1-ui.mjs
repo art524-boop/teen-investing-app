@@ -5,6 +5,7 @@
 //   E2E_PASSWORD, E2E_PARENT_C
 //   SHOTS (optional folder for screenshots)
 // Run: node tests/e2e/stage1-ui.mjs
+import './lib/guard.mjs'
 import { chromium, devices } from '@playwright/test'
 import { createHmac } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
@@ -176,13 +177,16 @@ try {
     await t.getByRole('button', { name: 'Log in' }).click()
     await t.getByRole('alert').waitFor()
   }
-  check(await seen(t.getByText('Try again in 15 minutes or ask your parent to reset your PIN')), '5 wrong PINs show the locked message')
+  check(await seen(t.getByText(/a login rests for 15 minutes. Your parent can unlock it/)), '5 wrong PINs show the locked message')
   await shot(t, '09-locked')
 
   // Parent sees the lock, resets the PIN
   await p.reload()
-  await p.getByText('Locked', { exact: true }).waitFor()
-  check(true, 'Your teens shows the teen is locked')
+  await p.getByText('Resting', { exact: true }).waitFor()
+  check(true, 'Your teens shows the login is resting')
+  await p.getByRole('button', { name: 'Unlock now' }).click()
+  await p.getByText('Joined', { exact: true }).waitFor()
+  check(true, 'Unlock now opens the login again')
   await p.getByRole('button', { name: 'Reset PIN' }).click()
   await p.getByLabel('New PIN').fill('926351')
   await p.getByLabel('Enter it again').fill('926351')

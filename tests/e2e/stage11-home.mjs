@@ -5,6 +5,7 @@
 // Run: npm run build && npm run preview, then
 //   DEMO_CODE=<the demo code> [VISIT=<private copy token>] node tests/e2e/stage11-home.mjs
 // Uses a private demo copy (24 hours), never the shared demo family.
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
@@ -24,7 +25,7 @@ const teenId = await ev.id()
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
 const seen = (loc, timeout = 5000) => loc.first().waitFor({ timeout }).then(() => true, () => false)
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 
 async function open(session, w, h, path, opts = {}) {
@@ -156,7 +157,7 @@ const layout = (page) => page.evaluate(() => {
     }
     await page.keyboard.press('Escape'); await page.waitForTimeout(250)
   }
-  for (const [sel, title] of [['.gl-jar', /Seed jar/], ['.gl-wx', /so far in/]]) {
+  for (const [sel, title] of [['.gl-jar', /Seed jar/], ['.gl-wx', /this month/]]) {
     await page.locator(sel).click()
     check(await seen(page.locator('dialog[open] h2', { hasText: title })), `tapping ${sel.slice(4)} opens its sheet`, await page.evaluate(() => [...document.querySelectorAll('dialog')].filter((d) => d.open).map((d) => d.querySelector('h2')?.textContent).join() || 'no dialog open'))
     await page.keyboard.press('Escape'); await page.waitForTimeout(250)
@@ -292,7 +293,7 @@ for (const [w, h] of SIZES) {
   check(f.oneRow && !f.row2, '320×568: one row of top controls (weather, ✎, avatar); no chip row under it')
   check(f.inSheet === 2, '320×568: the task and lesson chips are in the swipe-up sheet')
   check(f.s >= 0.85, `320×568: the garden zooms in (scale ${f.s}; was 0.766 with two rows)`)
-  check(/^(Sunny|Mostly sunny|Cloudy|Rainy|Rainbow)$/.test(f.wx) && f.wxLabel.startsWith(`Weather: ${f.wx} so far in`), `320×568: weather pill says "${f.wx}"; screen readers hear "${f.wxLabel}"`)
+  check(/^(Sunny|Mostly sunny|Cloudy|Rainy|Rainbow)$/.test(f.wx) && f.wxLabel.startsWith(`Weather: ${f.wx} this month`), `320×568: weather pill says "${f.wx}"; screen readers hear "${f.wxLabel}"`)
   check(f.cut.length === 0, '320×568: no cut-off chip or weather text', f.cut.join(' | '))
   await page.locator('#sheet-toggle').click(); await page.waitForTimeout(600)
   check(await seen(page.locator('#th-week #chip-lesson')), 'chips can be reached once the sheet is open')

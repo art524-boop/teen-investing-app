@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { AVATARS, avatarFor } from '../lib/avatars'
+import { Animal } from '../art/Art'
 
 /** A labelled form field. The label is always tied to the input (screen readers). */
 export function Field(props: {
@@ -53,8 +54,8 @@ export function PinInput(props: {
 export function Avatar({ avatar, size = 44 }: { avatar: string; size?: number }) {
   const a = avatarFor(avatar)
   return (
-    <span className="av" style={{ width: size, height: size, background: a.bg, fontSize: size * 0.55 }} role="img" aria-label={a.label}>
-      <span aria-hidden="true">{a.emoji}</span>
+    <span className="av" style={{ width: size, height: size, background: a.bg }} role="img" aria-label={a.label}>
+      <Animal k={a.key} size="100%" />
     </span>
   )
 }
@@ -71,9 +72,9 @@ export function AvatarPicker({ value, onChange }: { value: string; onChange: (v:
             aria-pressed={value === a.key}
             aria-label={a.label}
             onClick={() => onChange(a.key)}
-            style={{ fontSize: 30 }}
+            style={{ background: a.bg }}
           >
-            <span aria-hidden="true">{a.emoji}</span>
+            <Animal k={a.key} size="86%" />
           </button>
         ))}
       </div>
@@ -113,4 +114,18 @@ export function Sheet(props: { open: boolean; onClose: () => void; title: string
  *  doesn't jump when it arrives. Screen readers hear the label. */
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return <div className="spinner skel" role="status" aria-live="polite"><span className="sr-only">{label}</span><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /></div>
+}
+
+/** Two short lines under a log-in form: what keeps this account safe. */
+export function Assure({ lines }: { lines: string[] }) {
+  return (
+    <ul className="assure" aria-label="How we keep you safe">
+      {lines.map((l) => (
+        <li key={l}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8-7 10-4-2-7-5.4-7-10V6z" /><path d="M9 12l2 2 4-4" /></svg>
+          <span>{l}</span>
+        </li>
+      ))}
+    </ul>
+  )
 }

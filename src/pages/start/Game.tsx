@@ -12,6 +12,7 @@ import { CREATURE_SVG, REACT_SVG, SEED_SVG, VISITOR_SVG, bedSVG, gateArt, jarSVG
 import { track } from '../../lib/track'
 import './game.css'
 import { APP_NAME } from '../../lib/app'
+import { Animal } from '../../art/Art'
 
 const STEPS = [
   { key: 'yours', name: 'Make it yours', hint: 'Pick an animal and type your first name.' },
@@ -25,7 +26,7 @@ type StepKey = (typeof STEPS)[number]['key']
 const N = STEPS.length
 
 /** Garden animals from the avatar set (the sunflower and dolphin don't live in a garden). */
-export const ANIMALS = AVATARS.filter((a) => a.key !== 'sunflower' && a.key !== 'dolphin')
+export const ANIMALS = AVATARS.filter((a) => ['koala', 'kangaroo', 'wombat', 'platypus', 'owl', 'frog'].includes(a.key))
 export const CHORES = ['Mow the lawn', 'Walk the dog', 'Help with dinner'] as const
 const PER = 10, FULL = 30, BONUS = 5
 const YEARS = [0, 1, 3, 5] as const
@@ -331,7 +332,7 @@ export default function Game({ shown, onExit, onFinished }: { shown: boolean; on
           {!sun && <Svg className="gm-sun-still" vb="0 0 60 60" html={SUN} />}
 
           <Piece className="gm-sign" vb={sign.vb} html={sign.svg} left={2} bottom={8} h={sign.h * 0.8} aspect={sign.w / sign.h} />
-          {av && <div key={animal} className="gm-av" style={{ background: av.bg }} aria-hidden="true">{av.emoji}</div>}
+          {av && <div key={animal} className="gm-av" style={{ background: av.bg }} aria-hidden="true"><Animal k={av.key} size="100%" /></div>}
           <div className="gm-bed" ref={bed}><Svg vb="-62 -22 124 44" html={bedHtml} /></div>
           {showPlant && <Plant stage={stage} />}
 
@@ -415,7 +416,7 @@ export default function Game({ shown, onExit, onFinished }: { shown: boolean; on
               <div className="gm-animals" role="radiogroup" aria-label="Pick an animal">
                 {ANIMALS.map((a) => (
                   <button key={a.key} type="button" role="radio" aria-checked={animal === a.key} aria-label={a.label} className={`gm-animal${animal === a.key ? ' on' : ''}`}
-                    style={{ background: a.bg }} onClick={() => pickAnimal(a.key)}><span aria-hidden="true">{a.emoji}</span></button>
+                    style={{ background: a.bg }} onClick={() => pickAnimal(a.key)}><Animal k={a.key} size={38} /></button>
                 ))}
               </div>
               <label className="gm-name"><span>First name</span>

@@ -10,7 +10,7 @@ import { FEATURE_NAME } from '../../lib/garden'
 import { plural } from '../../lib/stats'
 import { Confetti, Flow, Icon, MovingRing, Sheet, useBack, useUi } from '../../components/rd'
 import { FirstTip } from '../../components/FirstTip'
-import { TShell, useLevel, useMe } from './common'
+import { TShell, TeenLoading, useLevel, useMe } from './common'
 import { markCelebrated } from '../../components/Celebrations'
 
 const PASS = 8
@@ -39,7 +39,7 @@ export default function LearnPath() {
   const path = topics.map((_, i) => (i ? `C${xs[i - 1]} ${top + i * step - step / 2} ${xs[i]} ${top + (i - 1) * step + step / 2} ${xs[i]} ${top + i * step}` : `M${xs[0]} ${top}`)).join(' ')
   const lt = locked != null ? fam.topics.find((t) => t.id === locked) : null
   return (
-    <TShell title="Learn" sub={`${passed.size} of ${fam.modules.length} lessons passed`}>
+    <TShell title="Learn" sub={fam.loaded ? `${passed.size} of ${fam.modules.length} lessons passed` : undefined}>
       {/* Stage 13: in the page above the path, so it never covers a topic. */}
       {topics.length > 0 && <FirstTip id="learn" inline target=".path .node.cur, .path .node.open" text="Start here: tap your next topic. Pass its lessons to earn credits." />}
       <div className="path" style={{ height: topics.length * step }}>
@@ -78,8 +78,8 @@ export function TopicScreen() {
   const { fam, passed, mods } = useLearn()
   const back = useBack('/teen/learn')
   const t = fam.topics.find((x) => String(x.id) === id)
-  if (!fam.loading && !t) return <Navigate to="/teen/learn" replace />
-  if (!t) return null
+  if (fam.loaded && !t) return <Navigate to="/teen/learn" replace />
+  if (!t) return <TeenLoading />
   const list = mods(t.id)
   const feature = FEATURE_NAME[t.sort_order]
   return (
@@ -107,8 +107,8 @@ export function ModuleCards() {
   const [i, setI] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
   const { session } = useAuth()
-  if (!fam.loading && (!m || !me)) return <Navigate to="/teen/learn" replace />
-  if (!m || !me) return null
+  if (fam.loaded && (!m || !me)) return <Navigate to="/teen/learn" replace />
+  if (!m || !me) return <TeenLoading />
   const n = m.key_points.length
   const open = isOpen(m.topic_id)
   const topic = fam.topics.find((t) => t.id === m.topic_id)
@@ -180,7 +180,7 @@ export function QuizScreen() {
     void start()
   }, [m, me]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!fam.loading && (!m || !me)) return <Navigate to="/teen/learn" replace />
+  if (fam.loaded && (!m || !me)) return <Navigate to="/teen/learn" replace />
   if (!m || !me) return null
   if (!isOpen(m.topic_id)) return <Navigate to={`/teen/learn/m/${id}`} replace />
   if (result) return <QuizResult m={m} r={result} onRetry={() => { started.current = true; void start() }} busy={busy} />

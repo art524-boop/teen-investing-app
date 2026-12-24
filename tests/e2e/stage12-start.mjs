@@ -7,13 +7,14 @@
 // Run: npm run build && npm run preview, then
 //   node tests/e2e/stage12-start.mjs            (APP=http://localhost:4180 for another port)
 // Needs no account and writes nothing: funnel calls are answered by the test, not the database.
+import './lib/guard.mjs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
 
 const APP = process.env.APP ?? 'http://localhost:4173'
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 const AXE = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']
 const GENERAL_INFO = 'General information, not advice. Past performance is not a reliable indicator of future performance.'
@@ -297,7 +298,7 @@ const axe = async (page, what) => {
   const a1 = await anims(page, '.st-panel *')
   check(a1 === 0, `reduced motion: nothing loops (parents) (${a1})`)
   await tab(page, 'For teens').click(); await gameShown(page)
-  await game(page).getByRole('radio', { name: 'Fox' }).click()
+  await game(page).getByRole('radio', { name: 'Koala' }).click()
   check(await anims(page, '.gm *') === 0, 'reduced motion: the game keeps still')
   await game(page).getByRole('button', { name: 'Next' }).click()
   await game(page).getByRole('button', { name: /Mow the lawn/ }).click()
@@ -350,17 +351,21 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
   }
   const cardW = await page.locator('[data-card="how"] .st-card').evaluate((e) => e.getBoundingClientRect().width)
   const centred = await page.locator('[data-card="how"] .st-card').evaluate((e) => { const r = e.getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - innerWidth / 2) < 2 })
-  if (w >= 700 && h >= 700) check(cardW <= 540 && centred, `${w}×${h}: cards centred, ${Math.round(cardW)} px wide (≤ 540)`)
+  // From 1000 px wide the cards sit beside the welcome picture instead of in the middle.
+  if (w >= 700 && h >= 700) check(cardW <= 540 && (centred || w >= 1000), `${w}×${h}: cards ${w >= 1000 ? 'beside the picture' : 'centred'}, ${Math.round(cardW)} px wide (≤ 540)`)
   if (w > h && h <= 520) {
     const row = await page.locator('[data-card="how"] .st-card').evaluate((e) => getComputedStyle(e).flexDirection)
     check(row === 'row', `${w}×${h}: landscape cards put the picture beside the words`)
   }
   // Every card's words stay inside the card (both sides), and the How note fits its picture.
   for (const side of ['parents']) {
-    const clip = await page.evaluate((s) => [...document.querySelectorAll(`#st-panel-${s} .st-card`)].flatMap((c) => {
+    const clipped = () => page.evaluate((s) => [...document.querySelectorAll(`#st-panel-${s} .st-card`)].flatMap((c) => {
       const cr = c.getBoundingClientRect()
       return [...c.querySelectorAll('.st-body *, .st-note, .st-count, .st-profile, .st-month')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > cr.right + 1 || r.left < cr.left - 1) }).map((e) => `${c.closest('[data-card]').dataset.card}: ${e.className || e.tagName}`)
     }), side)
+    // A note that is still sliding in is outside its card for a moment on a slow machine.
+    let clip = await clipped()
+    for (let i = 0; clip.length && i < 16; i++) { await page.waitForTimeout(250); clip = await clipped() }
     check(clip.length === 0, `${w}×${h}: ${side}' card words stay inside their cards`, clip.slice(0, 5).join('; '))
   }
   await tab(page, 'For parents').click()

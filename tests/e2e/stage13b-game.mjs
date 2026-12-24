@@ -8,6 +8,7 @@
 // Run: npm run build && npm run preview, then
 //   APP=http://localhost:4173 node tests/e2e/stage13b-game.mjs
 // Needs no account and writes nothing: funnel calls are answered by the test, not the database.
+import './lib/guard.mjs'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
@@ -17,7 +18,7 @@ const SHOTS = process.env.SHOTS ?? 'tests/e2e/.tmp/game-shots'
 mkdirSync(SHOTS, { recursive: true })
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 const AXE = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']
 const NAME = 'Zelda'
@@ -101,7 +102,7 @@ async function common(page, i, what) {
   check(await animals.count() === 6, `1: six garden animals to pick (${(await animals.evaluateAll((a) => a.map((e) => e.getAttribute('aria-label')))).join(', ')})`)
   check(await btn(page, 'Next').isEnabled(), '1: Next works without a name (the name is optional)')
   await page.getByRole('radio', { name: 'Koala' }).click()
-  check(await page.getByRole('radio', { name: 'Koala' }).getAttribute('aria-checked') === 'true' && await page.locator('.gm-av').textContent() === '🐨', '1: Koala picked: it shows in the garden')
+  check(await page.getByRole('radio', { name: 'Koala' }).getAttribute('aria-checked') === 'true' && await page.locator('.gm-av').locator('svg').count() === 1, '1: Koala picked: it shows in the garden')
   check(await page.locator('.gm-av').evaluate((e) => getComputedStyle(e).animationName) === 'gm-bounce', '1: the animal bounces in')
   check(await page.evaluate(() => window.__rec.audio) === 1, '1: sound starts only after the first tap')
   await page.getByLabel('First name').fill(`${NAME}9!`)
@@ -212,7 +213,7 @@ async function common(page, i, what) {
   const { ctx, page } = await open(390, 844, { dsf: 2, query: '?for=teens' })
   check(await page.getByRole('tab', { name: 'For teens' }).getAttribute('aria-selected') === 'true', 'a "?for=teens" link opens the teen side')
   check(await page.getByLabel('First name').inputValue() === '', 'a new phone starts with no name')
-  await page.getByRole('radio', { name: 'Fox' }).click()
+  await page.getByRole('radio', { name: 'Owl' }).click()
   await page.getByLabel('First name').fill('Mia')
   await page.getByLabel('First name').press('Enter')
   check(await onStep(page, 'earn'), 'Enter in the name box → next step')

@@ -16,13 +16,14 @@ import { milestoneMoneyWord, money } from '../../lib/invest'
 import { useGarden } from '../../lib/gardenData'
 import { useInvest } from '../../lib/investData'
 import { BADGES, auDate, sydDay } from '../../lib/stats'
-import { AVATARS } from '../../lib/avatars'
-import { Avatar, Flow, Icon, Sheet, TimeChart, useBack, useMore, useUi } from '../../components/rd'
+import { avatarChoices } from '../../lib/avatars'
+import { Avatar, Flow, Icon, LoadProblem, RowsLoading, Sheet, TimeChart, useBack, useMore, useUi } from '../../components/rd'
 import { FeedbackSheet } from '../p/common'
 import { TeenLoading, useLevel, useMe } from './common'
 import { useGardenHome } from '../../garden/useGardenModel'
 import { useStartTour } from '../../tour/Tour'
 import { VISITORS, visitorsAt } from '../../garden/visitors'
+import { Animal, Pic } from '../../art/Art'
 
 interface JourneyData { credits: { date: string; added: number; balance: number }[] }
 
@@ -30,9 +31,9 @@ interface JourneyData { credits: { date: string; added: number; balance: number 
 function useLifetime(teenId: string) {
   const fam = useFamily()
   const key = `${fam.ledger.length}|${fam.ledger[0]?.id}`
-  const { data: jr } = useCached(teenId ? `journey:${teenId}:${key}` : null, () => rpc<JourneyData>('journey', { p_teen: teenId }))
+  const { data: jr, error } = useCached(teenId ? `journey:${teenId}:${key}` : null, () => rpc<JourneyData>('journey', { p_teen: teenId }))
   const credits = (jr?.credits ?? []).map((c) => ({ date: c.date, added: Number(c.added) }))
-  return { credits, lifetime: credits.length ? credits[credits.length - 1].added : 0, loaded: !!jr }
+  return { credits, lifetime: credits.length ? credits[credits.length - 1].added : 0, loaded: !!jr, error }
 }
 
 /** Garden sounds: on or off, saved with the garden. */
@@ -73,8 +74,8 @@ export default function Me() {
   const earnedN = BADGES.filter((b) => g.snap?.state.badges?.[b.key]).length
   const n = st.done.length
   const have = Math.min(st.credits, st.z)
-  const levelNow = st.pending ? `Level ${st.pending.level}` : n ? `Level ${n}` : 'Starting out'
-  const levelSub = st.pending ? 'waiting' : `${have} of ${st.z}`
+  const levelNow = invLoading ? '…' : st.pending ? `Level ${st.pending.level}` : n ? `Level ${n}` : 'Starting out'
+  const levelSub = invLoading ? 'loading' : st.pending ? 'waiting' : `${have} of ${st.z}`
   return (
     <Flow side="teen" title="Me" onBack={back}>
       <div className="me-head">
@@ -90,7 +91,7 @@ export default function Me() {
       <nav className="me-tiles" aria-label="My numbers">
         <Link className="me-tile" to="/teen/me/levels" id="tile-level"><span className="lbl">Level</span><b>{levelNow}</b><span className="muted small">{levelSub}</span></Link>
         <Link className="me-tile" to="/teen/me/badges" id="tile-badges"><span className="lbl">Badges</span><b>{g.snap ? `${earnedN} of ${BADGES.length}` : '…'}</b><span className="muted small">earned</span></Link>
-        <Link className="me-tile" to="/teen/me/credits" id="tile-credits"><span className="lbl">Credits all time</span><b>{loaded ? lifetime : '…'}</b><span className="muted small">{fam.balances[teenId] ?? 0} now</span></Link>
+        <Link className="me-tile" to="/teen/me/credits" id="tile-credits"><span className="lbl">All credits</span><b>{loaded ? lifetime : '…'}</b><span className="muted small">{fam.balances[teenId] ?? 0} now</span></Link>
       </nav>
 
       <div className="me-groups">
@@ -116,6 +117,7 @@ export default function Me() {
           <ul className="rows card me-rows">
             <li className="row-static" id="me-username"><span className="grow"><span className="muted small">Username</span><b className="one">{me.username}</b><span className="muted small">Forgot PIN? Ask your parent</span></span></li>
             {!fam.isDemo && <Row to="/teen/me/notifications" id="row-notifications">Notifications</Row>}
+            <Row to="/teen/me/own-name" id="row-turn-18">When I turn 18</Row>
             <Row to="/legal/teen_guide">Privacy and notifications</Row>
             <li><button type="button" className="row-link" id="me-logout" onClick={() => void signOut('/teen/login')}><span className="grow">Log out</span></button></li>
           </ul>
@@ -147,7 +149,7 @@ export function MeLevels() {
   const nextTopic = fam.topics.find((t) => t.unlock_level === st.done.length + 1)
   return (
     <Flow side="teen" title="Levels and perks" onBack={back}>
-      <section className="card perk"><span aria-hidden="true">🎁</span><div><div className="lbl">Your next perk</div><b>{st.perk || `Ask ${fam.parentName} to set one`}</b></div></section>
+      <section className="card perk"><Pic n="gift" size={56} /><div><div className="lbl">Your next perk</div><b>{st.perk || `Ask ${fam.parentName} to set one`}</b></div></section>
       <section className="card" aria-labelledby="lv-h" id="levels">
         <h2 className="h3" id="lv-h">Levels</h2>
         <ol className="timeline">
@@ -167,24 +169,26 @@ export function MeLevels() {
 /* ------------------------------------------------------------------ Badges */
 export function MeBadges() {
   const me = useMe()
+  const fam = useFamily()
   const back = useBack('/teen/me')
   const g = useGarden(me?.id ?? '', null)
   const [badge, setBadge] = useState<string | null>(null)
   const earned = g.snap?.state.badges ?? {}
   const b = BADGES.find((x) => x.key === badge)
   if (!me) return <TeenLoading />
+  if (!g.snap) return <Flow side="teen" title="Badges" onBack={back}>{g.error ? <LoadProblem retry={fam.reload} /> : <RowsLoading id="badges-loading" label="Loading your badges…" />}</Flow>
   return (
     <Flow side="teen" title="Badges" onBack={back}>
       <p className="muted" style={{ marginTop: -6 }}>{BADGES.filter((x) => earned[x.key]).length} of {BADGES.length} earned. Tap one to see how to earn it.</p>
       <div className="badges">
         {BADGES.map((x) => { const on = earned[x.key]; return (
           <button key={x.key} type="button" className={`bd ${on ? 'on' : ''}`} onClick={() => setBadge(x.key)}>
-            <span className="bdi" aria-hidden="true">{x.emoji}</span><span className="bdn">{x.name}</span><span className="sr-only">{on ? `, earned ${auDate(on.slice(0, 10))}` : ', not earned yet:'}</span>{!on && <span className="bdh">{x.how}</span>}
+            <span className="bdi" aria-hidden="true"><Pic n={x.pic} size={52} /></span><span className="bdn">{x.name}</span><span className="sr-only">{on ? `, earned ${auDate(on.slice(0, 10))}` : ', not earned yet:'}</span>{!on && <span className="bdh">{x.how}</span>}
           </button>
         ) })}
       </div>
       <Sheet open={!!b} onClose={() => setBadge(null)} title={b?.name ?? ''}>
-        {b && <div className="center"><span className="badge-big" aria-hidden="true">{b.emoji}</span><p>{earned[b.key] ? `Earned ${auDate(earned[b.key]!.slice(0, 10))}.` : `How to earn it: ${b.how}.`}</p></div>}
+        {b && <div className="center"><span className="badge-big" aria-hidden="true"><Pic n={b.pic} size={104} /></span><p>{earned[b.key] ? `Earned ${auDate(earned[b.key]!.slice(0, 10))}.` : `How to earn it: ${b.how}.`}</p></div>}
       </Sheet>
     </Flow>
   )
@@ -196,10 +200,11 @@ export function MeCredits() {
   const fam = useFamily()
   const back = useBack('/teen/me')
   const teenId = me?.id ?? ''
-  const { credits, lifetime } = useLifetime(teenId)
+  const { credits, lifetime, loaded, error } = useLifetime(teenId)
   const ledger = fam.ledger.filter((l) => l.teen_id === teenId)
   const [shown, more] = useMore(ledger, 20)
-  if (!me) return <TeenLoading />
+  if (!me || fam.loading) return <TeenLoading />
+  if (!loaded) return <Flow side="teen" title="Credits history" onBack={back}>{error ? <LoadProblem retry={fam.reload} /> : <RowsLoading id="credits-loading" label="Loading your credits…" />}</Flow>
   return (
     <Flow side="teen" title="Credits history" onBack={back}>
       <section className="card" aria-labelledby="cr-h" id="lifetime">
@@ -256,9 +261,9 @@ export function MeEdit() {
         <fieldset className="av-pick">
           <legend>Avatar</legend>
           <div className="av-grid">
-            {AVATARS.map((a) => (
+            {avatarChoices(me?.avatar).map((a) => (
               <button key={a.key} type="button" className="av-opt" aria-pressed={avatar === a.key} onClick={() => setPick(a.key)} style={{ background: a.bg }}>
-                <span aria-hidden="true">{a.emoji}</span><span className="sr-only">{a.label}</span>
+                <Animal k={a.key} size={52} /><span className="sr-only">{a.label}</span>
               </button>
             ))}
           </div>

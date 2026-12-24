@@ -6,6 +6,7 @@
 //
 // Run: npm run build && npx vite preview --port 4183, then
 //   DEMO_CODE=<code> [VISIT=<private copy>] APP=http://localhost:4183 [SHOTS=<folder>] node tests/e2e/stage13-order.mjs
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
@@ -40,8 +41,8 @@ async function open(session, path, opts = {}) {
   if (path) await page.goto(`${APP}${path}`)
   return { ctx, page }
 }
-/** Move the market's clock in the app (the invest_snapshot answer), as sceneTime does. */
-const marketRoute = (m) => async (ctx) => ctx.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+/** Move the market's clock in the app (the market answer), as sceneTime does. */
+const marketRoute = (m) => async (ctx) => ctx.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
   try { const r = await route.fetch(); const j = await r.json(); if (j?.market) Object.assign(j.market, m); await route.fulfill({ response: r, json: j }) } catch { await route.continue().catch(() => {}) }
 })
 
@@ -242,7 +243,7 @@ try {
   // ------------------------------------------------------------------ G1: placeholders, nothing jumps
   {
     let hold = 5000
-    const { ctx, page } = await open(parent, null, { route: (c) => c.route('**/rest/v1/rpc/invest_snapshot', async (r) => { const res = await r.fetch().catch(() => null); await sleep(hold); if (res) await r.fulfill({ response: res }).catch(() => {}); else await r.continue().catch(() => {}) }) })
+    const { ctx, page } = await open(parent, null, { route: (c) => c.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (r) => { const res = await r.fetch().catch(() => null); await sleep(hold); if (res) await r.fulfill({ response: res }).catch(() => {}); else await r.continue().catch(() => {}) }) })
     await page.addInitScript(() => {
       window.__flash = []
       new MutationObserver(() => {
@@ -290,7 +291,7 @@ try {
   // "No steady plan" or an empty list, which would read as if something had been lost).
   {
     let fail = true
-    const { ctx, page } = await open(parent, null, { route: (c) => c.route('**/rest/v1/rpc/invest_snapshot', (r) => (fail ? r.fulfill({ status: 500, json: { code: '57014', message: 'canceling statement due to statement timeout' } }) : r.continue())) })
+    const { ctx, page } = await open(parent, null, { route: (c) => c.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, (r) => (fail ? r.fulfill({ status: 500, json: { code: '57014', message: 'canceling statement due to statement timeout' } }) : r.continue())) })
     for (const [path, wrong] of [['/parent/invest', /Add your teen first|\$0\.00/], ['/parent/invest/funds', /0 funds/], ['/parent/invest/etf/EX07', /Fund not found/], ['/parent/invest/orders', /No orders yet/], ['/parent/invest/steady', /No steady plan/], ['/parent/invest/milestones', /No milestone plan/]]) {
       await page.goto(`${APP}${path}`)
       const ok = await seen(page.locator('#load-problem'), 20000)

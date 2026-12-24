@@ -6,6 +6,7 @@
 //
 // Run: npm run build && npx vite preview --port 4181 --strictPort, then
 //   APP=http://localhost:4181 [SHOTS=<folder>] node tests/e2e/stage12-signup.mjs
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
@@ -16,7 +17,7 @@ fs.mkdirSync(SHOTS, { recursive: true })
 
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 
 async function open(w, h, path, opts = {}) {

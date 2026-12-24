@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from '../../lib/router'
 import { Layout } from '../../components/Layout'
-import { Field, Spinner } from '../../components/ui'
+import { Assure, Field, Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { errorText } from '../../lib/api'
@@ -62,6 +62,7 @@ export default function ParentLogin() {
         <p className="fine" style={{ marginTop: 4 }}>Create a family account, then add your teen.</p>
         <Link className="btn wide" to="/parent/signup">Create family account</Link>
       </div>
+      <Assure lines={['Two locks on your account: your password and your authenticator app.', 'Only you can move or invest money. Your teen can look, never touch.']} />
     </Layout>
   )
 }

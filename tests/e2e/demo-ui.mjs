@@ -1,6 +1,7 @@
 // Demo family: the parent and teen demo links open straight in (no password or authenticator
 // code), a typed code works, a wrong one is refused, and the two demo phones stay in sync.
 // Run: npm run build && npm run preview, then DEMO_CODE=<the demo code> node tests/e2e/demo-ui.mjs
+import './lib/guard.mjs'
 import { chromium, devices } from '@playwright/test'
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
 const CODE = process.env.DEMO_CODE

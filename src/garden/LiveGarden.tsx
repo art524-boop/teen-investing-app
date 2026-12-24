@@ -196,6 +196,8 @@ let fxSeq = 0
 const STAGE_IS = ['a seedling', 'a sprout', 'young', 'mature', 'flourishing']
 const animalName = (id: string) => id === 'butterfly' ? 'Butterfly' : VISITORS.find((v) => v.id === id)?.name ?? M.CREATURES.find((c) => c.id === id)?.name ?? 'Visitor'
 /** "Your banksia is planted!" / "Your gum tree grew!" */
+/** Approved, but the order hasn't filled yet: nothing is planted until it does. */
+const APPROVED_WAITING = 'Your milestone is approved, planting when the market opens'
 const spotLine = (c: A.Cat, isNew: boolean) => `Your ${A.SPECIES[c].name.toLowerCase()} ${isNew ? 'is planted' : 'grew'}!`
 
 /* ------------------------------------------------------------------ rain, stars and fireflies: one canvas */
@@ -721,8 +723,8 @@ export function LiveGarden(props: GardenProps) {
           const lead = e.cats.find((c) => !d.plants.some((p) => p.category === c)) ?? e.cats[0]
           const lp = lead ? plantAt(target, lead) : null
           if (lead && lp) spotlight(lp, spotLine(lead, !d.plants.some((p) => p.category === lead)))
-          setToast(`Level ${target.level}!${e.bed ? ' A new garden bed opened.' : ''}`)
-          setSay(`Level ${target.level}! Your milestone was planted${names ? ` in ${names}` : ''}.${e.bed ? ' A new garden bed opened.' : ''}`)
+          setToast(`Level ${target.level}!${names ? '' : ` ${APPROVED_WAITING}.`}${e.bed ? ' A new garden bed opened.' : ''}`)
+          setSay(`Level ${target.level}! ${names ? `Your milestone was planted in ${names}` : APPROVED_WAITING}.${e.bed ? ' A new garden bed opened.' : ''}`)
           await sleep(2200)
         } else if (e.t === 'fill') {
           const p = plantAt({ ...d, plants: target.plants, level: target.level }, e.w.category)
@@ -807,7 +809,7 @@ export function LiveGarden(props: GardenProps) {
       const e = evs[evs.length - 1]
       flash(e.t === 'credits' ? `${plural(e.n, 'seed')} in the jar: ${model.credits} of ${model.z} to Level ${model.level + 1}.`
         : e.t === 'full' ? `Level ${model.level + 1} reached — waiting for ${model.parent}`
-        : e.t === 'approve' ? `Level ${model.level}! ${e.cats[0] ? spotLine(e.cats[0], !prev.plants.some((p) => p.category === e.cats[0])) : 'Your milestone was planted.'}` : e.t === 'fill' ? `${e.w.title} arrived. ${spotLine(e.w.category, !prev.plants.some((p) => p.category === e.w.category))}`
+        : e.t === 'approve' ? `Level ${model.level}! ${e.cats[0] ? spotLine(e.cats[0], !prev.plants.some((p) => p.category === e.cats[0])) : `${APPROVED_WAITING}.`}` : e.t === 'fill' ? `${e.w.title} arrived. ${spotLine(e.w.category, !prev.plants.some((p) => p.category === e.w.category))}`
         : e.t === 'water' ? `Steady plan day: ${money(model.steadyAmount)} added.` : e.t === 'topic' ? `Topic finished: ${M.TOPIC_NAMES[e.topic]}.`
         : e.t === 'lesson' ? 'Lesson passed — 3 seeds for your jar' : `New note from ${model.parent}`)
       return
@@ -1097,9 +1099,9 @@ export function LiveGarden(props: GardenProps) {
       <div className="gl-fx" aria-hidden="true">{fx.map((f) => <FxEl key={f.id} f={f} />)}</div>
 
       {/* floating: weather, pan arrows, toast (the host adds the rest) */}
-      <button type="button" className="gl-wx" style={{ left: ins.left + 10 }} onClick={() => open({ k: 'weather' })} aria-haspopup="dialog" aria-label={`Weather: ${M.WEATHER_WORDS[m.weather].name} so far in ${m.monthLabel}${m.weather === 'rain' ? ', rain is watering the garden' : ''}. What it means`}>
+      <button type="button" className="gl-wx" style={{ left: ins.left + 10 }} onClick={() => open({ k: 'weather' })} aria-haspopup="dialog" aria-label={`Weather: ${M.WEATHER_WORDS[m.weather].name} this month${m.weather === 'rain' ? ', rain is watering the garden' : ''}. What it means`}>
         <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" dangerouslySetInnerHTML={{ __html: A.WX_ICON[m.weather] }} />
-        <span aria-hidden="true">{M.WEATHER_WORDS[m.weather].name}{props.compactWx ? '' : m.weather === 'rain' ? ' · watering' : ` so far in ${m.monthLabel}`}</span>
+        <span aria-hidden="true">{M.WEATHER_WORDS[m.weather].name}{props.compactWx ? '' : m.weather === 'rain' ? ' · watering' : ' this month'}</span>
       </button>
       {canPan && !arranging && <>
         <button type="button" className="gl-hud gl-pan l" style={{ left: ins.left + 8, top: ins.top + 4 }} onClick={() => panBy(-1)} aria-label="Look left"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" /></svg></button>
@@ -1174,8 +1176,8 @@ export function LiveGarden(props: GardenProps) {
           <p className="small muted">Every credit you earn from tasks, shout-outs and lessons is a seed. When the jar is full, {m.parent} approves your milestone and the jar plants {money(m.z)} in your garden. 1 credit stands for $1 of the family's pledge.</p>
         </>}
       </GSheet>
-      <GSheet open={sheet?.k === 'weather'} title={`${M.WEATHER_WORDS[m.weather].name} so far in ${m.monthLabel}`} onClose={() => setSheet(null)}>
-        {sheet?.k === 'weather' && <><p className="muted">{m.weatherLine || M.WEATHER_WORDS[m.weather].line} The weather shows how markets moved this calendar month and changes once a month. Your plants keep growing either way — the garden never shrinks.</p>{props.weatherExtra}<p className="hint">Example market notes. General information, not advice.</p></>}
+      <GSheet open={sheet?.k === 'weather'} title={`${M.WEATHER_WORDS[m.weather].name} this month`} onClose={() => setSheet(null)}>
+        {sheet?.k === 'weather' && <><p className="muted">{m.weatherLine || M.WEATHER_WORDS[m.weather].line} The weather is set on the 1st from how markets moved in {m.monthLabel || 'the month before'}, then stays the same all month. Your plants keep growing either way — the garden never shrinks.</p>{props.weatherExtra}<p className="hint">Example market notes. General information, not advice.</p></>}
       </GSheet>
       <GSheet open={sheet?.k === 'tray'} title="Seedling tray" onClose={() => setSheet(null)}>
         {sheet?.k === 'tray' && <>

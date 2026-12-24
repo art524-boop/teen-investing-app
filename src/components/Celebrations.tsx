@@ -123,7 +123,7 @@ export function Celebrations() {
     // Badges (teen only: garden_state says when each was earned).
     if (badges) for (const b of BADGES) {
       const when = badges[b.key]
-      if (when) add(`badge:${b.key}`, `${when.slice(0, 10)}T12:00:00+10:00`, { kind: 'badge', badge: b.emoji, title: `Badge: ${b.name}`, sub: `${b.how}: done!` }, '')
+      if (when) add(`badge:${b.key}`, `${when.slice(0, 10)}T12:00:00+10:00`, { kind: 'badge', badge: b.pic, title: `Badge: ${b.name}`, sub: `${b.how}: done!` }, '')
     }
     return out.sort((a, b) => a.at - b.at)
   }, [fam.loading, inv.loading, fam.submissions, fam.shoutouts, fam.tasks, fam.progress, fam.modules, fam.topics, fam.balances, fam.parentName, inv.milestones, inv.orders, inv.etfs, inv.plans, badges]) // eslint-disable-line react-hooks/exhaustive-deps

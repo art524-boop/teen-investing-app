@@ -32,6 +32,7 @@ fi
 # push_kick() names the live address, so its job must never run here.
 psql "$DB" -qAt -c "select cron.unschedule(jobid) from cron.job where jobname = 'push-kick'" >/dev/null
 psql "$DB" -qAt -v ON_ERROR_STOP=1 -f supabase/golive/stage14_golive.sql >/dev/null
+psql "$DB" -qAt -c "update public.app_settings set value = 1 where key = 'garden_2027'" >/dev/null # stage15a_golive.sql, without the live address
 
 # 3. Throwaway local settings, made once per machine and never printed
 if [ ! -f "$S15_HOME/fn.env" ]; then
@@ -62,7 +63,7 @@ KEY=$(npx supabase status -o json 2>/dev/null | node -pe 'JSON.parse(require("fs
 printf 'VITE_SUPABASE_URL=http://127.0.0.1:54321\nVITE_SUPABASE_PUBLISHABLE_KEY=%s\n' "$KEY" >"$REPO/.env"
 cat >"$S15_HOME/env.sh" <<EOT
 . "$S15_HOME/secrets.sh"
-export DB=$DB PW_CHROMIUM=/opt/pw-browsers/chromium APP=http://localhost:4190 APP_URL=http://localhost:4190
+export DB=$DB $( [ -e /opt/pw-browsers/chromium ] && echo "PW_CHROMIUM=/opt/pw-browsers/chromium" ) APP=http://localhost:4190 APP_URL=http://localhost:4190
 EOT
 
 # 6. Prove it: a private demo copy opens

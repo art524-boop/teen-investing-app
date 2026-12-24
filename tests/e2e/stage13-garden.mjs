@@ -20,6 +20,7 @@
 // Run: npm run build && npm run preview, then
 //   DEMO_CODE=<the demo code> [VISIT=<private copy token>] [SHOTS=<folder>] node tests/e2e/stage13-garden.mjs
 // Never uses the shared demo family: everything happens in a private copy (24 hours).
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright'
@@ -49,7 +50,7 @@ const parentName = (await read(parent, 'family_snapshot')).family?.parent_name ?
 
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 const k = () => `e2e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -214,7 +215,7 @@ async function planted(page, { size = '390×844', full = true } = {}) {
   if (!open) {
     // Outside market hours the order waits for the open. The test plays the fill: the app's next
     // investing load answers with this order filled, and the next garden load with its new plant.
-    await page.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+    await page.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
       const go = fillNow
       try {
         const r = await route.fetch(); const j = await r.json()
@@ -278,7 +279,7 @@ async function planted(page, { size = '390×844', full = true } = {}) {
   await page.waitForTimeout(6000); await closeCards(page)
   check(await count(page, /gl-cap/, from) === 1, `planted once (${await count(page, /gl-cap/, from)} caption)`)
   if (!open && orderId) await rpcAs(parent, 'cancel_order', { p_order: orderId }).catch(() => {})
-  await page.unroute('**/rest/v1/rpc/invest_snapshot').catch(() => {})
+  await page.unroute(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/).catch(() => {})
   await page.unroute('**/rest/v1/rpc/garden_state').catch(() => {})
 }
 await planted(A.page)
@@ -314,8 +315,9 @@ for (const [w, h] of [[320, 568], [844, 390]]) {
   const rowText = ((await row.textContent()) ?? '').replace(/\s+/g, ' ').trim()
   const n = Number(/(\d+) of 8 arrived/.exec(rowText)?.[1] ?? -1)
   check(n === Math.min(8, levelNow) || (levelNow === 0 && n >= 0), `row: "${rowText}" (Level ${levelNow})`)
-  const fit = await page.evaluate(() => ({ sh: document.scrollingElement.scrollHeight, ih: innerHeight }))
-  check(fit.sh <= fit.ih, `Me still fits on one screen at 390×844 (${fit.sh} of ${fit.ih} px)`)
+  // Stage 15: Me is one column of full rows, so it scrolls; nothing may be cut off sideways.
+  const fit = await page.evaluate(() => ({ sw: document.scrollingElement.scrollWidth, iw: innerWidth }))
+  check(fit.sw <= fit.iw, 'Me has no sideways scroll at 390×844')
   await row.click()
   check(await page.waitForURL(/\/teen\/me\/visitors/, { timeout: 5000 }).then(() => true, () => false), 'the row opens Garden visitors')
   await page.locator('.vis-list').first().waitFor({ timeout: 10000 }).catch(() => {})

@@ -6,6 +6,7 @@
 //   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY (from .env), E2E_PASSWORD, E2E_PARENT_A, E2E_PARENT_B
 // QUICK=1 skips the 5-minute wait (the "PIN needed after 5 minutes" checks).
 // Never prints PINs, tokens or secrets.
+import './lib/guard.mjs'
 import { createClient } from '@supabase/supabase-js'
 import { createHmac, randomUUID, randomBytes } from 'node:crypto'
 import { env } from './lib/session.mjs'

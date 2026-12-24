@@ -6,8 +6,10 @@ import { useFamilyMaybe } from '../lib/familyData'
 import { useOnline } from './Layout'
 import { applyUpdate, useUpdateReady } from '../lib/pwa'
 import { avatarFor } from '../lib/avatars'
+import { Animal, Logo, Pic, type PicName } from '../art/Art'
 import { FLORA, gardenSVG, plantArt, type GardenState, type Weather } from '../lib/garden'
 import { demoTail } from '../lib/demo'
+import { retryFailed } from '../lib/cache'
 import { GENERAL_INFO, GLOSSARY, termsFor, type TermId } from '../lib/glossary'
 import './firsttip.css'
 import { APP_NAME } from '../lib/app'
@@ -140,12 +142,43 @@ export function useTitle(title: string) {
   useEffect(() => { document.title = `${title} · ${APP_NAME}` }, [title])
 }
 
+/** Couldn't load: says so calmly with Try again, never an empty list or a zero that isn't true. */
+export function LoadProblem({ retry }: { retry: () => unknown }) {
+  const [busy, setBusy] = useState(false)
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+  const again = async () => { setBusy(true); retryFailed(); try { await retry() } finally { setBusy(false) } }
+  return (
+    <section className="card" id="load-problem" role="alert">
+      <h2 className="h3" style={{ marginTop: 0 }}>Couldn't load this screen</h2>
+      <p className="muted">{offline ? 'The phone looks offline.' : "The server didn't answer."} Nothing has changed: the money and orders are as they were.</p>
+      <button type="button" className="b wide" disabled={busy} onClick={again}>{busy ? 'Trying again…' : 'Try again'}</button>
+    </section>
+  )
+}
+/** Grey rows while a list is on its way. */
+export function RowsLoading({ label = 'Loading…', rows = 3, id }: { label?: string; rows?: number; id?: string }) {
+  return (
+    <div aria-busy="true" id={id}>
+      <span className="sr-only" role="status">{label}</span>
+      {Array.from({ length: rows }, (_, k) => (
+        <div key={k} className="card skel-block" aria-hidden="true" style={{ marginBottom: 12 }}><span className="skel" style={{ width: '60%', height: 18 }} /><span className="skel" style={{ width: '80%' }} /></div>
+      ))}
+    </div>
+  )
+}
+/** The family's data never arrived: every screen says so instead of looking empty. */
+function useFamilyProblem() {
+  const fam = useFamilyMaybe()
+  return fam && !fam.loading && !!fam.error && !fam.loaded ? <LoadProblem retry={fam.reload} /> : null
+}
+
 export function Shell({ side, title, avatar, children, tabs = true, sub, badge }: {
   side: 'parent' | 'teen'; title: string; avatar?: ReactNode; children: ReactNode; tabs?: boolean; sub?: ReactNode
   /** Tab badges: parent Tasks (to approve), teen Tasks (to do). */
   badge?: number
 }) {
   useTitle(title)
+  const problem = useFamilyProblem()
   return (
     <div className={`rd-app ${side}`}>
       <Banner />
@@ -156,7 +189,7 @@ export function Shell({ side, title, avatar, children, tabs = true, sub, badge }
         </div>
         {avatar}
       </header>
-      <main className="rd-main" id="main">{children}</main>
+      <main className="rd-main" id="main">{problem ?? children}</main>
       {tabs && <TabBar side={side} badge={badge} />}
       <Toasts />
     </div>
@@ -172,6 +205,7 @@ export function TabBar({ side, badge, variant }: { side: 'parent' | 'teen'; badg
   const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || pathname.startsWith('/parent/teen-view') && to === '/parent' : pathname === to || pathname.startsWith(`${to}/`))
   return (
     <nav className={`rd-tabs ${variant ?? ''}`} aria-label="Main">
+      {!variant && <span className="rail-brand" aria-hidden="true"><Logo size={34} />{APP_NAME}</span>}
       {tabs.map(([to, label, icon]) => (
         <Link key={to} to={to} className={active(to) ? 'on' : undefined} aria-current={active(to) ? 'page' : undefined}>
           <span className="ic"><Icon n={icon} />{label === 'Tasks' && !!badge && <span className="dot" aria-hidden="true">{badge}</span>}</span>
@@ -193,15 +227,18 @@ export function useBack(fallback: string) {
 }
 
 /** Full-screen flow step: Back, a progress bar ("Step 2 of 3") and an optional close. No tabs. */
-export function Flow({ side, title, step, of, onBack, onClose, children, footer, unit = 'Step', noBack }: {
+export function Flow({ side, title, step, of, onBack, onClose, children, footer, unit = 'Step', noBack, wide }: {
   side: 'parent' | 'teen'; title: string; step?: number; of?: number; onBack: () => void; onClose?: () => void
   children: ReactNode; footer?: ReactNode; unit?: string; noBack?: boolean
+  /** Two panes from 1000 px (with <Cols> inside). */
+  wide?: boolean
 }) {
   useTitle(title)
   const h = useRef<HTMLHeadingElement>(null)
   useEffect(() => { h.current?.focus() }, [title])
+  const problem = useFamilyProblem()
   return (
-    <div className={`rd-app ${side} flow`}>
+    <div className={`rd-app ${side} flow${wide ? ' two-pane' : ''}`}>
       <Banner />
       <header className="rd-flowtop">
         {noBack ? <span style={{ width: 44 }} /> : <button type="button" className="icon-btn" onClick={onBack} aria-label="Back"><Icon n="back" /></button>}
@@ -217,12 +254,17 @@ export function Flow({ side, title, step, of, onBack, onClose, children, footer,
       </header>
       <main className="rd-main flowmain" id="main">
         <h1 className="flowh" tabIndex={-1} ref={h}>{title}</h1>
-        {children}
+        {problem ?? children}
       </main>
-      {footer && <div className="rd-footer">{footer}</div>}
+      {footer && !problem && <div className="rd-footer">{footer}</div>}
       <Toasts />
     </div>
   )
+}
+
+/** Two panes from 1000 px; one after the other on a phone (main first). */
+export function Cols({ children, side }: { children: ReactNode; side: ReactNode }) {
+  return <div className="cols"><div className="col-main">{children}</div><div className="col-side">{side}</div></div>
 }
 
 export function Toasts() {
@@ -344,7 +386,7 @@ export function Disclaimer() {
 
 export function Avatar({ avatar, size = 40, onClick, label }: { avatar: string; size?: number; onClick?: () => void; label?: string }) {
   const a = avatarFor(avatar)
-  const inner = <span className="rd-av" style={{ width: size, height: size, fontSize: size * 0.55, background: a.bg }} aria-hidden={onClick ? true : undefined} role={onClick ? undefined : 'img'} aria-label={onClick ? undefined : a.label}><span aria-hidden="true">{a.emoji}</span></span>
+  const inner = <span className="rd-av" style={{ width: size, height: size, background: a.bg }} aria-hidden={onClick ? true : undefined} role={onClick ? undefined : 'img'} aria-label={onClick ? undefined : a.label}><Animal k={a.key} size="100%" /></span>
   return onClick ? <button type="button" className="av-btn" onClick={onClick} aria-label={label}>{inner}</button> : inner
 }
 
@@ -399,10 +441,10 @@ export function MixBar({ parts }: { parts: { cat: string; title: string; value: 
   )
 }
 
-export function Empty({ icon, title, text, action, id }: { icon: string; title: string; text?: ReactNode; action?: ReactNode; id?: string }) {
+export function Empty({ icon, title, text, action, id }: { icon: PicName; title: string; text?: ReactNode; action?: ReactNode; id?: string }) {
   return (
     <div className="empty card" id={id}>
-      <span className="ei" aria-hidden="true">{icon}</span>
+      <span className="ei" aria-hidden="true"><Pic n={icon} size={72} /></span>
       <b>{title}</b>
       {text && <p className="muted">{text}</p>}
       {action}
@@ -504,19 +546,31 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
   )
 }
 
-/** The same chart ranges everywhere. */
-export const RANGES = ['1M', '6M', '1Y', 'All'] as const
+/** The same chart ranges everywhere. There is one price a trading day, so there is no 1D chart until
+ *  prices within the day exist: it would have nothing to draw. */
+export const RANGES = ['5D', '1M', '6M', '1Y', '5Y', 'All'] as const
 export type Range = typeof RANGES[number]
-export function RangeChips({ value, onChange }: { value: Range; onChange: (v: Range) => void }) {
-  const label: Record<Range, string> = { '1M': '1 month', '6M': '6 months', '1Y': '1 year', All: 'All time' }
+/** Shown only when the data goes back far enough to differ from the range before it. Undefined: not
+ *  known yet; null: there is no data, so there are no ranges. */
+export function rangesSince(since: string | undefined): Range[] {
+  if (!since) return [...RANGES].filter((r) => r !== '5Y')
+  const days = (Date.now() - dms(since)) / 864e5
+  const need: Record<Range, number> = { '5D': 0, '1M': 7, '6M': 30, '1Y': 183, '5Y': 1460, All: 0 }
+  return RANGES.filter((r) => days > need[r])
+}
+export function RangeChips({ value, onChange, since }: { value: Range; onChange: (v: Range) => void; since?: string | null }) {
+  const label: Record<Range, string> = { '5D': '5 trading days', '1M': '1 month', '6M': '6 months', '1Y': '1 year', '5Y': '5 years', All: 'All time' }
+  if (since === null) return null
+  const list = rangesSince(since)
+  const on = list.includes(value) ? value : 'All'
   return (
     <div className="range" role="group" aria-label="Chart range">
-      {RANGES.map((r) => <button key={r} type="button" aria-pressed={value === r} title={label[r]} onClick={() => onChange(r)}>{r}</button>)}
+      {list.map((r) => <button key={r} type="button" aria-pressed={on === r} title={label[r]} onClick={() => onChange(r)}>{r}</button>)}
     </div>
   )
 }
 /** Days back for a range ("1M" is the same rolling month the fund list uses). */
-export const rangeDays = (r: Range) => (r === '1M' ? 30 : r === '6M' ? 183 : r === '1Y' ? 365 : 1e5)
+export const rangeDays = (r: Range) => (r === '5D' ? 7 : r === '1M' ? 30 : r === '6M' ? 183 : r === '1Y' ? 365 : r === '5Y' ? 1826 : 1e5)
 export function sliceRange<T extends { date: string }>(d: T[], r: Range): T[] {
   if (!d.length) return d
   const end = dms(d[d.length - 1].date)
@@ -606,7 +660,7 @@ function RewardArt({ r, avatar, live }: { r: Reward; avatar?: string; live?: { c
   }
   if (r.kind === 'order') return <SeedPlanting />
   if ((r.kind === 'filled' || r.kind === 'plant') && r.cat) return <div className="r-plant"><div className="grow-in"><PlantArt c={r.cat} st={r.kind === 'plant' ? 2 : 5} size={140} /></div>{r.kind === 'plant' && <span className="chip-new">New: {FLORA[r.cat]?.plant}</span>}</div>
-  if (r.kind === 'badge') return <div className="r-badge"><span className="badge-big" aria-hidden="true">{r.badge ?? '🏅'}</span></div>
-  if (r.kind === 'many') return <div className="r-badge"><span className="badge-big" aria-hidden="true">🎉</span></div>
-  return <div className="r-mile"><span className="lvl-big" aria-hidden="true">{avatar ? avatarFor(avatar).emoji : '⭐'}</span></div>
+  if (r.kind === 'badge') return <div className="r-badge"><span className="badge-big" aria-hidden="true"><Pic n={(r.badge as PicName) ?? 'level'} size={104} /></span></div>
+  if (r.kind === 'many') return <div className="r-badge"><span className="badge-big" aria-hidden="true"><Pic n="party" size={104} /></span></div>
+  return <div className="r-mile"><span className="lvl-big" aria-hidden="true">{avatar ? <Avatar avatar={avatar} size={108} /> : <Pic n="level" size={108} />}</span></div>
 }

@@ -62,9 +62,9 @@ begin
     -- (the owner here signs in as a user that exists, so 'decided_by' and 'created_by' point at a real row)
     c_svc := jsonb_build_object('role', 'service_role');
 
-    -- ================================================= switches start off (live 0.9.1 unchanged)
-    r := r || pg_temp.res(coalesce(private.setting('signup_requires_code'), 0) = 0, 'switch: signup_requires_code is off until go-live');
-    r := r || pg_temp.res(coalesce(private.setting('deposits_only'), 0) = 0, 'switch: deposits_only is off until go-live');
+    -- ================================================= the go-live switches are on, as on the live project
+    r := r || pg_temp.res(coalesce(private.setting('signup_requires_code'), 0) = 1, 'switch: signup_requires_code is on');
+    r := r || pg_temp.res(coalesce(private.setting('deposits_only'), 0) = 1, 'switch: deposits_only is on');
 
     -- ================================================= account opening
     perform pg_temp.as_user(c_pa);
@@ -349,7 +349,7 @@ begin
 
     -- ================================================= go-live switch: steady plan deposits
     perform pg_temp.as_admin();
-    select count(*) into n from cron.job where jobname = 'payments-tick' and active;
+    select count(*) into n from cron.job where jobname = 'minute-tick' and active;
     r := r || pg_temp.res(n = 1, 'the payments job runs every minute');
 
     -- ================================================= go-live review fixes

@@ -126,7 +126,7 @@ export default function Activity() {
       {error && <p className="err" role="alert">{error}</p>}
       {!rows && !error && <p className="loading" role="status">Loading activity…</p>}
       {rows && rows.length === 0 && (
-        <Empty icon={filtered ? '🔎' : '🕒'} title={filtered ? 'Nothing matches' : 'No activity yet'} text={filtered ? 'Try another word or filter.' : 'Every approval, order and lesson is kept here as it happens. Nothing has happened yet — a first task is a good start.'}
+        <Empty icon={filtered ? 'search' : 'clock'} title={filtered ? 'Nothing matches' : 'No activity yet'} text={filtered ? 'Try another word or filter.' : 'Every approval, order and lesson is kept here as it happens. Nothing has happened yet — a first task is a good start.'}
           action={filtered ? undefined : <Link className="b pri wide" to="/parent/tasks/new">Add a first task</Link>} />
       )}
       {rows && rows.length > 0 && (

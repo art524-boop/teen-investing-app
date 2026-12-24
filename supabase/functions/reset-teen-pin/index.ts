@@ -19,7 +19,7 @@ serve(async (req, body) => {
   const { error: pwErr } = await admin.auth.admin.updateUserById(teen.id, { password: await pinPassword(teen.id, pin) })
   if (pwErr) throw pwErr
 
-  const { error: unlockErr } = await admin.rpc('svc_pin_attempt_success', { p_teen: teen.id })
+  const { error: unlockErr } = await admin.rpc('svc_teen_unlock', { p_teen: teen.id })
   if (unlockErr) throw unlockErr
   const { error: revokeErr } = await admin.rpc('svc_revoke_sessions', { p_user: teen.id })
   if (revokeErr) throw revokeErr

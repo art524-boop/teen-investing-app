@@ -14,6 +14,7 @@ import { track } from '../lib/track'
 import { loadServerTour, readTour, startTour, tourEvent, useTour, writeTour, type TourProg, type TourRole } from './store'
 import { TOURS, val, type Beat, type TourCtx } from './tours'
 import { hasUnsavedInput, screenBusy } from './busy'
+import { Pic } from '../art/Art'
 import './tour.css'
 
 const visible = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' }
@@ -364,7 +365,7 @@ function SetUpCard({ onClose }: { onClose: () => void }) {
     <div className="reward k-milestone" role="dialog" aria-modal="true" aria-labelledby="setup-done-h">
       {!reducedMotion() && <Confetti />}
       <div className="reward-card">
-        <div className="r-badge"><span className="badge-big" aria-hidden="true">🌱</span></div>
+        <div className="r-badge"><span className="badge-big" aria-hidden="true"><Pic n="seed" size={104} /></span></div>
         <h2 id="setup-done-h">You're set up</h2>
         <p>Your teen can join, earn credits and watch the garden grow.</p>
         <button ref={btn} type="button" className="b pri wide" onClick={onClose}>Go to Home</button>

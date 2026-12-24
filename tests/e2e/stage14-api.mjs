@@ -8,6 +8,7 @@
 //   S14_CODE (an open invite code for 1 family), S14_CODE_EXPIRED (an expired one)
 // QUICK=1 skips waiting for the payments job (bank transfer and withdrawal reaching their end state).
 // Never prints PINs, tokens, passwords or codes.
+import './lib/guard.mjs'
 import { createClient } from '@supabase/supabase-js'
 import { createHmac, randomUUID } from 'node:crypto'
 import { env } from './lib/session.mjs'
