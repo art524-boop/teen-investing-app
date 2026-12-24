@@ -44,6 +44,8 @@ serve(async (req, body) => {
   if (vErr) throw new HttpError(401, 'wrong_code', "That authenticator code isn't right. Wait for a new one and try again.")
 
   const { error: delErr } = await admin.rpc('svc_delete_family', { p_family: fam.id })
+  // Money or an open order: say so, and what to do about it.
+  if (delErr?.hint === 'money_left') throw new HttpError(409, 'money_left', delErr.message)
   if (delErr) throw delErr
   return json(200, { deleted: true })
 })

@@ -291,6 +291,7 @@ begin
   r := r || pg_temp.res(j ->> 'hold' = 'check' and (select status from public.withdrawals where id = (j ->> 'id')::uuid) = 'requested' and (select count(*) from private.flags where family_id = fa and kind = 'new_phone_new_bank_large') = 1, 'new phone, new bank account and a large withdrawal: it waits for a person');
   perform pg_temp.as_user(cta); r := r || pg_temp.res(pg_temp.refused('select 1 from private.flags') and (select count(*) from public.money_freezes) = 0, 'flags and freezes are never shown to the teen');
   perform pg_temp.as_user(own); perform public.owner_flag_review((select (f ->> 'id')::uuid from jsonb_array_elements(public.owner_money() -> 'flags') f where f ->> 'kind' = 'new_phone_new_bank_large'), false, 'test');
+  r := r || pg_temp.res(public.owner_money() ->> 'frozen' like '%true%', '…and money out is frozen until the owner lifts it'); perform public.owner_freeze(fa, false);
   r := r || pg_temp.agree(ta, 'the owner stopped it: the money is back');
   perform pg_temp.as_user(cpa); r := r || pg_temp.res(pg_temp.refused('select public.owner_money()') and pg_temp.refused('select public.owner_fee_save(''now'', 1, 0, current_date + 60)'), 'a parent can''t use the owner''s tools');
 
@@ -343,16 +344,41 @@ begin
   r := r || pg_temp.agree(ta, 'a real broker''s fills');
   update private.providers set live = false, provider = 'stub' where kind = 'broker';
 
+  -- ------------------------------------------------------------------ fees, a bounced payout, corrections, the owner's stop
+  insert into public.fee_schedule (kind, flat, percent, starts_on) values ('now', 0, 2, private.syd_today()) on conflict (kind, starts_on) do update set percent = 2;
+  perform private.follow_fees();
+  perform pg_temp.as_user(cpa); select free_cash into y from public.wallets where teen_id = ta;
+  j := public.invest_now(ta, '[{"etf_code":"EX07","amount":70.23}]', 'fee-0000-1'); o := (j ->> 'order_id')::uuid;
+  perform pg_temp.as_admin(); perform private.fill_waiting_orders();
+  r := r || pg_temp.res((select status = 'filled' and refunded > 0 and fee = round(amount * 0.02, 2) from public.orders where id = o) and (select free_cash from public.wallets where teen_id = ta) = y - (select amount + fee from public.orders where id = o)
+         and (select percent from public.fee_settings where key = 'order') = 2, 'half filled with a fee: only that half''s fee is kept, and older apps see the same fee');
+  r := r || pg_temp.agree(ta, 'part fill with a fee');
+  delete from public.fee_schedule where percent = 2; update public.fee_settings set percent = 0 where key = 'order';
+  select id into a from public.withdrawals where teen_id = ta and status = 'paid' order by requested_at desc limit 1; select free_cash into y from public.wallets where teen_id = ta;
+  perform private.provider_event('payments', 'evt-bounce', 'payout.failed', a, '{}'); perform private.provider_event('payments', 'evt-bounce-2', 'payout.failed', a, '{}');
+  r := r || pg_temp.res((select free_cash from public.wallets where teen_id = ta) = y + (select amount from public.withdrawals where id = a), 'a paid withdrawal the bank sends back returns to the cash account, once');
+  r := r || pg_temp.agree(ta, 'bounced withdrawal');
+  j := private.statement_data(ta, private.syd_today());
+  r := r || pg_temp.res(private.statement_core(j) = private.statement_core(j || '{"nickname": "New name", "account_name": "Someone else"}') and private.statement_core(j) <> private.statement_core(j || '{"cash_closing": 1}'), 'a new name isn''t a corrected statement; a changed figure is');
+  insert into private.flags (family_id, kind) values (fb, 'large_new_bank') returning id into a;
+  perform pg_temp.as_user(own); perform public.owner_flag_review(a, false); perform pg_temp.as_admin();
+  r := r || pg_temp.res(private.frozen(fb), 'the owner''s "Stop it" also freezes money out');
+
   -- ------------------------------------------------------------------ closing
+  update public.wallets set steady_cash = 35, free_cash = free_cash - 35 where teen_id = ta and free_cash > 35;
+  insert into public.deposits (family_id, teen_id, method, source, amount, status, reference) values (fa, t2, 'payto', 'parent', 40, 'requested', 'X') returning id into a;
+  select free_cash + steady_cash into y from public.wallets where teen_id = ta;
   perform pg_temp.as_user(cpa);
+  perform public.start_closing(t2); r := r || pg_temp.res((select status = 'failed' from public.deposits where id = a), 'closing stops a payment that hadn''t arrived'); perform public.stop_closing(t2);
   j := public.start_closing(ta);
+  r := r || pg_temp.res((select steady_cash = 0 and free_cash = y from public.wallets where teen_id = ta), 'closing moves the plan''s savings back to the cash account');
   r := r || pg_temp.res(j ->> 'status' = 'open' and not (j ->> 'clear')::boolean and pg_temp.says(format('select public.confirm_closing(%L)', ta)) like '%[money_left]' and pg_temp.says(format('select public.request_deposit(%L, 10, %L, %L)', ta, 'payto', 'key-0000-9')) like '%[closing]', 'closing with money left: refused, with what is left; nothing new can be added');
   perform pg_temp.as_user(svc); r := r || pg_temp.res(pg_temp.says(format('select public.svc_delete_family(%L)', fa)) like '%[money_left]', '"delete everything" is refused while money remains');
   perform pg_temp.as_user(cpa);
   for s in select etf_code from public.holdings where teen_id = ta loop perform public.sell_units(ta, s, null, true, 'close-sell-' || s); end loop;
   perform pg_temp.as_admin(); perform pg_temp.at(pg_temp.business_day(d2 + 10), '11:00'); perform private.ensure_prices(); perform private.settle_tick(); perform private.fill_waiting_orders();
   perform pg_temp.at(pg_temp.business_day(d2 + 25), '11:00'); perform private.ensure_prices(); perform private.settle_tick();
-  update public.nominated_accounts set changed_at = null, created_at = now() - interval '30 days' where family_id = fa; update public.deposits set status = 'failed', failed_at = now() where status = 'requested' and family_id = fa;
+  update public.nominated_accounts set changed_at = null, created_at = now() - interval '30 days' where family_id = fa;
   select * into w from public.wallets where teen_id = ta;
   perform pg_temp.as_user(cpa); perform public.request_withdrawal(ta, w.free_cash, 'wd-00000-9');
   perform pg_temp.as_admin(); update public.withdrawals set requested_at = now() - interval '2 minutes' where status = 'requested'; perform private.payments_tick(); perform private.payments_tick();

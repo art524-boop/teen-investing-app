@@ -465,6 +465,7 @@ create index flags_open on private.flags (created_at) where reviewed_at is null;
 create index flags_family on private.flags (family_id);
 alter table private.flags enable row level security;
 alter table public.withdrawals add column hold text check (hold in ('check'));
+alter table public.deposits add column bank_cleared_at timestamptz; -- the bank has paid, but the account isn't fully open yet
 
 -- A code from the authenticator app in the last 5 minutes. The parent PIN alone isn't enough.
 create or replace function private.require_authenticator()
@@ -617,7 +618,8 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare x public.withdrawals;
 begin
   select * into x from public.withdrawals where id = p_id for update;
-  if not found or x.status in ('paid', 'failed') then return; end if;
+  -- A bank can still send a paid withdrawal back.
+  if not found or x.status = 'failed' or (x.status = 'paid' and p_paid) then return; end if;
   if p_paid then
     update public.withdrawals set status = 'paid', paid_at = now(), hold = null where id = p_id;
     perform private.audit(x.family_id, 'withdrawal_paid', x.amount, jsonb_build_object('teen_id', x.teen_id, 'withdrawal_id', x.id));
@@ -671,6 +673,14 @@ begin
       perform private.job_item_ok('payments', 'deposit ' || r.id);
     exception when others then perform private.job_item_failed('payments', 'deposit ' || r.id, sqlstate); end;
   end loop;
+  -- Money that arrived while the account was still being opened.
+  for r in select d.id from public.deposits d where d.status in ('requested', 'pending') and d.bank_cleared_at is not null
+              and private.family_verified(d.family_id) and private.teen_account_open(d.teen_id) and not private.job_item_resting('payments', 'deposit ' || d.id) limit 500 loop
+    begin
+      perform private.clear_deposit(r.id); n := n + 1;
+      perform private.job_item_ok('payments', 'deposit ' || r.id);
+    exception when others then perform private.job_item_failed('payments', 'deposit ' || r.id, sqlstate); end;
+  end loop;
   for r in select x.id from public.withdrawals x
             where x.status in ('requested', 'pending') and x.provider = 'stub' and x.hold is null and not private.frozen(x.family_id)
               and not private.job_item_resting('payments', 'withdrawal ' || x.id)
@@ -702,11 +712,14 @@ begin
     else perform private.apply_fill(p_subject, p_payload -> 'lines', p_type = 'order.filled', p_payload ->> 'ref'); end if;
   elsif p_type = 'order.rejected' then perform private.end_order(p_subject, 'rejected', coalesce(v_reason, 'The broker couldn''t place this order.'));
   elsif p_type = 'order.expired' then perform private.end_order(p_subject, 'expired', coalesce(v_reason, 'The order ran out of time.'));
+  elsif p_type = 'order.cancelled' then perform private.end_order(p_subject, 'cancelled', null);
   elsif p_type like 'agreement.%' then v_result := private.agreement_answer(p_subject, p_type, p_payload ->> 'ref');
   elsif p_type = 'payment.pending' then update public.deposits set status = 'pending', pending_at = now() where id = p_subject and status = 'requested';
   elsif p_type = 'payment.cleared' then
     if exists (select 1 from public.deposits d where d.id = p_subject and private.family_verified(d.family_id) and private.teen_account_open(d.teen_id))
-      then v_result := private.clear_deposit(p_subject); else v_result := 'held'; end if;
+      then v_result := private.clear_deposit(p_subject); else
+      update public.deposits set status = 'pending', pending_at = coalesce(pending_at, now()), bank_cleared_at = coalesce(bank_cleared_at, now()) where id = p_subject and status in ('requested', 'pending');
+      v_result := 'held'; end if;
   elsif p_type = 'payment.failed' then perform private.fail_deposit(p_subject, coalesce(v_reason, 'The bank declined this payment. No money moved.'));
   elsif p_type = 'payout.paid' then perform private.finish_withdrawal(p_subject, true, null);
   elsif p_type = 'payout.failed' then perform private.finish_withdrawal(p_subject, false, coalesce(v_reason, 'The bank returned this payment. The money is back in the cash account.'));
@@ -714,6 +727,12 @@ begin
     v_result := private.accept_price(p_payload ->> 'code', (p_payload ->> 'date')::date, (p_payload ->> 'price')::numeric);
     if v_result = 'saved' then perform private.refresh_quotes(); end if;
   else v_result := 'unknown type'; end if;
+  -- An answer that came too late to use means our records and theirs may differ, so a person looks.
+  if v_result = 'too late' or (p_type = 'payment.cleared' and v_result = 'failed') then
+    insert into private.flags (family_id, kind, detail)
+    select x.family_id, 'late_answer', jsonb_build_object('event', p_type, 'item', p_subject)
+      from (select family_id from public.orders where id = p_subject union all select family_id from public.deposits where id = p_subject) x;
+  end if;
   update private.provider_events set applied_at = now(), result = v_result where id = v_id;
   update private.provider_calls set status = case when p_type like '%.failed' or p_type in ('order.rejected', 'agreement.declined') then 'failed'
            when p_type in ('order.filled', 'payment.cleared', 'payout.paid', 'agreement.approved') then 'done' else 'accepted' end, updated_at = now()

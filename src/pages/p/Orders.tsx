@@ -94,10 +94,10 @@ export function Orders() {
   useEffect(() => { if (ask && rows && !rows.some((o) => o.id === ask.id && o.status === 'waiting')) setAsk(null) }, [ask, rows])
   const cancel = async (o: Order) => {
     setAsk(null); setBusy(o.id)
-    const { error } = await supabase.rpc('cancel_order', { p_order: o.id })
+    const { data, error } = await supabase.rpc('cancel_order', { p_order: o.id })
     setBusy('')
     if (error) { say(`Couldn't cancel it: ${errorText(error)}`); return }
-    say(o.kind === 'sell' ? 'Sale cancelled. Nothing was sold.' : `Order cancelled. ${money(o.amount + (o.fee ?? 0))} is back in the cash account.`)
+    say((data as { cancel_asked?: boolean } | null)?.cancel_asked ? 'We’ve asked the broker to cancel. We’ll tell you what they say.' : o.kind === 'sell' ? 'Sale cancelled. Nothing was sold.' : `Order cancelled. ${money(o.amount + (o.fee ?? 0))} is back in the cash account.`)
     await inv.reload()
   }
   const retry = async (o: Order) => {

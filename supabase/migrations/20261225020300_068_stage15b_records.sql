@@ -76,8 +76,8 @@ begin
            from days dd join lines l on l.d <= dd.date
           group by dd.date, l.etf_code)
   select dd.date,
-         coalesce((select sum(round(h.u * p.price, 2)) from held h
-                     join public.prices p on p.etf_code = h.etf_code and p.date = h.date
+         coalesce((select sum(round(h.u * p.price, 2)) from held h -- the last price known that day, as everywhere else
+                     cross join lateral (select x.price from public.prices x where x.etf_code = h.etf_code and x.date <= h.date order by x.date desc limit 1) p
                     where h.date = dd.date), 0)::numeric,
          coalesce((select sum(l.amount) from lines l where l.d <= dd.date), 0)::numeric
     from days dd
@@ -324,6 +324,13 @@ begin
     'holdings', private.holdings_on(p_teen, v_day));
 end $$;
 
+-- What a statement says about money: a new nickname, or a payment that finished later, isn't a correction.
+create or replace function private.statement_core(p jsonb)
+returns jsonb language sql immutable set search_path = '' as $$
+  select (p - 'nickname' - 'account_name') || jsonb_build_object(
+    'deposits', (select coalesce(jsonb_agg(d), '[]'::jsonb) from jsonb_array_elements(coalesce(p -> 'deposits', '[]'::jsonb)) d where d ->> 'status' = 'cleared'),
+    'withdrawals', (select coalesce(jsonb_agg(w - 'status' - 'date'), '[]'::jsonb) from jsonb_array_elements(coalesce(p -> 'withdrawals', '[]'::jsonb)) w where w ->> 'status' <> 'failed'))
+$$;
 -- A finished month is written down once. If the numbers behind it ever change, a new version is added and the old one stays.
 create or replace function private.fix_statement(p_teen uuid, p_month date)
 returns public.statements language plpgsql security definer set search_path = '' as $$
@@ -333,7 +340,7 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('statement:' || p_teen || v_month, 0));
   select * into s from public.statements where teen_id = p_teen and month = v_month order by version desc limit 1;
   v := private.statement_data(p_teen, v_month) - 'cash_now';
-  if found and s.data = v then return s; end if;
+  if found and private.statement_core(s.data) = private.statement_core(v) then return s; end if;
   insert into public.statements (teen_id, family_id, month, version, number, data, reason)
   select t.id, t.family_id, v_month, coalesce(s.version, 0) + 1,
          'ST-' || private.family_code(t.family_id) || upper(left(md5(t.id::text), 3)) || '-' || to_char(v_month, 'YYYYMM') || '-' || (coalesce(s.version, 0) + 1),
@@ -341,7 +348,7 @@ begin
     from public.teens t where t.id = p_teen returning * into s;
   return s;
 end $$;
-revoke all on function private.statement_data(uuid, date), private.fix_statement(uuid, date) from public, anon, authenticated;
+revoke all on function private.statement_core(jsonb), private.statement_data(uuid, date), private.fix_statement(uuid, date) from public, anon, authenticated;
 
 create or replace function public.monthly_statement(p_teen uuid, p_month date)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
@@ -568,7 +575,7 @@ begin
   return query select 'stuck order', o.id::text, jsonb_build_object('status', o.status, 'hold', o.hold_reason, 'placed', o.placed_at) from public.orders o
      where o.teen_id = p_teen and o.status in ('waiting', 'submitted', 'part_filled') and (o.placed_at at time zone 'Australia/Sydney')::date < v_late;
   return query select 'stuck deposit', d.id::text, jsonb_build_object('status', d.status, 'asked', d.requested_at) from public.deposits d
-     where d.teen_id = p_teen and d.status = 'pending' and private.family_verified(d.family_id) and private.teen_account_open(p_teen) and (d.requested_at at time zone 'Australia/Sydney')::date < v_late;
+     where d.teen_id = p_teen and d.status in ('requested', 'pending') and not exists (select 1 from public.payto_agreements a where a.id = d.agreement_id and a.status = 'awaiting') and private.family_verified(d.family_id) and private.teen_account_open(p_teen) and (d.requested_at at time zone 'Australia/Sydney')::date < v_late;
   return query select 'stuck withdrawal', x.id::text, jsonb_build_object('status', x.status, 'asked', x.requested_at) from public.withdrawals x
      where x.teen_id = p_teen and x.status in ('requested', 'pending') and x.hold is null and not private.frozen(x.family_id) and (x.requested_at at time zone 'Australia/Sydney')::date < v_late;
   return query select 'late settlement', s.id::text, jsonb_build_object('due', s.due_on, 'amount', s.amount) from public.settlements s

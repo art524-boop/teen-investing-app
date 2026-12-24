@@ -65,6 +65,21 @@ begin
     'cooling_days', private.setting('close_cooling_days'), 'keep_years', private.setting('keep_records_years'));
 end $$;
 
+-- Before closing: plan savings go back to the cash account, and payments that never arrived are stopped.
+create or replace function private.settle_for_closing(p_family uuid, p_teen uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare d record;
+begin
+  for d in select x.id, x.teen_id, x.amount from public.deposits x where x.family_id = p_family and (p_teen is null or x.teen_id = p_teen) and x.provider = 'stub' and x.bank_cleared_at is null
+              and (x.status = 'requested' or (x.status = 'pending' and not (private.family_verified(x.family_id) and private.teen_account_open(x.teen_id)))) loop
+    update public.deposits set status = 'failed', failed_at = now(), fail_reason = 'Stopped because the account is closing. No money moved.' where id = d.id;
+    insert into public.audit_log (family_id, actor, action, amount, details) values (p_family, auth.uid(), 'deposit_failed', d.amount, jsonb_build_object('teen_id', d.teen_id, 'deposit_id', d.id, 'reason', 'closing'));
+  end loop;
+  update public.wallets w set free_cash = w.free_cash + w.steady_cash, steady_cash = 0, updated_at = now()
+    from public.teens t where t.id = w.teen_id and t.family_id = p_family and (p_teen is null or t.id = p_teen) and w.steady_cash > 0;
+end $$;
+revoke all on function private.settle_for_closing(uuid, uuid) from public, anon, authenticated;
+
 create or replace function public.start_closing(p_teen uuid default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_family uuid := private.require_parent();
@@ -79,6 +94,7 @@ begin
      where family_id = v_family and kind = 'steady' and active and (p_teen is null or teen_id = p_teen);
     update public.payto_agreements set status = 'cancelled', status_reason = 'The account is closing.', ended_at = now()
      where family_id = v_family and status in ('awaiting', 'active', 'paused') and (p_teen is null or teen_id = p_teen);
+    perform private.settle_for_closing(v_family, p_teen);
     perform private.audit(v_family, 'closing_started', null, jsonb_strip_nulls(jsonb_build_object('teen_id', p_teen)));
   end if;
   return public.closing_state(p_teen);
@@ -91,6 +107,7 @@ begin
   update public.closures set status = 'stopped', stopped_at = now(), closes_at = null
    where family_id = v_family and teen_id is not distinct from p_teen and status in ('open', 'cooling');
   if found then
+    update public.plans set paused_reason = null where family_id = v_family and kind = 'steady' and paused_reason = 'closing' and (p_teen is null or teen_id = p_teen);
     perform private.audit(v_family, 'closing_stopped', null, jsonb_strip_nulls(jsonb_build_object('teen_id', p_teen)));
     perform private.push_parents(v_family, 'close', 'Account closing stopped', 'Your account stays open.', null, '/parent/account');
   end if;
@@ -167,6 +184,9 @@ declare c record; n integer := 0; v_err text; v_left boolean;
 begin
   for c in select * from public.closures where status = 'cooling' and closes_at <= now() and not private.job_item_resting('closing', id::text) order by closes_at limit 50 loop
     begin
+      -- Looked at again with a lock, in case the parent has just stopped it.
+      perform 1 from public.closures where id = c.id and status = 'cooling' for update;
+      if not found then continue; end if;
       select exists (select 1 from public.teens t where t.family_id = c.family_id and (c.teen_id is null or t.id = c.teen_id) and private.teen_money_left(t.id) <> '{}'::jsonb) into v_left;
       if v_left then -- money came in while it was cooling: back to the steps
         update public.closures set status = 'open', confirmed_at = null, closes_at = null where id = c.id;
@@ -190,6 +210,7 @@ create or replace function public.svc_delete_family(p_family uuid)
 returns uuid language plpgsql security definer set search_path = '' as $$
 begin
   perform private.require_service();
+  perform private.settle_for_closing(p_family, null);
   if not exists (select 1 from public.families where id = p_family and is_demo)
      and exists (select 1 from public.teens t where t.family_id = p_family and private.teen_money_left(t.id) <> '{}'::jsonb) then
     raise exception 'There is still money or an order in this account. Sell, withdraw, then close it.' using hint = 'money_left';
@@ -203,6 +224,7 @@ grant execute on function public.svc_delete_family(uuid) to service_role;
 create or replace procedure private.minute_tick()
 language plpgsql as $$
 begin
+  call private.run_step('fees', 'select private.follow_fees()'); commit;
   call private.run_step('prices', 'select private.ensure_prices()'); commit;
   call private.run_step('settlements', 'select private.settle_tick()', true); commit;
   call private.run_step('steady', 'select private.steady_tick()', true); commit;
@@ -289,7 +311,13 @@ begin
     if p_fine then
       update public.withdrawals set hold = null where id = f.subject_id and status = 'requested';
       perform private.provider_call('payments', 'payment.pay_out', 'withdrawal:' || f.subject_id, f.subject_id, '{}');
-    else perform private.finish_withdrawal(f.subject_id, false, 'We stopped this withdrawal to keep your money safe. It is back in the cash account. Contact us from Help.'); end if;
+    else perform private.finish_withdrawal(f.subject_id, false, 'We stopped this withdrawal to keep your money safe. It is back in the cash account. Contact us from Help.');
+    end if;
+  end if;
+  if not p_fine and f.family_id is not null then
+    insert into public.money_freezes (family_id, by_owner, reason, note, created_by) values (f.family_id, true, 'owner', private.clean_text(p_note, 300), auth.uid())
+    on conflict (family_id) where lifted_at is null do update set by_owner = true, reason = 'owner';
+    insert into public.audit_log (family_id, actor, action, details) values (f.family_id, null, 'money_frozen', '{"by": "owner"}');
   end if;
   perform private.owner_did('flag_reviewed', jsonb_build_object('flag', p_id, 'fine', p_fine));
   return public.owner_money();
@@ -325,6 +353,18 @@ begin
      from public.families f where not f.is_demo;
   return public.fees_now();
 end $$;
+
+-- Older app versions read the fee from the first table, so it follows the schedule.
+create or replace function private.follow_fees()
+returns integer language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  update public.fee_settings f set flat = s.flat, percent = s.percent
+    from (select flat, percent from public.fee_schedule where kind = 'now' and starts_on <= private.syd_today() order by starts_on desc limit 1) s
+   where f.key = 'order' and (f.flat, f.percent) is distinct from (s.flat, s.percent);
+  get diagnostics n = row_count; return n;
+end $$;
+revoke all on function private.follow_fees() from public, anon, authenticated;
 
 create or replace function public.owner_records_look()
 returns jsonb language plpgsql stable security definer set search_path = '' as $$

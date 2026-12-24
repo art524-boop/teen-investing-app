@@ -8,7 +8,7 @@ import { errorText } from '../../lib/api'
 import { useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { usePaged } from '../../lib/paged'
-import { FREQ, longDate, money, sydDate } from '../../lib/invest'
+import { FREQ, longDate, money, sydDate, sydWhen } from '../../lib/invest'
 import { bsbText } from '../../lib/account'
 import { rpc, useCached } from '../../lib/cache'
 import { Cols, Flow, Icon, Info, LoadProblem, RowsLoading, Sheet, useBack, useUi } from '../../components/rd'
@@ -99,7 +99,7 @@ export function SafetyCard({ s, reload }: { s: Safety | undefined; reload: () =>
   return (
     <>
       {frozen && <div className="note warn" id="frozen-note" role="status"><Icon n="lock" size={20} /><span><b>Money out is frozen.</b> {frozen.by_owner ? 'We paused it to keep your family safe. Contact us from Help and we’ll sort it out together.' : 'Nothing can be withdrawn until you unfreeze it.'}</span></div>}
-      {!frozen && s?.withdraw_from && <p className="note info" id="bank-hold">Your bank account changed, so withdrawals start again on {sydDate(s.withdraw_from.slice(0, 10))}. This keeps your money safe.</p>}
+      {!frozen && s?.withdraw_from && <p className="note info" id="bank-hold">Your bank account changed, so withdrawals start again on {sydWhen(s.withdraw_from)}. This keeps your money safe.</p>}
       <ul className="rows card"><li><button type="button" className="row-link" id="safety-open" onClick={() => setOpen(true)}><span className="ri"><Icon n="lock" size={20} /></span><span className="grow"><b>Stop money going out</b><span className="muted one">{frozen ? 'On: withdrawals are frozen' : 'If something doesn’t look right'}</span></span><Icon n="chev" size={18} /></button></li></ul>
       <Sheet open={open} onClose={close} title="Stop money going out">
         {frozen ? <>

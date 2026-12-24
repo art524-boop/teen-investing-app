@@ -471,23 +471,25 @@ end $$;
 -- Close an order that has traded at least something: what was bought or sold stands, the rest goes back.
 create or replace function private.finish_order(p_order uuid, p_reason text)
 returns void language plpgsql security definer set search_path = '' as $$
-declare o public.orders; v_total numeric; v_back numeric; v_day date;
+declare o public.orders; v_total numeric; v_back numeric; v_day date; v_fee numeric;
 begin
   select * into o from public.orders where id = p_order for update;
   select coalesce(sum(filled_amount), 0) into v_total from public.order_lines where order_id = p_order;
   v_back := case when o.kind = 'sell' then 0 else greatest(o.amount - v_total, 0) end;
+  -- The fee is only for the part that traded, the same amount the purchase records carry.
+  v_fee := case when v_back > 0 and o.fee > 0 then least(o.fee, coalesce((select sum(p.fee) from private.parcels p where p.order_id = p_order), 0)) else o.fee end;
   if v_back > 0 then
-    update public.wallets set free_cash = free_cash + v_back, updated_at = now() where teen_id = o.teen_id;
+    update public.wallets set free_cash = free_cash + v_back + (o.fee - v_fee), updated_at = now() where teen_id = o.teen_id;
   end if;
   update public.order_lines set amount = filled_amount where order_id = p_order;
   v_day := private.syd_today();
   update public.orders set status = 'filled', filled_at = public.app_now(), hold_reason = null, asked_amount = coalesce(asked_amount, amount),
-         amount = v_total, refunded = v_back, reason = p_reason, ended_at = case when p_reason is not null then public.app_now() end,
+         amount = v_total, fee = v_fee, refunded = v_back, reason = p_reason, ended_at = case when p_reason is not null then public.app_now() end,
          settles_on = private.settle_date(v_day)
    where id = p_order;
   insert into public.audit_log (family_id, actor, action, amount, details)
   values (o.family_id, auth.uid(), case when o.kind = 'sell' then 'order_sold' else 'order_filled' end, v_total,
-          jsonb_build_object('order_id', o.id, 'teen_id', o.teen_id, 'kind', o.kind, 'refunded', v_back, 'fee', o.fee,
+          jsonb_build_object('order_id', o.id, 'teen_id', o.teen_id, 'kind', o.kind, 'refunded', v_back, 'fee', v_fee,
             'lines', (select jsonb_agg(jsonb_build_object('etf_code', etf_code, 'amount', amount, 'units', units, 'price', price) order by etf_code)
                         from public.order_lines where order_id = p_order)));
 end $$;
@@ -629,6 +631,11 @@ begin
   if o.kind = 'reinvest' then raise exception 'A reinvested distribution can''t be cancelled.'; end if;
   if o.status in ('rejected', 'expired') then raise exception 'This order has already ended.'; end if;
   if o.status = 'filled' then raise exception 'This order has already been filled.'; end if;
+  -- A connected broker has to agree first: the order may already be trading. Its answer ends the order and returns the cash.
+  if private.provider('broker') <> 'stub' and not exists (select 1 from public.families f where f.id = v_family and f.is_demo) then
+    perform private.provider_call('broker', 'order.cancel', 'cancel:' || o.id, o.id, '{}');
+    return private.order_result(o.id) || jsonb_build_object('cancel_asked', true, 'free_cash', (select free_cash from public.wallets where teen_id = o.teen_id));
+  end if;
   if o.status = 'part_filled' then
     perform private.finish_order(o.id, 'You stopped the rest of this order.');
   else
