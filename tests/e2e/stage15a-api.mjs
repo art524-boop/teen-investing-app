@@ -53,7 +53,7 @@ sql(`do $$ declare t uuid := gen_random_uuid(); f uuid; begin
   sql(`update public.teens set failed_pin_count = 5, locked_until = now() + interval '10 minutes' where username = '${teen}'`)
   let l
   for (let i = 0; i < 6; i++) { l = await one(teen); lock.push(l.ms) }
-  check(r.status === 401 && JSON.stringify(r.body) === JSON.stringify(u.body) && JSON.stringify(l.body) === JSON.stringify(u.body), 'wrong PIN, unknown username and resting login: the same answer')
+  check(r.status === 401 && JSON.stringify(r.body) === JSON.stringify(u.body) && JSON.stringify(l.body) === JSON.stringify(u.body), 'wrong PIN, unknown username and resting login: the same answer', JSON.stringify([r, u, l]))
   const [a, b, c] = [mid(real), mid(none), mid(lock)]
   check(Math.max(a, b, c) - Math.min(a, b, c) < 100, `…after the same time (middle values ${a.toFixed(0)}, ${b.toFixed(0)}, ${c.toFixed(0)} ms)`)
 }

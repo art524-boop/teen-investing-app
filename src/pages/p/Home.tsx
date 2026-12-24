@@ -9,7 +9,7 @@ import { useGarden } from '../../lib/gardenData'
 import { plural, teenLevel, weekStats } from '../../lib/stats'
 import { Cols, GardenPic, Icon, LoadProblem, Spark } from '../../components/rd'
 import { Spinner } from '../../components/ui'
-import { useTour } from '../../tour/store'
+import { loadServerTour, readTour, useTour } from '../../tour/store'
 import { useStartTour } from '../../tour/Tour'
 import { TOURS } from '../../tour/tours'
 import { useAccount } from '../../lib/account'
@@ -30,7 +30,11 @@ function useChecklist() {
   }).length
   const approved = fam.submissions.filter((s) => s.decision === 'approved').length
   const { session } = useAuth()
-  const tour = useTour(session?.user.id)
+  const uid = session?.user.id
+  const tour = useTour(uid)
+  // A new phone doesn't know the tour was finished on another one, so ask before showing the six steps.
+  const [asked, setAsked] = useState(() => !!readTour(uid))
+  useEffect(() => { if (!asked && uid) void loadServerTour(uid).finally(() => setAsked(true)) }, [asked, uid])
   const teenName = fam.teens[0]?.nickname ?? 'your teen'
   // Stage 12: six steps, the same as the guided tour; each has "Show me".
   const steps = [
@@ -42,7 +46,7 @@ function useChecklist() {
     { k: 'visit', t: 'See what your teen sees', d: `Visit ${teenName}'s garden`, to: fam.teens[0] ? `/parent/teen-view/${fam.teens[0].id}` : '/parent/add-teen', done: !!tour?.seen.includes('visit') || tour?.status === 'finished' },
   ]
   const n = steps.filter((s) => s.done).length
-  const show = !fam.isDemo && !remembered && n < steps.length && tour?.status !== 'finished'
+  const show = !fam.isDemo && !remembered && asked && n < steps.length && tour?.status !== 'finished'
   if (!fam.loading && !inv.loading && n === steps.length && !remembered) { try { localStorage.setItem(doneKey(familyId ?? ''), '1') } catch { /* private mode */ } }
   return { steps, n, show, hide: () => { try { localStorage.setItem(doneKey(familyId ?? ''), '1') } catch { /* private mode */ } } }
 }

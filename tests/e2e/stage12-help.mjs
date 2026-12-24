@@ -122,8 +122,8 @@ const covered = (page, id) => page.evaluate((id) => {
   check(await tip(page, 'orders').count() === 0, 'Orders tip hides with "Got it"')
 
   // ------------------------------------------------------------------ 3. ⓘ: Words to know, See all words → full glossary
-  await page.getByRole('button', { name: 'About: When orders buy' }).click()
-  const sheet = page.getByRole('dialog', { name: 'When orders buy' })
+  await page.getByRole('button', { name: 'About: When orders go through' }).click()
+  const sheet = page.getByRole('dialog', { name: 'When orders go through' })
   check(await seen(sheet.getByRole('heading', { name: 'Words to know' })), 'Orders ⓘ sheet: "Words to know" under its own text')
   check(await seen(sheet.getByText('Market hours', { exact: true })), 'Orders ⓘ: shows "Market hours"')
   await page.goto(`${APP}/parent/invest/funds`)
@@ -214,11 +214,11 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [768, 1024], [844, 390
   await t.page.screenshot({ path: `${SHOTS}/empty-teen-activity-390.png` })
   await t.ctx.close()
   // Parent Orders with no orders: the empty state offers "Buy a fund".
-  const noOrders = async (page) => page.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
+  const noOrders = async (page) => page.route(/\/rpc\/(orders_page|invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
     try {
       const r = await route.fetch(); const j = await r.json()
-      if (j) j.orders = []
-      await route.fulfill({ response: r, json: j })
+      if (j) { j.orders = []; if (j.rows) j.rows = [] }
+      await route.fulfill({ response: r, json: Array.isArray(j) ? [] : j })
     } catch { await route.continue().catch(() => {}) } // the page closed while it was on its way
   })
   const o = await open(parent, 390, 844, '/parent/invest/orders', { route: noOrders })

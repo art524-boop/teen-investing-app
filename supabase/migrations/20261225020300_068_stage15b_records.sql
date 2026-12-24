@@ -473,7 +473,8 @@ returns jsonb language sql stable set search_path = '' as $$
                          'settling_cash', coalesce((select sum(s.amount) from public.settlements s where s.teen_id = w.teen_id and s.settled_at is null), 0),
                          'settles_on', (select min(s.due_on) from public.settlements s where s.teen_id = w.teen_id and s.settled_at is null)))
                          from public.wallets w), '[]'),
-    'plans', coalesce((select jsonb_agg(jsonb_build_object('teen_id', p.teen_id, 'kind', p.kind, 'etf_split', p.etf_split, 'amount', p.amount,
+    'plans', coalesce((select jsonb_agg(jsonb_build_object('teen_id', p.teen_id, 'started', p.active or p.next_due is not null or p.paused_reason is not null or exists (select 1 from public.deposits d where d.teen_id = p.teen_id and d.source = 'steady')
+                           or p.updated_at > (select t.created_at from public.teens t where t.id = p.teen_id) + interval '10 seconds', 'kind', p.kind, 'etf_split', p.etf_split, 'amount', p.amount,
                          'frequency', p.frequency, 'auto_amount', p.auto_amount, 'next_due', p.next_due, 'due_day', p.due_day, 'perk', p.perk, 'active', p.active,
                          'retry_on', p.retry_on, 'paused_reason', p.paused_reason))
                          from public.plans p), '[]'),

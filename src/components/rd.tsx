@@ -200,7 +200,7 @@ export function Shell({ side, title, avatar, children, tabs = true, sub, badge }
 /** The bell in the top bar: opens the alerts, with a dot and a count when some are new. */
 export function Bell({ to }: { to: string }) {
   const n = useUnread()
-  return <Link to={to} className="icon-btn bell" id="alerts-open" aria-label={n ? `Alerts (${n} new)` : 'Alerts'}><Icon n="bell" />{n > 0 && <span className="dot" aria-hidden="true">{n > 9 ? '9+' : n}</span>}</Link>
+  return <Link to={to} className="icon-btn bell" id="alerts-open" aria-label={n ? `Alerts, ${n} new` : 'Alerts'}><Icon n="bell" />{n > 0 && <span className="dot" aria-hidden="true" data-n={n > 9 ? '9+' : n} />}</Link>
 }
 
 const PARENT_TABS = [['/parent', 'Home', 'home'], ['/parent/tasks', 'Tasks', 'tasks'], ['/parent/invest', 'Invest', 'invest'], ['/parent/activity', 'Activity', 'activity']]

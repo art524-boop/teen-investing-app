@@ -84,10 +84,39 @@ replaces the stub's body; the app and the tables stay as they are.
 
 | Contract | Stand-in today | A real one must |
 |---|---|---|
-| Orders | `private.broker_submit` | Accept an order once per key, report filled, part-filled or rejected, give a price and a reference |
-| Money in and out | deposit and withdrawal steps in `private` | Say pending, cleared or failed with a reason; accept the same key twice without paying twice |
-| Identity | `identity_checks` steps | Say passed, needs a person, or failed; never return the document itself |
-| Prices | `private.ensure_prices` | Give one closing price per fund and trading day |
+| Orders (`broker`) | `private.broker_submit` | Accept an order once per key, report filled, part-filled, rejected or expired, give units, price and a reference |
+| Money (`payments`) | PayTo agreements, deposits and withdrawals in `private` | Say pending, cleared or failed with a reason; accept the same key twice without paying twice |
+| Identity (`identity`) | `identity_checks` steps | Say passed, needs a person, or failed; never return the document itself |
+| Prices (`prices`) | `private.write_prices` | Give one closing price per fund and trading day |
+| Email (`email`) | none: `private.email_outbox` keeps each message | Send once per id, report the address refused |
+| Fund documents (`documents`) | example PDS and TMD pages | Give the current file and version for each fund |
+
+**Going out.** Every request is written to `private.provider_calls` first, with a key that makes a repeat
+harmless. An adapter reads its waiting rows and sends that key with the request.
+
+**Coming back.** The provider (or a thin adapter in front of it) posts to the Edge Function
+`provider-webhook?kind=<kind>` with the header `x-webhook-signature: t=<seconds>,v1=<hex>`, where the hex
+is HMAC-SHA256 of `<seconds>.<body>` made with that provider's secret. Older than five minutes: refused.
+The body is always the same shape, and an `id` seen before is answered but not applied again:
+
+```json
+{ "id": "evt_123", "type": "payment.cleared", "subject": "<our id>", "data": { "reason": null } }
+```
+
+| Kind | Types | `subject` | `data` |
+|---|---|---|---|
+| `payments` | `agreement.approved`, `agreement.declined`, `agreement.cancelled` | the agreement | `ref` |
+| `payments` | `payment.pending`, `payment.cleared`, `payment.failed` | the deposit | `reason` in plain words |
+| `payments` | `payout.paid`, `payout.failed` | the withdrawal | `reason` |
+| `broker` | `order.accepted`, `order.part_filled`, `order.filled`, `order.rejected`, `order.expired` | the order | `ref`, `reason`, `lines: [{ etf_code, units, price, amount }]` |
+| `prices` | `price` | none | `code`, `date`, `price` |
+
+A provider may only send its own types. Answers: 200 applied (or seen before), 401 signature, 400 shape,
+409 this kind isn't switched on, 500 try again.
+
+**Switching one on** is a row in `private.providers`. The database refuses `live` without `keys_ready` and a
+name other than `stub`. The tests in `supabase/tests/rls_stage15b.sql` and `tests/unit/webhook.test.mjs` hold every adapter to
+these rules.
 
 ## Settings
 
@@ -95,6 +124,7 @@ replaces the stub's body; the app and the tables stay as they are.
 |---|---|---|
 | Netlify and `.env` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | Which back end the app talks to. Both are public by design |
 | Supabase function secrets | `TEEN_PIN_SECRET`, `PARENT_PIN_SECRET` | Set only by Yesh |
+| Supabase function secrets | `PROVIDER_<KIND>_WEBHOOK_SECRET` (and `_OLD` while one is being changed) | One per provider, 32 characters or more. None set: every provider message is refused |
 | Supabase function settings | `APP_SITE`, `APP_ORIGINS` | The live address and any other address allowed to call the functions |
 | `public.app_settings` | `min_per_etf`, `demo_enabled`, `signup_requires_code`, `deposits_only`, `error_days`, sign-in limits | Numbers the app or server reads |
 | `private.app_config` | `functions_url` | Where the database sends its push request. Empty: it does nothing |

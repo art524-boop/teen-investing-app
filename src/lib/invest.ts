@@ -34,6 +34,8 @@ export interface Plan {
   perk: string | null
   active: boolean
   due_day?: number | null
+  /** The parent has set this plan up at least once (a new teen comes with an unused one). */
+  started?: boolean
   /** After a failed payment: the day it's tried again. */
   retry_on?: string | null
   paused_reason?: 'payment_failed' | 'agreement' | 'needs_bank' | 'closing' | null

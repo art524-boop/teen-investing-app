@@ -148,7 +148,7 @@ export function TeenBar({ teen, wallet }: { teen: TeenLite; wallet?: boolean }) 
 /** The cash that isn't free yet: held for open orders, and sale money still settling. */
 export function CashExtras({ w }: { w?: Wallet }) {
   return <>
-    <div><span>Held for open orders</span><b>{money(w?.held_cash ?? 0)}</b></div>
+    {(w?.held_cash ?? 0) > 0 && <div id="cash-held"><span>Held for open orders</span><b>{money(w!.held_cash)}</b></div>}
     {(w?.settling_cash ?? 0) > 0 && <div id="cash-settling"><span>From sales, still settling</span><b>{money(w!.settling_cash)}{w!.settles_on ? <span className="muted small"> · {sydDate(w!.settles_on)}</span> : null}</b></div>}
   </>
 }

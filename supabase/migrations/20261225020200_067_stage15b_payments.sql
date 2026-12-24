@@ -692,7 +692,9 @@ begin
   insert into private.provider_events (kind, event_id, type, subject_id, payload) values (p_kind, p_event_id, p_type, p_subject, coalesce(p_payload, '{}'::jsonb))
   on conflict (kind, event_id) do nothing returning id into v_id;
   if v_id is null then return 'repeat'; end if;
-  if p_kind = 'broker' and not exists (select 1 from public.orders where id = p_subject) then v_result := 'unknown order';
+  -- Each provider may only speak about its own work: a price feed can't clear a payment.
+  if not (case p_kind when 'broker' then p_type like 'order.%' when 'payments' then p_type ~ '^(agreement|payment|payout)\.' when 'prices' then p_type = 'price' else false end) then v_result := 'unknown type';
+  elsif p_kind = 'broker' and not exists (select 1 from public.orders where id = p_subject) then v_result := 'unknown order';
   elsif p_type = 'order.accepted' then
     update public.orders set status = 'submitted', submitted_at = public.app_now(), broker_ref = coalesce(p_payload ->> 'ref', broker_ref) where id = p_subject and status = 'waiting';
   elsif p_type in ('order.part_filled', 'order.filled') then

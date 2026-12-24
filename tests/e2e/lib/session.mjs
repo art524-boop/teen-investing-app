@@ -18,14 +18,15 @@ export async function demoCopy(as, { code = process.env.DEMO_CODE, visit = proce
   return { session: j.session, visit: j.visit ?? visit }
 }
 
-/** A browser context already signed in with `session` (intro screens marked as seen). */
-export async function signedIn(browser, session, opts = {}) {
+/** A browser context already signed in with `session` (intro screens marked as seen; the "Set a PIN" offer too, unless askPin). */
+export async function signedIn(browser, session, { askPin = false, ...opts } = {}) {
   const { url } = env()
   const storageKey = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`
   const ctx = await browser.newContext(opts)
-  await ctx.addInitScript(([k, v]) => {
-    try { localStorage.setItem(k, v); localStorage.setItem('intro-seen:parent', '1'); localStorage.setItem('intro-seen:teen', '1') } catch { /* private mode */ }
-  }, [storageKey, JSON.stringify(session)])
+  await ctx.addInitScript(([k, v, ask]) => {
+    try { localStorage.setItem(k, v); localStorage.setItem('intro-seen:parent', '1'); localStorage.setItem('intro-seen:teen', '1')
+      if (!ask) localStorage.setItem(`pin-later:${JSON.parse(v).user.id}`, String(Date.now())) } catch { /* private mode */ }
+  }, [storageKey, JSON.stringify(session), askPin])
   return ctx
 }
 

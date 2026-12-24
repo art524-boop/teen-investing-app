@@ -86,4 +86,4 @@ jobs:
       - name: What failed
         if: failure()
         run: |
-          grep -lE '^\s*FAIL|Error' /tmp/test-e2e/*.log | while read -r f; do echo "== $f"; grep -E '^\s*FAIL' "$f" | cut -c1-300 | head -20; tail -25 "$f" | cut -c1-300; done
+          grep -lE '^\s*FAIL|Error' /tmp/test-e2e/*.log | while read -r f; do echo "== $f"; grep -A1 -E '^\s*FAIL' "$f" | cut -c1-300 | head -20; tail -25 "$f" | cut -c1-300; done

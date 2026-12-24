@@ -327,6 +327,7 @@ begin
   -- ------------------------------------------------------------------ providers
   perform pg_temp.as_admin();
   r := r || pg_temp.res(pg_temp.refused('update private.providers set live = true, provider = ''real'' where kind = ''broker''') and pg_temp.refused('update private.providers set live = true, keys_ready = true where kind = ''broker'''), 'a real provider won''t start without its keys, and the stand-in can''t be called live');
+  r := r || pg_temp.res(private.provider_event('prices', 'evt-x1', 'payment.cleared', (select id from public.deposits limit 1), '{}') = 'unknown type' and private.provider_event('payments', 'evt-x2', 'order.filled', (select id from public.orders limit 1), '{}') = 'unknown type', 'each provider can only speak about its own work');
   perform pg_temp.as_user(svc); r := r || pg_temp.res(pg_temp.says('select public.svc_provider_event(''broker'', ''evt-1'', ''order.filled'', null, ''{}'')') like 'No provider is switched on%', 'outside events are refused while the stand-in is on');
   perform pg_temp.as_admin(); update private.providers set live = true, keys_ready = true, provider = 'testbroker' where kind = 'broker';
   d2 := pg_temp.business_day(d2); perform pg_temp.at(d2, '11:00'); perform private.ensure_prices(); perform private.settle_tick(); perform pg_temp.as_user(cpa); select free_cash into y from public.wallets where teen_id = ta;

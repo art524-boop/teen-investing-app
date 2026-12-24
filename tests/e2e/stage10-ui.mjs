@@ -367,7 +367,7 @@ try {
   if (filledNow) check(true, 'market open: orders filled straight away (waiting banner not expected)')
   else {
     await synced(twoBanner.filter({ hasText: '2 orders on their way · $150.00' }), 'teen garden: "2 orders on their way · $150.00"')
-    check(/(Arrives|market opens) \w{3} 10:00\s?am · in /i.test(await text(twoBanner)), 'waiting banner: arrival day and countdown', await text(twoBanner))
+    check(/(Arrives|market opens) \w{3}( \d{1,2} \w{3})? 10:00\s?am · in /i.test(await text(twoBanner)), 'waiting banner: arrival day and countdown', await text(twoBanner))
   }
   await closeRewards()
   await shot(t, 't06-garden-waiting')
@@ -401,9 +401,10 @@ try {
   await p.getByRole('button', { name: /Set up the milestone plan|Milestone settings/ }).click()
   await p.getByLabel(/Amount per level/).fill('100')
   await p.getByLabel('Family perk for the next level').fill('Movie night')
-  const firstFund = await p.locator('.splited select option').nth(1).getAttribute('value')
-  await p.locator('.splited select').selectOption(firstFund)
-  await p.locator('.splited').getByRole('button', { name: 'Add' }).click()
+  await p.locator('#split-add').click()
+  await p.getByRole('dialog', { name: 'Add a fund' }).locator('.rows .row-link').first().click()
+  const docs = p.locator('.ackbox input')
+  if (await docs.count()) await docs.check() // this fund's documents, the first time only
   await p.getByRole('button', { name: 'Save' }).click()
   check(await toast(p, 'Milestone plan saved'), 'milestone plan saved ($100, Movie night)')
   check(/Starting out · 18 of 100 to Level 1/.test(await text(p.locator('.ms-now'))), 'milestone screen: one level line', await text(p.locator('.ms-now')))

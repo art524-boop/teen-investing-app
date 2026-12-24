@@ -354,6 +354,8 @@ for (const [w, h] of SIZES) {
   for (const k of ['7', '5', '0', '0', '0', '0']) await pad.getByRole('button', { name: k, exact: true }).click()
   check(await seen(page.getByText(/Cash account now/)), 'live "Cash account now"')
   await page.getByRole('button', { name: 'Add $750,000.00' }).click()
+  check(await seen(page.locator('#check-amount', { hasText: '$750,000.00' })), 'a large amount gets a second look first')
+  await page.locator('#check-yes').click()
   check(await seen(page.getByRole('button', { name: 'Invest it now' }), 10000), 'no limit: $750,000 added, coin-drop confirmation with "Invest it now"')
   await page.screenshot({ path: `${SHOTS}/parent-add-money-done.png` })
   await page.getByRole('button', { name: 'Invest it now' }).click()

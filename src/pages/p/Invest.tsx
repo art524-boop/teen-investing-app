@@ -623,7 +623,7 @@ export function Steady() {
     say('Steady plan on again')
     tourEvent('steady-saved')
   }
-  const canResume = !plan.active && plan.amount > 0 && (plan.auto_amount ?? 0) >= 100 && Object.keys(plan.etf_split ?? {}).length > 0
+  const canResume = !plan.active && plan.started !== false && plan.amount > 0 && (plan.auto_amount ?? 0) >= 100 && Object.keys(plan.etf_split ?? {}).length > 0
   const parts = Object.entries(plan.etf_split).map(([c, p]) => ({ cat: byCode[c]?.category ?? c, title: byCode[c]?.short_name ?? c, value: p }))
   const left = Math.max(0, (plan.auto_amount ?? 100) - w.steady_cash)
   const fundNames = (split: Split) => Object.keys(split ?? {}).map((c) => byCode[c]?.short_name ?? c).join(' and ')
