@@ -38,7 +38,7 @@ export default function TeenLogin() {
 
   return (
     <Layout side="teen" title="Teen log in">
-      <p><Link to="/">← Back</Link></p>
+      <p><Link className="backlink" to="/">Back</Link></p>
       <h1>Welcome back</h1>
       {loggedOutElsewhere() && <p className="tip-card" role="status" id="out-note">You were logged out on this phone. Log in to carry on.</p>}
       <form onSubmit={submit} noValidate>

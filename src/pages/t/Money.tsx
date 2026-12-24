@@ -69,7 +69,7 @@ export default function Money() {
     <TShell title="Money" own>
       {/* Stage 13: at the top from the first paint, so it never pushes the numbers down later. */}
       <FirstTip id="money" inline target="#money-total" text="Every dollar invested for you is here, and where it came from." />
-      <Cols side={<>
+      <Cols cash side={<>
       <div className="split2" id="money-cash">
         <div className="card mini" aria-busy={totalLoading}><div className="lbl">Cash</div>{totalLoading
           ? <><b><span className="skel in" style={{ width: 90 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
@@ -106,7 +106,7 @@ export default function Money() {
           ? <TimeChart data={pts} series={SERIES} summary={`Value over ${rangeWords[range]}: ${money(pts[0].value)} to ${money(pts[pts.length - 1].value)}, with ${money(pts[pts.length - 1].put_in)} put in.`} />
           : !hist || totalLoading ? <ChartLoading /> : <p className="hint">The chart starts with your first investment.</p>}
         <RangeChips value={range} onChange={setRange} since={firstFill(inv.orders, teenId)} />
-        {cats.length > 0 ? <div style={{ marginTop: 12 }}><MixBar parts={cats} /></div>
+        {cats.length > 0 ? <div className="mixown"><MixBar parts={cats} /></div>
           : (totalLoading || fundsLoading) && (totalLoading || fam.loading || pf.holdings.length > 0 || pf.put > 0) && <div style={{ marginTop: 12, height: 62, overflow: 'hidden' }} aria-hidden="true" id="money-mix-loading"><span className="skel" style={{ height: 14, borderRadius: 999 }} /><span className="skel in" style={{ width: 200, marginTop: 10 }} /><br /><span className="skel in" style={{ width: 140 }} /></div>}
       </section>
       {totalLoading || fam.loading

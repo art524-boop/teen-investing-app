@@ -188,7 +188,7 @@ export default function Owner() {
           ))}
         </>
       )}
-      <p className="fine">Numbers are counted in our own database, with the demo family left out.</p>
+      {['usage', 'figures', 'onboarding'].includes(tab) && <p className="fine">Numbers are counted in our own database, with the demo family left out.</p>}
       </div>
       </div>
     </Layout>

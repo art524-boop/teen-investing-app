@@ -281,8 +281,8 @@ export function Flow({ side, title, step, of, onBack, onClose, children, footer,
 
 /** Two panes from 1000 px; one after the other on a phone (main first). */
 /** Two columns on a wide screen. `swap`: the side column is the wide one. */
-export function Cols({ children, side, swap }: { children: ReactNode; side: ReactNode; swap?: boolean }) {
-  return <div className={swap ? 'cols swap' : 'cols'}><div className="col-main">{children}</div><div className="col-side">{side}</div></div>
+export function Cols({ children, side, swap, cash }: { children: ReactNode; side: ReactNode; swap?: boolean; cash?: boolean }) {
+  return <div className={`cols${swap ? ' swap' : ''}${cash ? ' cash' : ''}`}><div className="col-main">{children}</div><div className="col-side">{side}</div></div>
 }
 
 export function Toasts() {
@@ -400,8 +400,10 @@ export function Segments<T extends string>({ value, onChange, items, label }: { 
 /** Short lists: show `n`, then "Show more" adds `step` at a time. */
 export function useMore<T>(list: T[], n = 5, step = n) {
   const [k, setK] = useState(n)
-  const more = list.length > k ? <button type="button" className="more-btn" onClick={() => setK(k + step)}>Show more <span className="muted">({list.length - k} more)</span></button> : null
-  return [list.slice(0, k), more] as const
+  // One more is shown at once: a button for a single line isn't worth the tap.
+  const all = list.length <= k + 1
+  const more = !all ? <button type="button" className="more-btn" onClick={() => setK(k + step)}>Show more <span className="muted">({list.length - k} more)</span></button> : null
+  return [all ? list : list.slice(0, k), more] as const
 }
 
 /** "General information, not advice": once, at the bottom of money screens and on order review. */

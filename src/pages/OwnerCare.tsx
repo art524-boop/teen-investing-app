@@ -63,7 +63,7 @@ export function OwnerToday({ go }: { go: (tab: 'messages' | 'money' | 'errors') 
             <label className="fld"><span>Hours to show it</span><input inputMode="numeric" value={n.hours} onChange={(e) => setN({ ...n, hours: e.target.value.replace(/\D/g, '').slice(0, 3) })} /></label>
           </div>
           <button type="button" className="btn pri" id="notice-on" disabled={busy || n.text.trim().length < 10} onClick={() => void run('owner_notice', { p_on: true, p_text: n.text, p_level: n.level, p_hours: Number(n.hours) || null })}>Show it to everyone</button>
-          {n.text.trim().length < 10 && <p className="fine">Write at least 10 letters first.</p>}
+          {n.text.trim().length < 10 && <p className="fine">Write at least 10 characters first.</p>}
         </>}
       </Part>
       <details className="card"><summary><b>Owner action log</b></summary>{data.log.map((l, i) => <div className="act" key={i}><b>{words(l.action)}</b><div className="lbl">{fmtDate(l.at)} · {Object.entries(l.detail ?? {}).map(([k, v]) => `${words(k)}: ${String(v)}`).join(' · ')}</div></div>)}</details>

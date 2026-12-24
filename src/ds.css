@@ -459,3 +459,24 @@ html { scroll-padding: 76px 0 150px; }
   .rd-app.teen.flow .rd-footer { background: linear-gradient(#fdf6e300, var(--page-teen) 18px); }
   .flowmain > .lesson-pic:has(+ .quiz) { height: 150px; }
 }
+
+/* ---------- round 6 */
+.backlink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; text-decoration: none; font-weight: 600; }
+.backlink::before { content: ''; width: 9px; height: 9px; border-left: 2.2px solid; border-bottom: 2.2px solid; transform: rotate(45deg); margin-left: 3px; }
+.rd-app select, .app select { appearance: none; padding-right: 38px !important; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9' fill='none' stroke='%233c4c45' stroke-width='2.200' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.500 1.500L7 7l5.500-5.500'/%3E%3C/svg%3E") no-repeat right 13px center !important; }
+.quiztopic { display: flex; align-items: center; gap: 10px; margin: -4px 0 14px; color: var(--muted); font-weight: 600; }
+.mixown { margin-top: 12px; }
+#help-about:has(.opt:only-child) { grid-template-columns: 1fr; }
+#help-other { display: inline-flex; width: auto; padding: 0 4px; text-decoration: underline; text-align: left; }
+.start-links a { display: inline-block; padding: 6px 2px; }
+@media (max-width: 999px) {
+  .cols.cash { display: flex; flex-direction: column; }
+  .cols.cash > div { display: contents; }
+  .cols.cash > div > * { order: 3; flex: none; }
+  .cols.cash > .col-main > .total { order: 1; }
+  .cols.cash #money-cash { order: 2; margin-bottom: 12px; }
+}
+@media (min-width: 1000px) {
+  .rows.taskgrid > li, .teen .rows.taskgrid > li, .rd-app.two-pane .rows.fundgrid > li { border-top: 0; border-bottom: 1px solid #1d4a3b14; }
+  .rows.taskgrid > li:last-child, .rows.taskgrid > li:nth-last-child(2):nth-child(odd), .rows.fundgrid > li:last-child, .rows.fundgrid > li:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+}

@@ -90,7 +90,7 @@ export default function ParentReset() {
 
   return (
     <Layout side="parent" title={step === 'code' ? 'Enter your code' : 'Set a new password'}>
-      <p><Link to="/parent/login">← Log in</Link></p>
+      <p><Link className="backlink" to="/parent/login">Log in</Link></p>
       {bad && !session ? (
         <>
           <h1>Set a new password</h1>

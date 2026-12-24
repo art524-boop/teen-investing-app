@@ -75,7 +75,7 @@ export default function GetHelp() {
   )
   return (
     <Flow side={side} title={title} onBack={back}>
-      {kind === 'help' && <div className="helphead"><Pic n="help" size={56} /><p className="muted">We read every message and answer within 2 working days. Urgent ones come first.</p></div>}
+      {kind === 'help' && <div className="helphead"><Pic n="help" size={56} /><p className="muted">You’re not on your own. We read every message and answer within 2 working days, urgent ones first.</p></div>}
       {kind === 'complaint' && <Complaints teen={teen} />}
       {kind === 'privacy' && <p className="muted" style={{ marginTop: -6 }}>{teen ? 'You can ask to see what we know about you, fix it, or have it deleted. We answer within 30 days.' : 'You can ask to see, fix or delete personal information. We answer within 30 days. Records of money may have to be kept for some years by law.'}</p>}
       <form onSubmit={(e) => void send(e)} noValidate id="help-form">
@@ -84,7 +84,7 @@ export default function GetHelp() {
           <div className="options twoup" id="help-about">{list.filter((k) => !short || !(list as string[]).includes(about) || k === about).map((k) => (
             <label key={k} className={`opt ${about === k ? 'on' : ''}`}><input type="radio" name="about" value={k} checked={about === k} onChange={() => setAbout(k)} /><span className="grow"><b>{ABOUT[k]}</b></span></label>
           ))}</div>
-          {short && (list as string[]).includes(about) && <button type="button" className="more-btn" id="help-other" onClick={() => setShort(false)}>It’s about something else</button>}
+          {short && (list as string[]).includes(about) && <button type="button" className="more-btn" id="help-other" onClick={() => setShort(false)}>Change</button>}
           {kind === 'help' && about && <div className="under"><Urgent about={about} who={who} /></div>}
         </fieldset>}
         {who === 'visitor' && <Field label="Your email" hint="We’ll answer here.">{({ id, describedBy }) => <input id={id} type="email" inputMode="email" autoComplete="email" aria-describedby={describedBy} value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>}

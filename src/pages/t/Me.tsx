@@ -84,7 +84,7 @@ export default function Me() {
   const earnedN = BADGES.filter((b) => g.snap?.state.badges?.[b.key]).length
   const n = st.done.length
   const have = Math.min(st.credits, st.z)
-  const levelNow = invLoading ? '…' : st.pending ? `Level ${st.pending.level}` : n ? `Level ${n}` : 'Starting out'
+  const levelNow = invLoading ? '…' : st.pending ? st.pending.level : n || 'Starting out'
   return (
     <Flow side="teen" title="Me" onBack={back}>
       <div className="me-head">
@@ -98,9 +98,9 @@ export default function Me() {
       </div>
 
       <nav className="me-tiles" aria-label="My numbers">
-        <Link className="me-tile" to="/teen/me/levels" id="tile-level"><span className="lbl">Reached</span><b>{levelNow}</b><span className="muted small">see the perks</span></Link>
+        <Link className="me-tile" to="/teen/me/levels" id="tile-level"><span className="lbl">Level</span><b>{levelNow}</b><span className="muted small">see the perks</span></Link>
         <Link className="me-tile" to="/teen/me/badges" id="tile-badges"><span className="lbl">Badges</span><b>{g.snap ? `${earnedN} of ${BADGES.length}` : '…'}</b><span className="muted small">earned</span></Link>
-        <Link className="me-tile" to="/teen/me/credits" id="tile-credits"><span className="lbl">All credits</span><b>{loaded ? lifetime : '…'}</b><span className="muted small">earned in all</span></Link>
+        <Link className="me-tile" to="/teen/me/credits" id="tile-credits"><span className="lbl">All credits</span><b>{loaded ? lifetime : '…'}</b><span className="muted small">earned so far</span></Link>
       </nav>
 
       <div className="me-groups">

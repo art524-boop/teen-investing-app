@@ -323,7 +323,7 @@ const T = snap.teens[0]
   check(head.includes(T.nickname) && /\d+ of \d+ to Level \d+|waiting for approval/.test(head) && !/credits to Level/.test(head) && await p.locator('.me-head [role=progressbar]').count() <= 1, 'top: avatar, nickname and level progress', head)
   check(await seen(p.getByRole('link', { name: 'Edit avatar and nickname' })), 'top: "Edit" (read as "Edit avatar and nickname")')
   const tiles = await p.getByRole('navigation', { name: 'My numbers' }).getByRole('link').allInnerTexts()
-  check(tiles.length === 3 && /^Reached/.test(tiles[0]) && /Badges\s+\d+ of 6/.test(tiles[1]) && /All credits\s+\d+/.test(tiles[2]), `three tiles: ${tiles.map((t) => t.replace(/\s+/g, ' ')).join(' | ')}`)
+  check(tiles.length === 3 && /^Level/.test(tiles[0]) && /Badges\s+\d+ of 6/.test(tiles[1]) && /All credits\s+\d+/.test(tiles[2]), `three tiles: ${tiles.map((t) => t.replace(/\s+/g, ' ')).join(' | ')}`)
   const groups = await p.locator('.me-gh').allInnerTexts()
   check(groups.join('|') === 'My progress|My garden|Account|Help', `groups: ${groups.join(', ')}`)
   const rows = (await p.locator('.me-groups li').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim())

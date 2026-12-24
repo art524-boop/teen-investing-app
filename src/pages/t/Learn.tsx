@@ -260,7 +260,7 @@ export function QuizScreen() {
       footer={!fb ? undefined
         : last ? <button type="button" className="b pri wide" id="see-result" disabled={busy || answered < quiz.questions.length} onClick={submit}>{busy ? 'Checking…' : 'See my score'}</button>
           : <button type="button" className="b pri wide" id="quiz-next" onClick={() => set({ ...quiz, at: quiz.at + 1 })}>Next question</button>}>
-      <LessonPic topic={m.topic_id} />
+      <p className="quiztopic"><Pic n={TOPIC_PIC[m.topic_id] ?? 'topic'} size={36} />{m.title}</p>
       <div className="quiz" role="group" aria-label="Answers">
         {q.options.map((o, j) => {
           const state = !fb ? '' : chosen === o.i ? (fb.right ? 'right' : 'wrong') : 'dim'

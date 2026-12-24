@@ -90,7 +90,7 @@ try {
   check(await p.getByRole('button', { name: X }).count() === 0 && await p.getByRole('button', { name: 'Back to the tour' }).count() === 0, 'no tour on Add teen (it waits for Home)')
 
   // ---------------- back on Home, the tour starts
-  await p.getByRole('link', { name: '← Home' }).click()
+  await p.getByRole('link', { name: 'Home', exact: true }).click()
   const started = await seen(p.getByRole('button', { name: X }), 15000)
   check(started, 'the tour starts once the parent is back on Home')
   check(await seen(p.locator('.tour', { hasText: 'Step 1 of 7' })), 'it starts at step 1 (Add your teen)')

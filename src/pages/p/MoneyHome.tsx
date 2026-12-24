@@ -198,10 +198,10 @@ export function MoneyPage() {
   const fund = (c: string) => inv.etfs.find((e) => e.code === c)?.short_name ?? c
   return (
     <PShell title="Money in and out" sub={teen.nickname}>
-      <p style={{ marginTop: 0 }}><Link to="/parent/invest">← Invest</Link></p>
+      <p style={{ marginTop: 0 }}><Link className="backlink" to="/parent/invest">Invest</Link></p>
       <Cols side={<>
         {!fam.isDemo && <Agreements teenId={teen.id} stamp={`${tick}`} />}
-        <h2 className="sec">Choices</h2>
+        <h2 className="sec">Settings and safety</h2>
         <FundPayments teenId={teen.id} choice={w?.distribution_choice ?? 'cash'} />
         <SafetyCard s={safety.data} reload={bump} />
         <ul className="rows card"><li><Link className="row-link" to="/parent/invest/fees"><span className="ri"><Icon n="list" size={20} /></span><span className="grow"><b>Fees</b><span className="muted one">What each kind of order costs</span></span><Icon n="chev" size={18} /></Link></li></ul>

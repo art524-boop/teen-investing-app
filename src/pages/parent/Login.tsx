@@ -43,7 +43,7 @@ export default function ParentLogin() {
 
   return (
     <Layout side="parent" title="Parent log in">
-      <p><Link to="/">← Back</Link></p>
+      <p><Link className="backlink" to="/">Back</Link></p>
       <h1>Parent log in</h1>
       {/[?&]pin=forgot\b/.test(window.location.search) && <p className="tip-card" role="status" id="pin-forgot-note">Forgot your parent PIN? Log in with your password and authenticator code. Then you can set a new PIN.</p>}
       {loggedOutElsewhere() && <p className="tip-card" role="status" id="out-note">You were logged out on this phone. Log in to carry on.</p>}

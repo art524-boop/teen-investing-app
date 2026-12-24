@@ -198,12 +198,12 @@ export function Holdings() {
       {teen && <p className="muted forteen">For {teen.nickname}</p>}
       <Cols swap side={<>
       <ul className="rows card">
-        {list.map((h) => { const e = byCode[h.etf_code]; return <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/etf/${h.etf_code}`}><FundPlant cat={e?.category ?? ''} size={36} /><span className="grow"><b>{e?.short_name ?? h.etf_code}</b><span className="muted one">{units(h.units)} units · put in {money(h.invested)}</span></span><span className="num"><b>{money(h.value)}</b><span className={h.value >= h.invested ? 'up' : 'down'}>{signed(h.value - h.invested)}</span></span></Link></li> })}
+        {list.map((h) => { const e = byCode[h.etf_code]; return <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/etf/${h.etf_code}`}><FundPlant cat={e?.category ?? ''} size={36} /><span className="grow"><b>{e?.short_name ?? h.etf_code}</b><span className="muted one">{units(h.units)} units · put in {money(h.invested)}</span></span><span className="num"><b>{money(h.value)}</b><span className={h.value >= h.invested ? 'up' : 'down'}>{signed(h.value - h.invested)}</span></span><Icon n="chev" size={16} /></Link></li> })}
       </ul>
       {more}
       {!pf.holdings.length && <p className="muted">Nothing bought yet.</p>}
       </>}>
-      <div className="card"><div className="row"><div className="grow"><div className="lbl">Total</div><div className="big">{money(pf.value)}</div><SinceStart pf={pf} /><div className="muted">{money(pf.put)} put in</div>{teen && <WhyMoved teenId={teen.id} />}</div>{pf.holdings.length > 0 && <button type="button" className="b sm" id="holdings-sell" onClick={() => setSell(true)}>Sell</button>}</div>{parts.length > 0 && <MixBar parts={parts} />}</div>
+      <div className="card"><div className="row"><div className="grow"><div className="lbl">Total</div><div className="big">{money(pf.value)}</div><SinceStart pf={pf} /><div className="muted">{money(pf.put)} put in</div>{teen && <WhyMoved teenId={teen.id} />}</div>{pf.holdings.length > 0 && <button type="button" className="b sm" id="holdings-sell" onClick={() => setSell(true)}>Sell a fund</button>}</div>{parts.length > 0 && <MixBar parts={parts} />}</div>
       </Cols>
       <Sheet open={sell} onClose={() => setSell(false)} title="Which fund?">
         <ul className="rows card">{pf.holdings.map((h) => <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/sell/${h.etf_code}`}><FundPlant cat={byCode[h.etf_code]?.category ?? ''} size={36} /><span className="grow"><b>{byCode[h.etf_code]?.short_name ?? h.etf_code}</b><span className="muted one">{units(h.units)} units</span></span><b>{money(h.value)}</b></Link></li>)}</ul>
@@ -215,6 +215,7 @@ export function Holdings() {
 
 /* ------------------------------------------------------------------ fund browser */
 
+const WIDE = () => window.matchMedia('(min-width: 1000px)').matches
 const SORTS = { name: 'Name', m1: '1-month change', fee: 'Lowest fee', risk: 'Lowest risk' } as const
 
 export function FundList({ pick, exclude = [] }: { pick?: (code: string) => void; exclude?: string[] }) {
@@ -227,7 +228,7 @@ export function FundList({ pick, exclude = [] }: { pick?: (code: string) => void
     const l = inv.etfs.filter((e) => !exclude.includes(e.code) && (c === 'all' || e.category === c) && (!t || `${e.code} ${e.name} ${e.short_name}`.toLowerCase().includes(t)))
     return l.sort((x, y) => sort === 'name' ? x.short_name.localeCompare(y.short_name) : sort === 'fee' ? x.fee - y.fee : sort === 'risk' ? RISK_ORDER.indexOf(x.risk) - RISK_ORDER.indexOf(y.risk) : (inv.quotes[y.code]?.m1Pct ?? 0) - (inv.quotes[x.code]?.m1Pct ?? 0))
   }, [q, c, sort, inv.etfs, inv.quotes, exclude])
-  const [shown, more] = useMore(list, 6)
+  const [shown, more] = useMore(list, WIDE() ? 12 : 6)
   const asAt = list.map((e) => inv.quotes[e.code]?.date ?? '').sort().pop()
   if (inv.loading) return <CardsLoading id="funds-loading" label="Loading funds…" cards={3} />
   if (inv.error) return <LoadProblem />
