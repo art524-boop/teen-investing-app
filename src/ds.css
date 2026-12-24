@@ -440,3 +440,22 @@ html { scroll-padding: 76px 0 150px; }
 .quiz { margin-top: 12px; }
 .flowmain > .lesson-pic:has(+ .quiz) { height: 96px; }
 @media (min-width: 1000px) { .flowmain > .lesson-pic:has(+ .quiz) { height: 150px; } }
+
+/* ---------- round 5 */
+.factmore { grid-column: 1 / -1; width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 48px; border: 0; border-top: 1px solid var(--line); background: none; padding: 8px 0 0; font: inherit; font-weight: 600; color: var(--pri); text-align: left; cursor: pointer; }
+.helphead .su-lead { margin: 0; }
+.col-side { display: flex; flex-direction: column; }
+.col-side > * { flex: none; }
+.col-side > .showme { order: 4; }
+.flowmain > .lesson-pic:has(+ .quiz) { width: auto; height: 104px; aspect-ratio: 320 / 132; margin: 0 auto; display: block; }
+.th-btn:has(.penw) { width: auto; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; color: var(--ink); }
+.app:has(.ownergrid) h1 { margin-bottom: 18px; }
+@media (min-width: 1000px) {
+  .cols.swap { grid-template-columns: minmax(300px, 1fr) minmax(0, 1.62fr); }
+  .taskgrid, .two-pane .flowmain > .fundgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+  .taskgrid > li, .two-pane .flowmain > .fundgrid > li { border-top: 0; border-bottom: 1px solid var(--line); }
+  .ownerpane > * { max-width: none; }
+  .rd-app.flow .rd-footer { background: linear-gradient(#eff4f000, var(--page) 18px); padding-top: 24px; }
+  .rd-app.teen.flow .rd-footer { background: linear-gradient(#fdf6e300, var(--page-teen) 18px); }
+  .flowmain > .lesson-pic:has(+ .quiz) { height: 150px; }
+}

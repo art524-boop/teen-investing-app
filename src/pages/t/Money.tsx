@@ -99,6 +99,7 @@ export default function Money() {
           <div className="big" id="money-total">{money(pf.value)}</div>
           <SinceStart pf={pf} />
           <div className="muted small">Money put in {money(pf.put)}</div>
+          {pf.put > pf.value && <p className="hint">Prices go up and down, and falls are normal. Your plants keep growing.</p>}
           {pf.holdings.length > 0 && <WhyMoved teenId={teenId} />}
         </>}
         {pts.length > 1

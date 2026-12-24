@@ -98,7 +98,7 @@ export default function Me() {
       </div>
 
       <nav className="me-tiles" aria-label="My numbers">
-        <Link className="me-tile" to="/teen/me/levels" id="tile-level"><span className="lbl">Level</span><b>{levelNow}</b><span className="muted small">reached so far</span></Link>
+        <Link className="me-tile" to="/teen/me/levels" id="tile-level"><span className="lbl">Reached</span><b>{levelNow}</b><span className="muted small">see the perks</span></Link>
         <Link className="me-tile" to="/teen/me/badges" id="tile-badges"><span className="lbl">Badges</span><b>{g.snap ? `${earnedN} of ${BADGES.length}` : '…'}</b><span className="muted small">earned</span></Link>
         <Link className="me-tile" to="/teen/me/credits" id="tile-credits"><span className="lbl">All credits</span><b>{loaded ? lifetime : '…'}</b><span className="muted small">earned in all</span></Link>
       </nav>
@@ -127,7 +127,7 @@ export default function Me() {
             <li className="row-static" id="me-username"><span className="grow"><span className="muted small">Username</span><b className="one">{me.username}</b><span className="muted small">Forgot PIN? Ask your parent</span></span></li>
             {(me.age_band >= 16 || simple) && <li><label className="row-link sw-row" htmlFor="simple-sw"><span className="grow">Simpler home screen<span className="muted one">Money first. Your garden stays one tap away</span></span><input id="simple-sw" type="checkbox" role="switch" className="sw" checked={simple} onChange={(e) => void setSimple(e.target.checked)} /></label></li>}
             <Row to="/teen/alerts" id="row-alerts" pic="notes">Alerts</Row>
-            {!fam.isDemo && <Row to="/teen/me/notifications" id="row-notifications" pic="clock">Choose your alerts</Row>}
+            {!fam.isDemo && <Row to="/teen/me/notifications" id="row-notifications" pic="clock">Alert settings</Row>}
             <Row to="/teen/me/own-name" id="row-turn-18" pic="gift">When I turn 18</Row>
             <Row to="/teen/me/privacy" id="row-privacy" pic="shield">What your parent can see</Row>
             <li><button type="button" className="row-link" id="me-logout" onClick={() => void signOut('/teen/login')}><span className="grow">Log out</span></button></li>

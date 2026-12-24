@@ -1,6 +1,7 @@
 // Stage 14: the investment account (details, bank account, identity), money in and out, and
 // statements: trade confirmations, monthly statements and the annual tax summary (each one
 // viewable here and downloadable as a PDF).
+import { Pic } from '../../art/Art'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from '../../lib/router'
 import { Flow, Icon, RowsLoading, Sheet, useBack, useMore, Cols } from '../../components/rd'
@@ -131,6 +132,7 @@ export function Statements() {
   return (
     <PShell title="Statements" sub={teen.nickname}>
       <p><Link to="/parent/invest">← Invest</Link></p>
+      <div className="helphead"><Pic n="orders" size={56} /><p className="muted">{teen.nickname}’s money, written down. Every month, every order and each tax year, ready to keep or print.</p></div>
       <Cols side={<>
         <h2>Tax summaries</h2>
         <ul className="rows card" id="tax-list">{fys.map((y, i) => link(`/parent/statements/tax/${teen.id}/${y}`, `Financial year ${y - 1}–${String(y).slice(2)}`, i === 0 ? 'This year so far' : undefined))}</ul>
@@ -138,7 +140,7 @@ export function Statements() {
         <ul className="rows card">{link('/parent/statements/download', 'Download everything', 'Spreadsheets and PDFs in one file')}</ul>
       </>}>
       <h2>Monthly statements</h2>
-      <ul className="rows card" id="month-list">{months.map((m, i) => link(`/parent/statements/month/${teen.id}/${m}`, monthName(m), i === 0 ? 'This month so far' : undefined))}</ul>
+      <ul className="rows card" id="month-list">{months.map((m, i) => link(`/parent/statements/month/${teen.id}/${m}`, monthName(m), i === 0 ? 'This month so far' : 'Ready to read or download'))}</ul>
       {moreMonths}
       <h2>Trade confirmations</h2>
       {inv.loading ? <RowsLoading rows={2} label="Loading confirmations…" /> : !filled.length && <p className="muted">A confirmation appears here for each order once it goes through.</p>}

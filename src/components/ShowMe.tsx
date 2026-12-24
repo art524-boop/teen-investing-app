@@ -48,7 +48,7 @@ export function SteadyShowMe({ amount, freq, auto, start, funds, saved = 0 }: {
   const sofar = at <= 0 ? base : rows[at - 1].total
   return (
     <div className="showme" id="steady-showme">
-      <button type="button" className="b wide" onClick={play} disabled={playing} data-tour="steady-show" aria-controls={shown >= 0 ? 'steady-demo' : undefined}>{shown < 0 ? 'Show me how it builds up' : 'Show me again'}</button>
+      <button type="button" className="b ghost wide" onClick={play} disabled={playing} data-tour="steady-show" aria-controls={shown >= 0 ? 'steady-demo' : undefined}>{shown < 0 ? 'Show me how it builds up' : 'Show me again'}</button>
       {shown >= 0 && (
         <div className="showme-panel" id="steady-demo" role="group" aria-label="Example: how the steady plan builds up">
           <ol>
@@ -85,7 +85,7 @@ export function MilestoneShowMe({ credits, z, level, teen, funds }: { credits: n
   const done = shown >= steps.length + finals.length
   return (
     <div className="showme" id="milestone-showme">
-      <button type="button" className="b wide" onClick={play} disabled={playing} data-tour="milestone-show" aria-controls={shown >= 0 ? 'milestone-demo' : undefined}>{shown < 0 ? 'See how a level works' : 'Show me again'}</button>
+      <button type="button" className="b ghost wide" onClick={play} disabled={playing} data-tour="milestone-show" aria-controls={shown >= 0 ? 'milestone-demo' : undefined}>{shown < 0 ? 'See how a level works' : 'Show me again'}</button>
       {shown >= 0 && (
         <div className="showme-panel" id="milestone-demo" role="group" aria-label="Example: how a milestone level works">
           <div className="row"><span className="lbl">Credits toward Level {level}</span><b>{Math.min(now, z)} of {z}</b></div>

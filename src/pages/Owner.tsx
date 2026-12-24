@@ -118,7 +118,7 @@ export default function Owner() {
     <Layout side="neutral" title="Owner">
       <div className="row"><h1>Owner</h1><button type="button" className="btn sm" onClick={() => signOut('/')}>Log out</button></div>
       <div className="ownergrid">
-      <label className="field ownerpick"><span>Section</span><select value={tab} onChange={(e) => setTab(e.target.value as OwnerTab)}>{GROUPS.map(([g, list]) => <optgroup key={g} label={g}>{list.map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}</optgroup>)}</select></label>
+      <label className="field ownerpick"><span>Section</span><select aria-label="Section" value={tab} onChange={(e) => setTab(e.target.value as OwnerTab)}>{GROUPS.map(([g, list]) => <optgroup key={g} label={g}>{list.map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}</optgroup>)}</select></label>
       <div className="ownernav" role="group" aria-label="Owner sections">
         {GROUPS.map(([g, list]) => <div key={g}><span className="lbl">{g}</span>
           {list.map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div>)}

@@ -34,6 +34,8 @@ export default function GetHelp() {
   const back = useBack('/help')
   const list = kind === 'privacy' ? PRIVACY : kind === 'complaint' ? [] : CHOICES[who]
   const [about, setAbout] = useState(params.get('about') ?? '')
+  // A link that already says what it's about shows only that choice, so the next step is in view.
+  const [short, setShort] = useState(!!params.get('about'))
   const [email, setEmail] = useState('')
   const [body, setBody] = useState('')
   const [busy, setBusy] = useState(false)
@@ -79,9 +81,10 @@ export default function GetHelp() {
       <form onSubmit={(e) => void send(e)} noValidate id="help-form">
         {list.length > 0 && <fieldset className="field" style={{ border: 0, padding: 0 }}>
           <legend className="lbl">{kind === 'privacy' ? 'What would you like?' : 'What is it about?'}</legend>
-          <div className="options twoup" id="help-about">{list.map((k) => (
+          <div className="options twoup" id="help-about">{list.filter((k) => !short || !(list as string[]).includes(about) || k === about).map((k) => (
             <label key={k} className={`opt ${about === k ? 'on' : ''}`}><input type="radio" name="about" value={k} checked={about === k} onChange={() => setAbout(k)} /><span className="grow"><b>{ABOUT[k]}</b></span></label>
           ))}</div>
+          {short && (list as string[]).includes(about) && <button type="button" className="more-btn" id="help-other" onClick={() => setShort(false)}>It’s about something else</button>}
           {kind === 'help' && about && <div className="under"><Urgent about={about} who={who} /></div>}
         </fieldset>}
         {who === 'visitor' && <Field label="Your email" hint="We’ll answer here.">{({ id, describedBy }) => <input id={id} type="email" inputMode="email" autoComplete="email" aria-describedby={describedBy} value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>}

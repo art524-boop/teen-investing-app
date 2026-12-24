@@ -136,7 +136,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
           <ul className="rows card">
             {hold.slice(0, 4).map((h) => {
               const e = byCode[h.etf_code], g = h.value - h.invested
-              return <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/etf/${h.etf_code}`}><FundPlant cat={e?.category ?? ''} size={36} /><span className="grow"><b>{e?.short_name ?? h.etf_code}</b><span className="muted one">{h.etf_code}</span></span><span className="num"><b>{money(h.value)}</b><span className={g >= 0 ? 'up' : 'down'}>{signed(g)}</span></span></Link></li>
+              return <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/etf/${h.etf_code}`}><FundPlant cat={e?.category ?? ''} size={36} /><span className="grow"><b>{e?.short_name ?? h.etf_code}</b><span className="muted one">{plantName(e?.category ?? '')} in the garden</span></span><span className="num"><b>{money(h.value)}</b><span className={g >= 0 ? 'up' : 'down'}>{signed(g)}</span></span></Link></li>
             })}
           </ul>
           {hold.length > 0 && <Link className="more-btn" to="/parent/invest/holdings">See all holdings{hold.length > 4 ? ` (${hold.length})` : ''}</Link>}
@@ -196,7 +196,7 @@ export function Holdings() {
   return (
     <Flow side="parent" wide title="Holdings" onBack={back}>
       {teen && <p className="muted forteen">For {teen.nickname}</p>}
-      <Cols side={<>
+      <Cols swap side={<>
       <ul className="rows card">
         {list.map((h) => { const e = byCode[h.etf_code]; return <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/etf/${h.etf_code}`}><FundPlant cat={e?.category ?? ''} size={36} /><span className="grow"><b>{e?.short_name ?? h.etf_code}</b><span className="muted one">{units(h.units)} units · put in {money(h.invested)}</span></span><span className="num"><b>{money(h.value)}</b><span className={h.value >= h.invested ? 'up' : 'down'}>{signed(h.value - h.invested)}</span></span></Link></li> })}
       </ul>
@@ -240,7 +240,7 @@ export function FundList({ pick, exclude = [] }: { pick?: (code: string) => void
       </div>
       <div className="row sortrow"><span className="muted" role="status">{plural(list.length, 'fund')}</span><label className="sortsel"><span>Sort</span><select value={sort} onChange={(e) => setSort(e.target.value as keyof typeof SORTS)}>{Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label></div>
       {asAt && <p className="hint" id="funds-asat">Prices as at {sydDate(asAt)}. 1Y is the change over the past year. Past performance is not a guide to the future.</p>}
-      <ul className="rows card">
+      <ul className="rows card fundgrid">
         {shown.map((e) => (
           <li key={e.code}>{pick
             ? <><button type="button" className="row-link" disabled={!!cantBuy(e)} onClick={() => pick(e.code)}><FundRow e={e} /></button></>
@@ -306,7 +306,7 @@ export function Funds() {
   const w = useWays().now
   const teen = useTeen()
   const cash = useInvest().wallets[teen?.id ?? '']
-  return <Flow side="parent" title="Choose a fund" onBack={back}><HowItWorks id="now" {...w} terms={['etf', 'market', 'waiting']} />{cash && <p className="cashline">Cash account: <b>{money(cash.free_cash)}</b></p>}<FundList /><Disclaimer /></Flow>
+  return <Flow side="parent" wide title="Choose a fund" onBack={back}><HowItWorks id="now" {...w} terms={['etf', 'market', 'waiting']} />{cash && <p className="cashline">Cash account: <b>{money(cash.free_cash)}</b></p>}<FundList /><Disclaimer /></Flow>
 }
 
 /* ------------------------------------------------------------------ fund page */
@@ -343,12 +343,12 @@ export function FundPage() {
       <h2 className="sec">More about it <Info title="What is an ETF?" terms={['etf', 'market', 'cash']}><p>An ETF (exchange-traded fund) is one investment that holds many companies or bonds at once, so the money is spread out.</p><p className="muted">General information, not advice. Read the fund's PDS and TMD before deciding.</p></Info></h2>
       <div className="facts card">
         <div className="wide"><span>In short</span><b className="norm">{e.description}</b></div>
+        {!moreFacts && <button type="button" className="factmore wide" aria-expanded={false} onClick={() => setMoreFacts(true)}>What it’s for and how it moves<Icon n="chev" size={16} /></button>}
         {moreFacts && <>
           {k && <div className="wide"><span>What it's for</span><b className="norm">{k.purpose}</b></div>}
           {k && <div className="wide"><span>How it moves</span><b className="norm">{k.moves}</b></div>}
         </>}
       </div>
-      <button type="button" className="more-btn" aria-expanded={moreFacts} onClick={() => setMoreFacts(!moreFacts)}>{moreFacts ? 'Show less' : 'What it’s for and how it moves'}</button>
       <ul className="rows card" id="fund-docs">
         <li><Link className="row-link" to={`/legal/fund/${e.code}/pds`}><span className="grow"><b>Product Disclosure Statement (PDS)</b><span className="muted one">From the fund issuer</span></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to={`/legal/fund/${e.code}/tmd`}><span className="grow"><b>Target Market Determination (TMD)</b><span className="muted one">Who the fund is designed for</span></span><Icon n="chev" size={18} /></Link></li>
@@ -490,6 +490,7 @@ export function OrderFlow() {
           </div>
         )
       })}
+      {basket.length === 1 && inv.quotes[basket[0].etf_code] && <p className="hint" id="order-price">Last price {money(inv.quotes[basket[0].etf_code].price)}, {sydDate(inv.quotes[basket[0].etf_code].date)}{total > 0 ? ` · ${aboutUnits(total, inv.quotes[basket[0].etf_code].price)}` : ''} · {fee.label} {money(fee.fee)}</p>}
       <button type="button" className="b dash wide" onClick={() => setAdding(true)}><Icon n="plus" size={18} />Add another fund</button>
       <p className="hint">Min {whole(inv.minPerEtf)} per fund · <b>{money(free)}</b> free in the cash account{over ? ' — that’s less than the total.' : ''}</p>
       {over && <button type="button" className="b wide" onClick={() => setAddMoney(true)}>Add money</button>}
@@ -767,14 +768,14 @@ export function Milestones() {
       <div className={`card ms-now ${due ? 'gold' : ''}`}>
         <b>{levelLine(st)}</b>
         <div className="bar" role="progressbar" aria-label={`Credits toward Level ${st.done.length + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={Math.min(st.credits, st.z)}><span style={{ width: `${Math.min(100, (st.credits / st.z) * 100)}%` }} /></div>
-        <div className="muted">{due ? '' : `${whole(st.z - Math.min(st.credits, st.z)).replace('$', '')} credits to go. `}Each level invests {whole(st.z)} from the cash account, once you approve{plan.perk ? ` · next perk: ${plan.perk}` : ''}</div>
+        <div className="muted">{due ? '' : `${whole(st.z - Math.min(st.credits, st.z)).replace('$', '')} credits to go. `}Each level invests {whole(st.z)} from the cash account, once you approve{plan.perk ? ` · next perk: ${plan.perk}` : '.'}</div>
         {due && <Link className="b pri wide" to={`/parent/invest/milestone?teen=${teen.id}`} style={{ marginTop: 12 }}>Review and approve</Link>}
       </div>
       {noPlan && <p className="err">No milestone plan yet. Choose the funds each milestone buys.</p>}
       <h2 className="sec">The plan <Info title="Milestones" terms={['milestone', 'credits', 'waiting']}><p>Your teen earns credits from tasks, shout-outs and lessons. When they have enough for the next level, you review it: approving invests that level's amount in the plan's funds and unlocks the next learning topic.</p></Info></h2>
       <div className="facts card" data-tour="milestone">
         <div><span>Amount per level</span><b>{whole(plan.amount)}</b></div>
-        <div><span>Perk</span><b>{plan.perk || 'None yet'}</b></div>
+        <div><span>Level {st.done.length + 1} perk</span><b>{plan.perk || 'None set'}</b></div>
         <div className="wide"><span>Each level buys</span><b className="norm">{noPlan ? 'Not set' : Object.entries(plan.etf_split).map(([c, p]) => `${p}% ${byCode[c]?.short_name ?? c}`).join(' · ')}</b></div>
       </div>
       </Cols>

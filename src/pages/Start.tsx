@@ -42,7 +42,7 @@ export default function Start() {
 /* ------------------------------------------------------------------ who the cards are for */
 
 type Side = 'parents' | 'teens'
-const SIDES: { v: Side; label: string }[] = [{ v: 'parents', label: 'For parents' }, { v: 'teens', label: 'For teens' }]
+const SIDES: { v: Side; label: string }[] = [{ v: 'parents', label: 'Parent tour' }, { v: 'teens', label: 'Teen game' }]
 const SIDE_KEY = 'start-side'
 function readSide(): Side {
   // A link can choose the side: ?for=parents (the teen game's "Ask my parent" link) or ?for=teens.

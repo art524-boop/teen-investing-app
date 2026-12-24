@@ -280,8 +280,9 @@ export function Flow({ side, title, step, of, onBack, onClose, children, footer,
 }
 
 /** Two panes from 1000 px; one after the other on a phone (main first). */
-export function Cols({ children, side }: { children: ReactNode; side: ReactNode }) {
-  return <div className="cols"><div className="col-main">{children}</div><div className="col-side">{side}</div></div>
+/** Two columns on a wide screen. `swap`: the side column is the wide one. */
+export function Cols({ children, side, swap }: { children: ReactNode; side: ReactNode; swap?: boolean }) {
+  return <div className={swap ? 'cols swap' : 'cols'}><div className="col-main">{children}</div><div className="col-side">{side}</div></div>
 }
 
 export function Toasts() {

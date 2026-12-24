@@ -73,7 +73,7 @@ export default function ParentTasks() {
 
 /* ------------------------------------------------------------------ Approve */
 
-const Caught = () => <div className="caught" role="status"><Icon n="check" size={20} /><span><b>All caught up</b><span className="muted one">When your teen marks a task done, it waits here for your yes.</span></span></div>
+const Caught = () => <div className="caught" role="status"><Icon n="check" size={20} /><span><b>All caught up</b><span className="muted one">When your teen marks a task done, it waits under Approve.</span></span></div>
 
 type Item = { kind: 'task'; at: string; sub: Submission } | { kind: 'module'; at: string; prog: Progress }
 
@@ -250,7 +250,7 @@ function TaskList({ title = 'Tasks' }: { title?: string }) {
       <div className="row listhead"><h2 className="sec">{title}</h2><Link className="b pri sm" to="/parent/tasks/new"><Icon n="plus" size={18} />Add task</Link></div>
       {fam.teens.length > 1 && <TeenBar teen={teen} />}
       {live.length ? (
-        <ul className="rows card" style={{ marginTop: 12 }}>
+        <ul className="rows card taskgrid" style={{ marginTop: 12 }}>
           {list.map((t) => (
             <li key={t.id}><Link className="row-link" to={`/parent/tasks/${t.id}`}>
               <span className="grow"><b>{t.title}</b><span className="muted one">{t.repeats === 'weekly' ? 'Weekly' : 'One-off'} · {statusWord(t)}{t.due_date ? ` · due ${auDate(t.due_date)}` : ''}</span></span>

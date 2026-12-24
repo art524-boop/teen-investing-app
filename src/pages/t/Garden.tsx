@@ -214,7 +214,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
         <nav className="th-tr" aria-label="Garden shortcuts">
           {land && chips && <div className="th-chips in-row">{chips}</div>}
           {!readOnly && land && !panelFixed && <button type="button" className="th-btn" onClick={() => setSheetOpen(true)} aria-label="Your week, garden variety and money tip" aria-haspopup="dialog"><Icon n="list" size={22} /></button>}
-          {!readOnly && <button type="button" className="th-btn" id="garden-edit" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-label="Edit garden: arrange, postcard, rename"><span aria-hidden="true" className="pen">✎</span><span aria-hidden="true" className="penw">Edit</span></button>}
+          {!readOnly && <button type="button" className="th-btn" id="garden-edit" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-label="Edit garden: arrange, postcard, rename"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-5L16.500 3.500a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L9 19z" /></svg><span aria-hidden="true" className="penw">Edit</span></button>}
           {readOnly
             ? <button type="button" className="th-btn" onClick={() => nav(-1)} aria-label="Close the garden"><Icon n="close" size={22} /></button>
             : <Link to="/teen/me" className="th-av" id="me-open" aria-label="Me: level, badges and settings"><Avatar avatar={teen.avatar ?? 'fox'} size={40} /></Link>}

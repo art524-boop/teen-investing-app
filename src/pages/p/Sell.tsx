@@ -121,6 +121,7 @@ export function Sell() {
         <div><dt>Tax</dt><dd>A sale can count for tax. Details are on the next screen</dd></div>
       </dl>}
       <label className="fld"><span>A note for {teen!.nickname} (optional)</span><input value={note} maxLength={200} placeholder="For example, it’s for the school trip" onChange={(x) => setNote(x.target.value)} /></label>
+      <p className="hint">{teen!.nickname} sees the sale, and your note if you add one. The garden never shrinks.</p>
       {err && <p className="err" role="alert">{err}</p>}
       <Disclaimer />
     </Flow>

@@ -1,4 +1,4 @@
-// Start screen, "For teens" (Stage 13b): the one-minute "build your garden" game. Signed out.
+// Start screen, "Teen game" (Stage 13b): the one-minute "build your garden" game. Signed out.
 // Tap-only play-through, drag and swipe, keyboard, Back and Skip on every step, progress dots,
 // screen-reader names and announcements, the first name staying on the phone (never in a request),
 // sound only after a tap, vibration, reduced motion (still pictures), the share sheet link, the
@@ -48,7 +48,7 @@ async function open(w, h, opts = {}) {
   await page.locator('[data-card="how"], .gm').first().waitFor({ timeout: 20000 })
   return { ctx, page, events, requests }
 }
-const teens = async (page) => { await page.getByRole('tab', { name: 'For teens' }).click(); await page.locator('.gm').waitFor({ timeout: 10000 }) }
+const teens = async (page) => { await page.getByRole('tab', { name: 'Teen game' }).click(); await page.locator('.gm').waitFor({ timeout: 10000 }) }
 const onStep = (page, key, timeout = 3000) => page.waitForFunction((k) => document.querySelector('.gm')?.getAttribute('data-step') === k, key, { timeout }).then(() => true, () => false)
 const btn = (page, name) => page.locator('.gm').getByRole('button', { name, exact: true })
 const next = (page) => btn(page, 'Next').click()
@@ -87,10 +87,10 @@ async function common(page, i, what) {
 {
   const t0 = Date.now()
   const { ctx, page, events, requests } = await open(390, 844, { dsf: 2 })
-  check(await page.locator('.gm').count() === 0 && !requests.some((r) => /\/Game-[\w-]+\.js/.test(r.url)), 'lazy: the game is not loaded until "For teens" is chosen')
+  check(await page.locator('.gm').count() === 0 && !requests.some((r) => /\/Game-[\w-]+\.js/.test(r.url)), 'lazy: the game is not loaded until "Teen game" is chosen')
   await teens(page)
-  check(requests.some((r) => /\/Game-[\w-]+\.js/.test(r.url)), 'the game loads when "For teens" is chosen')
-  check(await page.locator('#st-panel-teens .st-deck, #st-panel-teens [data-card]').count() === 0, 'the old "For teens" cards are gone')
+  check(requests.some((r) => /\/Game-[\w-]+\.js/.test(r.url)), 'the game loads when "Teen game" is chosen')
+  check(await page.locator('#st-panel-teens .st-deck, #st-panel-teens [data-card]').count() === 0, 'the old "Teen game" cards are gone')
   check(/Showing the garden game for teens/.test(await page.locator('.st-say').textContent() ?? ''), 'the switch is announced')
   check((await page.locator('.gm').getAttribute('aria-label'))?.includes('game'), 'the game is a labelled region')
   check(await page.evaluate(() => window.__rec.audio) === 0, 'no sound before a tap (no audio made yet)')
@@ -211,7 +211,7 @@ async function common(page, i, what) {
 // ------------------------------------------------------------------ 2. drag, swipe and keyboard; the wrong answer
 {
   const { ctx, page } = await open(390, 844, { dsf: 2, query: '?for=teens' })
-  check(await page.getByRole('tab', { name: 'For teens' }).getAttribute('aria-selected') === 'true', 'a "?for=teens" link opens the teen side')
+  check(await page.getByRole('tab', { name: 'Teen game' }).getAttribute('aria-selected') === 'true', 'a "?for=teens" link opens the teen side')
   check(await page.getByLabel('First name').inputValue() === '', 'a new phone starts with no name')
   await page.getByRole('radio', { name: 'Owl' }).click()
   await page.getByLabel('First name').fill('Mia')
@@ -265,7 +265,7 @@ async function common(page, i, what) {
 {
   const { ctx, page } = await open(390, 844, { query: '?for=teens' })
   await page.locator('.gm-back').click()
-  check(await page.getByRole('tab', { name: 'For parents' }).getAttribute('aria-selected') === 'true' && await page.locator('.gm-back').isHidden(), 'step 1: Back → "For parents"')
+  check(await page.getByRole('tab', { name: 'Parent tour' }).getAttribute('aria-selected') === 'true' && await page.locator('.gm-back').isHidden(), 'step 1: Back → "Parent tour"')
   await teens(page)
   await page.locator('.gm-skip').click()
   check(await onStep(page, 'earn'), 'Skip on step 1 → Earn')
@@ -300,7 +300,7 @@ async function common(page, i, what) {
   await nos.ctx.close()
   // The shared link opens the parents' side.
   const par = await open(390, 844, { query: '?for=parents' })
-  check(await par.page.getByRole('tab', { name: 'For parents' }).getAttribute('aria-selected') === 'true' && await par.page.locator('[data-card="how"]').count() === 1, 'the shared link ("?for=parents") opens the parent view')
+  check(await par.page.getByRole('tab', { name: 'Parent tour' }).getAttribute('aria-selected') === 'true' && await par.page.locator('[data-card="how"]').count() === 1, 'the shared link ("?for=parents") opens the parent view')
   await par.ctx.close()
 }
 
