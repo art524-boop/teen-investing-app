@@ -30,6 +30,11 @@ returns jsonb language sql as $$
   where q.module_id = p_module and q.sort_order <= 10
 $$;
 
+-- An attempt on the lesson's first ten questions, as on phones that began before attempts were kept.
+create or replace function pg_temp.began(p_module text)
+returns void language sql security definer as $$
+  insert into private.quiz_runs (teen_id, module_id) values ((current_setting('request.jwt.claims', true)::jsonb ->> 'sub')::uuid, p_module) on conflict do nothing $$;
+
 create or replace function pg_temp.run_stage3_tests()
 returns table (result text)
 language plpgsql as $$
@@ -122,6 +127,7 @@ begin
     -- ---------------------------------------------------------- submit_quiz (automatic credits on)
     -- The fixed answers below are for the lesson's first ten questions, as on phones that began before attempts were kept.
     perform pg_temp.as_admin(); delete from private.quiz_runs where teen_id = ta1; perform pg_temp.as_user(c_ta1);
+    perform pg_temp.began('m1');
     j := public.submit_quiz('m1', ans7);
     r := r || pg_temp.res((j ->> 'score')::int = 7 and not (j ->> 'passed')::boolean, '7/10 is "Not yet"');
     r := r || pg_temp.res((j ->> 'credits')::int = 0 and (select count(*) from public.credit_ledger where teen_id = ta1) = 0,
@@ -130,12 +136,15 @@ begin
                           'a failed attempt does not reveal the correct answers');
     r := r || pg_temp.res((select count(*) from jsonb_array_elements(j -> 'results') x where (x ->> 'right')::boolean) = 7,
                           'the result says which answers were right');
+    perform pg_temp.began('m1');
     j := public.submit_quiz('m1', ans10_m1);
     r := r || pg_temp.res((j ->> 'passed')::boolean and (j ->> 'first_pass')::boolean and (j ->> 'credits')::int = 3,
                           'first pass (10/10) gives 3 credits');
     r := r || pg_temp.res((select count(*) from jsonb_array_elements(j -> 'results') x where x ->> 'correct_answer' is not null) = 10,
                           'a pass shows the correct answers');
+    perform pg_temp.began('m1');
     j := public.submit_quiz('m1', ans10_m1);
+    perform pg_temp.began('m1');
     j2 := public.submit_quiz('m1', ans8);
     r := r || pg_temp.res((j ->> 'credits')::int = 0 and (j2 ->> 'credits')::int = 0 and (j2 ->> 'passed')::boolean,
                           'later passes (incl. 8/10) give no more credits');
@@ -146,6 +155,7 @@ begin
     select attempts * 100 + best_score into n from public.module_progress where teen_id = ta1 and module_id = 'm1';
     r := r || pg_temp.res(n = 410, 'progress: 4 attempts, best 10 (' || n || ')');
     begin
+      perform pg_temp.began('m1');
       perform public.submit_quiz('m1', '{"m1-q01": 0}'::jsonb);
       r := r || text 'FAIL | an incomplete quiz must be refused';
     exception when raise_exception then
@@ -200,6 +210,7 @@ begin
     end;
     update public.families set module_auto_credit = false where id = fa;
     perform pg_temp.as_user(c_ta1);
+    perform pg_temp.began('m2');
     j := public.submit_quiz('m2', ans10_m2);
     r := r || pg_temp.res(j ->> 'credit_status' = 'pending' and (j ->> 'credits')::int = 0, 'with automatic credits off, a pass is pending');
     select balance into n from public.teen_balances where teen_id = ta1;
@@ -224,6 +235,7 @@ begin
 
     -- "Not yet" for a module credit, then the teen passes again
     perform pg_temp.as_user(c_ta2);
+    perform pg_temp.began('m1');
     perform public.submit_quiz('m1', ans10_m1);
     perform pg_temp.as_user(c_pa);
     perform public.decide_module_credit(ta2, 'm1', 'not_yet', 'Let''s go over budgets together first');
@@ -232,6 +244,7 @@ begin
     r := r || pg_temp.res(s = 'not_yet: Let''s go over budgets together first', 'teen sees the "Not yet" reason for a module credit');
     select coalesce(sum(change), 0) into n from public.credit_ledger where teen_id = ta2;
     r := r || pg_temp.res(n = 0, '"Not yet" costs nothing');
+    perform pg_temp.began('m1');
     j := public.submit_quiz('m1', ans10_m1);
     r := r || pg_temp.res(j ->> 'credit_status' = 'pending', 'passing again after "Not yet" goes back to the parent');
 

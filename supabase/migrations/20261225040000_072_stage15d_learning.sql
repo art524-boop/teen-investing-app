@@ -230,6 +230,7 @@ create table private.quiz_seen (
   teen_id   uuid not null references public.teens (id) on delete cascade,
   module_id text not null references public.modules (id) on delete cascade,
   questions text[] not null,
+  result    jsonb, -- what that attempt was told, so sending it twice answers the same
   primary key (teen_id, module_id)
 );
 create index quiz_seen_module on private.quiz_seen (module_id);
@@ -296,8 +297,20 @@ declare
   v_right integer;
   v_why text;
   v_n integer;
+  v_last text;
 begin
   select * into m from private.check_module_open(v_teen, p_module);
+  -- Another phone, or a sending whose answer never arrived, finished this attempt: the same answer again.
+  if not exists (select 1 from private.quiz_runs x where x.teen_id = v_teen and x.module_id = p_module) then
+    select t.answers ->> p_question into v_last from public.module_attempts t
+     where t.teen_id = v_teen and t.module_id = p_module
+       and exists (select 1 from private.quiz_seen s where s.teen_id = v_teen and s.module_id = p_module and p_question = any (s.questions))
+     order by t.created_at desc limit 1;
+    if v_last is not null then
+      select a.correct_index, a.why into v_right, v_why from public.question_answers a where a.question_id = p_question;
+      return jsonb_build_object('question', p_question, 'answer', v_last::int, 'right', v_last::int = v_right, 'why', v_why);
+    end if;
+  end if;
   -- A quiz saved on the phone before attempts were kept here gets its attempt now.
   insert into private.quiz_runs (teen_id, module_id) values (v_teen, p_module) on conflict do nothing;
   select * into r from private.quiz_runs where teen_id = v_teen and module_id = p_module for update;
@@ -319,6 +332,7 @@ end $$;
 -- ------------------------------------------------------------------ credits per lesson: 3, 5 or 10
 alter table public.families add column lesson_credits smallint not null default 3 check (lesson_credits in (3, 5, 10));
 alter table public.module_progress add column credits smallint; -- what this pass was worth when it happened
+update public.module_progress p set credits = m.credits from public.modules m where m.id = p.module_id and p.passed_at is not null;
 comment on column public.families.lesson_credits is 'Credits for the first pass of a lesson. Set by set_lesson_credits; changes apply to later passes only.';
 
 create or replace function private.check_module_open(p_teen uuid, p_module text, out id text, out title text, out credits smallint, out family_id uuid)
@@ -375,6 +389,14 @@ begin
   select * into m from private.check_module_open(v_teen, p_module);
   if p_answers is null or jsonb_typeof(p_answers) <> 'object' then
     raise exception 'Answers are missing.';
+  end if;
+  -- One sending at a time for a teen's lesson, so a second tap waits and gets the first one's answer.
+  perform pg_advisory_xact_lock(hashtextextended('quiz:' || v_teen || p_module, 0));
+  if not exists (select 1 from private.quiz_runs r where r.teen_id = v_teen and r.module_id = p_module) then
+    select s.result into v_results from private.quiz_seen s
+     where s.teen_id = v_teen and s.module_id = p_module and p_answers ?& s.questions;
+    if v_results is not null then return v_results; end if;
+    raise exception 'This quiz was already finished. Open the lesson to start a new one.' using hint = 'quiz_over';
   end if;
   v_ids := private.run_questions(v_teen, p_module);
   -- The first answer to each question is the one that counts, whatever the phone sends.
@@ -444,10 +466,12 @@ begin
     into v_results
     from unnest(v_ids) with ordinality x(id, ord) join public.questions q on q.id = x.id join public.question_answers a on a.question_id = q.id;
 
-  return jsonb_build_object(
+  v_results := jsonb_build_object(
     'score', v_score, 'out_of', v_total, 'passed', v_passed, 'first_pass', v_first,
     'credit_status', v_status, 'credits', case when v_first and v_auto then m.credits else 0 end,
     'results', v_results);
+  update private.quiz_seen set result = v_results where teen_id = v_teen and module_id = p_module;
+  return v_results;
 end $$;
 
 -- The parent's yes gives what the pass was worth on the day.
@@ -473,7 +497,7 @@ begin
   if v is null then return null; end if;
   if char_length(v) > 40 then raise exception 'Keep it to 40 letters.'; end if;
   if v ~ '[$€£]' or v ~* '\m(dollars?|bucks|aud)\M' then raise exception 'Leave out amounts of money. Say what it is for.'; end if;
-  if v ~ '\d{3,}' or v ~* '(@|https?:|www\.|\.com)' then raise exception 'Leave out numbers and links. This sign is just for a few words.'; end if;
+  if length(regexp_replace(v, '\D', '', 'g')) > 4 or v ~* '(@|https?:|www\.|\.com)' then raise exception 'Leave out phone numbers and links. This sign is just for a few words.'; end if;
   if v ~ '[<>{}\[\]\\]' then raise exception 'Use letters, numbers and simple punctuation.'; end if;
   f := regexp_replace(translate(lower(v), '013457@!|', 'oieasta' || 'il'), '[^a-z ]', '', 'g');
   if f ~ '(fuck|shit|cunt|bitch|bastard|wank|nigg|faggot|retard|slut|whore|penis|vagina|porn|kill (my|your|him|her)|suicid)' or f ~ '\m(ass|arse|arsehole|asshole|dick|cock|fag|rape|rapist|tits|boobs|sex|sexy|nazi|kys|die)\M' then
@@ -595,3 +619,9 @@ begin
 end $$;
 revoke all on function public.owner_funds(), public.owner_fund_save(text, jsonb, text, boolean) from public, anon;
 grant execute on function public.owner_funds(), public.owner_fund_save(text, jsonb, text, boolean) to authenticated;
+
+insert into private.action_words (action, words) values
+  ('lesson_credits_amount', 'Changed the credits for a lesson'),
+  ('goal_removed', 'Took down a goal from the garden sign'),
+  ('side_by_side_setting', 'Changed whether teens are shown side by side')
+on conflict (action) do update set words = excluded.words;

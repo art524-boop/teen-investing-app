@@ -250,12 +250,13 @@ function TalkCard() {
   }, [progress, gone]) // eslint-disable-line react-hooks/exhaustive-deps
   const m = modules.find((x) => x.id === p?.module_id)
   if (!p || !m?.talk) return null
+  const kid = teens.find((t) => t.id === p.teen_id)?.nickname ?? 'your teen'
   const done = () => { try { localStorage.setItem('talk-done', p.passed_at!) } catch { /* private mode */ } setGone(gone + 1) }
   return (
     <section className="card" id="talk-card" aria-labelledby="talk-h">
       <h2 id="talk-h" className="h3" style={{ marginTop: 0 }}>Talk about it</h2>
-      <p style={{ margin: '4px 0 8px' }}>{m.talk}</p>
-      <div className="row"><span className="muted small">{teens.find((t) => t.id === p.teen_id)?.nickname} passed “{m.title}”</span><button type="button" className="b sm" onClick={done}>Done</button></div>
+      <p style={{ margin: '4px 0 8px' }}>A question {kid} can ask you, or the other way round: “{m.talk}”</p>
+      <div className="row"><span className="muted small">{kid} passed “{m.title}”</span><button type="button" className="b sm" onClick={done}>Done</button></div>
     </section>
   )
 }
@@ -272,6 +273,7 @@ function WeeklyCard({ teen }: { teen: TeenLite }) {
   const forced = params.get('weekly') === '1'
   const [w, setW] = useState<Weekly | null>(null)
   const [gone, setGone] = useState(false)
+  useEffect(() => setWho(''), [teen.id])
   useEffect(() => {
     let live = true
     void supabase.rpc('weekly_summary').then(({ data }) => { if (live && data && !(data as Weekly).live) setW(data as Weekly) })

@@ -223,7 +223,11 @@ export function QuizScreen() {
     const before = Math.min(st.credits, st.z)
     const { data, error: e } = await supabase.rpc('submit_quiz', { p_module: id, p_answers: quiz.answers })
     setBusy(false)
-    if (e) { setError(errorText(e)); return }
+    if (e) {
+      // Finished on another phone, and a newer quiz is open there: carry on with that one.
+      if (e.hint === 'quiz_over' || /Answer all/.test(e.message)) { save(key, null); setQuiz(null); void fam.reload(); void start(); return }
+      setError(errorText(e)); return
+    }
     const r = data as Result
     // This screen celebrates the pass itself, so the global reward doesn't repeat it.
     if (r.passed) markCelebrated(session?.user.id ?? '', `mod:${me.id}:${id}`)

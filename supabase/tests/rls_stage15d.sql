@@ -59,6 +59,9 @@ begin
   r := r || pg_temp.res(s like 'That question is not in this quiz%', 'a question outside the attempt can''t be checked');
   k := public.submit_quiz('m1', a || jsonb_build_object(q, ((a ->> q)::int + 2) % 3));
   r := r || pg_temp.res((k ->> 'score')::int = 7 and not (k ->> 'passed')::boolean and (k ->> 'out_of')::int = 10, 'seven right is not a pass, whatever the phone sends for a checked answer');
+  r := r || pg_temp.res(public.submit_quiz('m1', a) = k and (select count(*) from public.module_attempts where teen_id = ta and module_id = 'm1') = 1, 'sending it again after a lost answer gives the same score, once');
+  r := r || pg_temp.res(public.check_answer('m1', q, 0) ->> 'answer' = a ->> q, 'and a second phone still holding it can finish');
+  r := r || pg_temp.res(pg_temp.says(format('select public.submit_quiz(%L, %L)', 'm1', '{"m1-q01":0}')) like 'This quiz was already finished%', 'nothing is graded without an open quiz');
   k := public.start_quiz('m1');
   r := r || pg_temp.res((select count(*) from jsonb_array_elements(k -> 'questions') x where position(('"' || (x ->> 'id') || '"') in j::text) > 0) <= 0, 'the next attempt has ten different questions');
   r := r || pg_temp.res(k -> 'checked' = '{}'::jsonb, 'and starts clean, with no wait');
@@ -87,7 +90,7 @@ begin
   perform pg_temp.as_user(cta);
   r := r || pg_temp.res(public.set_my_goal('  My   first car ') = 'My first car', 'a teen writes their own sign');
   r := r || pg_temp.res(pg_temp.says('select public.set_my_goal(''Save $500'')') like 'Leave out amounts%' and pg_temp.says('select public.set_my_goal(''500 dollars'')') like 'Leave out%', 'no amounts of money');
-  r := r || pg_temp.res(pg_temp.says('select public.set_my_goal(''call 0412345678'')') like 'Leave out numbers%' and pg_temp.says('select public.set_my_goal(''me@home'')') like 'Leave out%', 'no numbers or links that find a person');
+  r := r || pg_temp.res(pg_temp.says('select public.set_my_goal(''call 0412345678'')') like 'Leave out phone numbers%' and pg_temp.says('select public.set_my_goal(''me@home'')') like 'Leave out%', 'no numbers or links that find a person');
   r := r || pg_temp.res(pg_temp.says('select public.set_my_goal(''f.u c-k this'')') like 'Pick different%' or pg_temp.says('select public.set_my_goal(''sh1t'')') like 'Pick different%', 'rude words are refused, with letters swapped too');
   r := r || pg_temp.res(public.set_my_goal('Grape farm with a new hoe') is not null, 'ordinary words that contain others are fine');
   r := r || pg_temp.res(pg_temp.says('select public.set_my_goal(repeat(''a'', 41))') like 'Keep it to 40%', 'forty letters at most');

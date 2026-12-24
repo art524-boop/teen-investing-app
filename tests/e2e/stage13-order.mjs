@@ -409,7 +409,7 @@ try {
     await page.getByRole('button', { name: 'Review' }).click()
     check((await page.locator('#order-when').innerText({ timeout: 15000 })).startsWith('Buys '), 'slow network: the order flow still reaches a full review')
     await ctx.setOffline(true)
-    await page.getByRole('button', { name: /Confirm/ }).click()
+    await page.getByRole('button', { name: /Confirm/ }).click({ force: true })
     const msg = await page.locator('#order-problem').innerText({ timeout: 15000 }).catch(() => '')
     check(/couldn't reach the server/.test(msg), `offline: "Nothing was bought: the app couldn't reach the server…"`)
     await ctx.setOffline(false)

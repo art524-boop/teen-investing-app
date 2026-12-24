@@ -122,7 +122,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
         {pts.length > 1
           ? <TimeChart data={pts} series={[{ key: 'value', label: 'Value', colour: '#1f6b4f', fill: '#1f6b4f14' }, { key: 'put_in', label: 'Put in', colour: '#8a9a93', dash: true, step: true }]}
             summary={`Value over ${rangeWords[range]}: ${money(pts[0].value)} to ${money(pts[pts.length - 1].value)}, with ${money(pts[pts.length - 1].put_in)} put in.`} />
-          : !hist ? <span className="skel" id="inv-chart-loading" aria-hidden="true" style={{ height: 196, marginTop: 8 }} /> : <p className="hint">The chart starts with the first investment.</p>}
+          : !hist ? <span className="skel" id="inv-chart-loading" aria-hidden="true" style={{ height: 242, marginTop: 8 }} /> : <p className="hint">The chart starts with the first investment.</p>}
         <RangeChips value={range} onChange={setRange} since={firstFill(inv.orders, teen.id)} />
       </section>
 
@@ -358,7 +358,7 @@ export function FundPage() {
       </div>
       {series.length > 1
         ? <TimeChart data={series} unit="$" series={[{ key: 'price', label: 'Price', colour: ch >= 0 ? '#1f7a45' : '#b4382f', fill: ch >= 0 ? '#1f7a4512' : '#b4382f10' }]} summary={`${e.short_name} price over ${rangeWords[range]}: ${money(series[0].price)} to ${money(q.price)}.`} />
-        : !prices && <span className="skel" id="fund-chart-loading" aria-hidden="true" style={{ height: 170, margin: '10px 0 4px' }} />}
+        : !prices && <span className="skel" id="fund-chart-loading" aria-hidden="true" style={{ height: 214, margin: '10px 0 4px' }} />}
       <RangeChips value={range} onChange={setRange} since={prices?.[0]?.date ?? q.firstDate ?? undefined} />
       <p className="hint" id="price-date">Price for {sydDate(q.date)}. One price per trading day.{e.former_code ? ` This fund used to be ${e.former_code}.` : ''}</p>
       {late && <p className="note info" id="price-late">Today’s price hasn’t arrived yet. Orders wait for it, so nothing goes through at an old price.</p>}

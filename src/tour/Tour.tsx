@@ -92,6 +92,7 @@ export function TourHost({ role }: { role: TourRole }) {
       z: Math.round(Number(plan?.amount ?? 100)), nextLevel: (st?.done.length ?? 0) + 1,
       // A teen who has passed every lesson still gets a lesson to look at (the first one), so the tip never points at nothing.
       moduleId: role === 'teen' && teen ? (nextModule(teen, fam.topics, fam.modules, fam.progress) ?? firstModule(fam.topics, fam.modules))?.id ?? null : null,
+      plain: role === 'teen' && !!teen?.simple_home,
       last, has: (sel: string) => !!pick(sel),
     }
   }, [teen, inv.plans, inv.milestones, fam.balances, fam.parentName, fam.topics, fam.modules, fam.progress, role, last])

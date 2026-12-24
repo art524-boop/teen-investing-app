@@ -3,6 +3,11 @@
 const KEY = 'last-data'
 export const OFFLINE_WORDS = "You're offline, so nothing was sent. Try again when you're connected."
 
+/** Asking for something to look at, not changing anything. */
+export const OFFLINE_READ = "You're offline. Connect to see the latest."
+const READS = /rpc\/(family_|market_snapshot|invest_snapshot|reference_data|activity_feed|portfolio_history|weekly_summary|monthly_statement|tax_summary|trade_confirmation|quote_sale|fees_now|docs_state|account_state|recovery_state|handover_state|closing_state|my_cases|my_phones|teen_history)/
+export const offlineWords = (fn: string) => (READS.test(fn) ? OFFLINE_READ : OFFLINE_WORDS)
+
 /** Called each time the family's data arrives. */
 export function dataArrived() {
   try { localStorage.setItem(KEY, String(Date.now())) } catch { /* private mode */ }

@@ -16,9 +16,10 @@ import './lib/guard.mjs'
 import { chromium, devices } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { createHmac } from 'node:crypto'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { pauseTour } from './lib/tour.mjs'
 import { openAccount } from './lib/account.mjs'
+import { rightAnswer } from './lib/family.mjs'
 
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
 const PW = process.env.E2E_PASSWORD
@@ -28,11 +29,6 @@ const SYNC_MS = 6000
 if (!PW || !EMAIL) throw new Error('Set E2E_PASSWORD and E2E_PARENT_C')
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 
-// v6 content: each question is [prompt, correct, wrong, wrong]
-const html = readFileSync(new URL('../../reference/prototype-v6.html', import.meta.url), 'utf8')
-const block = html.slice(html.indexOf('const LC=['), html.indexOf('Object.values(MODS).forEach(m=>{m.v=3'))
-const { MODS } = new Function(`${block}; return { LC, MODS }`)()
-const answerKey = (mod) => new Map(MODS[mod].qs.map(([q, right, wrong]) => [q, { right, wrong }]))
 
 function base32(s) {
   const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
@@ -275,12 +271,11 @@ try {
   await closeRewards()
   let coveredMidQuiz = 0
   await t.getByRole('button', { name: 'Skip to the quiz' }).click()
-  const key = answerKey('m1')
   for (let k = 0; k < 10; k++) {
     const h = t.locator('h1.flowh')
     await t.locator('.qopt').first().waitFor()
     const prompt = (await h.innerText()).trim()
-    const right = key.get(prompt)?.right
+    const right = rightAnswer('m1', prompt)
     if (!right) throw new Error(`Unknown question: ${prompt}`)
     await t.locator('.qopt').filter({ has: t.locator('.grow', { hasText: new RegExp(`^${right.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) }).click()
     await t.locator('#quiz-feedback').waitFor()
@@ -367,7 +362,7 @@ try {
   if (filledNow) check(true, 'market open: orders filled straight away (waiting banner not expected)')
   else {
     await synced(twoBanner.filter({ hasText: '2 orders on their way · $150.00' }), 'teen garden: "2 orders on their way · $150.00"')
-    check(/(Arrives|market opens) \w{3}( \d{1,2} \w{3})? 10:00\s?am · in /i.test(await text(twoBanner)), 'waiting banner: arrival day and countdown', await text(twoBanner))
+    check(await twoBanner.filter({ hasText: /(Arrives|market opens) \w{3}( \d{1,2} \w{3})? 10:00\s?am · in /i }).waitFor({ timeout: 10000 }).then(() => true, () => false), 'waiting banner: arrival day and countdown', await text(twoBanner))
   }
   await closeRewards()
   await shot(t, 't06-garden-waiting')

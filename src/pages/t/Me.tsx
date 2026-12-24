@@ -126,7 +126,7 @@ export default function Me() {
           <h2 className="me-gh" id="g-acct">Account</h2>
           <ul className="rows card me-rows">
             <li className="row-static" id="me-username"><span className="grow"><span className="muted small">Username</span><b className="one">{me.username}</b><span className="muted small">Forgot PIN? Ask your parent</span></span></li>
-            {me.age_band >= 16 && <li><label className="row-link sw-row" htmlFor="simple-sw"><span className="grow">Simpler home screen<span className="muted one">Money first. Your garden stays one tap away</span></span><input id="simple-sw" type="checkbox" role="switch" className="sw" checked={simple} onChange={(e) => void setSimple(e.target.checked)} /></label></li>}
+            {(me.age_band >= 16 || simple) && <li><label className="row-link sw-row" htmlFor="simple-sw"><span className="grow">Simpler home screen<span className="muted one">Money first. Your garden stays one tap away</span></span><input id="simple-sw" type="checkbox" role="switch" className="sw" checked={simple} onChange={(e) => void setSimple(e.target.checked)} /></label></li>}
             <Row to="/teen/alerts" id="row-alerts">Alerts</Row>
             {!fam.isDemo && <Row to="/teen/me/notifications" id="row-notifications">Notifications</Row>}
             <Row to="/teen/me/own-name" id="row-turn-18">When I turn 18</Row>

@@ -43,6 +43,7 @@ function Funds() {
   const set = (x: Partial<Fund>) => { setLook(null); setF((v) => v && { ...v, ...x }) }
   const send = async (p_look: boolean) => {
     if (!f) return
+    if (!String(f.fee).trim()) { setError('Type the yearly fee. Use 0 if there is none.'); return }
     setBusy(true); setError('')
     const { name, short_name, category, fee, risk, description, status, status_note } = f
     const { data, error: e } = await supabase.rpc('owner_fund_save', { p_code: f.code, p_change: { name, short_name, category, fee: Number(fee), risk, description, status, status_note: status_note || null, new_documents: docs }, p_note: note, p_look })
@@ -57,7 +58,7 @@ function Funds() {
     <div className="card" id="owner-funds">
       <b>Fund details</b>
       <p className="fine">Families see a change the next time they open the app. A fund closed to new money keeps its holders.</p>
-      <label className="fld"><span>Fund</span><select id="fund-pick" value={f?.code ?? ''} onChange={(e) => { setLook(null); setError(''); setF(d?.funds.find((x) => x.code === e.target.value) ?? null) }}><option value="">Choose a fund</option>{d?.funds.map((x) => <option key={x.code} value={x.code}>{x.code} · {x.short_name}{x.status !== 'open' ? ` (${STATUS.find((s) => s[0] === x.status)?.[1]})` : ''}</option>)}</select></label>
+      <label className="fld"><span>Fund</span><select id="fund-pick" value={f?.code ?? ''} onChange={(e) => { setLook(null); setError(''); setDocs(false); setNote(''); setF(d?.funds.find((x) => x.code === e.target.value) ?? null) }}><option value="">Choose a fund</option>{d?.funds.map((x) => <option key={x.code} value={x.code}>{x.code} · {x.short_name}{x.status !== 'open' ? ` (${STATUS.find((s) => s[0] === x.status)?.[1]})` : ''}</option>)}</select></label>
       {f && <>
         <p className="fine">{f.holders} {f.holders === 1 ? 'teen holds' : 'teens hold'} it. Documents version {f.documents_version}.</p>
         {text('name', 'Full name', 80)}{text('short_name', 'Short name', 40)}

@@ -38,7 +38,7 @@ export function SimpleHome({ teen }: { teen: TeenLite }) {
             </div>
             <Icon n="chev" size={18} />
           </Link>
-          {waiting.length > 0 && <p className="hint">{money(waiting.reduce((a, o) => a + Number(o.amount), 0))} more is waiting for the market to open.</p>}
+          {waiting.length > 0 && <p className="hint">{money(waiting.reduce((a, o) => a + Number(o.amount), 0))} {inv.market.open ? 'more is being invested now.' : 'more is waiting for the market to open.'}</p>}
           <section className="card" aria-labelledby="sl-h" id="simple-level">
             <div className="row"><h2 id="sl-h" className="h3" style={{ margin: 0 }}>{st.pending ? `Level ${st.pending.level} reached` : `Level ${st.done.length + 1}`}</h2><span className="muted">{st.pending ? `Waiting for ${fam.parentName}` : `${have} of ${st.z} credits`}</span></div>
             {!st.pending && <div className="bar" role="progressbar" aria-label={`Progress to Level ${st.done.length + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={have}><span style={{ width: `${st.z ? (have / st.z) * 100 : 0}%` }} /></div>}

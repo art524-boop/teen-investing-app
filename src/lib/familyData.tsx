@@ -3,7 +3,7 @@ import { firstScreenDone, liveChannel, supabase } from './supabase'
 import { useAuth } from './auth'
 import { errorText } from './api'
 import { clearPhone } from './device'
-import { dataArrived } from './net'
+import { dataArrived, offline } from './net'
 import { bumpLive, clearCache, loadReference } from './cache'
 import type { RealtimePostgresChangesPayload } from '@supabase/realtime-js'
 
@@ -290,7 +290,8 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
       }
       const err = snap.error ?? (ref.e as { message?: string } | null)
       if (err || !ref.r || !snap.data) {
-        setState((s) => ({ ...s, loading: false, error: errorText(err ?? { message: 'Could not load.' }) }))
+        // Offline, the line at the top already says how old this is: keep showing it.
+        setState((s) => (offline() && s.loaded ? { ...s, loading: false } : { ...s, loading: false, error: errorText(err ?? { message: 'Could not load.' }) }))
         return
       }
       const d = snap.data as Snapshot
