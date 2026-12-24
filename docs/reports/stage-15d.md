@@ -11,16 +11,16 @@ Status: built and tested on a local copy with made-up data. Not live. Security i
 |---|---|
 | 300 questions, 25 a lesson, each with an explanation; ten drawn per try, fresh ones on a retake | T2 |
 | A quiz is kept on the server: closing the app, clearing the phone or changing phone carries on | S10 |
-| The parent picks 3, 5 or 10 credits a lesson | T3 |
+| The parent picks 3, 5 or 10 credits a lesson | T1 |
 | "Talk about it": one family question after each lesson | T7 (part) |
 | A pack of earning ideas for tasks | T8 (part) |
-| A plainer home for 16 and 17, money first | T9 |
+| A plainer home for 16 and 17, money first | T3 |
 | One teen at a time in the weekly summary; side by side only if the parent asks | T10 |
-| The teen's goal on the garden sign, checked words, the parent can take it down | G3 |
-| Only the next bed shows when it opens | G3, G4 |
+| The teen's goal on the garden sign, checked words, the parent can take it down | T9 |
+| Only the next bed shows when it opens | G3 |
 | No fund names in a teen's garden, rewards or alerts | F4 |
 | The owner edits a fund: look first, say why, history kept | F6 |
-| The first garden game: a sound switch in plain view | T1 |
+| The first garden game: a sound switch in plain view | G4 |
 | Offline: says how old the numbers are, and money buttons say nothing was sent | C7 |
 | A size limit on every pull request (first open 98 KB zipped, limit 120) | Q4 |
 | 44 screens checked for accessibility on every pull request; charts as tables; a statement of what doesn't work yet | Q6 |
