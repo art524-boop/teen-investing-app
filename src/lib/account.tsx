@@ -12,6 +12,7 @@ export interface ParentLegal {
   address_line1: string; address_line2: string | null; suburb: string; state: string; postcode: string; mobile: string
   tax_resident_au: boolean; other_tax_countries: string | null
   other_names?: string | null; public_role?: boolean | null
+  account_purpose?: string | null; money_from?: string | null
 }
 export interface TeenAccount {
   teen_id: string; nickname: string; legal_first_name: string | null; legal_last_name: string | null; date_of_birth: string | null

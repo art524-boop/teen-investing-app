@@ -117,4 +117,10 @@ end $$;
 revoke all on function public.save_account_purpose(text, text) from public, anon;
 grant execute on function public.save_account_purpose(text, text) to authenticated;
 insert into private.pin_guarded_calls (path) values ('/rpc/save_account_purpose');
+do $do$
+declare src text := pg_get_functiondef('public.account_state()'::regprocedure); a text := '''public_role'', pl.public_role)';
+begin
+  if position(a in src) = 0 then raise exception 'account_state anchor not found'; end if;
+  execute replace(src, a, '''public_role'', pl.public_role, ''account_purpose'', pl.account_purpose, ''money_from'', pl.money_from)');
+end $do$;
 insert into private.action_words (action, words) values ('invitation_answered', 'Answered a request for an invitation') on conflict do nothing;
