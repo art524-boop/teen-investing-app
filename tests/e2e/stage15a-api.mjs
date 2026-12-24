@@ -38,8 +38,8 @@ const mid = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)]
 const teen = `t15a_${randomUUID().slice(0, 6)}`
 sql(`do $$ declare t uuid := gen_random_uuid(); f uuid; begin
   select p.family_id into f from public.parents p join auth.users u on u.id = p.id where u.email = '${process.env.E2E_PARENT_A}';
-  insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
-  values (t, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', t || '@teens.invalid', extensions.crypt('x', extensions.gen_salt('bf', 10)), now(), jsonb_build_object('provider','email','role','teen','family_id',f), '{}', now(), now());
+  insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change, email_change_token_new)
+  values (t, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', t || '@teens.invalid', extensions.crypt('x', extensions.gen_salt('bf', 10)), now(), jsonb_build_object('provider','email','role','teen','family_id',f), '{}', now(), now(), '', '', '', '');
   insert into public.teens (id, family_id, nickname, age_band, avatar, username, consent_at) values (t, f, 'Kim', 14, 'fox', '${teen}', now()); end $$`)
 {
   const one = async (username) => { sql('delete from private.login_tries'); return call('teen-login', { username, pin: '580274' }, { 'x-device-id': randomUUID() }) }

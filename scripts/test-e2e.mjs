@@ -38,7 +38,7 @@ const needs = {
   'stage13-api': () => ({ E2E_PARENT_A: parent(), E2E_PARENT_B: parent() }), 'stage13-ui': () => ({ E2E_PARENT_A: parent() }),
   'stage14-api': () => ({ E2E_PARENT_A: parent(), S14_CODE: code(), S14_CODE_EXPIRED: code(true) }), 'stage14-ui': () => ({ E2E_PARENT_A: parent(), S14_CODE_UI: code() }),
   'stage15a-api': () => ({ E2E_PARENT_A: parent() }),
-  'owner-ui': () => ({ E2E_OWNER: owner() }), 'stage15c-accounts': () => ({ E2E_OWNER: owner() }),
+  'owner-ui': () => ({ E2E_OWNER: owner() }), 'stage15d-learn': () => ({ E2E_OWNER: owner() }), 'stage15c-accounts': () => ({ E2E_OWNER: owner() }),
   'stage1-api': () => ({ E2E_PARENT_A: parent(), E2E_PARENT_B: parent() }),
 }
 // One at a time, after everything else: they show a message to everyone, use up this machine's
@@ -59,8 +59,8 @@ const results = []
 async function one(name) {
   const env = { ...base, ...(needs[name]?.() ?? {}) }
   if (VISIT.includes(name)) {
-    env.VISIT = (await demoCopy('parent', { visit: undefined })).visit
     sql('update private.demo_visits set ip_key = null') // the daily limit per network isn't what these test
+    env.VISIT = (await demoCopy('parent', { visit: undefined })).visit
   }
   const log = `${OUT}/${name}.log`, t0 = Date.now()
   const fd = fs.openSync(log, 'w')
