@@ -3,7 +3,7 @@
 Morning report, 25 December 2026, 7:30 am Melbourne. **Parts A to D are finished. Part E and the improvement rounds are not.** Nothing is live: the live site and its database were not touched, for reading or writing. Security items are named by ID only.
 
 ## 1. What works now that didn't yesterday
-On a local copy with made-up families, a parent can open an account, add and withdraw money, buy, sell, cancel, switch funds, set a steady plan, and get statements, a tax summary and records. They can recover a lost authenticator, close an account and hand it to the teen at 18. A teen has a richer garden with a game, 300 quiz questions, a goal, tasks with ideas, and a plainer view for 16 and 17.
+On a local copy with made-up families, a parent can open an account, add and withdraw money, buy, sell, cancel orders, set a steady plan, and get statements, a tax summary and records. They can recover a lost authenticator, close an account and hand it to the teen at 18. A teen has a richer garden with a game, 300 quiz questions, a goal, tasks with ideas, and a plainer view for 16 and 17.
 
 It is good enough to show an investor from a local copy or the recordings. It is **not yet at the standard set for tonight**: an independent score of 23 screens averages 2.9 out of 5, and the goal is 4.2.
 
@@ -15,7 +15,7 @@ Payments, identity checks and orders still run through stubs, and prices are exa
 | Say "go live", and choose the backup | This project. Supabase Pro is listed at US$25 a month | The free plan has no automatic backups. A backup comes before 12 database changes |
 | Approve each database change | The approval prompt, one file at a time | Only Yesh may change the live database |
 | Password minimum 10, secure password change, an email sender | Supabase, Authentication settings | The first two are switches. Emails to real families need a sender |
-| A second Supabase project | Supabase dashboard | Previews need a database that isn't the live one before anyone can click through them |
+| A second Supabase project | Supabase dashboard | Previews need a database that isn't the live one before anyone can click through them. Both free projects are in use, so this may cost money |
 | A rule protecting `main` | GitHub, Settings, Rules | Stops a change going live without its checks |
 | Final name, web address, help and complaints email | Tell this project | They sit in one settings file, and in the legal drafts |
 | Collect parents' emails before the licence? | Yes or no | The page is built and switched off |
