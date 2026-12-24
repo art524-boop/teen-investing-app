@@ -26,8 +26,11 @@ fi
 cd "$REPO"
 if ! curl -s -o /dev/null -m 3 http://127.0.0.1:54321/auth/v1/health; then
   say "starting Supabase (about 2 minutes the first time)"
+  # Our ports sit in the range Linux hands to outgoing connections, so a download can hold one just as a
+  # container needs it. On GitHub's machines, keep them free.
+  if [ "${GITHUB_ACTIONS:-}" = true ]; then sudo sysctl -qw net.ipv4.ip_local_reserved_ports=54320-54329; fi
   npx supabase start -x studio,imgproxy,logflare,vector,postgres-meta,supavisor >"$S15_HOME/start.log" 2>&1 \
-    || { tail -5 "$S15_HOME/start.log" | cut -c1-300; exit 1; }
+    || { tail -5 "$S15_HOME/start.log" | cut -c1-1000; exit 1; }
 fi
 # push_kick() names the live address, so its job must never run here.
 psql "$DB" -qAt -c "select cron.unschedule(jobid) from cron.job where jobname = 'push-kick'" >/dev/null
