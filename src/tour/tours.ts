@@ -11,6 +11,8 @@ export interface TourCtx {
   z: number
   nextLevel: number
   moduleId: string | null
+  /** The teen chose the plainer home, so the garden is on its own screen. */
+  plain: boolean
   /** The last tour event's details (e.g. the order just placed). */
   last: Record<string, unknown>
   has: (sel: string) => boolean
@@ -90,21 +92,24 @@ const PARENT: Step[] = [
   },
 ]
 
+/** The garden: its own screen for a teen whose home shows money first. */
+const garden = (c: TourCtx) => (c.plain ? '/teen/garden' : '/teen')
+
 const TEEN: Step[] = [
   {
     key: 'name', title: 'Name your garden', beats: [
-      { path: '/teen', on: /^\/teen$/, target: '.gl-lbl.gate', text: 'Tap the sign to give your garden a name.', wait: 'garden-named' },
+      { path: garden, on: /^\/teen(\/garden)?$/, target: '.gl-lbl.gate', text: 'Tap the sign to give your garden a name.', wait: 'garden-named' },
     ],
   },
   {
     key: 'jar', title: 'Meet the seed jar', beats: [
-      { path: '/teen', on: /^\/teen$/, target: '.gl-jar', text: (c) => `Every credit is a seed. Fill the jar to reach Level ${c.nextLevel}.`, wait: 'next' },
+      { path: garden, on: /^\/teen(\/garden)?$/, target: '.gl-jar', text: (c) => `Every credit is a seed. Fill the jar to reach Level ${c.nextLevel}.`, wait: 'next' },
     ],
   },
   {
     key: 'plant', title: 'Tap a plant', beats: [
       {
-        path: '/teen', on: /^\/teen$/,
+        path: garden, on: /^\/teen(\/garden)?$/,
         target: (c) => (c.has('button.gi[data-k^="pl-"]') ? 'button.gi[data-k^="pl-"]' : '.gl-bed'),
         text: (c) => (c.has('button.gi[data-k^="pl-"]') ? 'Tap a plant to see how it grew.' : 'Your first plant arrives with your first milestone.'),
         wait: (c) => (c.has('button.gi[data-k^="pl-"]') ? 'click' : 'next'),
@@ -113,7 +118,7 @@ const TEEN: Step[] = [
   },
   {
     key: 'rosella', title: 'Tap the rosella', beats: [
-      { path: '/teen', on: /^\/teen$/, target: 'button.gi[data-k="cr-rosella"]', text: 'Tap the rosella to hear a money tip.', wait: 'click', skip: (c) => !c.has('button.gi[data-k="cr-rosella"]') },
+      { path: garden, on: /^\/teen(\/garden)?$/, target: 'button.gi[data-k="cr-rosella"]', text: 'Tap the rosella to hear a money tip.', wait: 'click', skip: (c) => !c.has('button.gi[data-k="cr-rosella"]') },
     ],
   },
   {
@@ -123,7 +128,7 @@ const TEEN: Step[] = [
   },
   {
     key: 'task', title: 'Do your first task', beats: [
-      { path: '/teen', on: /^\/teen$/, target: 'nav a[href="/teen/tasks"]', text: 'Open Tasks to do your first one.', wait: 'click' },
+      { path: garden, on: /^\/teen(\/garden)?$/, target: 'nav a[href="/teen/tasks"]', text: 'Open Tasks to do your first one.', wait: 'click' },
       {
         on: /^\/teen\/tasks$/, target: (c) => (c.has('[data-tour="todo"]') ? '[data-tour="todo"]' : null),
         text: (c) => (c.has('[data-tour="todo"]') ? 'Done it in real life? Tap it, then Mark done.' : `No tasks yet. ${c.parent} adds them for you.`),
@@ -135,12 +140,12 @@ const TEEN: Step[] = [
   {
     key: 'lesson', title: 'Your first lesson', beats: [
       { path: (c) => (c.moduleId ? `/teen/learn/m/${c.moduleId}` : '/teen/learn'), on: /^\/teen\/learn/, target: '[data-tour="lesson-card"]', text: 'Lessons are short cards. Read the key point.', wait: 'next' },
-      { on: /^\/teen\/learn/, text: "Pass this lesson's quiz for +3 seeds.", wait: 'next', cta: { label: 'Start', to: (c) => (c.moduleId ? `/teen/learn/quiz/${c.moduleId}` : '/teen/learn') } },
+      { on: /^\/teen\/learn/, text: "Pass this lesson's quiz to earn more seeds.", wait: 'next', cta: { label: 'Start', to: (c) => (c.moduleId ? `/teen/learn/quiz/${c.moduleId}` : '/teen/learn') } },
     ],
   },
   {
     key: 'done', title: 'Your garden is ready', beats: [
-      { path: '/teen', on: /^\/teen$/, text: (c) => `Your garden is ready. Come back when ${c.parent} approves your task.`, wait: 'next', reward: 'confetti' },
+      { path: garden, on: /^\/teen(\/garden)?$/, text: (c) => `Your garden is ready. Come back when ${c.parent} approves your task.`, wait: 'next', reward: 'confetti' },
     ],
   },
 ]

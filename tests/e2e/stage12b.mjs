@@ -327,7 +327,7 @@ const T = snap.teens[0]
   const groups = await p.locator('.me-gh').allInnerTexts()
   check(groups.join('|') === 'My progress|My garden|Account|Help', `groups: ${groups.join(', ')}`)
   const rows = (await p.locator('.me-groups li').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim())
-  const want = ['Levels and perks', 'Badges', 'Credits history', 'Garden name', 'Garden visitors', 'Decorations', 'Garden sounds', 'Username', 'Alerts', 'When I turn 18', 'Privacy', 'Log out', 'Take the tour again', 'Help', 'Send feedback']
+  const want = ['Levels and perks', 'Badges', 'Credits history', 'Garden sign', 'Garden visitors', 'Decorations', 'Garden sounds', 'Username', 'Alerts', 'When I turn 18', 'What your parent can see', 'Log out', 'Take the tour again', 'Help', 'Send feedback']
   check(want.every((w, i) => rows[i]?.startsWith(w)), `rows in order: ${rows.join(' | ')}`)
   check((await text(p.locator('#me-username'))).includes(T.username) && /Forgot PIN\? Ask your parent/.test(await text(p.locator('#me-username'))), 'Account: shows the username and "Forgot PIN? Ask your parent"')
   check(await seen(p.getByRole('switch', { name: 'Garden sounds' })), 'My garden: "Garden sounds" switch')
@@ -364,7 +364,7 @@ const T = snap.teens[0]
   const before = (await text(p.locator('#row-garden-name'))).replace(/^Garden name\s*/, '')
   await p.locator('#row-garden-name').click()
   await p.locator('#gname').fill('E2E Test Patch')
-  await p.getByRole('button', { name: 'Save name' }).click()
+  await p.getByRole('button', { name: 'Save', exact: true }).click()
   await p.locator('#me-logout').waitFor()
   check(await seen(p.locator('#row-garden-name', { hasText: 'E2E Test Patch' })), 'garden name saves and shows on the row', await text(p.locator('#row-garden-name')))
 
@@ -385,12 +385,12 @@ const T = snap.teens[0]
   await p.evaluate(() => window.dispatchEvent(new Event('online')))
   await p.locator('#row-garden-name').click()
   await p.locator('#gname').fill('E2E Late Patch')
-  await p.getByRole('button', { name: 'Save name' }).click()
+  await p.getByRole('button', { name: 'Save', exact: true }).click()
   await p.locator('#me-logout').waitFor()
   check(await seen(p.locator('#row-garden-name', { hasText: 'E2E Late Patch' }), 8000), 'a garden load that answers after the save does not bring the old name back', await text(p.locator('#row-garden-name')))
   await held // the held answer is handed over before the route is removed
   await ctx.unroute('**/rest/v1/rpc/garden_home')
-  await p.locator('#row-garden-name').click(); await p.locator('#gname').fill(before || `${T.nickname}'s garden`); await p.getByRole('button', { name: 'Save name' }).click(); await p.locator('#me-logout').waitFor()
+  await p.locator('#row-garden-name').click(); await p.locator('#gname').fill(before || `${T.nickname}'s garden`); await p.getByRole('button', { name: 'Save', exact: true }).click(); await p.locator('#me-logout').waitFor()
 
   // Edit avatar and nickname.
   await p.locator('#me-edit').click()

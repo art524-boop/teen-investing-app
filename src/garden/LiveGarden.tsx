@@ -13,6 +13,7 @@
 // when the screen is hidden or the garden is off screen; reduced motion shows a still scene.
 // Every tappable thing is a real <button> whose tap pad sits above all the artwork (scene.ts keeps
 // pads apart), so nothing can ever cover something you can tap.
+import { Link } from '../lib/router'
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import * as A from './art'
@@ -1017,6 +1018,8 @@ export function LiveGarden(props: GardenProps) {
   // A mouse wheel turns the page sideways (the garden only scrolls sideways).
   const onWheel = (e: React.WheelEvent) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && scroller.current) scroller.current.scrollLeft += e.deltaY }
 
+  const goalSay = m.goal ? `. Growing towards: ${m.goal}` : ''
+  const goalLine = m.goal ? <small>Growing towards: {m.goal}</small> : null
   const bedEls = M.BEDS.map((b) => {
     const isOpen = m.level >= b.level
     const k = `bed-${b.id}`
@@ -1085,9 +1088,9 @@ export function LiveGarden(props: GardenProps) {
       <Ambient w={size.w} h={size.h} rain={m.weather === 'rain'} time={time} paused={paused} reduced={!!reduced} skyBottom={skyH} lawnTop={top + M.LAWN * s} />
       <div ref={labelsRef} className="gl-labels">
         {readOnly
-          ? <div className="gl-lbl gate" data-x={M.GATE[0]} data-y={GATE_LABEL_Y} role="img" aria-label={`Garden sign: ${m.name}`}><span>{m.name}</span></div>
-          : <button type="button" className="gl-lbl gate" data-x={M.GATE[0]} data-y={GATE_LABEL_Y} onClick={() => open({ k: 'name' })} aria-label={`Garden sign: ${m.name}. Rename your garden`}><span>{m.name}</span></button>}
-        {scene.locks.map(({ b }) => <div key={b.id} className="gl-lbl lock" data-x={b.x} data-y={b.y - 30} aria-hidden="true">Level {b.level}</div>)}
+          ? <div className="gl-lbl gate" data-x={M.GATE[0]} data-y={GATE_LABEL_Y} role="img" aria-label={`Garden sign: ${m.name}${goalSay}`}><span>{m.name}{goalLine}</span></div>
+          : <button type="button" className="gl-lbl gate" data-x={M.GATE[0]} data-y={GATE_LABEL_Y} onClick={() => open({ k: 'name' })} aria-label={`Garden sign: ${m.name}${goalSay}. Change your sign`}><span>{m.name}{goalLine}</span></button>}
+        {scene.locks.map(({ b }) => <div key={b.id} className="gl-lbl lock" data-x={b.x} data-y={b.y - 30} aria-hidden="true"><svg width="11" height="12" viewBox="0 0 11 12"><path d="M3 5V3.4a2.5 2.5 0 0 1 5 0V5" fill="none" stroke="currentColor" strokeWidth="1.6" /><rect x="1.2" y="5" width="8.6" height="6.4" rx="1.4" fill="currentColor" /></svg> Unlocks at Level {b.level}</div>)}
         {m.waiting.length > 0 && (
           <div className="gl-tag" data-x={M.TRAY[0]} data-y={M.TRAY[1] - 68} data-lean="0.6" aria-hidden="true">
             <b>{m.waiting.length === 1 ? m.waiting[0].title : `${m.waiting.length} orders`}</b>
@@ -1224,6 +1227,7 @@ export function NameSheet({ open, name, onClose, onSave }: { open: boolean; name
     <GSheet open={open} title="Name your garden" onClose={onClose}>
       <label className="fld"><span>Garden name (shown on the gate)</span><input value={v} maxLength={24} onChange={(e) => setV(e.target.value)} /></label>
       <p className="hint">2 to 24 characters. Only your family sees it.</p>
+      <p style={{ margin: '0 0 10px' }}><Link to="/teen/me/garden-name">Add what you’re growing towards</Link></p>
       <button type="button" className="b pri wide" disabled={!ok} onClick={() => onSave(v.trim())}>Save name</button>
     </GSheet>
   )

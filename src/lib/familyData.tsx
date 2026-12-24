@@ -3,6 +3,7 @@ import { firstScreenDone, liveChannel, supabase } from './supabase'
 import { useAuth } from './auth'
 import { errorText } from './api'
 import { clearPhone } from './device'
+import { dataArrived, offline } from './net'
 import { bumpLive, clearCache, loadReference } from './cache'
 import type { RealtimePostgresChangesPayload } from '@supabase/realtime-js'
 
@@ -18,6 +19,10 @@ export interface TeenLite {
   login_rests_until?: string | null
   unlocked_level: number
   created_at: string
+  /** The teen's own few words on the garden sign. */
+  goal?: string | null
+  /** 16 and up: a plainer, Money-first home. */
+  simple_home?: boolean
 }
 export interface Topic {
   id: number
@@ -32,7 +37,10 @@ export interface Module {
   title: string
   minutes: number
   key_points: string[]
+  /** What a first pass gives in this family: 3, 5 or 10. */
   credits: number
+  /** One question for the family to talk about after the lesson. */
+  talk?: string | null
 }
 export interface Progress {
   teen_id: string
@@ -44,6 +52,8 @@ export interface Progress {
   credit_status: 'none' | 'pending' | 'given' | 'not_yet'
   credit_reason: string | null
   credit_decided_at: string | null
+  /** What the first pass was worth on the day. */
+  credits?: number | null
   updated_at: string
 }
 export interface Task {
@@ -121,6 +131,10 @@ interface FamilyData {
   progress: Progress[]
   /** families.module_auto_credit: module credits given automatically on a first pass. */
   autoModuleCredit: boolean
+  /** families.lesson_credits: what a first pass gives from now on. */
+  lessonCredits: number
+  /** Parent with several teens: totals side by side (off until they choose it). */
+  sideBySide: boolean
   /** Parent: when they ticked "general information, not advice" (asked once per account). */
   generalInfoAckAt: string | null
   ackGeneralInfo: () => Promise<string>
@@ -145,6 +159,8 @@ interface Snapshot {
   family: { family_name: string; parent_name: string } | null
   flags: { exists?: boolean; is_demo?: boolean } | null
   module_auto_credit: boolean | null
+  lesson_credits?: number
+  show_side_by_side?: boolean
   general_info_ack_at?: string | null
   teens: TeenLite[]; tasks: Task[]; submissions: Submission[]; ideas: Idea[]; shoutouts: Shoutout[]
   ledger: LedgerRow[]; balances: Record<string, number>; progress: Progress[]
@@ -185,12 +201,12 @@ function applyChange(s: State, table: Table, p: RealtimePostgresChangesPayload<R
     }
     case 'module_progress': {
       const same = (a: Row, b: Row) => a.teen_id === b.teen_id && a.module_id === b.module_id
-      const v = patch(s.progress as unknown as Row[], p, same, only(['teen_id', 'module_id', 'attempts', 'best_score', 'last_score', 'passed_at', 'credit_status', 'credit_reason', 'credit_decided_at', 'updated_at']))
+      const v = patch(s.progress as unknown as Row[], p, same, only(['teen_id', 'module_id', 'attempts', 'best_score', 'last_score', 'passed_at', 'credit_status', 'credit_reason', 'credit_decided_at', 'credits', 'updated_at']))
       return v && { ...s, progress: v as unknown as Progress[] }
     }
     case 'teens': {
       if (p.eventType !== 'UPDATE') return null // a teen added or removed: refetch
-      const v = patch(s.teens as unknown as Row[], p, byId, only(['id', 'nickname', 'age_band', 'avatar', 'username', 'locked_until', 'login_rests_until', 'unlocked_level', 'created_at']))
+      const v = patch(s.teens as unknown as Row[], p, byId, only(['id', 'nickname', 'age_band', 'avatar', 'username', 'locked_until', 'login_rests_until', 'unlocked_level', 'created_at', 'goal', 'simple_home']))
       return v && { ...s, teens: v as unknown as TeenLite[] }
     }
     case 'credit_ledger': {
@@ -237,7 +253,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
       // app_metadata.demo (set by the demo-login server function).
       isDemo: b.isDemo ?? (!!session?.user.email?.endsWith('@demo.invalid') || session?.user.app_metadata?.demo === true),
       tasks: [], submissions: [],
-      ideas: [], shoutouts: [], ledger: [], balances: {}, topics: [], modules: [], progress: [], autoModuleCredit: true, generalInfoAckAt: null,
+      ideas: [], shoutouts: [], ledger: [], balances: {}, topics: [], modules: [], progress: [], autoModuleCredit: true, lessonCredits: 3, sideBySide: false, generalInfoAckAt: null,
     }
   })
   const seenKey = `seenDecisions:${userId}`
@@ -274,10 +290,12 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
       }
       const err = snap.error ?? (ref.e as { message?: string } | null)
       if (err || !ref.r || !snap.data) {
-        setState((s) => ({ ...s, loading: false, error: errorText(err ?? { message: 'Could not load.' }) }))
+        // Offline, the line at the top already says how old this is: keep showing it.
+        setState((s) => (offline() && s.loaded ? { ...s, loading: false } : { ...s, loading: false, error: errorText(err ?? { message: 'Could not load.' }) }))
         return
       }
       const d = snap.data as Snapshot
+      dataArrived()
       saveBasics(userId, { familyName: d.family?.family_name ?? '', isDemo: !!flags?.is_demo, parentName: d.family?.parent_name ?? 'your parent', teens: d.teens })
       setState({
         loading: false,
@@ -294,9 +312,11 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
         ledger: d.ledger,
         balances: Object.fromEntries(Object.entries(d.balances).map(([k, v]) => [k, Number(v)])),
         topics: ref.r.topics,
-        modules: ref.r.modules,
+        modules: d.lesson_credits ? ref.r.modules.map((m) => ({ ...m, credits: d.lesson_credits! })) : ref.r.modules,
         progress: d.progress,
         autoModuleCredit: d.module_auto_credit ?? true,
+        lessonCredits: d.lesson_credits ?? 3,
+        sideBySide: !!d.show_side_by_side,
         generalInfoAckAt: d.general_info_ack_at ?? null,
       })
     } finally { loading.current-- }

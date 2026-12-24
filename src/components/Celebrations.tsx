@@ -76,7 +76,7 @@ export function Celebrations() {
     for (const p of fam.progress) {
       if (!p.passed_at) continue
       const m = fam.modules.find((x) => x.id === p.module_id)
-      const c = p.credit_status === 'given' ? (m?.credits ?? 3) : 0
+      const c = p.credit_status === 'given' ? (p.credits ?? m?.credits ?? 3) : 0
       add(`mod:${p.teen_id}:${p.module_id}`, p.passed_at, { kind: 'module', title: 'Lesson passed!', sub: `${m?.title ?? 'Lesson'} · ${p.best_score}/10${c ? ` · +${c} credits` : ''}`, credits: c, ...(c ? ring(p.teen_id, c) : {}) },
         `${name(p.teen_id)} passed ${m?.title ?? 'a lesson'}`)
       // Module credits approved later by the parent: their own small reward.
@@ -105,16 +105,14 @@ export function Celebrations() {
       const lineCats = (o.lines ?? []).map((l) => byCode[l.etf_code]?.category).filter(Boolean) as string[]
       const fresh = [...new Set(lineCats)].filter((c) => !cats.has(c))
       const big = [...(o.lines ?? [])].sort((a, b) => Number(b.amount) - Number(a.amount))[0]
-      const funds = (o.lines ?? []).map((l) => byCode[l.etf_code]?.short_name ?? l.etf_code)
-      const fundText = funds.length > 2 ? `${funds.slice(0, 2).join(', ')} and ${plural(funds.length - 2, 'more fund')}` : funds.join(' and ')
       if (cats.size && fresh.length) {
         const c = fresh[0]
         // Stage 13 (Part A 5): the teen sees who planted what — "Alex planted $100 in World Shares".
-        add(`plant:${o.id}`, o.filled_at, { kind: 'plant', cat: c, title: `New plant: ${FLORA[c]?.plant ?? 'a plant'}`, sub: `${fam.parentName} planted ${money(Number(o.amount))} in ${fundText}. It's growing in your garden.` },
+        add(`plant:${o.id}`, o.filled_at, { kind: 'plant', cat: c, title: `New plant: ${FLORA[c]?.plant ?? 'a plant'}`, sub: `${fam.parentName} planted ${money(Number(o.amount))} in your garden. See what it is in Money.` },
           `${name(o.teen_id)}'s garden has a new ${FLORA[c]?.plant.toLowerCase() ?? 'plant'}`, true)
         markCelebratedLater.add(`ord:${o.id}`)
       } else {
-        add(`ord:${o.id}`, o.filled_at, { kind: 'filled', cat: byCode[big?.etf_code ?? '']?.category, title: `${fam.parentName} planted ${money(Number(o.amount))}`, sub: `in ${fundText} · bought at the market price.` },
+        add(`ord:${o.id}`, o.filled_at, { kind: 'filled', cat: byCode[big?.etf_code ?? '']?.category, title: `${fam.parentName} planted ${money(Number(o.amount))}`, sub: 'In your garden, bought at the market price. See what it is in Money.' },
           `${name(o.teen_id)}'s order filled · ${money(Number(o.amount))}`)
       }
       lineCats.forEach((c) => cats.add(c))

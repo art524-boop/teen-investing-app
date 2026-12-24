@@ -309,9 +309,9 @@ const allTexts = []
   check(/learn/.test(page.url()) && await seen(page.locator('[data-tour="lesson-card"]')), `teen step 7 opens the first lesson's key points: "${t}"`)
   await pause(page, 900)
   await next(page)
-  t = await waitText(page, /\+3 seeds/)
+  t = await waitText(page, /more seeds/)
   allTexts.push(t)
-  check(/^Pass this lesson's quiz for \+3 seeds\.$/.test(t) && await seen(bubble(page).getByRole('button', { name: 'Start' })), `then: "${t}" with Start`)
+  check(/^Pass this lesson's quiz to earn more seeds\.$/.test(t) && await seen(bubble(page).getByRole('button', { name: 'Start' })), `then: "${t}" with Start`)
   await pause(page, 900)
   await bubble(page).getByRole('button', { name: 'Later' }).click()
   // 8. Finish

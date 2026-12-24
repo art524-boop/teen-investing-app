@@ -28,6 +28,7 @@ function ChartLoading() {
     <div className="tchart-wrap" id="money-chart-loading" aria-hidden="true">
       <div className="tchart skel" style={{ height: 170 }} />
       <ul className="legend" style={{ minHeight: '1.5em' }}><li><span className="skel in" style={{ width: 120 }} /></li></ul>
+      <div style={{ height: 48 }} />
     </div>
   )
 }

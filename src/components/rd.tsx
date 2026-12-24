@@ -5,6 +5,7 @@ import { useUnread } from '../lib/alerts'
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from '../lib/router'
 import { useFamilyMaybe } from '../lib/familyData'
+import { guardButtons, offlineLine } from '../lib/net'
 import { useOnline } from './Layout'
 import { applyUpdate, useUpdateReady } from '../lib/pwa'
 import { avatarFor } from '../lib/avatars'
@@ -90,6 +91,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     setToast(msg); setAnnounce(msg)
     clearTimeout(t.current); t.current = window.setTimeout(() => setToast(null), 3200)
   }, [])
+  useEffect(() => guardButtons(say), [say])
   const speak = useCallback((msg: string) => { setAnnounce(msg); buzz() }, [])
   // Several screens can hold rewards at once (the quiz, then its result): count the holds.
   const [holds, setHolds] = useState(0)
@@ -135,7 +137,7 @@ function Offline() {
   const ready = useUpdateReady()
   return (
     <>
-      {!online && <div className="rd-offline" role="status">You're offline — changes will sync when you're back.</div>}
+      {!online && <div className="rd-offline" role="status">{offlineLine()}</div>}
       {ready && <div className="rd-upd" role="status"><span>New version ready</span><button type="button" className="b sm" onClick={applyUpdate}>Update</button></div>}
     </>
   )
@@ -153,7 +155,7 @@ export function LoadProblem({ retry }: { retry: () => unknown }) {
   return (
     <section className="card" id="load-problem" role="alert">
       <h2 className="h3" style={{ marginTop: 0 }}>Couldn't load this screen</h2>
-      <p className="muted">{offline ? 'The phone looks offline.' : "The server didn't answer."} Nothing has changed: the money and orders are as they were.</p>
+      <p className="muted">{offline ? offlineLine() : "The server didn't answer."} Nothing has changed: the money and orders are as they were.</p>
       <button type="button" className="b wide" disabled={busy} onClick={again}>{busy ? 'Trying again…' : 'Try again'}</button>
     </section>
   )
@@ -175,19 +177,24 @@ function useFamilyProblem() {
   return fam && !fam.loading && !!fam.error && !fam.loaded ? <LoadProblem retry={fam.reload} /> : null
 }
 
+let shownPath = ''
 export function Shell({ side, title, avatar, children, tabs = true, sub, badge }: {
   side: 'parent' | 'teen'; title: string; avatar?: ReactNode; children: ReactNode; tabs?: boolean; sub?: ReactNode
   /** Tab badges: parent Tasks (to approve), teen Tasks (to do). */
   badge?: number
 }) {
   useTitle(title)
+  const h = useRef<HTMLHeadingElement>(null)
+  const { pathname } = useLocation()
+  // A new tab reads out its title, as a full-screen step does. Not on the first screen of a visit.
+  useEffect(() => { if (shownPath && shownPath !== pathname && !document.querySelector('dialog[open], .reward')) h.current?.focus({ preventScroll: true }); shownPath = pathname }, [pathname])
   const problem = useFamilyProblem()
   return (
     <div className={`rd-app ${side}`}>
       <Banner />
       <header className="rd-top">
         <div className="grow">
-          <h1>{title}</h1>
+          <h1 ref={h} tabIndex={-1}>{title}</h1>
           {sub && <div className="rd-sub">{sub}</div>}
         </div>
         {avatar}
@@ -210,8 +217,9 @@ const TEEN_TABS = [['/teen', 'Garden', 'garden'], ['/teen/tasks', 'Tasks', 'task
 /** The tab bar. `glass`: see-through over the garden; `rail`: down the left side (landscape garden). */
 export function TabBar({ side, badge, variant }: { side: 'parent' | 'teen'; badge?: number; variant?: 'glass' | 'rail' }) {
   const { pathname } = useLocation()
-  const tabs = side === 'parent' ? PARENT_TABS : TEEN_TABS
-  const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || pathname.startsWith('/parent/teen-view') && to === '/parent' : pathname === to || pathname.startsWith(`${to}/`))
+  const plain = !!useFamilyMaybe()?.teens[0]?.simple_home && side === 'teen'
+  const tabs = side === 'parent' ? PARENT_TABS : plain ? TEEN_TABS.map((t) => (t[0] === '/teen' ? ['/teen', 'Home', 'home'] : t)) : TEEN_TABS
+  const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || (pathname === '/teen/garden' && to === '/teen') || (pathname.startsWith('/parent/teen-view') && to === '/parent') : pathname === to || pathname.startsWith(`${to}/`))
   return (
     <nav className={`rd-tabs ${variant ?? ''}`} aria-label="Main">
       {!variant && <span className="rail-brand" aria-hidden="true"><Logo size={34} />{APP_NAME}</span>}
@@ -373,7 +381,14 @@ export function Segments<T extends string>({ value, onChange, items, label }: { 
   return (
     <div className="rd-seg" role="tablist" aria-label={label} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       {items.map((it) => (
-        <button key={it.v} type="button" role="tab" aria-selected={value === it.v} onClick={() => onChange(it.v)}>
+        <button key={it.v} type="button" role="tab" aria-selected={value === it.v} tabIndex={value === it.v ? 0 : -1} onClick={() => onChange(it.v)}
+          onKeyDown={(e) => {
+            const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+            if (!d) return
+            e.preventDefault()
+            const i = (items.findIndex((x) => x.v === value) + d + items.length) % items.length
+            onChange(items[i].v); (e.currentTarget.parentElement?.children[i] as HTMLElement | undefined)?.focus()
+          }}>
           {it.label}{!!it.badge && <><span className="segdot" aria-hidden="true">{it.badge}</span><span className="sr-only">({it.badge} {it.word ?? 'waiting'})</span></>}
         </button>
       ))}
@@ -551,7 +566,22 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
           {series.map((s) => <li key={s.key}><i className={s.dash ? 'dash' : ''} style={{ borderColor: s.colour, background: s.dash ? 'transparent' : s.colour }} />{s.label}</li>)}
         </ul>
       )}
+      <ChartTable data={data} series={series} unit={unit} />
     </div>
+  )
+}
+/** The chart's numbers as a table: up to twelve dates spread over the range, always with the last. */
+function ChartTable({ data, series, unit }: { data: { date: string }[]; series: Series[]; unit: string }) {
+  const [open, setOpen] = useState(false)
+  const n = Math.min(12, data.length)
+  const rows = Array.from({ length: n }, (_, i) => data[n === 1 ? 0 : Math.round((i * (data.length - 1)) / (n - 1))])
+  const num = (v: unknown) => `${unit}${Number(v ?? 0).toLocaleString('en-AU', unit === '$' ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {})}`
+  return (
+    <details className="chart-table" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>Show as a table</summary>
+      {open && <table><thead><tr><th scope="col">Date</th>{series.map((s) => <th key={s.key} scope="col">{s.label}</th>)}</tr></thead>
+        <tbody>{rows.map((d) => <tr key={d.date}><td>{new Date(`${d.date}T00:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</td>{series.map((s) => <td key={s.key}>{num((d as unknown as Record<string, unknown>)[s.key])}</td>)}</tr>)}</tbody></table>}
+    </details>
   )
 }
 
@@ -633,10 +663,16 @@ export function MovingRing({ from, to, max, level, size = 120 }: { from: number;
 export function RewardOverlay({ avatar, live }: { avatar?: string; live?: { credits: number; z: number; level: number } }) {
   const { reward: r, closeReward } = useUi()
   const btn = useRef<HTMLButtonElement>(null)
-  useEffect(() => { if (r) btn.current?.focus() }, [r])
+  // Focus stays on the card's one button while it is open, then goes back to where it was.
+  const came = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (r) { if (!came.current) came.current = document.activeElement as HTMLElement | null; btn.current?.focus(); return }
+    if (came.current?.isConnected) came.current.focus({ preventScroll: true })
+    came.current = null
+  }, [r])
   useEffect(() => {
     if (!r) return
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') closeReward() }
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') closeReward(); if (e.key === 'Tab') { e.preventDefault(); btn.current?.focus() } }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [r, closeReward])

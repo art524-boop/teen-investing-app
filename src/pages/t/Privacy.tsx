@@ -19,7 +19,7 @@ export function MePrivacy() {
       <ul className="plain-steps" id="parent-sees">
         <li>Your tasks, notes, ideas and shout-outs</li>
         <li>Your credits, lessons and quiz scores</li>
-        <li>Your garden, and the money in your account</li>
+        <li>Your garden and what you write on its sign, and the money in your account. They can leave you a short note there, and you can answer with an emoji</li>
         <li>Your username, and which phones you’re logged in on</li>
       </ul>
       <h2>They can’t see</h2>

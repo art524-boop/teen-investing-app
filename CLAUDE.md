@@ -68,7 +68,7 @@ Field lists are in `docs/scope.md`. Holdings are calculated from order_lines. Mo
 - Teen data: nickname, age band (13–17), avatar, username, PIN. No email, phone, photos or location. The legal name and birth date a licensed account needs are entered by the parent and kept in a locked table.
 - Parent consent is ticked when a teen is added and saved with the date.
 - No ads, no third-party trackers or analytics, no chat, no public profiles.
-- A "Delete our family's data" button removes everything, including auth users.
+- A "Delete our family's data" button removes everything, including auth users. Only if the family ever had money in the app, its money records and the names, birth dates and address they belong to are kept in a locked table for the years the law asks (lawyer to confirm).
 
 ## Stages
 1. Logins and family setup

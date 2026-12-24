@@ -7,6 +7,7 @@
 //   Account: username, "Forgot PIN? Ask your parent" · Privacy · Log out
 //   Help: Take the tour again · Help · Send feedback
 // No leaderboards, no streaks.
+import { errorText } from '../../lib/api'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from '../../lib/router'
 import { useAuth } from '../../lib/auth'
@@ -46,7 +47,7 @@ function useSounds(teenId: string, nickname: string) {
   const on = now ?? !!home?.layout?.sounds
   const set = async (v: boolean) => {
     setNow(v)
-    try { await rpc('save_garden', { p_name: null, p_fence: null, p_layout: null, p_sounds: v }); reload(); ui.say(v ? 'Garden sounds on' : 'Garden sounds off') } catch (e) { setNow(null); ui.say(e instanceof Error ? e.message : 'Could not save that.') }
+    try { await rpc('save_garden', { p_name: null, p_fence: null, p_layout: null, p_sounds: v }); reload(); ui.say(v ? 'Garden sounds on' : 'Garden sounds off') } catch (e) { setNow(null); ui.say(errorText(e)) }
   }
   return { on, set, name: home?.layout?.name || (nickname ? `${nickname}'s garden` : '') }
 }
@@ -60,6 +61,7 @@ const Row = ({ to, onClick, children, id }: { to?: string; onClick?: () => void;
 
 export default function Me() {
   const me = useMe()
+  const ui = useUi()
   const fam = useFamily()
   const { signOut } = useAuth()
   const navigate = useNavigate()
@@ -71,6 +73,12 @@ export default function Me() {
   const { lifetime, loaded } = useLifetime(teenId)
   const sounds = useSounds(teenId, me?.nickname ?? '')
   const tour = useStartTour('teen')
+  const [plain, setPlain] = useState<boolean | null>(null)
+  const simple = plain ?? !!me?.simple_home
+  const setSimple = async (on: boolean) => {
+    setPlain(on)
+    try { await rpc('set_simple_home', { p_on: on }); await fam.reload(); ui.say(on ? 'Your home screen is now Money first' : 'Your home screen is your garden again') } catch (e) { ui.say(errorText(e)) } finally { setPlain(null) }
+  }
   const [fb, setFb] = useState(false)
   if (!me) return <TeenLoading />
   const earnedN = BADGES.filter((b) => g.snap?.state.badges?.[b.key]).length
@@ -108,9 +116,9 @@ export default function Me() {
         <section aria-labelledby="g-garden">
           <h2 className="me-gh" id="g-garden">My garden</h2>
           <ul className="rows card me-rows">
-            <Row to="/teen/me/garden-name" id="row-garden-name">Garden name{sounds.name && <span className="muted one">{sounds.name}</span>}</Row>
+            <Row to="/teen/me/garden-name" id="row-garden-name">Garden sign<span className="muted one">{[sounds.name, me.goal].filter(Boolean).join(' · ')}</span></Row>
             <Row to="/teen/me/visitors" id="row-visitors">Garden visitors<span className="muted one">{invLoading ? '…' : `${visitorsAt(n).length} of ${VISITORS.length} arrived`}</span></Row>
-            <Row onClick={() => navigate('/teen?arrange=1')} id="row-decorations">Decorations</Row>
+            <Row onClick={() => navigate('/teen/garden?arrange=1')} id="row-decorations">Decorations</Row>
             <li><label className="row-link sw-row" htmlFor="sounds-sw"><span className="grow">Garden sounds</span><input id="sounds-sw" type="checkbox" role="switch" className="sw" checked={sounds.on} onChange={(e) => void sounds.set(e.target.checked)} /></label></li>
           </ul>
         </section>
@@ -118,6 +126,7 @@ export default function Me() {
           <h2 className="me-gh" id="g-acct">Account</h2>
           <ul className="rows card me-rows">
             <li className="row-static" id="me-username"><span className="grow"><span className="muted small">Username</span><b className="one">{me.username}</b><span className="muted small">Forgot PIN? Ask your parent</span></span></li>
+            {(me.age_band >= 16 || simple) && <li><label className="row-link sw-row" htmlFor="simple-sw"><span className="grow">Simpler home screen<span className="muted one">Money first. Your garden stays one tap away</span></span><input id="simple-sw" type="checkbox" role="switch" className="sw" checked={simple} onChange={(e) => void setSimple(e.target.checked)} /></label></li>}
             <Row to="/teen/alerts" id="row-alerts">Alerts</Row>
             {!fam.isDemo && <Row to="/teen/me/notifications" id="row-notifications">Notifications</Row>}
             <Row to="/teen/me/own-name" id="row-turn-18">When I turn 18</Row>
@@ -252,7 +261,7 @@ export function MeEdit() {
       await fam.reload()
       ui.say('Saved')
       navigate('/teen/me', { replace: true })
-    } catch (err) { setError(err instanceof Error ? err.message : 'Could not save that. Try again.') } finally { setBusy(false) }
+    } catch (err) { setError(errorText(err)) } finally { setBusy(false) }
   }
   return (
     <Flow side="teen" title="Edit avatar and nickname" onBack={back}>
@@ -288,19 +297,31 @@ export function MeGardenName() {
   const [busy, setBusy] = useState(false)
   const name = v ?? (home ? home.layout?.name || `${me?.nickname ?? ''}'s garden` : '')
   const ok = name.trim().length >= 2 && name.trim().length <= 24
+  const fam = useFamily()
+  const [g, setG] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const goal = g ?? me?.goal ?? ''
   const save = async (e: FormEvent) => {
     e.preventDefault()
     if (!ok) return
-    setBusy(true)
-    try { await rpc('save_garden', { p_name: name.trim(), p_fence: null, p_layout: null, p_sounds: null }); bumpLive(); reload(); ui.say('Garden name saved'); navigate('/teen/me', { replace: true }) } catch (err) { ui.say(err instanceof Error ? err.message : 'Could not save that.') } finally { setBusy(false) }
+    setBusy(true); setError('')
+    try {
+      if (g !== null && g.trim() !== (me?.goal ?? '')) await rpc('set_my_goal', { p_text: g.trim() })
+      if (v !== null) await rpc('save_garden', { p_name: name.trim(), p_fence: null, p_layout: null, p_sounds: null })
+      await fam.reload(); bumpLive(); reload(); ui.say('Your sign is saved'); navigate('/teen/me', { replace: true })
+    } catch (err) { setError(errorText(err)) } finally { setBusy(false) }
   }
   return (
-    <Flow side="teen" title="Garden name" onBack={back}>
+    <Flow side="teen" title="Garden sign" onBack={back}>
       <form onSubmit={save} noValidate>
         <label className="fld" htmlFor="gname"><span>Garden name (shown on the gate)</span>
           <input id="gname" value={name} maxLength={24} onChange={(e) => setV(e.target.value)} aria-describedby="gname-hint" autoComplete="off" /></label>
         <p className="hint" id="gname-hint">2 to 24 characters. Only your family sees it.</p>
-        <button type="submit" className="b pri wide" disabled={!ok || busy}>{busy ? 'Saving…' : 'Save name'}</button>
+        <label className="fld" htmlFor="ggoal"><span>What I’m growing towards (optional)</span>
+          <input id="ggoal" value={goal} maxLength={40} placeholder="My first car" onChange={(e) => setG(e.target.value)} aria-describedby="ggoal-hint" autoComplete="off" /></label>
+        <p className="hint" id="ggoal-hint">A few words, no amounts. {fam.parentName || 'Your parent'} can see it and can take it down.</p>
+        {error && <p className="err" role="alert">{error}</p>}
+        <button type="submit" className="b pri wide" disabled={!ok || busy}>{busy ? 'Saving…' : 'Save'}</button>
       </form>
     </Flow>
   )

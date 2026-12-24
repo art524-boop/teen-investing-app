@@ -132,7 +132,8 @@ revoke all on function public.closing_state(uuid), public.start_closing(uuid), p
 grant execute on function public.closing_state(uuid), public.start_closing(uuid), public.stop_closing(uuid), public.confirm_closing(uuid) to authenticated;
 insert into private.pin_guarded_calls (path) values ('/rpc/start_closing');
 
--- Money records only: no tasks, notes, garden, nicknames or usernames.
+-- Money records, and who they belong to: legal names, birth dates and home address. No tasks, notes,
+-- garden, nicknames, usernames, mobile or email. The closing and delete screens say the same list.
 create or replace function private.keep_records(p_family uuid, p_teen uuid default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v jsonb; v_id uuid; v_ids uuid[]; v_years integer := greatest(coalesce(private.setting('keep_records_years'), 7), 0)::integer;
@@ -142,8 +143,8 @@ begin
   if not exists (select 1 from unnest(v_ids) i cross join lateral private.cash_lines(i) c) then return null; end if;
   select jsonb_build_object(
     'reason', 'Money records kept after an account closed. Needs legal review: what is kept and for how long.',
-    'parent', (select jsonb_agg(to_jsonb(x) - 'parent_id' - 'family_id') from public.parent_legal x where x.family_id = p_family),
-    'teens', (select jsonb_agg(to_jsonb(x) - 'family_id') from public.teen_legal x where x.teen_id = any (v_ids)),
+    'parent', (select jsonb_agg(to_jsonb(x) - 'parent_id' - 'family_id' - 'mobile' - 'public_role' - 'tax_resident_au' - 'other_tax_countries' - 'other_names') from public.parent_legal x where x.family_id = p_family),
+    'teens', (select jsonb_agg(to_jsonb(x) - 'family_id' - 'tfn_choice' - 'tfn_choice_at' - 'relationship') from public.teen_legal x where x.teen_id = any (v_ids)),
     'orders', (select jsonb_agg(to_jsonb(x) - 'family_id' - 'note' order by x.placed_at) from public.orders x where x.teen_id = any (v_ids)),
     'order_lines', (select jsonb_agg(to_jsonb(x) - 'family_id') from public.order_lines x where x.teen_id = any (v_ids)),
     'fills', (select jsonb_agg(to_jsonb(x) - 'family_id') from public.order_fills x where x.teen_id = any (v_ids)),
@@ -310,7 +311,7 @@ begin
   if f.subject_id is not null then
     if p_fine then
       update public.withdrawals set hold = null where id = f.subject_id and status = 'requested';
-      perform private.provider_call('payments', 'payment.pay_out', 'withdrawal:' || f.subject_id, f.subject_id, '{}');
+      perform private.provider_call('payments', 'payment.pay_out', 'withdrawal:' || f.subject_id, f.subject_id, (select jsonb_build_object('amount', w.amount) from public.withdrawals w where w.id = f.subject_id));
     else perform private.finish_withdrawal(f.subject_id, false, 'We stopped this withdrawal to keep your money safe. It is back in the cash account. Contact us from Help.');
     end if;
   end if;

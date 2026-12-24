@@ -31,6 +31,7 @@ function screen<T extends ComponentType<any>>(load: () => Promise<{ default: T }
 const Start = screen(() => import('./pages/Start'))
 const TourHost = lazy(() => import('./tour/Tour').then((m) => ({ default: m.TourHost })))
 const LegalIndex = screen(() => import('./pages/Legal'))
+const Accessibility = screen(() => import('./pages/Legal').then((m) => ({ default: m.Accessibility })))
 const LegalDocPage = screen(() => import('./pages/Legal').then((m) => ({ default: m.LegalDocPage })))
 const FundDocPage = screen(() => import('./pages/Legal').then((m) => ({ default: m.FundDocPage })))
 const OpenAccount = screen(() => import('./pages/p/Open'))
@@ -191,6 +192,7 @@ export default function App() {
         <Suspense fallback={<Spinner />}>
         <Routes>
           <Route path="/" element={<Start />} />
+          <Route path="/accessibility" element={<Accessibility />} />
           <Route path="/legal" element={<LegalIndex />} />
           <Route path="/legal/fund/:code/:doc" element={<FundDocPage />} />
           <Route path="/legal/:kind" element={<LegalDocPage />} />
@@ -259,6 +261,7 @@ export default function App() {
           <Route path="/teen/login" element={<TeenLogin />} />
           <Route element={<TeenArea />}>
             <Route path="/teen" element={<Garden />} />
+            <Route path="/teen/garden" element={<Garden />} />
             <Route path="/teen/intro" element={<TeenIntro />} />
             <Route path="/teen/tasks" element={<TeenTasks />} />
             <Route path="/teen/learn" element={<Learn />} />

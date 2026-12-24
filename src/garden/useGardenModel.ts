@@ -112,6 +112,7 @@ export function useGardenModel(teen: TeenLite | undefined) {
     const month = Wx.month ? MON[Number(Wx.month.slice(5, 7)) - 1] : ''
     const scene = (Wx as unknown as { scene?: GWeather }).scene ?? home.scene ?? Wx.weather
     return {
+      goal: teen.goal || undefined,
       teen: teen.nickname,
       parent: fam.parentName,
       name: home.layout?.name || `${teen.nickname}'s garden`,

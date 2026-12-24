@@ -31,6 +31,8 @@ export interface GardenModel {
   teen: string
   parent: string
   name: string
+  /** The teen's own few words, on the sign under the garden's name. */
+  goal?: string
   plants: GPlant[]
   /** Topic sort_orders with every lesson passed. */
   features: number[]

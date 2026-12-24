@@ -119,3 +119,6 @@ export async function moneyFamily() {
     insert into public.notifications overriding system value select * from moved; commit;`)
   return f
 }
+
+/** The right answer to a question of a lesson, by its words. */
+export const rightAnswer = (module, prompt) => sql(`select q.options[a.correct_index + 1] from public.questions q join public.question_answers a on a.question_id = q.id where q.module_id = '${module}' and q.prompt = $q$${prompt}$q$`)

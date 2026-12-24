@@ -171,7 +171,14 @@ export function QuizScreen() {
     const { data, error: e } = await supabase.rpc('start_quiz', { p_module: id })
     setBusy(false)
     if (e) { setError(errorText(e)); return }
-    const q: QuizState = { questions: (data as { questions: QuizQuestion[] }).questions, at: 0, answers: {} }
+    // The server keeps the attempt: what was already answered comes back, and the quiz opens at the next question.
+    const d = data as { questions: QuizQuestion[]; checked?: Record<string, Feedback & { answer: number }> }
+    const had = d.checked ?? {}
+    const next = d.questions.findIndex((x) => !had[x.id])
+    const q: QuizState = {
+      questions: d.questions, at: next < 0 ? d.questions.length - 1 : next,
+      answers: Object.fromEntries(Object.entries(had).map(([k, v]) => [k, v.answer])), fb: Object.fromEntries(Object.entries(had).map(([k, v]) => [k, { right: v.right, why: v.why }])),
+    }
     setResult(null); setQuiz(q); save(key, q)
   }
   useEffect(() => {
@@ -202,7 +209,11 @@ export function QuizScreen() {
     setError(''); setBusy(true)
     const { data, error: e } = await supabase.rpc('check_answer', { p_module: id, p_question: q.id, p_option: i })
     setBusy(false)
-    if (e) { setError(errorText(e)); return }
+    if (e) {
+      // Another phone finished this attempt, or it was started before an update: get the current one.
+      if (/not in this quiz/.test(e.message)) { save(key, null); setQuiz(null); void start(); return }
+      setError(errorText(e)); return
+    }
     const d = data as { answer: number; right: boolean; why: string }
     set({ ...quiz, answers: { ...quiz.answers, [q.id]: d.answer }, fb: { ...quiz.fb, [q.id]: { right: d.right, why: d.why } } })
   }
@@ -212,7 +223,11 @@ export function QuizScreen() {
     const before = Math.min(st.credits, st.z)
     const { data, error: e } = await supabase.rpc('submit_quiz', { p_module: id, p_answers: quiz.answers })
     setBusy(false)
-    if (e) { setError(errorText(e)); return }
+    if (e) {
+      // Finished on another phone, and a newer quiz is open there: carry on with that one.
+      if (e.hint === 'quiz_over' || /Answer all/.test(e.message)) { save(key, null); setQuiz(null); void fam.reload(); void start(); return }
+      setError(errorText(e)); return
+    }
     const r = data as Result
     // This screen celebrates the pass itself, so the global reward doesn't repeat it.
     if (r.passed) markCelebrated(session?.user.id ?? '', `mod:${me.id}:${id}`)
@@ -244,7 +259,8 @@ export function QuizScreen() {
 }
 
 function QuizResult({ m, r, onRetry, busy }: { m: Module; r: Result & { before: number; level: number; max: number }; onRetry: () => void; busy: boolean }) {
-  const { parentName } = useFamily()
+  const { parentName, progress } = useFamily()
+  const p = progress.find((x) => x.module_id === m.id)
   const navigate = useNavigate()
   const [review, setReview] = useState(false)
   const { holdRewards } = useUi()
@@ -264,10 +280,11 @@ function QuizResult({ m, r, onRetry, busy }: { m: Module; r: Result & { before: 
           gave ? <>
             <p className="lead-big">+{r.credits} credits</p>
             <MovingRing from={r.before} to={after} max={r.max} level={r.level} size={110} />
-          </> : r.first_pass && r.credit_status === 'pending' ? <p className="muted">Your {m.credits} credits are waiting for {parentName} to approve.</p>
+          </> : r.first_pass && r.credit_status === 'pending' ? <p className="muted">Your {p?.credits ?? m.credits} credits are waiting for {parentName} to approve.</p>
             : <p className="muted">Credits come with the first pass only. Nice practice!</p>
-        ) : <p className="muted">You need {PASS} to pass. Nothing is lost: the questions and answers shuffle each time.</p>}
+        ) : <p className="muted">You need {PASS} to pass. Nothing is lost. You can try again now, with new questions.</p>}
       </div>
+      {r.passed && m.talk && <section className="card talk" id="talk"><div className="lbl">Talk about it with {parentName}</div><p style={{ margin: '4px 0 0' }}>{m.talk}</p></section>}
       <button type="button" className="more-btn" aria-expanded={review} onClick={() => setReview(!review)}>{review ? 'Hide your answers' : 'See your answers'}</button>
       {review && (
         <ul className="rows card">

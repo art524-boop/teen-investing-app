@@ -86,3 +86,29 @@ export function FundDocPage() {
     </Layout>
   )
 }
+
+/** /accessibility: what works, what doesn't yet, and how to tell us. */
+export function Accessibility() {
+  return (
+    <Layout side="neutral" title="Accessibility">
+      <Back />
+      <h1>Accessibility</h1>
+      <p className="lead">Everyone in a family should be able to use this app.</p>
+      <p>We aim for the Web Content Accessibility Guidelines (WCAG) 2.2, level AA. We check every main screen with an automatic tool on each change, and by keyboard and with large text.</p>
+      <h2>What you can do</h2>
+      <ul>
+        <li>Use every screen with a keyboard or a screen reader. The garden and every chart are also described in words, and each chart can be shown as a table.</li>
+        <li>Make text up to twice as big without losing anything.</li>
+        <li>Turn on “reduce motion” on your phone: things then fade instead of moving.</li>
+        <li>Turn garden and game sounds off.</li>
+      </ul>
+      <h2>What we’re still working on</h2>
+      <ul>
+        <li>PDF statements are plain text without headings for screen readers. The same numbers are on the statement’s screen in the app.</li>
+        <li>In the garden, moving decorations by dragging needs a pointer. The Arrange list does the same job without one.</li>
+      </ul>
+      <h2>Something in your way?</h2>
+      <p>Tell us and we’ll help you get it done another way. <Link to="/help/ask">Ask for help</Link></p>
+    </Layout>
+  )
+}

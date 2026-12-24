@@ -30,6 +30,8 @@ jobs:
         run: npm run lint
       - name: Type check and build
         run: npm run build
+      - name: Size limit
+        run: node scripts/check-size.mjs
       - name: Unit tests
         run: npm run test:unit
 

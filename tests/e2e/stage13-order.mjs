@@ -409,9 +409,8 @@ try {
     await page.getByRole('button', { name: 'Review' }).click()
     check((await page.locator('#order-when').innerText({ timeout: 15000 })).startsWith('Buys '), 'slow network: the order flow still reaches a full review')
     await ctx.setOffline(true)
-    await page.getByRole('button', { name: /Confirm/ }).click()
-    const msg = await page.locator('#order-problem').innerText({ timeout: 15000 }).catch(() => '')
-    check(/couldn't reach the server/.test(msg), `offline: "Nothing was bought: the app couldn't reach the server…"`)
+    await page.getByRole('button', { name: /Confirm/ }).click({ force: true })
+    check(await seen(page.getByText('nothing was sent'), 15000), `offline: "You're offline, so nothing was sent."`)
     await ctx.setOffline(false)
     await ctx.close()
   }

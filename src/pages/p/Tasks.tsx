@@ -133,7 +133,7 @@ function ApproveAll({ subs }: { subs: Submission[] }) {
         </ul>
         <div className="row total-row"><span>Total</span><b>+{pickedTotal} credits</b></div>
         <p className="hint">Credits are points, not money. Each approval goes in the audit log.</p>
-        <button type="button" className="b pri wide" id="approve-all-go" disabled={busy} onClick={() => void go()}>{busy ? 'Approving…' : `Approve all · +${pickedTotal} credits`}</button>
+        <button type="button" className="b pri wide" id="approve-all-go" data-net disabled={busy} onClick={() => void go()}>{busy ? 'Approving…' : `Approve all · +${pickedTotal} credits`}</button>
         <button type="button" className="b ghost wide" onClick={() => setOpen(false)}>Cancel</button>
       </Sheet>
     </>
@@ -198,7 +198,7 @@ function ModuleCard({ prog, module }: { prog: Progress; module: Module | undefin
   const { busy, run } = useDecide()
   const [asking, setAsking] = useState(false)
   const [name, teen] = nameOf(prog.teen_id)
-  const credits = module?.credits ?? 3
+  const credits = prog.credits ?? module?.credits ?? 3
   const id = `${prog.teen_id}-${prog.module_id}`
   const args = { p_teen: prog.teen_id, p_module: prog.module_id }
   return (
@@ -345,6 +345,15 @@ const TEMPLATES: { title: string; credits: number; repeats: 'none' | 'weekly'; p
   { title: 'Track a week of spending', credits: 10, repeats: 'none', proof: 'note', category: 'Money skills' },
   { title: 'Compare prices for something you want', credits: 5, repeats: 'none', proof: 'note', category: 'Money skills' },
 ]
+/** Jobs that earn money outside the family. The credits are for the effort of finding out and trying. */
+const EARNING: typeof TEMPLATES = [
+  { title: 'List three skills someone might pay for', credits: 5, repeats: 'none', proof: 'note', category: 'Earning' },
+  { title: 'Ask a neighbour if they need a hand', credits: 5, repeats: 'none', proof: 'check-in', category: 'Earning' },
+  { title: 'Write a one-page résumé', credits: 10, repeats: 'none', proof: 'check-in', category: 'Earning' },
+  { title: 'Practise three interview questions together', credits: 10, repeats: 'none', proof: 'check-in', category: 'Earning' },
+  { title: 'Sell something you no longer use', credits: 10, repeats: 'none', proof: 'note', category: 'Earning' },
+  { title: 'Check a payslip: hours, pay, tax and super', credits: 5, repeats: 'none', proof: 'note', category: 'Earning' },
+]
 const PROOFS: [Proof, string, string][] = [
   ['none', 'No proof', 'It goes straight to your approval list'],
   ['check-in', 'I’ll check in person', 'You look, then approve'],
@@ -386,6 +395,7 @@ export function AddTaskFlow() {
   useEffect(() => { if (!teenId && current) setTeenId(current.id) }, [current, teenId])
   const teen = fam.teens.find((t) => t.id === teenId)
   const [step, setStep] = useState(1)
+  const [pack, setPack] = useState<'home' | 'earn'>('home')
   const [t, setT] = useState({ title: '', credits: 10, repeats: 'weekly' as 'none' | 'weekly', proof: 'none' as Proof, due: '', category: 'Home' })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -417,8 +427,10 @@ export function AddTaskFlow() {
           )}
           <label className="fld"><span>Task name</span><input value={t.title} onChange={(e) => setT({ ...t, title: e.target.value })} placeholder="e.g. Wash the dishes" maxLength={80} /></label>
           <div className="lbl" style={{ marginTop: 18 }}>Or start from an idea</div>
+          <Segments label="Ideas" value={pack} onChange={setPack} items={[{ v: 'home', label: 'Home and study' }, { v: 'earn', label: 'Earning' }]} />
+          {pack === 'earn' && <p className="hint">First steps to earning outside the family. The credits are for the effort, not for what they make.</p>}
           <div className="tpl" data-tour="templates">
-            {TEMPLATES.map((x) => (
+            {(pack === 'earn' ? EARNING : TEMPLATES).map((x) => (
               <button key={x.title} type="button" aria-pressed={t.title === x.title} onClick={() => setT({ ...t, title: x.title, credits: x.credits, repeats: x.repeats, proof: x.proof, category: x.category })}>
                 <span>{x.title}</span><Coin n={x.credits} />
               </button>

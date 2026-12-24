@@ -155,7 +155,7 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
             <legend className="sr-only">How do you want to pay?</legend>
             <div className="rd-seg" role="radiogroup" aria-label="How do you want to pay?">
               {(['payto', 'bank_transfer'] as const).map((m) => (
-                <button key={m} type="button" role="radio" aria-checked={method === m} aria-selected={method === m} onClick={() => { setMethod(m); setErr('') }}>{METHOD[m]}</button>
+                <button key={m} type="button" role="radio" aria-checked={method === m} onClick={() => { setMethod(m); setErr('') }}>{METHOD[m]}</button>
               ))}
             </div>
           </fieldset>
@@ -166,7 +166,7 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
           <p className="center am-after" id="addmoney-after" aria-live="polite">Cash account now {money(free)}</p>
           <p className={problem ? 'err' : 'hint'} id="addmoney-hint" role={problem ? 'alert' : undefined}>{problem || `It goes into ${teen.nickname}'s cash account, ready to invest.`}</p>
           {err && <p className="err" role="alert">{err}</p>}
-          <button type="button" className="b pri wide" id="addmoney-go" disabled={busy || !ok} onClick={() => (needBank ? setBank(true) : large.ask(a.n, () => void add()))}>
+          <button type="button" className="b pri wide" id="addmoney-go" data-net disabled={busy || !ok} onClick={() => (needBank ? setBank(true) : large.ask(a.n, () => void add()))}>
             {busy ? 'Sending…' : needBank ? 'Add your bank account' : ok ? `Add ${money(a.n)}` : 'Add'}
           </button>
         </>
@@ -233,7 +233,7 @@ export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; 
           <p className="center am-after" id="withdraw-after" aria-live="polite">Free to withdraw: {money(free)}</p>
           <p className={problem ? 'err' : 'hint'} id="withdraw-hint" role={problem ? 'alert' : undefined}>{problem || (w?.settling_cash ? `Only free cash can be withdrawn. ${money(w.settling_cash)} from a sale is still settling.` : 'Only cash that isn’t invested can be withdrawn.')}</p>
           {err && <p className="err" role="alert">{err}</p>}
-          <button type="button" className="b pri wide" id="withdraw-go" disabled={busy || !ok} onClick={() => (acct?.bank ? large.ask(a.n, () => void go()) : setBank(true))}>{busy ? 'Sending…' : !acct?.bank ? 'Add your bank account' : ok ? `Withdraw ${money(a.n)}` : 'Withdraw'}</button>
+          <button type="button" className="b pri wide" id="withdraw-go" data-net disabled={busy || !ok} onClick={() => (acct?.bank ? large.ask(a.n, () => void go()) : setBank(true))}>{busy ? 'Sending…' : !acct?.bank ? 'Add your bank account' : ok ? `Withdraw ${money(a.n)}` : 'Withdraw'}</button>
         </>
       )}
       <BankSheet open={bank} onClose={() => setBank(false)} />
@@ -275,7 +275,7 @@ export function BankSheet({ open, onClose }: { open: boolean; onClose: () => voi
       <Field label="BSB">{({ id }) => <input id={id} value={bsb} inputMode="numeric" autoComplete="off" maxLength={7} onChange={(e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 6); setBsb(d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d) }} />}</Field>
       <Field label="Account number">{({ id }) => <input id={id} value={num} inputMode="numeric" autoComplete="off" maxLength={10} onChange={(e) => setNum(e.target.value.replace(/\D/g, '').slice(0, 10))} />}</Field>
       {err && <p className="err" role="alert">{err}</p>}
-      <button type="button" className="b pri wide" id="bank-save" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save bank account'}</button>
+      <button type="button" className="b pri wide" id="bank-save" data-net disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save bank account'}</button>
     </Sheet>
   )
 }
