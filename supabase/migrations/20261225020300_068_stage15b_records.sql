@@ -151,7 +151,7 @@ returns jsonb language plpgsql stable security definer set search_path = '' as $
 declare v_kept date; v_held date; v_six date; cert date;
 begin
   select earned_on into v_kept from private.kept_badges where teen_id = p_teen and badge = 'dip';
-  v_held := least(v_kept, private.held_for_on(p_teen, interval '3 months'));
+  v_held := least(v_kept, case when private.setting('garden_2027') = 1 then private.held_for_on(p_teen, interval '3 months') end);
   v_six := private.held_for_on(p_teen, interval '6 months');
   select min(done) into cert from (
     select max((mp.passed_at at time zone 'Australia/Sydney')::date) done, count(mp.passed_at) n, count(*) total

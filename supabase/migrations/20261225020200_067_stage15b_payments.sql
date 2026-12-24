@@ -653,6 +653,37 @@ begin
   return (select status from public.withdrawals where id = p_id);
 end $$;
 
+-- Moves open payments along each minute. A payment that is only waiting for something (the account
+-- to be opened, an agreement to be approved, a check, another provider) isn't picked up, so however
+-- many wait they never hold up the rest. One that fails is tried again later and shows as stuck.
+create or replace function private.payments_tick()
+returns integer language plpgsql security definer set search_path = '' as $$
+declare r record; n integer := 0;
+begin
+  for r in select d.id from public.deposits d
+            where d.status in ('requested', 'pending') and d.provider = 'stub'
+              and not exists (select 1 from public.payto_agreements a where a.id = d.agreement_id and a.status = 'awaiting' and d.status = 'requested')
+              and (d.status = 'requested' or (private.family_verified(d.family_id) and private.teen_account_open(d.teen_id)))
+              and not private.job_item_resting('payments', 'deposit ' || d.id)
+            order by d.requested_at limit 500 loop
+    begin
+      perform private.advance_deposit(r.id); n := n + 1;
+      perform private.job_item_ok('payments', 'deposit ' || r.id);
+    exception when others then perform private.job_item_failed('payments', 'deposit ' || r.id, sqlstate); end;
+  end loop;
+  for r in select x.id from public.withdrawals x
+            where x.status in ('requested', 'pending') and x.provider = 'stub' and x.hold is null and not private.frozen(x.family_id)
+              and not private.job_item_resting('payments', 'withdrawal ' || x.id)
+            order by x.requested_at limit 500 loop
+    begin
+      perform private.advance_withdrawal(r.id); n := n + 1;
+      perform private.job_item_ok('payments', 'withdrawal ' || r.id);
+    exception when others then perform private.job_item_failed('payments', 'withdrawal ' || r.id, sqlstate); end;
+  end loop;
+  return n;
+end $$;
+
+
 -- ------------------------------------------------------------------ every provider's answer comes in here
 create or replace function private.provider_event(p_kind text, p_event_id text, p_type text, p_subject uuid, p_payload jsonb)
 returns text language plpgsql security definer set search_path = '' as $$
