@@ -1,69 +1,28 @@
 // Stage 14: money in and out of a teen's cash account. Add money by PayTo or bank transfer,
 // withdraw to the family's nominated bank account. Both go through the payments provider (a stub
 // until the licensed partner is connected): requested → pending → cleared/paid, or failed.
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useNavigate } from '../../lib/router'
 import { tourEvent } from '../../tour/store'
 import { useInvest } from '../../lib/investData'
-import { liveChannel, supabase } from '../../lib/supabase'
+import { supabase } from '../../lib/supabase'
+import { rpc, useCached } from '../../lib/cache'
 import { errorText } from '../../lib/api'
-import { cents, money, newKey, parseAmount } from '../../lib/invest'
+import { cents, money, newKey, parseAmount, sydWhen } from '../../lib/invest'
 import { Icon, Sheet, useUi } from '../../components/rd'
 import { Field } from '../../components/ui'
+import { useAmountCheck, useSafety } from './checks'
 import type { TeenLite } from '../../lib/familyData'
 import { TRANSFER_TO, bsbText, setAccount, useAccount, type AccountState } from '../../lib/account'
 
 export type DepositStatus = 'requested' | 'pending' | 'cleared' | 'failed'
 export type WithdrawalStatus = 'requested' | 'pending' | 'paid' | 'failed'
 export interface Deposit { id: string; teen_id: string; method: 'payto' | 'bank_transfer'; source: 'parent' | 'steady_plan'; amount: number; status: DepositStatus; reference: string; requested_at: string; cleared_at: string | null; failed_at: string | null; fail_reason: string | null }
-export interface Withdrawal { id: string; teen_id: string; amount: number; status: WithdrawalStatus; account_name: string; bsb: string; account_last3: string; requested_at: string; paid_at: string | null; failed_at: string | null; fail_reason: string | null }
+export interface Withdrawal { id: string; teen_id: string; amount: number; status: WithdrawalStatus; account_name: string; bsb: string; account_last3: string; requested_at: string; paid_at: string | null; failed_at: string | null; fail_reason: string | null; hold?: string | null }
 
 export const METHOD: Record<Deposit['method'], string> = { payto: 'PayTo', bank_transfer: 'Bank transfer' }
 export const DEP_STATUS: Record<DepositStatus, string> = { requested: 'Requested', pending: 'Pending', cleared: 'Cleared', failed: 'Failed' }
 export const WD_STATUS: Record<WithdrawalStatus, string> = { requested: 'Requested', pending: 'Pending', paid: 'Paid', failed: 'Failed' }
-
-/** The teen's deposits and withdrawals, newest first. Checks again every few seconds while any is still moving. */
-export function useMoneyMoves(teenId: string | undefined) {
-  const [deposits, setDeposits] = useState<Deposit[] | null>(null)
-  const [withdrawals, setWithdrawals] = useState<Withdrawal[] | null>(null)
-  const [error, setError] = useState('')
-  const load = useCallback(async () => {
-    if (!teenId) return
-    const [d, w] = await Promise.all([
-      supabase.from('deposits').select('id, teen_id, method, source, amount, status, reference, requested_at, cleared_at, failed_at, fail_reason').eq('teen_id', teenId).order('requested_at', { ascending: false }).limit(100),
-      supabase.from('withdrawals').select('id, teen_id, amount, status, account_name, bsb, account_last3, requested_at, paid_at, failed_at, fail_reason').eq('teen_id', teenId).order('requested_at', { ascending: false }).limit(100),
-    ])
-    if (d.error || w.error) { setError(errorText(d.error ?? w.error)); return }
-    setError('')
-    setDeposits((d.data ?? []).map((x) => ({ ...x, amount: Number(x.amount) })) as Deposit[])
-    setWithdrawals((w.data ?? []).map((x) => ({ ...x, amount: Number(x.amount) })) as Withdrawal[])
-  }, [teenId])
-  useEffect(() => { void load() }, [load])
-  // Live: a deposit or withdrawal changing on the server (cleared, paid, failed) shows straight
-  // away. The cash balance arrives through its own live channel, so a balance change also reloads
-  // the list, and so does coming back to the app; the 5-second poll below is the last fallback.
-  useEffect(() => {
-    if (!teenId) return
-    const stop = liveChannel(`moves:${teenId}`, (ch) => {
-      for (const table of ['deposits', 'withdrawals']) ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `teen_id=eq.${teenId}` }, () => void load())
-      ch.subscribe((status) => { if (status === 'SUBSCRIBED') void load() })
-    })
-    const onVisible = () => { if (document.visibilityState === 'visible') void load() }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => { document.removeEventListener('visibilitychange', onVisible); stop() }
-  }, [teenId, load])
-  const inv = useInvest()
-  const wal = teenId ? inv.wallets[teenId] : undefined
-  const walletKey = wal ? `${wal.free_cash}|${wal.steady_cash}` : ''
-  useEffect(() => { if (walletKey) void load() }, [walletKey, load])
-  const moving = !!deposits?.some((d) => d.status === 'requested' || d.status === 'pending') || !!withdrawals?.some((w) => w.status === 'requested' || w.status === 'pending')
-  useEffect(() => {
-    if (!moving) return
-    const t = setInterval(() => void load(), 5000)
-    return () => clearInterval(t)
-  }, [moving, load])
-  return { deposits, withdrawals, error, reload: load }
-}
 
 /* ------------------------------------------------------------------ keypad amount */
 
@@ -105,7 +64,7 @@ function Keypad({ a, describedBy, onEnter }: { a: ReturnType<typeof useAmount>; 
 
 /* ------------------------------------------------------------------ Add money */
 
-type DepositResult = Deposit & { free_cash: number; verified: boolean }
+type DepositResult = Deposit & { free_cash: number; verified: boolean; agreement?: { status: 'awaiting' | 'active' | 'paused'; max_amount: number } | null }
 
 /** One Add-money sheet from every entry point: PayTo or bank transfer, then the amount (keypad,
  *  no presets, no limit). `onInvest` replaces the default jump to the fund list (order flows). */
@@ -122,9 +81,10 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
   const [done, setDone] = useState<DepositResult | null>(null)
   const [key, setKey] = useState(newKey)
   const [bank, setBank] = useState(false)
+  const large = useAmountCheck()
   useLayoutEffect(() => { if (open) { setKey(newKey()); setErr(''); a.reset(); setDone(null) } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const ok = a.n > 0 && a.n < 1e9
-  const problem = !a.typed ? '' : !(a.n > 0) ? 'Enter an amount in dollars, like 250 or 99.50.' : a.n >= 1e9 ? 'That is too much to add in one go.' : ''
+  const problem = !a.typed ? '' : !(a.n > 0) ? 'Enter an amount in dollars, like 250 or 99.50.' : a.n >= 1e9 ? 'That is more than one payment can hold. Add it in parts, or contact us from Help.' : ''
   const needBank = method === 'payto' && acct && !acct.demo && !acct.bank
   const add = async () => {
     if (!ok || busy) return
@@ -180,6 +140,9 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
               <p className="hint">It goes into {teen.nickname}'s cash account once it arrives, usually within a business day.</p>
             </>
           )}
+          {done.method === 'payto' && done.status === 'requested' && done.agreement?.status === 'awaiting' && (
+            <p className="note info" id="payto-approve"><span><b>Now approve it in your banking app.</b> The request is for a PayTo agreement of up to {money(Number(done.agreement.max_amount))} each time. The money moves as soon as you approve, and you only do this once.</span></p>
+          )}
           {done.method === 'payto' && done.status === 'pending' && (
             <p className="hint center">{done.verified ? 'Your bank is sending it now. It usually clears within a minute.' : `This is held until the account is fully open (your identity check and ${teen.nickname}’s details), then it goes into the cash account.`}</p>
           )}
@@ -197,18 +160,19 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
             </div>
           </fieldset>
           <p className="hint" style={{ marginTop: 0 }}>{method === 'payto'
-            ? acct?.bank ? `From ${acct.bank.account_name} · BSB ${bsbText(acct.bank.bsb)} · ending ${acct.bank.account_last3}. You approve it once in your banking app.` : 'Takes the money straight from your bank account. Add your bank account first.'
+            ? acct?.bank ? `From ${acct.bank.account_name} · BSB ${bsbText(acct.bank.bsb)} · ending ${acct.bank.account_last3}. The first time, you approve it in your banking app.` : 'Takes the money straight from your bank account. Add your bank account first.'
             : 'You transfer the money from your bank. We show you the details next.'}</p>
-          <Keypad a={a} describedBy="addmoney-after addmoney-hint" onEnter={() => void add()} />
+          <Keypad a={a} describedBy="addmoney-after addmoney-hint" onEnter={() => { if (ok) large.ask(a.n, () => void add()) }} />
           <p className="center am-after" id="addmoney-after" aria-live="polite">Cash account now {money(free)}</p>
           <p className={problem ? 'err' : 'hint'} id="addmoney-hint" role={problem ? 'alert' : undefined}>{problem || `It goes into ${teen.nickname}'s cash account, ready to invest.`}</p>
           {err && <p className="err" role="alert">{err}</p>}
-          <button type="button" className="b pri wide" id="addmoney-go" disabled={busy || !ok} onClick={() => void add()}>
+          <button type="button" className="b pri wide" id="addmoney-go" disabled={busy || !ok} onClick={() => (needBank ? setBank(true) : large.ask(a.n, () => void add()))}>
             {busy ? 'Sending…' : needBank ? 'Add your bank account' : ok ? `Add ${money(a.n)}` : 'Add'}
           </button>
         </>
       )}
       <BankSheet open={bank} onClose={() => { setBank(false); setErr('') }} />
+      {large.sheet}
     </Sheet>
   )
 }
@@ -219,18 +183,21 @@ export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; 
   const inv = useInvest()
   const { say } = useUi()
   const { acct } = useAccount()
-  const free = inv.wallets[teen.id]?.free_cash ?? 0
+  const w = inv.wallets[teen.id]
+  const free = w?.free_cash ?? 0
   const a = useAmount()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [done, setDone] = useState<Withdrawal | null>(null)
   const [key, setKey] = useState(newKey)
   const [bank, setBank] = useState(false)
+  const large = useAmountCheck()
   useLayoutEffect(() => { if (open) { setKey(newKey()); setErr(''); a.reset(); setDone(null) } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const ok = a.n > 0 && a.n <= free
   const problem = !a.typed ? '' : !(a.n > 0) ? 'Enter an amount in dollars.' : a.n > free ? `The cash account has ${money(free)} free to withdraw.` : ''
   const teenOpen = !!acct?.teens.find((t) => t.teen_id === teen.id)?.tfn_choice
-  const blocked = !acct ? '' : acct.demo ? 'The demo family can’t withdraw money.' : acct.identity !== 'verified' ? 'Withdrawals open once your identity check is complete.'
+  const { data: safety } = useSafety(open && !!acct && !acct.demo, open ? key : '')
+  const blocked = !acct ? '' : safety?.frozen ? 'Money out is frozen, so nothing can be withdrawn. You can unfreeze it in Money in and out.' : safety?.withdraw_from ? `Your bank account changed, so withdrawals start again on ${sydWhen(safety.withdraw_from)}. This keeps your money safe.` : acct.demo ? 'The demo family can’t withdraw money.' : acct.identity !== 'verified' ? 'Withdrawals open once your identity check is complete.'
     : !teenOpen ? `Withdrawals open once ${teen.nickname}’s account details are complete.` : ''
   const go = async () => {
     if (!ok || busy || blocked) return
@@ -251,7 +218,7 @@ export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; 
         <div className="am-done" id="withdraw-result">
           <p className="am-big">{money(done.amount)}</p>
           <p className="center"><span className={`pill st-${done.status}`}>{WD_STATUS[done.status]}</span></p>
-          <p className="center muted">To {done.account_name} · BSB {bsbText(done.bsb)} · ending {done.account_last3}. It usually arrives within 1–2 business days.</p>
+          <p className="center muted">To {done.account_name} · BSB {bsbText(done.bsb)} · ending {done.account_last3}. {done.hold ? 'We’re checking this one before it leaves, because it’s large and some of your details changed recently. It usually takes less than a business day.' : 'It usually arrives within 1–2 business days.'}</p>
           <button type="button" className="b pri wide" onClick={onClose}>Done</button>
         </div>
       ) : blocked ? (
@@ -262,14 +229,15 @@ export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; 
       ) : (
         <>
           <p className="hint" style={{ marginTop: 0 }}>{acct?.bank ? `To ${acct.bank.account_name} · BSB ${bsbText(acct.bank.bsb)} · ending ${acct.bank.account_last3}.` : 'Money goes to your nominated bank account. Add it first.'}</p>
-          <Keypad a={a} describedBy="withdraw-after withdraw-hint" onEnter={() => void go()} />
+          <Keypad a={a} describedBy="withdraw-after withdraw-hint" onEnter={() => { if (ok) large.ask(a.n, () => void go()) }} />
           <p className="center am-after" id="withdraw-after" aria-live="polite">Free to withdraw: {money(free)}</p>
-          <p className={problem ? 'err' : 'hint'} id="withdraw-hint" role={problem ? 'alert' : undefined}>{problem || 'Only uninvested cash can be withdrawn.'}</p>
+          <p className={problem ? 'err' : 'hint'} id="withdraw-hint" role={problem ? 'alert' : undefined}>{problem || (w?.settling_cash ? `Only free cash can be withdrawn. ${money(w.settling_cash)} from a sale is still settling.` : 'Only cash that isn’t invested can be withdrawn.')}</p>
           {err && <p className="err" role="alert">{err}</p>}
-          <button type="button" className="b pri wide" id="withdraw-go" disabled={busy || !ok} onClick={() => void go()}>{busy ? 'Sending…' : !acct?.bank ? 'Add your bank account' : ok ? `Withdraw ${money(a.n)}` : 'Withdraw'}</button>
+          <button type="button" className="b pri wide" id="withdraw-go" disabled={busy || !ok} onClick={() => (acct?.bank ? large.ask(a.n, () => void go()) : setBank(true))}>{busy ? 'Sending…' : !acct?.bank ? 'Add your bank account' : ok ? `Withdraw ${money(a.n)}` : 'Withdraw'}</button>
         </>
       )}
       <BankSheet open={bank} onClose={() => setBank(false)} />
+      {large.sheet}
     </Sheet>
   )
 }
@@ -302,6 +270,7 @@ export function BankSheet({ open, onClose }: { open: boolean; onClose: () => voi
   return (
     <Sheet open={open} onClose={onClose} title={acct?.bank ? 'Change bank account' : 'Add your bank account'}>
       <p className="muted" style={{ marginTop: 0 }}>Your own Australian bank account, in your name. PayTo takes money from it and withdrawals go to it. We keep only the name, BSB and last 3 digits.</p>
+      {acct?.bank && <p className="note info" id="bank-change-note">You’ll need your authenticator code. After a change, withdrawals wait 24 hours, and your PayTo agreements need approving again.</p>}
       <Field label="Account name">{({ id }) => <input id={id} value={name} maxLength={60} autoComplete="cc-name" onChange={(e) => setName(e.target.value)} />}</Field>
       <Field label="BSB">{({ id }) => <input id={id} value={bsb} inputMode="numeric" autoComplete="off" maxLength={7} onChange={(e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 6); setBsb(d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d) }} />}</Field>
       <Field label="Account number">{({ id }) => <input id={id} value={num} inputMode="numeric" autoComplete="off" maxLength={10} onChange={(e) => setNum(e.target.value.replace(/\D/g, '').slice(0, 10))} />}</Field>
@@ -314,16 +283,9 @@ export function BankSheet({ open, onClose }: { open: boolean; onClose: () => voi
 
 /* ------------------------------------------------------------------ order fee */
 
-let feeRow: Promise<{ flat: number; percent: number; label: string }> | null = null
-/** The brokerage fee for an order, from the fee settings (the same sum the server uses). */
+/** The fee for an "Invest now" order, by today's fee settings (the same sum the server uses). */
 export function useOrderFee() {
-  const [f, setF] = useState<{ flat: number; percent: number; label: string } | null>(null)
-  useEffect(() => {
-    let live = true
-    feeRow ??= Promise.resolve(supabase.from('fee_settings').select('flat, percent, label').eq('key', 'order').maybeSingle())
-      .then(({ data }) => ({ flat: Number(data?.flat ?? 0), percent: Number(data?.percent ?? 0), label: data?.label ?? 'Brokerage fee' }))
-    void feeRow.then((x) => { if (live) setF(x) })
-    return () => { live = false }
-  }, [])
-  return (amount: number) => ({ fee: f ? cents(f.flat + (amount * f.percent) / 100) : 0, label: f?.label ?? 'Brokerage fee', ready: !!f })
+  const { data } = useCached<{ now: { flat: unknown; percent: unknown } }>('fees_now', () => rpc('fees_now'))
+  const f = data?.now ? { flat: Number(data.now.flat), percent: Number(data.now.percent) } : null
+  return (amount: number) => ({ fee: f ? cents(f.flat + (amount * f.percent) / 100) : 0, label: 'Fee', ready: !!f })
 }

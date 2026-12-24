@@ -174,6 +174,7 @@ export default function Teens() {
                 </div>
                 <Link className="btn sm wide" to="/parent/family" style={{ marginTop: 8 }}>Tasks for {row.nickname}</Link>
                 <Link className="btn sm wide" to="/parent/invest" style={{ marginTop: 8 }}>Invest for {row.nickname}</Link>
+                {!fam.isDemo && <Link className="btn sm wide" to={`/parent/account/close?teen=${row.id}`} style={{ marginTop: 8 }}>Close {row.nickname}’s account</Link>}
                 {!row.username && <span className="sr-only" id={`nr-${row.id}`}>Available after {row.nickname} joins</span>}
               </div>
             )

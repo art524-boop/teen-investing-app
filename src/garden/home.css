@@ -19,6 +19,7 @@
 .th-chips { display: flex; gap: 8px; min-width: 0; }
 .th-chips.row2 { position: absolute; z-index: 40; top: calc(var(--safe-t) + 58px); left: calc(var(--safe-l) + 10px); right: calc(var(--safe-r) + 10px); }
 .th-chips.in-row { flex: 0 1 auto; }
+.th:has(> .th-panel) .th-chips.in-row { margin-right: 254px; } /* the chips stay over the garden, not the side panel */
 .th-chips.insheet { flex-wrap: wrap; margin: 4px 0 12px; }
 .th-chips.insheet .th-chip { background: #fff; border: 1px solid var(--glass-line, #0001); box-shadow: none; flex: 1 1 auto; }
 .th-chip { min-height: 44px; min-width: 0; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 999px; background: var(--glass); box-shadow: 0 2px 8px #0002; color: var(--ink); text-decoration: none; font-size: 13.5px; font-weight: 600; flex: 0 1 auto; }

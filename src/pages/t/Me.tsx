@@ -11,13 +11,15 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from '../../lib/router'
 import { useAuth } from '../../lib/auth'
 import { bumpLive, rpc, useCached } from '../../lib/cache'
+import { usePaged } from '../../lib/paged'
+import type { CreditRow } from '../History'
 import { useFamily } from '../../lib/familyData'
 import { milestoneMoneyWord, money } from '../../lib/invest'
 import { useGarden } from '../../lib/gardenData'
 import { useInvest } from '../../lib/investData'
 import { BADGES, auDate, sydDay } from '../../lib/stats'
 import { avatarChoices } from '../../lib/avatars'
-import { Avatar, Flow, Icon, LoadProblem, RowsLoading, Sheet, TimeChart, useBack, useMore, useUi } from '../../components/rd'
+import { Avatar, Flow, Icon, LoadProblem, RowsLoading, Sheet, TimeChart, useBack, useUi } from '../../components/rd'
 import { FeedbackSheet } from '../p/common'
 import { TeenLoading, useLevel, useMe } from './common'
 import { useGardenHome } from '../../garden/useGardenModel'
@@ -116,6 +118,7 @@ export default function Me() {
           <h2 className="me-gh" id="g-acct">Account</h2>
           <ul className="rows card me-rows">
             <li className="row-static" id="me-username"><span className="grow"><span className="muted small">Username</span><b className="one">{me.username}</b><span className="muted small">Forgot PIN? Ask your parent</span></span></li>
+            <Row to="/teen/alerts" id="row-alerts">Alerts</Row>
             {!fam.isDemo && <Row to="/teen/me/notifications" id="row-notifications">Notifications</Row>}
             <Row to="/teen/me/own-name" id="row-turn-18">When I turn 18</Row>
             <Row to="/legal/teen_guide">Privacy and notifications</Row>
@@ -201,8 +204,7 @@ export function MeCredits() {
   const back = useBack('/teen/me')
   const teenId = me?.id ?? ''
   const { credits, lifetime, loaded, error } = useLifetime(teenId)
-  const ledger = fam.ledger.filter((l) => l.teen_id === teenId)
-  const [shown, more] = useMore(ledger, 20)
+  const ledger = usePaged<CreditRow>('history_page', { p_kind: 'credits', p_teen: teenId }, (r) => r.created_at, teenId ? `${teenId}:${fam.balances[teenId] ?? 0}` : null)
   if (!me || fam.loading) return <TeenLoading />
   if (!loaded) return <Flow side="teen" title="Credits history" onBack={back}>{error ? <LoadProblem retry={fam.reload} /> : <RowsLoading id="credits-loading" label="Loading your credits…" />}</Flow>
   return (
@@ -216,11 +218,11 @@ export function MeCredits() {
         <p className="hint">Milestones use credits; what you've earned stays on this chart. You have {fam.balances[teenId] ?? 0} now.</p>
       </section>
       <h2 className="sec" id="all-credits">Every credit</h2>
-      {ledger.length > 0 ? <>
+      {ledger.error ? <LoadProblem retry={ledger.retry} /> : !ledger.rows ? <RowsLoading label="Loading every credit…" /> : ledger.rows.length > 0 ? <>
         <ul className="rows card" aria-labelledby="all-credits">
-          {shown.map((l) => <li key={l.id} className="row-static"><span className="grow"><b className="clamp2">{l.reason}</b><span className="muted one">{auDate(sydDay(l.created_at))}</span></span><b className={l.change > 0 ? 'up' : ''}>{l.change > 0 ? '+' : ''}{l.change}</b></li>)}
+          {ledger.rows.map((l) => <li key={l.id} className="row-static"><span className="grow"><b className="clamp2">{l.reason}</b><span className="muted one">{auDate(sydDay(l.created_at))}</span></span><b className={l.change > 0 ? 'up' : ''}>{l.change > 0 ? '+' : ''}{l.change}</b></li>)}
         </ul>
-        {more}
+        {ledger.more && <button type="button" className="more-btn" disabled={ledger.busy} onClick={ledger.next}>{ledger.busy ? 'Loading…' : 'Show more'}</button>}
       </> : <p className="hint">Nothing yet. Tasks, shout-outs and passed lessons show up here.</p>}
     </Flow>
   )

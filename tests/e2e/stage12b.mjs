@@ -327,7 +327,7 @@ const T = snap.teens[0]
   const groups = await p.locator('.me-gh').allInnerTexts()
   check(groups.join('|') === 'My progress|My garden|Account|Help', `groups: ${groups.join(', ')}`)
   const rows = (await p.locator('.me-groups li').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim())
-  const want = ['Levels and perks', 'Badges', 'Credits history', 'Garden name', 'Garden visitors', 'Decorations', 'Garden sounds', 'Username', 'When I turn 18', 'Privacy', 'Log out', 'Take the tour again', 'Help', 'Send feedback']
+  const want = ['Levels and perks', 'Badges', 'Credits history', 'Garden name', 'Garden visitors', 'Decorations', 'Garden sounds', 'Username', 'Alerts', 'When I turn 18', 'Privacy', 'Log out', 'Take the tour again', 'Help', 'Send feedback']
   check(want.every((w, i) => rows[i]?.startsWith(w)), `rows in order: ${rows.join(' | ')}`)
   check((await text(p.locator('#me-username'))).includes(T.username) && /Forgot PIN\? Ask your parent/.test(await text(p.locator('#me-username'))), 'Account: shows the username and "Forgot PIN? Ask your parent"')
   check(await seen(p.getByRole('switch', { name: 'Garden sounds' })), 'My garden: "Garden sounds" switch')

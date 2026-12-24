@@ -36,6 +36,10 @@ begin
 
   -- ------------------------------------------------------------------ steady plans: backlog, and one failing family
   delete from public.plans where kind = 'steady';
+  insert into public.nominated_accounts (family_id, account_name, bsb, account_last3) values (fa, 'Sam Test', '062000', '123'), (fb, 'Sam Test', '062000', '456');
+  insert into public.identity_checks (parent_id, family_id, status, method, decided_at) values (pa, fa, 'verified', 'stub_auto', now()), (pb, fb, 'verified', 'stub_auto', now());
+  insert into public.teen_legal (teen_id, family_id, legal_first_name, legal_last_name, date_of_birth, relationship, tfn_choice)
+    values (ta, fa, 'Mia', 'Test', current_date - 5200, 'parent', 'not_provided'), (tb, fb, 'Bea', 'Test', current_date - 5200, 'parent', 'not_provided');
   insert into public.app_settings (key, value, note) values ('deposits_only', 0, 'test') on conflict (key) do update set value = 0;
   insert into public.wallets (teen_id, family_id) values (ta, fa), (tb, fb) on conflict do nothing;
   insert into public.plans (family_id, teen_id, kind, etf_split, amount, frequency, auto_amount, next_due, active)

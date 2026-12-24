@@ -484,6 +484,8 @@
     "parent-reset": { "verify_jwt": false },
     "parent-pin": { "verify_jwt": false },
     "push-dispatch": { "verify_jwt": false },
+    // Signed by the provider instead (supabase/functions/_shared/webhook.ts).
+    "provider-webhook": { "verify_jwt": false },
     "demo-login": { "verify_jwt": false },
     "delete-family": { "verify_jwt": false },
     "signup-code": { "verify_jwt": false }

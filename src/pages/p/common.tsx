@@ -7,9 +7,9 @@ import { useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
-import { money } from '../../lib/invest'
+import { money, sydDate, type Wallet } from '../../lib/invest'
 import { levelLine, teenLevel } from '../../lib/stats'
-import { Avatar, Icon, Sheet, Shell } from '../../components/rd'
+import { Avatar, Bell, Icon, Sheet, Shell } from '../../components/rd'
 import { usePin } from '../../lib/pin'
 import { AddMoneySheet, WithdrawSheet } from './cash'
 
@@ -19,7 +19,7 @@ export function PShell({ title, children, sub }: { title: string; children: Reac
   const fam = useFamily()
   const [menu, setMenu] = useState(false)
   return (
-    <Shell side="parent" title={title} sub={sub} badge={fam.pendingCount} avatar={<ParentAvatar onClick={() => setMenu(true)} />}>
+    <Shell side="parent" title={title} sub={sub} badge={fam.pendingCount} avatar={<><Bell to="/parent/alerts" /><ParentAvatar onClick={() => setMenu(true)} /></>}>
       {fam.error && fam.loaded && <p className="err" role="alert">{fam.error}</p>}
       {children}
       <AccountSheet open={menu} onClose={() => setMenu(false)} />
@@ -77,6 +77,7 @@ export function AccountBody({ onPick }: { onPick?: () => void }) {
         {item('Your details', '/parent/account/details')}
         {item('Security', '/parent/account/security')}
         {pin.status?.enabled && item('Parent PIN', '/parent/account/pin')}
+        {item('Alerts', '/parent/alerts')}
         {!fam.isDemo && item('Notifications', '/parent/account/notifications')}
         {item('Legal documents', '/parent/docs')}
         {item('Help', '/help')}
@@ -144,6 +145,14 @@ export function TeenBar({ teen, wallet }: { teen: TeenLite; wallet?: boolean }) 
 
 /* ------------------------------------------------------------------ wallet chip */
 
+/** The cash that isn't free yet: held for open orders, and sale money still settling. */
+export function CashExtras({ w }: { w?: Wallet }) {
+  return <>
+    {(w?.held_cash ?? 0) > 0 && <div id="cash-held"><span>Held for open orders</span><b>{money(w!.held_cash)}</b></div>}
+    {(w?.settling_cash ?? 0) > 0 && <div id="cash-settling"><span>From sales, still settling</span><b>{money(w!.settling_cash)}{w!.settles_on ? <span className="muted small"> · {sydDate(w!.settles_on)}</span> : null}</b></div>}
+  </>
+}
+
 /** Stage 12b: the small "Cash $950" chip on parent Home. It opens the cash account with Add money
  *  and Withdraw, and its number follows the account as soon as money is added or invested. */
 export function WalletChip({ teen }: { teen: TeenLite }) {
@@ -153,7 +162,6 @@ export function WalletChip({ teen }: { teen: TeenLite }) {
   const [out, setOut] = useState(false)
   const w = inv.wallets[teen.id]
   const free = w?.free_cash ?? 0
-  const waiting = inv.orders.filter((o) => o.teen_id === teen.id && o.status === 'waiting').reduce((a, o) => a + o.amount, 0)
   return (
     <>
       <button type="button" className="walletchip sm" id="wallet-chip" onClick={() => setOpen(true)} aria-label={`Cash ${money(free)}, free to invest. Open the cash account`}>
@@ -163,7 +171,7 @@ export function WalletChip({ teen }: { teen: TeenLite }) {
         <div className="facts" id="wallet-facts">
           <div><span>Free to invest</span><b>{money(free)}</b></div>
           <div><span>Saved for the steady plan</span><b>{money(w?.steady_cash ?? 0)}</b></div>
-          <div><span>In waiting orders</span><b>{money(waiting)}</b></div>
+          <CashExtras w={w} />
         </div>
         <p className="hint">{teen.nickname}'s cash account holds money that isn't invested yet.</p>
         <button type="button" className="b pri wide" id="wallet-add" onClick={() => { setOpen(false); setAdd(true) }}>Add money</button>

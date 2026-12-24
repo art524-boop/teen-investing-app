@@ -80,7 +80,7 @@ console.log(`NOTE | parent PIN feature on the server: ${PIN_ON ? 'on' : 'off (no
 
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }
-const ctx = await signedIn(browser, parentSession, phone)
+const ctx = await signedIn(browser, parentSession, { ...phone, askPin: true })
 await ctx.addInitScript(() => { try { localStorage.setItem('tour-paused', '1') } catch { /* */ } })
 const p = await ctx.newPage()
 const pauseTourIfAny = async () => {

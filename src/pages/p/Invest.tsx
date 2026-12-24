@@ -7,7 +7,7 @@ import { useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest, type BasketLine } from '../../lib/investData'
 import { priceHistory, useCached } from '../../lib/cache'
 import {
-  FREQ, cents, countdown, milestoneMoneyWord, money, newKey, parseAmount, signed, splitParts, splitTotal, sydDate, sydDayTime, sydWhen, units, whole,
+  FREQ, cantBuy, cents, countdown, isOpenOrder, milestoneMoneyWord, money, newKey, parseAmount, signed, splitParts, splitTotal, sydDate, sydDayTime, units, whole,
   type Etf, type Order, type Split,
 } from '../../lib/invest'
 import { useMarketNow } from '../../components/invest'
@@ -21,8 +21,9 @@ import { FirstTip } from '../../components/FirstTip'
 import { FundPlant, HowItWorks, PlantingScene, SeedPreview, WhatsInside, plantName } from '../../components/plant13'
 import { MilestoneShowMe, SteadyShowMe } from '../../components/ShowMe'
 import { aboutUnits, buysWords, openWords } from '../../lib/fundInside'
-import { AddMoneySheet, PShell, firstFill, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
-import { useOrderFee } from './cash'
+import { AddMoneySheet, CashExtras, PShell, firstFill, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
+import { BankSheet, useOrderFee } from './cash'
+import { DocLinks, useAmountCheck, useFundAcks } from './checks'
 
 const RISK_ORDER = ['Lowest', 'Lower', 'Medium', 'Higher', 'Highest']
 const rangeWords: Record<Range, string> = { '5D': '5 trading days', '1M': '1 month', '6M': '6 months', '1Y': '1 year', '5Y': '5 years', All: 'all time' }
@@ -93,7 +94,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
   const { data: hist } = usePortfolioHistory(teen.id, range)
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const hold = [...pf.holdings].sort((a, b) => b.value - a.value)
-  const waiting = inv.orders.filter((o) => o.teen_id === teen.id && o.status === 'waiting')
+  const waiting = inv.orders.filter((o) => o.teen_id === teen.id && isOpenOrder(o))
   const steady = inv.plans.find((p) => p.teen_id === teen.id && p.kind === 'steady')
   const st = teenLevel(teen.id, fam.balances[teen.id] ?? 0, inv.plans, inv.milestones)
   const free = inv.wallets[teen.id]?.free_cash ?? 0
@@ -105,11 +106,11 @@ function InvestBody({ teen }: { teen: TeenLite }) {
       <FirstTip id="invest" inline target="#invest-cta" text="Tap Invest to choose a fund and buy with the cash account." />
       <Cols side={<>
       <ul className="rows card links">
-        <li><Link className="row-link" to="/parent/invest/steady"><span className="ri"><Icon n="repeat" size={20} /></span><span className="grow"><b>Steady plan</b><span className="muted one">{steady?.active ? `${money(steady.amount)} ${FREQ[steady.frequency ?? 'fortnightly'].toLowerCase()}${steady.next_due ? ` · next ${sydDate(steady.next_due)}` : ''}` : 'Off'}</span></span><Icon n="chev" size={18} /></Link></li>
+        <li><Link className="row-link" to="/parent/invest/steady"><span className="ri"><Icon n="repeat" size={20} /></span><span className="grow"><b>Steady plan</b><span className="muted one">{steady?.active ? `${money(steady.amount)} ${FREQ[steady.frequency ?? 'fortnightly'].toLowerCase()}${steady.next_due ? ` · next ${sydDate(steady.next_due)}` : ''}` : steady?.paused_reason ? 'Paused. Have a look' : 'Off'}</span></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className={`row-link ${st.pending || st.reached ? 'gold' : ''}`} to="/parent/invest/milestones"><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>Milestones</b><span className="muted one">{st.pending || st.reached ? `Level ${st.pending?.level ?? st.level} reached — review` : levelLine(st)}</span></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/parent/invest/money"><span className="ri"><Icon n="wallet" size={20} /></span><span className="grow"><b>Money in and out</b><span className="muted one">Add money, withdraw, see payments</span></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/parent/statements"><span className="ri"><Icon n="list" size={20} /></span><span className="grow"><b>Statements</b><span className="muted one">Confirmations, monthly statements, tax summaries</span></span><Icon n="chev" size={18} /></Link></li>
-        <li><Link className="row-link" to="/parent/invest/orders"><span className="ri"><Icon n="clock" size={20} /></span><span className="grow"><b>Orders</b><span className="muted one">{waiting.length ? `${plural(waiting.length, 'order')} waiting for the market` : 'Nothing waiting'}</span></span>{waiting.length > 0 && <span className="dot inline" aria-hidden="true">{waiting.length}</span>}<Icon n="chev" size={18} /></Link></li>
+        <li><Link className="row-link" to="/parent/invest/orders"><span className="ri"><Icon n="clock" size={20} /></span><span className="grow"><b>Orders</b><span className="muted one">{waiting.length ? `${plural(waiting.length, 'order')} on the way` : 'Buys, sales and what happened to each'}</span></span>{waiting.length > 0 && <span className="dot inline" aria-hidden="true">{waiting.length}</span>}<Icon n="chev" size={18} /></Link></li>
       </ul>
 
       <div className="sticky-cta"><Link className="b pri wide" id="invest-cta" to="/parent/invest/funds">Invest</Link></div>
@@ -146,7 +147,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
         <div className="facts">
           <div><span>Free to invest</span><b>{money(free)}</b></div>
           <div><span>Saved for the steady plan</span><b>{money(inv.wallets[teen.id]?.steady_cash ?? 0)}</b></div>
-          <div><span>In waiting orders</span><b>{money(waiting.reduce((a, o) => a + o.amount, 0))}</b></div>
+          <CashExtras w={inv.wallets[teen.id]} />
         </div>
         <p className="hint">Money that isn't invested yet.</p>
         <button type="button" className="b pri wide" onClick={() => { setWallet(false); setAdd(true) }}>Add money</button>
@@ -163,6 +164,7 @@ export function Holdings() {
   const teen = useTeen()
   const inv = useInvest()
   const back = useBack('/parent/invest')
+  const [sell, setSell] = useState(false)
   const pf = usePortfolio(teen?.id ?? '')
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const parts = Object.values(pf.holdings.reduce<Record<string, { cat: string; title: string; value: number }>>((m, h) => {
@@ -191,7 +193,10 @@ export function Holdings() {
   if (inv.error) return <Flow side="parent" title="Holdings" onBack={back}><LoadProblem /><Disclaimer /></Flow>
   return (
     <Flow side="parent" title="Holdings" onBack={back}>
-      <div className="card"><div className="lbl">Total</div><div className="big">{money(pf.value)}</div><div className="muted">{money(pf.put)} put in</div>{parts.length > 0 && <MixBar parts={parts} />}</div>
+      <div className="card"><div className="row"><div className="grow"><div className="lbl">Total</div><div className="big">{money(pf.value)}</div><div className="muted">{money(pf.put)} put in</div></div>{pf.holdings.length > 0 && <button type="button" className="b sm" id="holdings-sell" onClick={() => setSell(true)}>Sell</button>}</div>{parts.length > 0 && <MixBar parts={parts} />}</div>
+      <Sheet open={sell} onClose={() => setSell(false)} title="Which fund?">
+        <ul className="rows card">{pf.holdings.map((h) => <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/sell/${h.etf_code}`}><FundPlant cat={byCode[h.etf_code]?.category ?? ''} size={36} /><span className="grow"><b>{byCode[h.etf_code]?.short_name ?? h.etf_code}</b><span className="muted one">{units(h.units)} units</span></span><b>{money(h.value)}</b></Link></li>)}</ul>
+      </Sheet>
       <ul className="rows card">
         {list.map((h) => { const e = byCode[h.etf_code]; return <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/etf/${h.etf_code}`}><FundPlant cat={e?.category ?? ''} size={36} /><span className="grow"><b>{e?.short_name ?? h.etf_code}</b><span className="muted one">{units(h.units)} units · put in {money(h.invested)}</span></span><span className="num"><b>{money(h.value)}</b><span className={h.value >= h.invested ? 'up' : 'down'}>{signed(h.value - h.invested)}</span></span></Link></li> })}
       </ul>
@@ -206,7 +211,7 @@ export function Holdings() {
 
 const SORTS = { name: 'Name', m1: '1-month change', fee: 'Lowest fee', risk: 'Lowest risk' } as const
 
-function FundList({ pick, exclude = [] }: { pick?: (code: string) => void; exclude?: string[] }) {
+export function FundList({ pick, exclude = [] }: { pick?: (code: string) => void; exclude?: string[] }) {
   const inv = useInvest()
   const [q, setQ] = useState('')
   const [c, setC] = useState('all')
@@ -230,7 +235,7 @@ function FundList({ pick, exclude = [] }: { pick?: (code: string) => void; exclu
       <ul className="rows card">
         {shown.map((e) => (
           <li key={e.code}>{pick
-            ? <button type="button" className="row-link" onClick={() => pick(e.code)}><FundRow e={e} /></button>
+            ? <><button type="button" className="row-link" disabled={!!cantBuy(e)} onClick={() => pick(e.code)}><FundRow e={e} /></button><DocLinks code={e.code} name={e.short_name} /></>
             : <Link className="row-link" to={`/parent/invest/etf/${e.code}`} data-tour="fund"><FundRow e={e} /></Link>}</li>
         ))}
       </ul>
@@ -245,7 +250,7 @@ function FundRow({ e }: { e: Etf }) {
   return (
     <>
       <FundPlant cat={e.category ?? ''} size={36} />
-      <span className="grow"><b>{e.short_name}</b><span className="muted one">{e.fee.toFixed(2)}% fee · {e.risk} risk</span></span>
+      <span className="grow"><b>{e.short_name}</b><span className="muted one">{cantBuy(e) ?? `${e.fee.toFixed(2)}% fee · ${e.risk} risk`}</span></span>
       {q && <Spark values={q.sparkY1?.length ? q.sparkY1 : q.spark} />}
       <span className="num"><b>{q ? money(q.price) : '—'}</b>{y1 != null && <span className={y1 >= 0 ? 'up' : 'down'}>{pctText(y1 / 100)} <span className="sr-only">over</span>1Y</span>}</span>
     </>
@@ -264,7 +269,7 @@ export function useWays() {
       steps: [
         `Pick a fund. Each kind of fund grows as its own plant in ${name}'s garden.`,
         `Choose an amount, at least ${whole(inv.minPerEtf)}. It comes from the cash account.`,
-        'In market hours (Mon–Fri, 10 am–4 pm Sydney) it buys straight away. Otherwise it waits for the next open, and you can cancel it until then.',
+        'In market hours (trading days, 10 am–4 pm Sydney) it buys straight away. Otherwise it waits for the next open, and you can cancel it until then.',
       ],
     },
     steady: {
@@ -315,9 +320,14 @@ export function FundPage() {
   // "1 month" and "1 year" are the same rolling changes the fund list shows.
   const ch = range === '1M' && q.m1Pct != null ? q.m1Pct / 100 : range === '1Y' && q.y1Pct != null ? q.y1Pct / 100 : series.length > 1 ? series[series.length - 1].price / series[0].price - 1 : 0
   const held = teen ? inv.holdings.find((h) => h.teen_id === teen.id && h.etf_code === code) : undefined
+  const stop = cantBuy(e)
+  const late = inv.market.open && q.date < sydDay()
   const buy = () => { inv.setBasket([{ etf_code: code, amount: String(Math.max(inv.minPerEtf, 100)) }]); navigate('/parent/invest/order') }
   return (
-    <Flow side="parent" wide title={e.short_name} onBack={back} footer={<button type="button" className="b pri wide" onClick={buy} data-tour="buy">Buy</button>}>
+    <Flow side="parent" wide title={e.short_name} onBack={back} footer={held
+      ? <div className="two"><Link className="b" id="sell-open" to={`/parent/invest/sell/${code}`}>Sell</Link><button type="button" className="b pri" disabled={!!stop} onClick={buy} data-tour="buy">Buy</button></div>
+      : <button type="button" className="b pri wide" disabled={!!stop} onClick={buy} data-tour="buy">Buy</button>}>
+      {stop && <p className="note warn" id="fund-status">{stop} {held ? 'What’s already held stays as it is.' : ''}</p>}
       <Cols side={<>
       <h2 className="sec">Key facts <Info title="What is an ETF?" terms={['etf', 'market', 'cash']}><p>An ETF (exchange-traded fund) is one investment that holds many companies or bonds at once, so the money is spread out.</p><p className="muted">General information, not advice. Read the fund's PDS and TMD before deciding.</p></Info></h2>
       <div className={`facts card ${moreFacts ? '' : 'clamp'}`}>
@@ -350,7 +360,8 @@ export function FundPage() {
         ? <TimeChart data={series} unit="$" series={[{ key: 'price', label: 'Price', colour: ch >= 0 ? '#1f7a45' : '#b4382f', fill: ch >= 0 ? '#1f7a4512' : '#b4382f10' }]} summary={`${e.short_name} price over ${rangeWords[range]}: ${money(series[0].price)} to ${money(q.price)}.`} />
         : !prices && <span className="skel" id="fund-chart-loading" aria-hidden="true" style={{ height: 170, margin: '10px 0 4px' }} />}
       <RangeChips value={range} onChange={setRange} since={prices?.[0]?.date ?? q.firstDate ?? undefined} />
-      <p className="hint">Price for {sydDate(q.date)}. One price per trading day.</p>
+      <p className="hint" id="price-date">Price for {sydDate(q.date)}. One price per trading day.{e.former_code ? ` This fund used to be ${e.former_code}.` : ''}</p>
+      {late && <p className="note info" id="price-late">Today’s price hasn’t arrived yet. Orders wait for it, so nothing goes through at an old price.</p>}
       {held && <Link className="card soft heldrow" to="/parent/invest/holdings"><span>{teen?.nickname} holds <b>{money(held.value)}</b></span><Icon n="chev" size={16} /></Link>}
       <WhatsInside code={e.code} />
       </Cols>
@@ -385,10 +396,11 @@ export function OrderFlow() {
   const [step, setStep] = useState(1)
   const [adding, setAdding] = useState(false)
   const [addMoney, setAddMoney] = useState(false)
-  const [tick, setTick] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [key, setKey] = useState(newKey)
+  const acks = useFundAcks(inv.basket.map((b) => b.etf_code))
+  const large = useAmountCheck()
   const [done, setDone] = useState<(Order & { opens: string }) | null>(null)
   const basket = inv.basket
   const setBasket = (b: BasketLine[]) => inv.setBasket(b)
@@ -405,12 +417,19 @@ export function OrderFlow() {
   const fee = feeFor(total)
   const over = total + fee.fee > free
   const upd = (i: number, amount: string) => setBasket(basket.map((b, k) => (k === i ? { ...b, amount: amount.replace(/[^\d.]/g, '') } : b)))
-  const needAck = !fam.generalInfoAckAt
   const names = (ls: { etf_code: string }[]) => ls.map((l) => byCode[l.etf_code]?.short_name ?? l.etf_code).join(' + ')
 
   if (done) {
     const first = byCode[done.lines[0]?.etf_code]
     const filled = done.status === 'filled'
+    if (done.status === 'rejected' || done.status === 'expired') return (
+      <Flow side="parent" title="The order didn’t go through" step={3} of={3} noBack onBack={close}
+        footer={<div className="two"><Link className="b" to="/parent/invest/orders" replace>View order</Link><button type="button" className="b pri" onClick={close}>Done</button></div>}>
+        <div className="card" id="order-placed" data-status={done.status}><p style={{ margin: 0 }}>{done.reason ?? 'Nothing was bought.'}</p><p className="muted" style={{ marginBottom: 0 }}><b>{money(done.refunded || done.amount)}</b> is back in {teen.nickname}'s cash account. You can try again from Orders.</p></div>
+      </Flow>
+    )
+    const part = filled && done.asked_amount != null && done.asked_amount - done.amount > 0.005
+    const moving = done.status === 'submitted' || done.status === 'part_filled' || !!done.hold_reason
     const fund = names(done.lines)
     const unitsBought = done.lines.length === 1 && done.lines[0].units ? ` · ${units(Number(done.lines[0].units))} units` : ''
     return (
@@ -421,6 +440,10 @@ export function OrderFlow() {
           {filled ? <>
             <p className="lead-big">{money(done.amount)} planted in {fund}</p>
             <p className="muted">{done.lines.length === 1 ? `Bought at ${money(Number(done.lines[0]?.price ?? 0))} a unit${unitsBought}` : 'Bought at the current prices'}. It's in {teen.nickname}'s garden now.</p>
+            {part && <p className="note info">Only {money(done.amount)} of {money(done.asked_amount!)} could be bought. {money(done.refunded ?? 0)} went back to the cash account.</p>}
+          </> : moving ? <>
+            <p className="lead-big">Your order is on its way.</p>
+            <p className="muted">{money(done.asked_amount ?? done.amount)} · {fund}. {done.hold_reason === 'price_late' ? 'It goes through once today’s price arrives.' : 'Orders shows it as soon as it goes through.'}</p>
           </> : <>
             <p className="lead-big">It'll be planted when the market opens {done.opens}.</p>
             <p className="muted">{money(done.amount)} · {fund}. You can cancel it until then, in {countdown(mkt.untilOpen)}.</p>
@@ -438,7 +461,7 @@ export function OrderFlow() {
 
   if (step === 1) return (
     <Flow side="parent" title="How much?" step={1} of={3} onBack={back} onClose={close}
-      footer={<><div className="foot-sum"><span>Total</span><b>{money(total)}</b></div><button type="button" className="b pri wide" disabled={bad || over || !total} onClick={() => setStep(2)} data-tour="order-next">Review</button></>}>
+      footer={<><div className="foot-sum"><span>Total</span><b>{money(total)}</b></div><button type="button" className="b pri wide" disabled={bad || over || !total} onClick={() => large.ask(total, () => setStep(2))} data-tour="order-next">Review</button></>}>
       {basket.map((b, i) => {
         const e = byCode[b.etf_code]
         const n = parseAmount(b.amount)
@@ -462,21 +485,23 @@ export function OrderFlow() {
         <FundList exclude={basket.map((b) => b.etf_code)} pick={(code) => { setBasket([...basket, { etf_code: code, amount: String(inv.minPerEtf) }]); setAdding(false) }} />
       </Sheet>
       <AddMoneySheet open={addMoney} onClose={() => setAddMoney(false)} teen={teen} onInvest={() => undefined} />
+      {large.sheet}
     </Flow>
   )
 
   const confirm = async () => {
     if (busy) return
     setBusy(true); setErr('')
-    if (needAck) { try { await fam.ackGeneralInfo() } catch (e) { setBusy(false); setErr(errorText(e as never)); return } }
+    if (!acks.ok) { setBusy(false); return }
+    if (acks.box) { try { await acks.save() } catch (e) { setBusy(false); setErr(errorText(e as never)); return } }
     const opens = openWords(mkt.nextOpen, mkt.now)
     const { data, error } = await supabase.rpc('invest_now', { p_teen: teen.id, p_lines: lines.map((l) => ({ etf_code: l.etf_code, amount: l.n })), p_idempotency_key: key })
     setBusy(false)
     if (error) { setErr(errorText(error)); return }
-    const r = data as { order_id: string; status: Order['status']; amount: number; placed_at: string; filled_at: string | null; lines: Order['lines'] }
-    setDone({ id: r.order_id, teen_id: teen.id, kind: 'now', amount: Number(r.amount), status: r.status, placed_at: r.placed_at, filled_at: r.filled_at, cancelled_at: null, milestone_level: null, lines: r.lines, opens })
+    const r = data as { order_id: string; status: Order['status']; amount: number; placed_at: string; filled_at: string | null; lines: Order['lines']; reason: string | null; refunded: unknown; hold_reason: string | null; asked_amount: unknown }
+    setDone({ reason: r.reason, refunded: Number(r.refunded ?? 0), hold_reason: r.hold_reason, asked_amount: r.asked_amount == null ? null : Number(r.asked_amount), id: r.order_id, teen_id: teen.id, kind: 'now', amount: Number(r.amount), status: r.status, placed_at: r.placed_at, filled_at: r.filled_at, cancelled_at: null, milestone_level: null, lines: r.lines, opens })
     setBasket([])
-    say(r.status === 'filled' ? `Planted ${money(Number(r.amount))} for ${teen.nickname}` : `Ready to plant. It'll be planted when the market opens ${opens}.`)
+    say(r.status === 'rejected' || r.status === 'expired' ? 'The order didn’t go through. The money is back in the cash account.' : r.status === 'filled' ? `Planted ${money(Number(r.amount))} for ${teen.nickname}` : `Ready to plant. It'll be planted when the market opens ${opens}.`)
     tourEvent('order-placed', { status: r.status, opens })
     void inv.reload()
   }
@@ -487,7 +512,7 @@ export function OrderFlow() {
   const problem = err ? orderProblem(err) : null
   return (
     <Flow side="parent" title="Check and confirm" step={2} of={3} onBack={() => setStep(1)} onClose={close}
-      footer={<button type="button" className="b pri wide" disabled={busy || (needAck && !tick) || bad || over} onClick={confirm} data-tour="order-next">{busy ? 'Placing…' : `Confirm ${money(total + fee.fee)}`}</button>}>
+      footer={<button type="button" className="b pri wide" disabled={busy || !acks.ok || bad || over} onClick={confirm} data-tour="order-next">{busy ? 'Placing…' : `Confirm ${money(total + fee.fee)}`}</button>}>
       <section className="card review" id="order-review" aria-labelledby="rev-h">
         <div className="review-head">
           <FundPlant cat={e1?.category ?? byCode[lines[0]?.etf_code]?.category ?? ''} size={64} />
@@ -505,7 +530,7 @@ export function OrderFlow() {
           <div className="when"><dt>When</dt><dd id="order-when">{when}{!mkt.open && <span className="muted">In {countdown(mkt.untilOpen)}. You can cancel it until then. The price may be different at the open.</span>}</dd></div>
         </dl>
       </section>
-      {needAck && <label className="ack"><input type="checkbox" checked={tick} onChange={(e) => setTick(e.target.checked)} /><span>I understand this is general information, not advice, and I've read the fund's PDS and TMD. <span className="muted">(Asked once.)</span></span></label>}
+      {acks.box}
       {problem && <div className="card soft" role="alert" id="order-problem"><p style={{ margin: 0 }}>{problem.text}</p>{problem.addMoney && <button type="button" className="b wide" style={{ marginTop: 10 }} onClick={() => setAddMoney(true)}>Add money</button>}</div>}
       <Disclaimer />
       <AddMoneySheet open={addMoney} onClose={() => setAddMoney(false)} teen={teen} onInvest={() => undefined} />
@@ -514,76 +539,11 @@ export function OrderFlow() {
 }
 
 
-/* ------------------------------------------------------------------ orders */
-
-export function Orders() {
-  const teen = useTeen()
-  const inv = useInvest()
-  const back = useBack('/parent/invest')
-  const { say } = useUi()
-  const mkt = useMarketNow()
-  const [busy, setBusy] = useState('')
-  const [ask, setAsk] = useState<string | null>(null)
-  const list0 = inv.orders.filter((o) => o.teen_id === teen?.id).sort((a, b) => b.placed_at.localeCompare(a.placed_at))
-  const [list, more] = useMore(list0)
-  const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
-  const asking = list0.find((o) => o.id === ask && o.status === 'waiting')
-  const anyWaiting = list0.some((o) => o.status === 'waiting')
-  const cancel = async (id: string) => {
-    setAsk(null)
-    setBusy(id)
-    const { error } = await supabase.rpc('cancel_order', { p_order: id })
-    setBusy('')
-    if (error) { say(`Couldn't cancel it: ${errorText(error)}`); return }
-    const o = list0.find((x) => x.id === id)
-    say(`Order cancelled. ${o ? money(o.amount) : 'The money'} is back in the cash account.`)
-    await inv.reload()
-  }
-  return (
-    <Flow side="parent" title="Orders" onBack={back}>
-      <div className="row gap"><p className="hint" style={{ margin: 0 }}>Orders buy Mon–Fri, 10 am–4 pm Sydney time.</p><Info title="When orders buy" terms={['market', 'waiting', 'milestone']}><p>Inside market hours an order buys straight away at the day's price. Outside them it waits for the next open, with a countdown.</p><p>You can cancel a waiting order until then and the money goes back to the cash account. Milestone orders can't be cancelled.</p></Info></div>
-      {/* Stage 13: in the page above the list, so it never covers an order or its Cancel button. */}
-      {inv.loading ? null : <FirstTip id="orders" inline
-        target={anyWaiting ? '.card.order .st.waiting' : list0.length ? '.card.order .st' : '#orders-empty .b'}
-        text={anyWaiting ? 'Waiting orders buy at the next market open. Most can be cancelled until then.' : list0.length ? 'Each order shows when it bought and the price it paid.' : 'Tap Buy a fund to place a first order. It shows up here.'} />}
-      {inv.loading && <CardsLoading id="orders-loading" label="Loading orders…" cards={3} />}
-      {!inv.loading && inv.error && <LoadProblem />}
-      {!inv.loading && !inv.error && !list0.length && <Empty id="orders-empty" icon="orders" title="No orders yet" text="An order buys a fund with money from the cash account. Nothing has been bought yet, so start with a fund." action={<Link className="b pri wide" to="/parent/invest/funds">Buy a fund</Link>} />}
-      {list.map((o) => {
-        const kind = o.kind === 'now' ? 'Invest now' : o.kind === 'steady' ? 'Steady plan' : `Milestone · Level ${o.milestone_level}`
-        return (
-          <article key={o.id} className="card order">
-            <div className="row"><b>{money(o.amount)} · {kind}</b><span className={`st ${o.status}`}>{o.status === 'waiting' ? 'Waiting' : o.status === 'filled' ? 'Filled' : 'Cancelled'}</span></div>
-            <div className="muted">{o.lines.map((l) => `${byCode[l.etf_code]?.short_name ?? l.etf_code}${l.price ? ` at ${money(Number(l.price))}` : ''}`).join(' · ')}</div>
-            <div className="muted small">Placed {sydWhen(o.placed_at)}{o.filled_at ? ` · bought ${sydWhen(o.filled_at)}` : ''}</div>
-            {o.status === 'waiting' && (
-              <div className="row" style={{ marginTop: 8 }}>
-                <span className="muted">Buys {openWords(mkt.nextOpen, mkt.now)} · in {countdown(mkt.untilOpen)}</span>
-                {o.kind !== 'milestone' ? <button type="button" className="b sm" disabled={busy === o.id} onClick={() => setAsk(o.id)}>Cancel</button> : <span className="muted small">Milestone orders can't be cancelled</span>}
-              </div>
-            )}
-          </article>
-        )
-      })}
-      {more}
-      <Disclaimer />
-      <Sheet open={!!asking} onClose={() => setAsk(null)} title="Cancel this order?">
-        {asking && <>
-          <p style={{ marginTop: 0 }}>Nothing will be bought. <b>{money(asking.amount)}</b> goes back to {teen?.nickname ? `${teen.nickname}'s` : 'the'} cash account.</p>
-          <p className="muted small">{asking.lines.map((l) => byCode[l.etf_code]?.short_name ?? l.etf_code).join(' · ')}</p>
-          <button type="button" className="b pri wide" id="confirm-cancel" onClick={() => void cancel(asking.id)}>Cancel order</button>
-          <button type="button" className="b ghost wide" onClick={() => setAsk(null)}>Keep the order</button>
-        </>}
-      </Sheet>
-    </Flow>
-  )
-}
-
 /* ------------------------------------------------------------------ plan editor (steady plan and milestones) */
 
 function SplitEditor({ split, onChange, amount }: { split: Split; onChange: (s: Split) => void; amount: number }) {
   const inv = useInvest()
-  const [add, setAdd] = useState('')
+  const [add, setAdd] = useState(false)
   const ids = Object.keys(split).sort()
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const { bad } = splitParts(split, amount, inv.minPerEtf)
@@ -603,22 +563,14 @@ function SplitEditor({ split, onChange, amount }: { split: Split; onChange: (s: 
           <button type="button" className="icon-btn" aria-label={`Remove ${byCode[id]?.short_name}`} onClick={() => { const s = { ...split }; delete s[id]; onChange(s) }}><Icon n="close" size={18} /></button>
         </div>
       ))}
-      <div className="row" style={{ marginTop: 8 }}>
-        <label className="fld grow" style={{ margin: 0 }}><span className="sr-only">Fund to add</span>
-          <select value={add} onChange={(e) => setAdd(e.target.value)}><option value="">Add a fund…</option>{inv.etfs.filter((e) => !(e.code in split)).map((e) => <option key={e.code} value={e.code}>{e.short_name} ({e.code})</option>)}</select>
-        </label>
-        <button type="button" className="b" disabled={!add} onClick={() => { onChange({ ...split, [add]: ids.length ? 0 : 100 }); setAdd('') }}>Add</button>
-      </div>
+      <button type="button" className="b wide" id="split-add" style={{ marginTop: 8 }} onClick={() => setAdd(true)}><Icon n="plus" size={18} />Add a fund</button>
+      <Sheet open={add} onClose={() => setAdd(false)} title="Add a fund">
+        <FundList exclude={ids} pick={(code) => { onChange({ ...split, [code]: ids.length ? 0 : 100 }); setAdd(false) }} />
+      </Sheet>
       <p className={sum === 100 ? 'hint' : 'err'}>{sum === 100 ? 'Adds up to 100%.' : `Adds up to ${sum}% — it must be 100%.`}</p>
       {bad.length > 0 && <p className="err">{bad.join(', ')} would be under the {whole(inv.minPerEtf)} minimum per fund. Use fewer funds or larger shares.</p>}
     </div>
   )
-}
-
-function AckBox({ tick, onTick }: { tick: boolean; onTick: (v: boolean) => void }) {
-  const { generalInfoAckAt } = useFamily()
-  if (generalInfoAckAt) return null
-  return <label className="ack"><input type="checkbox" checked={tick} onChange={(e) => onTick(e.target.checked)} /><span>I understand this is general information, not advice, and I've read the fund's PDS and TMD. <span className="muted">(Asked once.)</span></span></label>
 }
 
 /* ------------------------------------------------------------------ steady plan */
@@ -633,11 +585,13 @@ export function Steady() {
   const ways = useWays()
   const [edit, setEdit] = useState(false)
   const [d, setD] = useState({ amount: '', freq: 'fortnightly' as 'weekly' | 'fortnightly' | 'monthly', auto: '', split: {} as Split })
-  const [tick, setTick] = useState(false)
+  const acks = useFundAcks(Object.keys(d.split))
+  const large = useAmountCheck()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [bank, setBank] = useState(false)
   useLayoutEffect(() => {
-    if (edit && plan) { setD({ amount: String(plan.amount || 25), freq: plan.frequency ?? 'fortnightly', auto: String(plan.auto_amount ?? 100), split: { ...plan.etf_split } }); setErr(''); setTick(false) }
+    if (edit && plan) { setD({ amount: String(plan.amount || 25), freq: plan.frequency ?? 'fortnightly', auto: String(plan.auto_amount ?? 100), split: { ...plan.etf_split } }); setErr('') }
   }, [edit]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!teen || !plan) return <Flow side="parent" title="Steady plan" onBack={back}>{inv.loading || (!teen && fam.loading) ? <CardsLoading id="steady-loading" label="Loading the steady plan…" cards={3} /> : inv.error || fam.error ? <LoadProblem /> : <p className="muted">No steady plan for this teen.</p>}</Flow>
   const w = inv.wallets[teen.id] ?? { free_cash: 0, steady_cash: 0 }
@@ -647,15 +601,16 @@ export function Steady() {
   const problem = !(a > 0) ? 'Enter how much to add each time.' : !(au >= 100) ? 'The auto-invest amount must be at least $100.' : Object.values(d.split).some((v) => !(v > 0)) ? 'Give each fund a share above 0%, or remove it.' : splitTotal(d.split) !== 100 ? 'The shares must add up to 100%.' : bad.length ? 'A fund would be under the minimum per fund.' : ''
   const save = async (active: boolean) => {
     setBusy(true); setErr('')
-    const { error } = await supabase.rpc('save_steady_plan', active
+    if (active) { try { await acks.save() } catch (e) { setBusy(false); setErr(errorText(e)); return } }
+    const { data, error } = await supabase.rpc('save_steady_plan', active
       ? { p_teen: teen.id, p_amount: a, p_frequency: d.freq, p_split: d.split, p_auto_amount: au, p_active: true }
       : { p_teen: teen.id, p_amount: plan.amount, p_frequency: plan.frequency, p_split: plan.etf_split, p_auto_amount: plan.auto_amount, p_active: false })
     setBusy(false)
     if (error) { setErr(errorText(error)); return }
-    if (active && !fam.generalInfoAckAt) void fam.ackGeneralInfo().catch(() => {})
     await inv.reload()
     setEdit(false)
-    say(active ? 'Steady plan saved' : 'Steady plan paused. The money saved so far stays in the plan until you turn it back on.')
+    const ag = (data as { agreement?: { status: string } | null } | null)?.agreement
+    say(active ? (ag?.status === 'awaiting' ? 'Steady plan saved. Now approve it in your banking app.' : 'Steady plan saved') : 'Steady plan paused. The money saved so far stays in the plan until you turn it back on.')
     if (active) tourEvent('steady-saved')
   }
   /** Turn a paused plan back on with the settings it had. */
@@ -668,7 +623,7 @@ export function Steady() {
     say('Steady plan on again')
     tourEvent('steady-saved')
   }
-  const canResume = !plan.active && plan.amount > 0 && (plan.auto_amount ?? 0) >= 100 && Object.keys(plan.etf_split ?? {}).length > 0
+  const canResume = !plan.active && plan.started !== false && plan.amount > 0 && (plan.auto_amount ?? 0) >= 100 && Object.keys(plan.etf_split ?? {}).length > 0
   const parts = Object.entries(plan.etf_split).map(([c, p]) => ({ cat: byCode[c]?.category ?? c, title: byCode[c]?.short_name ?? c, value: p }))
   const left = Math.max(0, (plan.auto_amount ?? 100) - w.steady_cash)
   const fundNames = (split: Split) => Object.keys(split ?? {}).map((c) => byCode[c]?.short_name ?? c).join(' and ')
@@ -686,6 +641,11 @@ export function Steady() {
           : <><div className="big">Off</div><div className="muted">Turn it on to invest regularly.</div></>}
         {parts.length > 0 && <MixBar parts={parts} />}
       </div>
+      {plan.paused_reason === 'needs_bank' && <div className="note warn" id="steady-needs-bank"><span className="grow"><b>Add your bank account to start.</b> The plan collects each payment from it. Nothing is taken until then.<button type="button" className="b sm" style={{ marginTop: 8 }} onClick={() => setBank(true)}>Add your bank account</button></span></div>}
+      {plan.paused_reason === 'payment_failed' && !plan.active && <p className="note warn" id="steady-failed">The payment didn’t go through twice, so the plan is paused. No money moved. Check your bank account, then turn it on again.</p>}
+      {plan.paused_reason === 'agreement' && !plan.active && <p className="note info">The PayTo agreement for this plan ended, so the plan is paused. Turning it on asks for a new one.</p>}
+      {plan.paused_reason === 'closing' && <p className="note info">This account is being closed, so the plan has stopped. <Link to="/parent/account/close">See where it’s up to</Link></p>}
+      {plan.active && plan.retry_on && <p className="note warn" id="steady-retry">The last payment didn’t go through. No money moved. We’ll try once more on {sydDate(plan.retry_on)}.</p>}
       <div className="facts card">
         <div><span>Invests once it reaches</span><b>{money(plan.auto_amount ?? 100)}</b></div>
         <div><span>Saved so far</span><b>{money(w.steady_cash)}</b></div>
@@ -707,10 +667,12 @@ export function Steady() {
         <div className="segwrap"><SegFreq value={d.freq} onChange={(freq) => setD({ ...d, freq })} /></div>
         <label className="fld"><span>Invest once it reaches (at least $100)</span><span className="money-in"><span aria-hidden="true">$</span><input inputMode="decimal" value={d.auto} onChange={(e) => setD({ ...d, auto: e.target.value.replace(/[^\d.]/g, '') })} /></span></label>
         <SplitEditor split={d.split} onChange={(split) => setD({ ...d, split })} amount={au > 0 ? au : 0} />
-        <AckBox tick={tick} onTick={setTick} />
+        {acks.box}
         {(problem || err) && <p className="err" role="alert">{err || problem}</p>}
-        <button type="button" className="b pri wide" disabled={busy || !!problem || (!fam.generalInfoAckAt && !tick)} onClick={() => void save(true)}>{busy ? 'Saving…' : plan.active ? 'Save plan' : 'Turn on'}</button>
+        <button type="button" className="b pri wide" disabled={busy || !!problem || !acks.ok} onClick={() => large.ask(Math.max(a, au), () => void save(true))}>{busy ? 'Saving…' : plan.active ? 'Save plan' : 'Turn on'}</button>
       </Sheet>
+      {large.sheet}
+      <BankSheet open={bank} onClose={() => { setBank(false); void inv.reload() }} />
     </Flow>
   )
 }
@@ -734,10 +696,11 @@ export function Milestones() {
   const ways = useWays()
   const [edit, setEdit] = useState(false)
   const [d, setD] = useState({ amount: '', perk: '', split: {} as Split })
-  const [tick, setTick] = useState(false)
+  const acks = useFundAcks(Object.keys(d.split))
+  const large = useAmountCheck()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  useLayoutEffect(() => { if (edit && plan) { setD({ amount: String(plan.amount), perk: plan.perk ?? '', split: { ...plan.etf_split } }); setErr(''); setTick(false) } }, [edit]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (edit && plan) { setD({ amount: String(plan.amount), perk: plan.perk ?? '', split: { ...plan.etf_split } }); setErr('') } }, [edit]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!teen || !plan) return <Flow side="parent" title="Milestones" onBack={back}>{inv.loading || (!teen && fam.loading) ? <CardsLoading id="milestones-loading" label="Loading milestones…" cards={3} /> : inv.error || fam.error ? <LoadProblem /> : <p className="muted">No milestone plan for this teen.</p>}</Flow>
   const st = teenLevel(teen.id, fam.balances[teen.id] ?? 0, inv.plans, inv.milestones)
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
@@ -746,10 +709,10 @@ export function Milestones() {
   const problem = !(a >= 100) ? 'The milestone amount must be at least $100.' : a !== Math.floor(a) ? 'Use a whole-dollar amount (1 credit stands for $1).' : Object.values(d.split).some((v) => !(v > 0)) ? 'Give each fund a share above 0%, or remove it.' : splitTotal(d.split) !== 100 ? 'The shares must add up to 100%.' : bad.length ? 'A fund would be under the minimum per fund.' : ''
   const save = async () => {
     setBusy(true); setErr('')
+    try { await acks.save() } catch (e) { setBusy(false); setErr(errorText(e)); return }
     const { error } = await supabase.rpc('save_milestone_plan', { p_teen: teen.id, p_amount: a, p_split: d.split, p_perk: d.perk.trim() || null })
     setBusy(false)
     if (error) { setErr(errorText(error)); return }
-    if (!fam.generalInfoAckAt) void fam.ackGeneralInfo().catch(() => {})
     await inv.reload()
     setEdit(false)
     say('Milestone plan saved')
@@ -788,10 +751,11 @@ export function Milestones() {
         <p className="hint">Each level needs that many credits, and invests that amount from the cash account.</p>
         <label className="fld"><span>Family perk for the next level</span><input value={d.perk} maxLength={60} placeholder="For example, movie night" onChange={(e) => setD({ ...d, perk: e.target.value })} /></label>
         <SplitEditor split={d.split} onChange={(split) => setD({ ...d, split })} amount={a > 0 ? a : 0} />
-        <AckBox tick={tick} onTick={setTick} />
+        {acks.box}
         {(problem || err) && <p className="err" role="alert">{err || problem}</p>}
-        <button type="button" className="b pri wide" disabled={busy || !!problem || (!fam.generalInfoAckAt && !tick)} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>
+        <button type="button" className="b pri wide" disabled={busy || !!problem || !acks.ok} onClick={() => large.ask(a, () => void save())}>{busy ? 'Saving…' : 'Save'}</button>
       </Sheet>
+      {large.sheet}
     </Flow>
   )
 }
@@ -807,7 +771,7 @@ export function MilestoneFlow() {
   const { speak } = useUi()
   const teen = fam.teens.find((t) => t.id === params.get('teen')) ?? current
   const [step, setStep] = useState(1)
-  const [tick, setTick] = useState(false)
+  const acks = useFundAcks(Object.keys(inv.plans.find((p) => p.teen_id === teen?.id && p.kind === 'milestone')?.etf_split ?? {}))
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [addMoney, setAddMoney] = useState(false)
@@ -861,7 +825,7 @@ export function MilestoneFlow() {
 
   const approve = async () => {
     setBusy(true); setErr('')
-    if (!fam.generalInfoAckAt) { try { await fam.ackGeneralInfo() } catch (e) { setBusy(false); setErr(errorText(e as never)); return } }
+    if (acks.box) { try { await acks.save() } catch (e) { setBusy(false); setErr(errorText(e as never)); return } }
     const { data, error } = await supabase.rpc('approve_milestone', { p_teen: teen.id, p_level: lvl })
     setBusy(false)
     if (error) { setErr(errorText(error)); return }
@@ -871,7 +835,7 @@ export function MilestoneFlow() {
   }
   return (
     <Flow side="parent" title="Confirm" step={2} of={3} onBack={() => setStep(1)} onClose={home}
-      footer={<button type="button" className="b pri wide" disabled={busy || !!problem || (!fam.generalInfoAckAt && !tick)} onClick={approve}>{busy ? 'Approving…' : `Approve and invest ${money(amount)}`}</button>}>
+      footer={<button type="button" className="b pri wide" disabled={busy || !!problem || !acks.ok} onClick={approve}>{busy ? 'Approving…' : `Approve and invest ${money(amount)}`}</button>}>
       <div className="facts card">
         <div><span>From the cash account</span><b>{money(amount)}</b></div>
         <div><span>Cash account after</span><b>{money(free - amount)}</b></div>
@@ -880,7 +844,7 @@ export function MilestoneFlow() {
       <p className="hint">Milestone orders can't be cancelled once approved.</p>
       {problem && <p className="err" role="alert">{problem}</p>}
       {free < amount && <button type="button" className="b wide" onClick={() => setAddMoney(true)}>Add money</button>}
-      <AckBox tick={tick} onTick={setTick} />
+      {acks.box}
       {err && <p className="err" role="alert">{err}</p>}
       <Disclaimer />
       <AddMoneySheet open={addMoney} onClose={() => setAddMoney(false)} teen={teen} onInvest={() => undefined} />

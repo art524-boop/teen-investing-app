@@ -5,7 +5,7 @@ import { useFamily } from './familyData'
 import { errorText } from './api'
 import { loadReference } from './cache'
 import { sydDay } from './stats'
-import type { Etf, EtfCategory, Holding, Market, Milestone, Order, OrderLine, Plan, Quote, Wallet } from './invest'
+import type { Etf, EtfCategory, HeldSource, Holding, Market, Milestone, Order, OrderLine, Plan, Quote, Wallet } from './invest'
 
 /** One ETF line the parent is putting together before confirming. */
 export interface BasketLine { etf_code: string; amount: string }
@@ -25,6 +25,7 @@ interface InvestData {
   orders: Order[]
   milestones: Milestone[]
   holdings: Holding[]
+  sources: HeldSource[]
   reload: () => Promise<void>
   /** Parent: which teen the Invest tab is working on, and their order basket. */
   teenId: string
@@ -55,7 +56,7 @@ export function InvestProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Omit<InvestData, 'reload' | 'teenId' | 'setTeenId' | 'basket' | 'setBasket'>>({
     loading: true, loaded: false, error: '', etfs: [], cats: [], quotes: {}, minPerEtf: 50,
     market: { open: false, nextOpen: Date.now(), closesAt: null, offset: 0 },
-    wallets: {}, plans: [], orders: [], milestones: [], holdings: [],
+    wallets: {}, plans: [], orders: [], milestones: [], holdings: [], sources: [],
   })
   // Prices, their changes and small charts are the same for everyone and change once a trading day:
   // they are read at the start, then only on a new day or when the market opens or closes. The
@@ -75,7 +76,7 @@ export function InvestProvider({ children }: { children: ReactNode }) {
     let shared: Partial<Pick<InvestData, 'quotes' | 'market'>> = {}
     if (mkt) {
       const { market: m, quotes: qs } = mkt.data as {
-        market: { now: string; open: boolean; next_open: string; closes_at: string | null }
+        market: { now: string; open: boolean; next_open: string; closes_at: string | null; holiday?: string | null; early_close?: string | null }
         quotes: { etf_code: string; date: string; price: unknown; m1_pct: unknown; y1_pct: unknown; spark: unknown[] | null; spark_y1?: unknown[] | null; first_date?: string | null }[]
       }
       const quotes: Record<string, Quote> = {}
@@ -85,15 +86,16 @@ export function InvestProvider({ children }: { children: ReactNode }) {
           spark: (q.spark ?? []).map(num), sparkY1: (q.spark_y1 ?? []).map(num), firstDate: q.first_date ?? null,
         }
       }
-      shared = { quotes, market: { open: m.open, nextOpen: new Date(m.next_open).getTime(), closesAt: m.closes_at ? new Date(m.closes_at).getTime() : null, offset: new Date(m.now).getTime() - (t0 + Date.now()) / 2 } }
+      shared = { quotes, market: { open: m.open, nextOpen: new Date(m.next_open).getTime(), closesAt: m.closes_at ? new Date(m.closes_at).getTime() : null, offset: new Date(m.now).getTime() - (t0 + Date.now()) / 2, holiday: m.holiday ?? null, earlyClose: m.early_close ?? null } }
       marketDay.current = today
     }
     const d = fam.data as {
-      wallets: { teen_id: string; free_cash: unknown; steady_cash: unknown }[]
+      wallets: { teen_id: string; free_cash: unknown; steady_cash: unknown; held_cash?: unknown; settling_cash?: unknown; settles_on?: string | null; distribution_choice?: 'cash' | 'reinvest' }[]
       plans: (Omit<Plan, 'amount' | 'auto_amount'> & { amount: unknown; auto_amount: unknown })[]
-      orders: (Omit<Order, 'amount' | 'lines'> & { amount: unknown; lines: { order_id: string; etf_code: string; amount: unknown; units: unknown; price: unknown }[] })[]
+      orders: (Omit<Order, 'amount' | 'lines'> & { amount: unknown; lines: { order_id: string; etf_code: string; amount: unknown; units: unknown; price: unknown; filled_amount?: unknown; sell_units?: unknown }[] })[]
       milestones: (Omit<Milestone, 'amount'> & { amount: unknown })[]
-      holdings: { teen_id: string; etf_code: string; units: unknown; invested: unknown; price: unknown; value: unknown }[]
+      holdings: { teen_id: string; etf_code: string; units: unknown; invested: unknown; price: unknown; value: unknown; price_date?: string }[]
+      sources?: { teen_id: string; etf_code: string; kind: HeldSource['kind']; units: unknown; cost: unknown }[]
     }
     const r = ref.r
     setState((s) => ({
@@ -105,14 +107,15 @@ export function InvestProvider({ children }: { children: ReactNode }) {
       cats: r.cats,
       minPerEtf: r.minPerEtf,
       ...shared,
-      wallets: Object.fromEntries(d.wallets.map((w) => [w.teen_id, { teen_id: w.teen_id, free_cash: num(w.free_cash), steady_cash: num(w.steady_cash) }])),
+      wallets: Object.fromEntries(d.wallets.map((w) => [w.teen_id, { teen_id: w.teen_id, free_cash: num(w.free_cash), steady_cash: num(w.steady_cash), held_cash: num(w.held_cash), settling_cash: num(w.settling_cash), settles_on: w.settles_on ?? null, distribution_choice: w.distribution_choice ?? 'cash' }])),
       plans: d.plans.map((p) => ({ ...p, amount: num(p.amount), auto_amount: p.auto_amount == null ? null : num(p.auto_amount) })) as Plan[],
       orders: d.orders.map((o) => ({
-        ...o, amount: num(o.amount),
-        lines: o.lines.map((l): OrderLine => ({ ...l, amount: num(l.amount), units: l.units == null ? null : num(l.units), price: l.price == null ? null : num(l.price) })),
+        ...o, amount: num(o.amount), fee: num(o.fee), asked_amount: o.asked_amount == null ? null : num(o.asked_amount), refunded: num(o.refunded),
+        lines: o.lines.map((l): OrderLine => ({ ...l, amount: num(l.amount), units: l.units == null ? null : num(l.units), price: l.price == null ? null : num(l.price), filled_amount: num(l.filled_amount), sell_units: l.sell_units == null ? null : num(l.sell_units) })),
       })) as Order[],
       milestones: d.milestones.map((x) => ({ ...x, amount: num(x.amount) })) as Milestone[],
-      holdings: d.holdings.map((h) => ({ teen_id: h.teen_id, etf_code: h.etf_code, units: num(h.units), invested: num(h.invested), price: num(h.price), value: num(h.value) })),
+      holdings: d.holdings.map((h) => ({ teen_id: h.teen_id, etf_code: h.etf_code, units: num(h.units), invested: num(h.invested), price: num(h.price), value: num(h.value), price_date: h.price_date })),
+      sources: (d.sources ?? []).map((x) => ({ ...x, units: num(x.units), cost: num(x.cost) })),
     }))
   }, [])
   const reload = useCallback(() => load(true), [load])

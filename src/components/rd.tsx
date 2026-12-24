@@ -1,5 +1,6 @@
 // Stage 10: the shared parts of the redesigned screens (one job per screen, cards, full-screen
 // flows, sheets for long text, calm rewards). Every Stage 10 screen renders inside .rd-app.
+import { useUnread } from '../lib/alerts'
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from '../lib/router'
 import { useFamilyMaybe } from '../lib/familyData'
@@ -194,6 +195,12 @@ export function Shell({ side, title, avatar, children, tabs = true, sub, badge }
       <Toasts />
     </div>
   )
+}
+
+/** The bell in the top bar: opens the alerts, with a dot and a count when some are new. */
+export function Bell({ to }: { to: string }) {
+  const n = useUnread()
+  return <Link to={to} className="icon-btn bell" id="alerts-open" aria-label={n ? `Alerts, ${n} new` : 'Alerts'}><Icon n="bell" />{n > 0 && <span className="dot" aria-hidden="true" data-n={n > 9 ? '9+' : n} />}</Link>
 }
 
 const PARENT_TABS = [['/parent', 'Home', 'home'], ['/parent/tasks', 'Tasks', 'tasks'], ['/parent/invest', 'Invest', 'invest'], ['/parent/activity', 'Activity', 'activity']]

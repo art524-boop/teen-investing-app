@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { useFamily } from '../lib/familyData'
 import { useInvest } from '../lib/investData'
-import { milestoneMoneyWord, money } from '../lib/invest'
+import { bought, milestoneMoneyWord, money } from '../lib/invest'
 import { FLORA } from '../lib/garden'
 import { useGarden } from '../lib/gardenData'
 import { BADGES, plural, teenLevel } from '../lib/stats'
@@ -98,7 +98,7 @@ export function Celebrations() {
       }
     }
     // Filled orders; the first order with a new kind of fund also brings a new plant.
-    const filled = inv.orders.filter((o) => o.status === 'filled' && o.filled_at).sort((a, b) => (a.filled_at ?? '').localeCompare(b.filled_at ?? ''))
+    const filled = inv.orders.filter((o) => bought(o)).sort((a, b) => (a.filled_at ?? '').localeCompare(b.filled_at ?? ''))
     const had = new Map<string, Set<string>>()
     for (const o of filled) {
       const cats = had.get(o.teen_id) ?? new Set<string>()

@@ -2,16 +2,33 @@
 // teen: Me → Notifications). On/off per kind, and dollar amounts on the lock screen (off by default).
 import { useEffect, useState } from 'react'
 import { Flow, useBack } from '../components/rd'
+import { Link } from '../lib/router'
 import { useAuth } from '../lib/auth'
 import { useFamily } from '../lib/familyData'
-import { currentSubscription, loadPrefs, PARENT_KINDS, pushSupport, savePrefs, TEEN_KINDS, turnOffPush, turnOnPush, type Prefs, type PushKind } from '../lib/push'
+import { useCached, rpc } from '../lib/cache'
+import { ALWAYS, currentSubscription, loadPrefs, MONEY_KINDS, PARENT_KINDS, pushSupport, savePrefs, TEEN_KINDS, turnOffPush, turnOnPush, type Prefs, type PushKind } from '../lib/push'
+
+const HOURS = Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{h % 12 || 12} {h < 12 ? 'am' : 'pm'}</option>)
+const at = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' })
+
+/** "Did it reach me?": the last pushes and emails, and whether each one went. */
+function Delivered() {
+  const { data } = useCached('deliveries', () => rpc<{ via: 'push' | 'email'; title: string; at: string; sent_at: string | null; status: 'sent' | 'waiting' | 'failed' }[]>('notice_deliveries', { p_limit: 20 }))
+  if (!data?.length) return null
+  const word = { sent: 'Sent', waiting: 'Not sent yet', failed: 'Didn’t go through' }
+  return (
+    <details className="card" id="deliveries"><summary><b>What was sent</b></summary>
+      <ul className="plain-list">{data.map((d, i) => <li key={i}><b>{d.title}</b><span className="muted" style={{ display: 'block' }}>{d.via === 'push' ? 'Push' : 'Email'} · {at.format(new Date(d.sent_at ?? d.at))} · {word[d.status]}</span></li>)}</ul>
+    </details>
+  )
+}
 
 export default function Notifications() {
   const { role } = useAuth()
   const fam = useFamily()
   const teen = role === 'teen'
   const back = useBack(teen ? '/teen/me' : '/parent/account')
-  const kinds = teen ? TEEN_KINDS : PARENT_KINDS
+  const kinds = teen ? TEEN_KINDS : [...PARENT_KINDS, ...MONEY_KINDS]
   const [on, setOn] = useState<boolean | null>(null)
   const [prefs, setPrefs] = useState<Prefs | null>(null)
   const [busy, setBusy] = useState(false)
@@ -19,7 +36,7 @@ export default function Notifications() {
   const support = pushSupport()
   useEffect(() => {
     void currentSubscription().then((s) => setOn(!!s))
-    void loadPrefs().then(setPrefs).catch(() => setPrefs({ off: [], show_amounts: false }))
+    void loadPrefs().then(setPrefs).catch(() => setPrefs({ off: [], show_amounts: false, quiet_from: null, quiet_to: null }))
   }, [])
   const toggleDevice = async () => {
     setBusy(true); setMsg(null)
@@ -68,12 +85,28 @@ export default function Notifications() {
               <input type="checkbox" role="switch" checked={!prefs.off.includes(k.kind)} onChange={() => flip(k.kind)} />
             </label>
           ))}
+          {!teen && <div className="switch-row static" id="push-always"><span className="grow"><b>Money and security</b><span className="muted" style={{ display: 'block' }}>{ALWAYS}</span></span><span className="pill">Always on</span></div>}
           <label className="switch-row">
             <span className="grow"><b>Show amounts on the lock screen</b><span className="muted one">Off: notifications never show dollar amounts.</span></span>
             <input type="checkbox" role="switch" id="push-amounts" checked={prefs.show_amounts} onChange={() => void save({ ...prefs, show_amounts: !prefs.show_amounts })} />
           </label>
         </fieldset>
       )}
+      {prefs && !fam.isDemo && (
+        <fieldset className="card plain" id="push-quiet">
+          <legend className="lbl">Quiet hours</legend>
+          <label className="switch-row">
+            <span className="grow"><b>No pushes at night</b><span className="muted" style={{ display: 'block' }}>They wait until morning, Sydney time.{teen ? '' : ' Security alerts still come straight away.'}</span></span>
+            <input type="checkbox" role="switch" checked={prefs.quiet_from != null} onChange={() => void save({ ...prefs, ...(prefs.quiet_from == null ? { quiet_from: 21, quiet_to: 7 } : { quiet_from: null, quiet_to: null }) })} />
+          </label>
+          {prefs.quiet_from != null && <div className="row gap">
+            <label className="fld grow"><span>From</span><select value={prefs.quiet_from} onChange={(e) => void save({ ...prefs, quiet_from: Number(e.target.value) })}>{HOURS}</select></label>
+            <label className="fld grow"><span>To</span><select value={prefs.quiet_to ?? 7} onChange={(e) => void save({ ...prefs, quiet_to: Number(e.target.value) })}>{HOURS}</select></label>
+          </div>}
+        </fieldset>
+      )}
+      {!fam.isDemo && <Delivered />}
+      <p><Link to={teen ? '/teen/alerts' : '/parent/alerts'}>See all your alerts</Link></p>
     </Flow>
   )
 }

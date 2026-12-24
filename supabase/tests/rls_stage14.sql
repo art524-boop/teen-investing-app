@@ -259,8 +259,8 @@ begin
     update public.fee_settings set flat = 0 where key = 'order';
     perform pg_temp.as_user(c_pa);
     j := public.trade_confirmation(oid);
-    r := r || pg_temp.res(j ->> 'account_name' = 'Alex Smith ATF Jamie Smith' and (j ->> 'fee')::numeric = 1.50 and (j ->> 'total')::numeric = 101.50 and j ->> 'broker_ref' like 'STUB-%' and j ->> 'settles_on' = '2026-06-17',
-      'trade confirmation: account name, fee, total, broker reference, settles T+2 (Wed 17 Jun)');
+    r := r || pg_temp.res(j ->> 'account_name' = 'Alex Smith ATF Jamie Smith' and (j ->> 'fee')::numeric = 1.50 and (j ->> 'total')::numeric = 101.50 and j ->> 'broker_ref' is null and j ->> 'settles_on' = '2026-06-17',
+      'trade confirmation: account name, fee, total, no stand-in reference, settles T+2 (Wed 17 Jun)');
     perform pg_temp.as_user(c_pb);
     begin perform public.trade_confirmation(oid); r := r || pg_temp.res(false, 'family B can''t open A''s confirmation');
     exception when others then r := r || pg_temp.res(true, 'family B can''t open A''s confirmation'); end;

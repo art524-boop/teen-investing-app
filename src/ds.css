@@ -146,7 +146,8 @@ a.row-link.card:hover { background: #fbfdfb; }
   .rd-app.flow > :not(.rd-banner) { width: 100%; max-width: 680px; margin-inline: auto; }
   .rd-app.flow.two-pane > :not(.rd-banner) { max-width: 1120px; }
   .rd-app.flow > .rd-banner { width: 100%; max-width: none; margin-inline: 0; }
-  .rd-app.flow .rd-footer { position: sticky; left: auto; transform: none; max-width: none; margin-top: auto; }
+  .rd-app.flow .rd-footer { position: sticky; left: auto; transform: none; max-width: none; margin-top: auto; padding-inline: max(24px, calc((100% - 632px) / 2)); }
+  .rd-app.flow.two-pane .rd-footer { padding-inline: 24px; }
   .rd-app.flow .rd-main { padding-inline: 24px; padding-bottom: 40px; }
   .rd-app.flow .flowtop, .flowh { margin-top: 12px; }
   .flowh { font-size: 32px; }
@@ -247,3 +248,29 @@ a.row-link.card:hover { background: #fbfdfb; }
   .gallery .g-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .gallery .wide { grid-column: 1 / -1; }
 }
+
+/* ------------------------------------------------------------------ Part B: money and records */
+.bell { position: relative; }
+.bell .dot { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #b3372b; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.bell .dot::after { content: attr(data-n); }
+.rd-top .bell { margin-right: 4px; }
+.alertbar { margin: 4px 0 12px; min-height: 44px; }
+.row-link.alert { align-items: flex-start; padding-top: 12px; padding-bottom: 12px; }
+.row-link.alert.unread { background: var(--calm); }
+.linkish { background: none; border: 0; color: inherit; font: inherit; text-decoration: underline; min-height: 44px; padding: 0; cursor: pointer; }
+.doclinks { display: inline-flex; gap: 14px; }
+.doclinks a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.ackbox { margin: 12px 0; }
+.ackfunds { list-style: none; margin: 0 0 8px; padding: 0; }
+.ackfunds li { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.b.danger { background: #a3271c; border-color: #a3271c; color: #fff; }
+.b.danger:disabled { background: #e9d3d0; border-color: #e9d3d0; color: #6b3b36; }
+.switch-row.static { cursor: default; padding: 10px 0; }
+.plain-steps { padding-left: 22px; line-height: 1.6; }
+.plain-steps li { margin: 6px 0; }
+.plain-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.plain-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+#deliveries summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.pill.st-filled, .pill.st-good { background: #e3f4ea; color: #17603a; }
+.pill.st-waiting, .pill.st-wait, .pill.st-part_filled { background: #fff3d6; color: #7a5300; }
+.pill.st-rejected, .pill.st-bad { background: #fde8e6; color: #9b2c22; }

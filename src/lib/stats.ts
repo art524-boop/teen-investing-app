@@ -3,7 +3,7 @@
 import type { PicName } from '../art/Art'
 import type { LedgerRow, Module, Progress, Submission, TeenLite, Topic } from './familyData'
 import type { Milestone, Order, Plan } from './invest'
-import { milestoneState } from './invest'
+import { bought, buying, milestoneState } from './invest'
 
 /* ------------------------------------------------------------------ Sydney dates */
 
@@ -73,8 +73,8 @@ export function weekStats(teenId: string, d: { ledger: LedgerRow[]; submissions:
   const inWeek = (iso: string | null) => !!iso && sydDay(iso) >= w.from && sydDay(iso) <= w.to
   const credits = d.ledger.filter((l) => l.teen_id === teenId && Number(l.change) > 0 && inWeek(l.created_at)).reduce((a, l) => a + Number(l.change), 0)
   const tasks = d.submissions.filter((s) => s.teen_id === teenId && s.decision === 'approved' && inWeek(s.decided_at)).length
-  const filledOrders = d.orders.filter((o) => o.teen_id === teenId && o.status === 'filled' && inWeek(o.filled_at))
-  const waitingOrders = d.orders.filter((o) => o.teen_id === teenId && o.status === 'waiting')
+  const filledOrders = d.orders.filter((o) => o.teen_id === teenId && bought(o) && inWeek(o.filled_at))
+  const waitingOrders = d.orders.filter((o) => o.teen_id === teenId && buying(o))
   const modules = d.progress.filter((p) => p.teen_id === teenId && inWeek(p.passed_at)).length
   return {
     label: w.label, credits, tasks,

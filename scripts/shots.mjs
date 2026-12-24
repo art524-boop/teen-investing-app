@@ -15,13 +15,20 @@ fs.mkdirSync(out, { recursive: true })
 const DB = process.env.DB, PORT = Number(process.env.PORT ?? 4195)
 let APP = process.env.SHOTS_URL
 if (!APP) {
-  const s = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { cwd: process.env.FROM ?? '.', stdio: 'ignore', detached: true })
+  const s = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { cwd: process.env.FROM ?? '.', stdio: 'ignore', detached: true })
   process.on('exit', () => { try { process.kill(-s.pid) } catch { /* gone */ } })
   APP = `http://localhost:${PORT}`
   for (let i = 0; i < 100 && !(await fetch(APP).then((r) => r.ok, () => false)); i++) await new Promise((r) => setTimeout(r, 200))
 }
-const { session: parent, visit } = await demoCopy('parent', { visit: process.env.VISIT })
-const { session: teen } = await demoCopy('teen', { visit })
+// FAMILY=money: a made-up family with four months of history and one of each problem, not the demo story.
+let parent, teen
+if (process.env.FAMILY === 'money') {
+  const f = await (await import('../tests/e2e/lib/family.mjs')).moneyFamily()
+  parent = await f.parentSession(); teen = await f.teenSession()
+} else {
+  const p = await demoCopy('parent', { visit: process.env.VISIT })
+  parent = p.session; teen = (await demoCopy('teen', { visit: p.visit })).session
+}
 if (DB) execFileSync('psql', [DB, '-qAt', '-c', 'update private.demo_visits set ip_key = null'])
 const id = (s) => JSON.parse(Buffer.from(s.access_token.split('.')[1], 'base64url').toString()).sub
 const one = (q) => execFileSync('psql', [DB, '-qAt', '-c', q], { encoding: 'utf8' }).trim().split('\n')[0]
@@ -29,7 +36,7 @@ const fam = one(`select family_id from public.teens where id = '${id(teen)}'`)
 const order = one(`select id from public.orders where family_id = '${fam}' and status = 'filled' order by placed_at desc limit 1`)
 const etf = one(`select etf_code from public.order_lines l join public.orders o on o.id = l.order_id where o.family_id = '${fam}' limit 1`)
 const extra = fs.existsSync('scripts/shots.json') ? JSON.parse(fs.readFileSync('scripts/shots.json', 'utf8')) : []
-const list = extra.map(([who, name, path]) => [who, name, path.replace('$ORDER', order).replace('$ETF', etf)]).filter(([, n]) => !want.length || want.some((w) => n.includes(w)))
+const list = extra.map(([who, name, path]) => [who, name, path.replace('$ORDER', order).replace('$ETF', etf).replace('$TEEN', id(teen))]).filter(([, n]) => !want.length || want.some((w) => n.includes(w)))
 const SIZES = { phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, wide: { viewport: { width: 1280, height: 800 } } }
 const sizes = (process.env.SIZES ?? 'phone,wide').split(',')
 const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })

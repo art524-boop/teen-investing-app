@@ -50,10 +50,10 @@ export default function DeleteFamily() {
       <h1>Delete our family's data</h1>
       <div className="warn" role="note">
         <b>This can't be undone.</b> It deletes everything for <b>{fam.familyName}</b>: your account and your teens' accounts,
-        tasks, credits, learning progress, the cash account, deposits, withdrawals, orders and holdings, account details (legal, identity and bank), the activity log, invite codes and any
-        feedback you sent. Every phone signed in to your family is signed out.
+        tasks, notes, credits, learning progress, the garden, the activity log, invite codes and any feedback you sent. Every phone signed in to your family is signed out.
       </div>
-      <p className="fine">We keep only an anonymous note that a family was deleted: a random number, the date and how many teens it had. Nothing that identifies you.</p>
+      <p>Money still in the account? <Link to="/parent/account/close">Close your account</Link> instead: it takes you through selling and withdrawing first.</p>
+      <p className="fine">If you ever added money, your money records (orders, deposits, withdrawals and the names on the account) are kept in a locked place for 7 years, because financial records have to be kept, then deleted. If you never did, we keep only an anonymous note: a random number, the date and how many teens there were.</p>
       <form onSubmit={submit} noValidate>
         <Field label="Your password">
           {({ id }) => <input id={id} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}

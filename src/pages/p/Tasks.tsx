@@ -62,6 +62,7 @@ export default function ParentTasks() {
         {seg === 'tasks' && <TaskList />}
         {seg === 'ideas' && <IdeasShouts />}
       </div>
+      <Link className="more-btn" to="/parent/tasks/history" id="tasks-history">Full history</Link>
     </PShell>
   )
 }
