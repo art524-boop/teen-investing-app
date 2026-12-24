@@ -405,10 +405,12 @@ revoke execute on function private.job_problems() from public, anon, authenticat
 -- Garden weather is set once a month (G1)
 -- ---------------------------------------------------------------------------
 -- This month shows the weather of the last finished month, so it stays put all month. A finished
--- month keeps its own.
+-- month keeps its own. Off until the go-live step sets garden_2027: the version live before then
+-- says "so far" about this month and has the old name for the badge below.
+insert into public.app_settings (key, value, note) values ('garden_2027', 0, 'Weather set once a month, and the Held for 3 months badge: 1 = on') on conflict (key) do nothing;
 create or replace function private.weather_month(p_month date)
 returns date language sql stable security definer set search_path = '' as $$
-  select case when date_trunc('month', p_month) >= date_trunc('month', private.syd_today()::timestamp)
+  select case when private.setting('garden_2027') = 1 and date_trunc('month', p_month) >= date_trunc('month', private.syd_today()::timestamp)
               then (date_trunc('month', private.syd_today()::timestamp) - interval '1 month')::date
               else date_trunc('month', p_month)::date end
 $$;
@@ -449,7 +451,7 @@ declare first_fill date; v_kept date; v_held date; cert date;
 begin
   select min(d) into first_fill from private.filled_lines(p_teen);
   select earned_on into v_kept from private.kept_badges where teen_id = p_teen and badge = 'dip';
-  v_held := least(v_kept, (first_fill + interval '3 months')::date);
+  v_held := least(v_kept, case when private.setting('garden_2027') = 1 then (first_fill + interval '3 months')::date end);
   select min(done) into cert from (
     select max((mp.passed_at at time zone 'Australia/Sydney')::date) done, count(mp.passed_at) n, count(*) total
       from public.modules mo

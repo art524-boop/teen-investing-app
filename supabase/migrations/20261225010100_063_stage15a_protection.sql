@@ -41,18 +41,21 @@ declare
 begin
   perform private.require_service();
   delete from private.login_tries where at < now() - interval '1 day';
-  if (select count(*) from private.login_tries where key = v_ip and at > now() - interval '15 minutes') >= coalesce(private.setting('teen_login_tries_network'), 40)
-     or (v_dev is not null and (select count(*) from private.login_tries where key = v_dev and at > now() - interval '15 minutes') >= coalesce(private.setting('teen_login_tries_phone'), 10)) then
+  select id, family_id, nickname into v_teen, v_fam, v_name from public.teens where username = lower(btrim(coalesce(p_username, '')));
+  if v_teen is not null and v_dev is not null then
+    select * into d from private.teen_devices where teen_id = v_teen and device_hash = v_dev for update;
+    v_known := found and d.last_ok_at > now() - interval '180 days';
+  end if;
+  -- The network and phone limits never stop a teen on a phone they already use: that phone has its
+  -- own count of five below. Otherwise anybody on the same Wi-Fi could keep them out.
+  if not v_known and (
+     (select count(*) from private.login_tries where key = v_ip and at > now() - interval '15 minutes') >= coalesce(private.setting('teen_login_tries_network'), 40)
+     or (v_dev is not null and (select count(*) from private.login_tries where key = v_dev and at > now() - interval '15 minutes') >= coalesce(private.setting('teen_login_tries_phone'), 10))) then
     return jsonb_build_object('ok', false, 'reason', 'limited');
   end if;
-  select id, family_id, nickname into v_teen, v_fam, v_name from public.teens where username = lower(btrim(coalesce(p_username, '')));
   if v_teen is null then
     insert into private.login_tries (key) select k from unnest(array[v_ip, v_dev]) k where k is not null;
     return jsonb_build_object('ok', false, 'reason', 'unknown');
-  end if;
-  if v_dev is not null then
-    select * into d from private.teen_devices where teen_id = v_teen and device_hash = v_dev for update;
-    v_known := found and d.last_ok_at > now() - interval '180 days';
   end if;
   if v_known then
     if d.locked_until > now() then return jsonb_build_object('ok', false, 'reason', 'locked'); end if;
@@ -95,7 +98,7 @@ begin
 end $$;
 
 -- A refused or busy sign-in service isn't a wrong PIN: give the try back.
-create or replace function public.svc_teen_login_undo(p_teen uuid, p_device text, p_known boolean)
+create or replace function public.svc_teen_login_undo(p_teen uuid, p_device text, p_ip text, p_known boolean)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform private.require_service();
@@ -104,6 +107,9 @@ begin
      where teen_id = p_teen and device_hash = private.sha('dev:' || p_device);
   else
     update public.teens set failed_pin_count = greatest(failed_pin_count - 1, 0), locked_until = null where id = p_teen;
+    -- It still counts towards the phone's and the network's limits, as an unknown username does.
+    insert into private.login_tries (key) select k from unnest(array[private.sha('ip:' || coalesce(p_ip, 'unknown')),
+      case when p_device ~ '^[A-Za-z0-9_-]{16,64}$' then private.sha('dev:' || p_device) end]) k where k is not null;
   end if;
 end $$;
 
@@ -127,9 +133,9 @@ begin
 end $$;
 
 revoke execute on function public.svc_teen_login_begin(text, text, text), public.svc_teen_login_end(uuid, text, text, boolean, boolean, integer),
-  public.svc_teen_login_undo(uuid, text, boolean), public.svc_teen_unlock(uuid), public.unlock_teen(uuid) from public, anon, authenticated;
+  public.svc_teen_login_undo(uuid, text, text, boolean), public.svc_teen_unlock(uuid), public.unlock_teen(uuid) from public, anon, authenticated;
 grant execute on function public.svc_teen_login_begin(text, text, text), public.svc_teen_login_end(uuid, text, text, boolean, boolean, integer),
-  public.svc_teen_login_undo(uuid, text, boolean), public.svc_teen_unlock(uuid) to service_role;
+  public.svc_teen_login_undo(uuid, text, text, boolean), public.svc_teen_unlock(uuid) to service_role;
 grant execute on function public.unlock_teen(uuid) to authenticated;
 
 -- The list of calls that need the parent PIN is now a table, so later migrations add a row
@@ -225,11 +231,11 @@ declare
 begin
   if m = '' then return; end if;
   -- One phone (or network, signed out) can send 20 a minute; the whole app 1,000.
-  v_key := private.sha('err:' || coalesce(auth.uid()::text, coalesce(h ->> 'cf-connecting-ip', h ->> 'x-real-ip', '') || (h ->> 'user-agent')));
+  v_key := private.sha('err:' || coalesce(auth.uid()::text, h ->> 'cf-connecting-ip', h ->> 'x-real-ip', h ->> 'user-agent', ''));
   insert into private.error_senders as s (key, minute) values (v_key, date_trunc('minute', now()))
   on conflict (key, minute) do update set n = s.n + 1 returning n into v_n;
   if v_n > 20 then return; end if;
-  if (select coalesce(sum(n), 0) from private.error_senders where minute = date_trunc('minute', now())) > 1000 then return; end if;
+  if (select coalesce(sum(least(n, 20)), 0) from private.error_senders where minute = date_trunc('minute', now())) > 1000 then return; end if;
   v_fp := private.sha(v_kind || '|' || coalesce(p_version, '') || '|' || v_screen || '|' || m);
   update public.app_errors set times = times + 1, last_at = now()
    where id = (select id from public.app_errors where fingerprint = v_fp and created_at > now() - interval '1 day' order by created_at desc limit 1);
