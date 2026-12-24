@@ -59,8 +59,8 @@ const results = []
 async function one(name) {
   const env = { ...base, ...(needs[name]?.() ?? {}) }
   if (VISIT.includes(name)) {
-    env.VISIT = (await demoCopy('parent', { visit: undefined })).visit
     sql('update private.demo_visits set ip_key = null') // the daily limit per network isn't what these test
+    env.VISIT = (await demoCopy('parent', { visit: undefined })).visit
   }
   const log = `${OUT}/${name}.log`, t0 = Date.now()
   const fd = fs.openSync(log, 'w')
