@@ -1,5 +1,6 @@
 // Stage 10 teen Learn: a winding path of topics, a topic screen, swipeable key-point cards, the quiz
 // in focus mode with instant feedback (checked by the server), and a result screen with the ring.
+import { LessonPic } from '../../art/Lesson'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
@@ -121,7 +122,8 @@ export function ModuleCards() {
       : <button type="button" className="b pri wide" onClick={() => to(i + 1)}>Next card</button>
   return (
     <Flow side="teen" title={m.title} onBack={back} footer={footer}>
-      <div className="muted" aria-live="polite">Key points · {i + 1} of {n}{n > 1 ? ' · swipe' : ''}</div>
+      <LessonPic topic={topic?.id ?? 3} />
+      <div className="muted" aria-live="polite">Key points · {i + 1} of {n}{n > 1 && <span className="touch-only"> · swipe</span>}</div>
       <div className="kp" data-tour="lesson-card" ref={ref} onScroll={onScroll} tabIndex={0} role="group" aria-label="Key points. Swipe or use the arrow keys."
         onKeyDown={(e) => { if (e.key === 'ArrowRight') to(Math.min(n - 1, i + 1)); if (e.key === 'ArrowLeft') to(Math.max(0, i - 1)) }}>
         {m.key_points.map((k, j) => <div key={j} className="kpcard" aria-hidden={j !== i}><span className="kpn">{j + 1}</span><p>{k}</p></div>)}

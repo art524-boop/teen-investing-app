@@ -59,7 +59,7 @@ try {
   // ---------------- parent
   const p = await phone('parent')
   const home = await screen(p, '/parent', { money: true })
-  check(/Growth since start/.test(home.text), 'Home: "Growth since start"')
+  check(/since start/.test(home.text), 'Home: "since start"')
   check(/This week/.test(home.text) && /invested/.test(home.text), 'Home: "This week" with invested (filled orders only)')
   await screen(p, '/parent/tasks?s=approve')
   const segs = (await p.getByRole('tab').allInnerTexts()).map((s) => s.replace(/\(.*\)/s, '').replace(/\d+/g, '').trim())
@@ -121,7 +121,7 @@ try {
   const money = await screen(t, '/teen/money', { money: true })
   const tchips = (await t.getByRole('group', { name: 'Chart range' }).first().getByRole('button').allInnerTexts()).map((s) => s.trim())
   check(tchips[0] === '5D' && tchips.at(-1) === 'All' && tchips.includes('1M') && !tchips.includes('5Y'), `teen Money chart ranges: ${tchips.join(' · ')}`)
-  check(/Value/.test(money.text) && /Put in/.test(money.text) && /Growth since start/.test(money.text), 'teen Money: "Value", "Put in", "Growth since start"')
+  check(/Value/.test(money.text) && /Put in/.test(money.text) && /since start/.test(money.text), 'teen Money: "Value", "Put in", "since start"')
   const tf = await screen(t, '/teen/money/fund/EX07', { money: true })
   check(/General information only|not advice/i.test(tf.text), 'teen fund page: general-information note')
   await screen(t, '/teen/money/activity', { money: true })

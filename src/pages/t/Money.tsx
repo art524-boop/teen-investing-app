@@ -1,5 +1,6 @@
 // Stage 10 teen Money tab (read-only, in dollars): total, growth, chart, mix, plant cards, wallet and
 // steady plan; each fund's own page; and the money activity behind "See all".
+import { SinceStart } from '../../components/SinceStart'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
@@ -10,7 +11,7 @@ import { useInvest } from '../../lib/investData'
 import { FREQ, buying, money, signed, sydDate, units as fmtUnits } from '../../lib/invest'
 import { FLORA } from '../../lib/garden'
 import { useGarden } from '../../lib/gardenData'
-import { firstFill, usePortfolio, usePortfolioHistory, pctText } from '../../lib/portfolio'
+import { firstFill, usePortfolio, usePortfolioHistory } from '../../lib/portfolio'
 import { feeWords, RISK_WORDS, sourceText, useTeenInvestments } from '../../lib/teenInvest'
 import { auDate, heldFor, plural, sydDay } from '../../lib/stats'
 import { Cols, Disclaimer, Empty, Flow, Icon, Info, LoadProblem, MixBar, PlantArt, RangeChips, TimeChart, useBack, useMore, type Range } from '../../components/rd'
@@ -95,7 +96,7 @@ export default function Money() {
           <div className="muted small" aria-hidden="true"><span className="skel in" style={{ width: 110 }} /></div>
         </> : <>
           <div className="big" id="money-total">{money(pf.value)}</div>
-          <div className={pf.growth >= 0 ? 'up' : 'down'}>{signed(pf.growth)} ({pctText(pf.pct)}) <span className="muted" style={{ fontWeight: 400 }}>Growth since start</span></div>
+          <SinceStart pf={pf} />
           <div className="muted small">Put in {money(pf.put)}</div>
         </>}
         {pts.length > 1

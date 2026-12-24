@@ -1,3 +1,4 @@
+import { SinceStart } from '../../components/SinceStart'
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { tourEvent } from '../../tour/store'
 import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
@@ -23,7 +24,7 @@ import { MilestoneShowMe, SteadyShowMe } from '../../components/ShowMe'
 import { aboutUnits, buysWords, openWords } from '../../lib/fundInside'
 import { AddMoneySheet, CashExtras, PShell, firstFill, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
 import { BankSheet, useOrderFee } from './cash'
-import { DocLinks, useAmountCheck, useFundAcks } from './checks'
+import { useAmountCheck, useFundAcks } from './checks'
 
 const RISK_ORDER = ['Lowest', 'Lower', 'Medium', 'Higher', 'Highest']
 const rangeWords: Record<Range, string> = { '5D': '5 trading days', '1M': '1 month', '6M': '6 months', '1Y': '1 year', '5Y': '5 years', All: 'all time' }
@@ -107,7 +108,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
       <Cols side={<>
       <ul className="rows card links">
         <li><Link className="row-link" to="/parent/invest/steady"><span className="ri"><Icon n="repeat" size={20} /></span><span className="grow"><b>Steady plan</b><span className="muted one">{steady?.active ? `${money(steady.amount)} ${FREQ[steady.frequency ?? 'fortnightly'].toLowerCase()}${steady.next_due ? ` · next ${sydDate(steady.next_due)}` : ''}` : steady?.paused_reason ? 'Paused. Have a look' : 'Off'}</span></span><Icon n="chev" size={18} /></Link></li>
-        <li><Link className={`row-link ${st.pending || st.reached ? 'gold' : ''}`} to="/parent/invest/milestones"><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>Milestones</b><span className="muted one">{st.pending || st.reached ? `Level ${st.pending?.level ?? st.level} reached — review` : levelLine(st)}</span></span><Icon n="chev" size={18} /></Link></li>
+        <li><Link className={`row-link ${st.pending || st.reached ? 'gold' : ''}`} to="/parent/invest/milestones"><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>Milestones</b><span className="muted one">{st.pending || st.reached ? `Level ${st.pending?.level ?? st.level} reached. Have a look` : levelLine(st)}</span></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/parent/invest/money"><span className="ri"><Icon n="wallet" size={20} /></span><span className="grow"><b>Money in and out</b><span className="muted one">Add money, withdraw, see payments</span></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/parent/statements"><span className="ri"><Icon n="list" size={20} /></span><span className="grow"><b>Statements</b><span className="muted one">Confirmations, monthly statements, tax summaries</span></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/parent/invest/orders"><span className="ri"><Icon n="clock" size={20} /></span><span className="grow"><b>Orders</b><span className="muted one">{waiting.length ? `${plural(waiting.length, 'order')} on the way` : 'Buys, sales and what happened to each'}</span></span>{waiting.length > 0 && <span className="dot inline" aria-hidden="true">{waiting.length}</span>}<Icon n="chev" size={18} /></Link></li>
@@ -118,7 +119,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
       <section className="card total" aria-labelledby="inv-total">
         <div className="lbl" id="inv-total">{teen.nickname}'s investments</div>
         <div className="big">{money(pf.value)}</div>
-        <div className={pf.growth >= 0 ? 'up' : 'down'}>{signed(pf.growth)} ({pctText(pf.pct)}) <span className="muted" style={{ fontWeight: 400 }}>Growth since start</span></div>
+        <SinceStart pf={pf} />
         {pts.length > 1
           ? <TimeChart data={pts} series={[{ key: 'value', label: 'Value', colour: '#1f6b4f', fill: '#1f6b4f14' }, { key: 'put_in', label: 'Put in', colour: '#8a9a93', dash: true, step: true }]}
             summary={`Value over ${rangeWords[range]}: ${money(pts[0].value)} to ${money(pts[pts.length - 1].value)}, with ${money(pts[pts.length - 1].put_in)} put in.`} />
@@ -193,7 +194,7 @@ export function Holdings() {
   if (inv.error) return <Flow side="parent" title="Holdings" onBack={back}><LoadProblem /><Disclaimer /></Flow>
   return (
     <Flow side="parent" title="Holdings" onBack={back}>
-      <div className="card"><div className="row"><div className="grow"><div className="lbl">Total</div><div className="big">{money(pf.value)}</div><div className="muted">{money(pf.put)} put in</div></div>{pf.holdings.length > 0 && <button type="button" className="b sm" id="holdings-sell" onClick={() => setSell(true)}>Sell</button>}</div>{parts.length > 0 && <MixBar parts={parts} />}</div>
+      <div className="card"><div className="row"><div className="grow"><div className="lbl">Total</div><div className="big">{money(pf.value)}</div><SinceStart pf={pf} /><div className="muted">{money(pf.put)} put in</div></div>{pf.holdings.length > 0 && <button type="button" className="b sm" id="holdings-sell" onClick={() => setSell(true)}>Sell</button>}</div>{parts.length > 0 && <MixBar parts={parts} />}</div>
       <Sheet open={sell} onClose={() => setSell(false)} title="Which fund?">
         <ul className="rows card">{pf.holdings.map((h) => <li key={h.etf_code}><Link className="row-link" to={`/parent/invest/sell/${h.etf_code}`}><FundPlant cat={byCode[h.etf_code]?.category ?? ''} size={36} /><span className="grow"><b>{byCode[h.etf_code]?.short_name ?? h.etf_code}</b><span className="muted one">{units(h.units)} units</span></span><b>{money(h.value)}</b></Link></li>)}</ul>
       </Sheet>
@@ -235,7 +236,7 @@ export function FundList({ pick, exclude = [] }: { pick?: (code: string) => void
       <ul className="rows card">
         {shown.map((e) => (
           <li key={e.code}>{pick
-            ? <><button type="button" className="row-link" disabled={!!cantBuy(e)} onClick={() => pick(e.code)}><FundRow e={e} /></button><DocLinks code={e.code} name={e.short_name} /></>
+            ? <><button type="button" className="row-link" disabled={!!cantBuy(e)} onClick={() => pick(e.code)}><FundRow e={e} /></button></>
             : <Link className="row-link" to={`/parent/invest/etf/${e.code}`} data-tour="fund"><FundRow e={e} /></Link>}</li>
         ))}
       </ul>
@@ -250,7 +251,7 @@ function FundRow({ e }: { e: Etf }) {
   return (
     <>
       <FundPlant cat={e.category ?? ''} size={36} />
-      <span className="grow"><b>{e.short_name}</b><span className="muted one">{cantBuy(e) ?? `${e.fee.toFixed(2)}% fee · ${e.risk} risk`}</span></span>
+      <span className="grow"><b>{e.short_name}</b><span className="muted one">{cantBuy(e) ?? <>{e.fee.toFixed(2)}% fee<span className="risk" data-r={RISK_ORDER.indexOf(e.risk) + 1}><i /><i /><i /><i /><i />{e.risk} risk</span></>}</span></span>
       {q && <Spark values={q.sparkY1?.length ? q.sparkY1 : q.spark} />}
       <span className="num"><b>{q ? money(q.price) : '—'}</b>{y1 != null && <span className={y1 >= 0 ? 'up' : 'down'}>{pctText(y1 / 100)} <span className="sr-only">over</span>1Y</span>}</span>
     </>
@@ -456,7 +457,7 @@ export function OrderFlow() {
   }
 
   if (!basket.length) return (
-    <Flow side="parent" title="Choose a fund first" onBack={back}><FundList pick={(code) => setBasket([{ etf_code: code, amount: String(Math.max(inv.minPerEtf, 100)) }])} /></Flow>
+    <Flow side="parent" title="Choose a fund" onBack={back}><p className="pick-cash"><Icon n="wallet" size={18} /><span><b>{money(free)}</b> in {teen.nickname}'s cash account to invest</span></p><FundList pick={(code) => setBasket([{ etf_code: code, amount: String(Math.max(inv.minPerEtf, 100)) }])} /></Flow>
   )
 
   if (step === 1) return (
@@ -735,7 +736,7 @@ export function Milestones() {
       <h2 className="sec">The plan <Info title="Milestones" terms={['milestone', 'credits', 'waiting']}><p>Your teen earns credits from tasks, shout-outs and lessons. When they have enough for the next level, you review it: approving invests that level's amount in the plan's funds and unlocks the next learning topic.</p></Info></h2>
       <div className="facts card" data-tour="milestone">
         <div><span>Amount per level</span><b>{whole(plan.amount)}</b></div>
-        <div><span>Perk</span><b>{plan.perk || 'None set'}</b></div>
+        <div><span>Perk</span><b>{plan.perk || 'None yet'}</b></div>
         <div className="wide"><span>Each level buys</span><b className="norm">{noPlan ? 'Not set' : Object.entries(plan.etf_split).map(([c, p]) => `${p}% ${byCode[c]?.short_name ?? c}`).join(' · ')}</b></div>
       </div>
       <MilestoneShowMe credits={Math.min(st.credits, st.z)} z={st.z} level={st.done.length + 1} teen={teen.nickname} funds={Object.keys(plan.etf_split ?? {}).map((c) => byCode[c]?.short_name ?? c).join(' and ')} />
@@ -816,7 +817,7 @@ export function MilestoneFlow() {
       <div className="card ms-hero"><div className="ring-done" aria-hidden="true"><span>{Number(st.pending.credits_total) || amount}</span></div><div><b>{plural(Number(st.pending.credits_total) || amount, 'credit')}</b><span className="muted one">earned from tasks and lessons</span></div></div>
       <div className="facts card">
         <div><span>Invests</span><b>{money(amount)}</b></div>
-        <div><span>Perk</span><b>{perk || 'None set'}</b></div>
+        <div><span>Perk</span><b>{perk || 'None'}</b></div>
         <div className="wide"><span>Buys</span><b className="norm">{Object.keys(split).length ? Object.entries(split).map(([c, p]) => `${p}% ${byCode[c]?.short_name ?? c}`).join(' · ') : 'Not set yet'}</b></div>
         {nextTopic && <div className="wide"><span>Unlocks</span><b className="norm">New topic: {nextTopic.title}</b></div>}
       </div>

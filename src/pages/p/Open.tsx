@@ -328,6 +328,7 @@ function CheckStep({ acct, p, go, hasTeens }: { acct: AccountState; p: ParentLeg
   )
   return (
     <>
+      <p>Check each line. When you submit, we check your identity with these details, and tell you here when it’s done.</p>
       <ul className="rows card">
         {row('Your name', [p.legal_first_name, p.legal_middle_names, p.legal_last_name].filter(Boolean).join(' '), 'you')}
         {row('Date of birth', p.date_of_birth ? longDate(p.date_of_birth) : '', 'you')}
@@ -342,7 +343,6 @@ function CheckStep({ acct, p, go, hasTeens }: { acct: AccountState; p: ParentLeg
       </ul>
       {acct.teens.some((t) => t.account_name) && <p className="hint">“ATF” means “as trustee for”: you hold the account for your teen.</p>}
       {!hasTeens && !acct.own_name && <p className="hint">Add a teen to open an account for them. You can do it after this.</p>}
-      <p className="hint">When you submit, we check your identity with the details above. We'll tell you here when it's done.</p>
     </>
   )
 }

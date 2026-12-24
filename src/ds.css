@@ -298,3 +298,35 @@ a.note { text-decoration: none; }
 
 /* Keyboard focus is never left under the bars that stay at the top and bottom. */
 html { scroll-padding: 76px 0 150px; }
+
+/* ------------------------------------------------------------------ Improvement round 1 */
+.since { font-size: 15px; color: var(--muted); }
+.hero .since { color: #d7eade; }
+.since .up, .since .down { font-weight: 600; }
+.since-day { display: block; font-size: 13px; }
+/* The cash button is 44 px tall: the level line sits below it, never under it. */
+.teenbar .tb-level { margin-top: 0; }
+/* On a phone the Invest button is always in view; its sticky box is the whole page, not the last column. */
+@media (max-width: 999px) { .cols:has(.sticky-cta), .col-side:has(.sticky-cta) { display: contents; } }
+.wk-none { margin: 10px 0 0; }
+.caught { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: #e3eee6; margin-bottom: 4px; }
+.caught svg { flex: none; color: var(--up); }
+.pick-cash { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; }
+.pick-cash svg { flex: none; color: var(--muted); }
+/* Risk as filled blocks and words, never colour alone. */
+.risk { white-space: nowrap; display: flex; align-items: center; gap: 3px; margin-top: 2px; }
+.risk i { width: 9px; height: 6px; border-radius: 2px; background: #cbd6d0; }
+.risk i:last-of-type { margin-right: 5px; }
+.risk[data-r="1"] i:nth-child(-n+1), .risk[data-r="2"] i:nth-child(-n+2), .risk[data-r="3"] i:nth-child(-n+3), .risk[data-r="4"] i:nth-child(-n+4), .risk[data-r="5"] i { background: #1d4a3b; }
+.search { background: #fff; }
+.search input { background: transparent; }
+.big .small { font-size: 16px; letter-spacing: 0; font-weight: 400; }
+/* The path's dots stop at a topic's name instead of running behind it. */
+.nlabel { background: var(--page-teen); border-radius: 10px; padding: 2px 8px; }
+@media (hover: hover) and (pointer: fine) { .touch-only { display: none; } }
+@media (max-width: 480px) { .rows .row-link .spark { width: 44px; } .caught { align-items: flex-start; } }
+.lesson-pic { display: block; width: 100%; height: 132px; border-radius: 20px; margin-bottom: 12px; }
+.lesson-pic + .muted + .kp .kpcard p { min-height: 170px; }
+/* Beside the words on a wide screen, so the number never covers the picture. */
+@media (min-width: 1000px) { .rd-tabs:not(.glass):not(.rail) a { position: relative; } .rd-tabs:not(.glass):not(.rail) a .ic { position: static; } .rd-tabs:not(.glass):not(.rail) a .dot { top: 50%; right: 12px; left: auto; transform: translateY(-50%); } }
+@media (min-width: 700px) { .lesson-pic { height: 210px; } }

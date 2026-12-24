@@ -63,6 +63,7 @@ export default function ParentLogin() {
         <b>New here?</b>
         <p className="fine" style={{ marginTop: 4 }}>Create a family account, then add your teen.</p>
         <Link className="btn wide" to="/parent/signup">Create family account</Link>
+        <p className="fine" style={{ textAlign: 'center' }}>You’ll need an invite code for a new account.</p>
       </div>
       <Assure lines={['Two locks on your account: your password and your authenticator app.', 'Only you can move or invest money. Your teen can look, never touch.']} />
     </Layout>

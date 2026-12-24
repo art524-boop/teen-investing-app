@@ -46,6 +46,8 @@ await Promise.all(sizes.flatMap((size) => ['public', 'parent', 'teen'].map(async
   if (!rows.length) return
   const opts = { ...SIZES[size], reducedMotion: 'reduce', serviceWorkers: 'block' }
   const ctx = who === 'public' ? await b.newContext(opts) : await signedIn(b, who === 'parent' ? parent : teen, opts)
+  // TIPS=off: the screens as they look after the first visit, with the one-time tips already closed.
+  if (process.env.TIPS === 'off') await ctx.addInitScript(() => { const g = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return /^tip:/.test(k) ? '1' : g.call(this, k) } })
   const p = await ctx.newPage()
   let errs = []
   p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)) })

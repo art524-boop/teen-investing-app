@@ -1,10 +1,11 @@
 // Stage 15: the plainer home a 16 or 17-year-old can choose under Me. Money first, then the next
 // level, tasks and the next lesson. The garden, badges and every rule stay as they are, one tap away.
+import { SinceStart } from '../../components/SinceStart'
 import { Link } from '../../lib/router'
 import { useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { usePortfolio, usePortfolioHistory, pctText } from '../../lib/portfolio'
-import { buying, money, signed } from '../../lib/invest'
+import { usePortfolio, usePortfolioHistory } from '../../lib/portfolio'
+import { buying, money } from '../../lib/invest'
 import { nextModule, plural } from '../../lib/stats'
 import { Disclaimer, Icon, LoadProblem, RowsLoading, Spark } from '../../components/rd'
 import { TShell, useLevel, useReady } from './common'
@@ -32,7 +33,7 @@ export function SimpleHome({ teen }: { teen: TeenLite }) {
             <div className="hero-row">
               <div>
                 <div className="big">{money(pf.value)}</div>
-                <div className={pf.growth >= 0 ? 'up' : 'down'}>{signed(pf.growth)} ({pctText(pf.pct)}) <span className="hero-k">Growth since start</span></div>
+                <SinceStart pf={pf} />
               </div>
               {spark.length > 1 && <Spark values={spark} up={pf.growth >= 0} />}
             </div>

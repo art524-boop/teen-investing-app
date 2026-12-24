@@ -507,17 +507,18 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
   const vals = data.flatMap((d) => series.map((s) => val(d, s.key)))
   const lo0 = Math.min(...vals), hi0 = Math.max(...vals)
   const zeroBase = series.some((s) => s.step)
-  // Round axis numbers: lo, lo + step, lo + 2 steps, with step 1, 2, 2.5 or 5 × 10^k, covering every point.
-  const top0 = hi0 * 1.02, span = Math.max((zeroBase ? top0 : top0 - lo0) / 2, 0.5)
-  const mag = 10 ** Math.floor(Math.log10(span))
-  let step = 0, lo = 0
-  for (let k = 0; k < 12 && !step; k++) {
-    const m = [1, 2, 2.5, 5][k % 4] * mag * 10 ** Math.floor(k / 4)
+  // Round axis numbers: two to five equal steps of 1, 2, 2.5 or 5 × 10^k that cover every point and
+  // leave the least empty space above it. A chart of dollars put in starts at zero; a price doesn't have to.
+  const top0 = Math.max(hi0 * 1.02, lo0 + 0.5), room = zeroBase ? top0 : top0 - lo0
+  let best = { lo: 0, step: top0 / 2, n: 2 }
+  const mag = 10 ** Math.floor(Math.log10(room))
+  let gap = Infinity
+  for (const m of [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5].map((k) => k * mag)) {
     const l = zeroBase ? 0 : Math.floor(lo0 / m) * m
-    if (m >= span * 0.9 && l + 2 * m >= top0) { step = m; lo = l }
+    const n = Math.max(2, Math.ceil((top0 - l) / m - 1e-9))
+    if (n <= 5 && n * m < gap - 1e-9) { best = { lo: l, step: m, n }; gap = n * m }
   }
-  if (!step) { step = span; lo = 0 }
-  const hi = lo + 2 * step
+  const { lo } = best, hi = lo + best.n * best.step
   const x = (d: string) => L + ((dms(d) - t0) / (t1 - t0)) * (w - L - Rr)
   const y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B)
   // Ticks: the 1st of each month (or each week when the range is shorter than ~2 months), thinned evenly.
@@ -535,13 +536,13 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
   }
   const every = Math.max(1, Math.ceil(ticks.length / Math.max(1, Math.floor((w - L) / 56))))
   const shown = ticks.filter((_, i) => i % every === 0)
-  const fmtAx = (v: number) => `${unit}${v >= 1000 ? `${(v / 1000).toFixed(v % 1000 ? 1 : 0)}k` : Math.round(v * 100) / 100}`
+  const fmtAx = (v: number) => `${unit}${v >= 10000 ? `${Math.round(v / 100) / 10}k` : (Math.round(v * 100) / 100).toLocaleString('en-AU')}`
   return (
     <div className="tchart-wrap">
       <div className="tchart" ref={ref} style={{ height: H }}>
         <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} role="img" aria-label={summary}>
           <g fontSize="12" fill="#5b6b64" className="ax-y">
-            {[lo, (lo + hi) / 2, hi].map((v, k) => <g key={k}><line x1={L} x2={w - Rr} y1={y(v)} y2={y(v)} stroke="#e8eeea" /><text x={L - 6} y={y(v) + 4} textAnchor="end">{fmtAx(v)}</text></g>)}
+            {Array.from({ length: best.n + 1 }, (_, k) => lo + k * best.step).map((v, k) => <g key={k}><line x1={L} x2={w - Rr} y1={y(v)} y2={y(v)} stroke="#e8eeea" /><text x={L - 6} y={y(v) + 4} textAnchor="end">{fmtAx(v)}</text></g>)}
           </g>
           <g fontSize="12" fill="#5b6b64" className="ax-x">
             {shown.map((t) => <text key={t.d} x={Math.min(Math.max(x(t.d), L + 14), w - Rr - 16)} y={H - 5} textAnchor="middle">{t.t}</text>)}

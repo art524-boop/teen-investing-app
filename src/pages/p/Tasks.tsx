@@ -79,7 +79,13 @@ function ToApprove() {
   ].sort((a, b) => a.at.localeCompare(b.at))
   const [list, more] = useMore(items)
   if (fam.loading) return <Spinner />
-  if (!items.length) return <Empty icon="task" title="All caught up" text="When your teen marks a task done, it shows up here." />
+  if (!items.length) return (
+    <>
+      <div className="caught" role="status"><Icon n="check" size={20} /><span><b>All caught up</b><span className="muted one">When your teen marks a task done, it shows up here.</span></span></div>
+      <h2 className="sec">Open tasks</h2>
+      <TaskList />
+    </>
+  )
   const subs = items.flatMap((it) => (it.kind === 'task' ? [it.sub] : []))
   return (
     <>

@@ -450,7 +450,7 @@ try {
   await tTab('Money')
   await t.locator('#money-total').waitFor()
   check(await t.getByText(/practice money/i).count() === 0, 'teen Money: no "practice money" wording')
-  check(await seen(t.getByText('Growth since start')), 'teen Money: "Growth since start"')
+  check(await seen(t.getByText(/(Up|Down) \$[\d.,]+ .*since start|Nothing invested yet/)), 'teen Money: up or down since start')
   const chips = (await t.getByRole('group', { name: /range/i }).getByRole('button').allInnerTexts().catch(() => [])).map((s) => s.trim())
   // Only ranges with data behind them: none before the first order, never 1D or 5Y without the prices.
   check(chips.length === 0 || (chips[0] === '5D' && chips.at(-1) === 'All' && !chips.includes('1D') && !chips.includes('5Y')), `chart ranges: ${chips.join(' · ') || 'none yet'}`)
