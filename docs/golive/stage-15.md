@@ -85,3 +85,11 @@ On a private demo copy and one made-up test family only. Never a real family, ne
 - Publish what the security items were.
 - An older installed app shows "3 credits" for a lesson if the family chose 5 or 10, until it updates itself.
 
+## Proof
+Version 0.10.0, the one families use now, was built from `main` and run on a local copy of the new database (062 to 075, new server functions, `garden_2027` at 0, as between steps 2 and 5). It passed 12 browser suites: sign-up, account opening, deposits and withdrawals, orders, waiting orders, milestones, tasks, quizzes, the teen's screens and the demo. The suites' expected words were updated where the server's own wording changed on purpose.
+
+Two differences a family could notice before step 4:
+- After too many wrong PINs, a teen reads "a login rests for 15 minutes" instead of the old sentence.
+- The parent's Teens page no longer shows "Locked" for that teen. Reset PIN still works.
+
+Not proved: the same steps on the live database itself, its size, or its log-in tables' owner rights (070). That is why each file has a check and a place to stop.

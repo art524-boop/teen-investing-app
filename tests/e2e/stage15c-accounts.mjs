@@ -173,9 +173,9 @@ await part('lost everything but the email', async () => {
   const g = await makeFamily({ parent: 'Bo', domain: DOMAIN }); await g.parentSession()
   const p = await open(null), next = `R3-${Date.now()}-reset`
   const again = async () => { await p.getByLabel(/New password/).fill(next); await p.getByLabel(/again/).fill(next); await btn(p, 'Next').click(); await p.click('#lost-link') }
+  sql('delete from private.password_resets') // the local copy only: the limit per network isn't what this checks
   await p.goto(`${APP}/parent/forgot`); await p.getByLabel(/Email/).fill(g.email); await p.locator('main button[type=submit]').click()
   await p.goto(link(await mail(g.email, 'password')) || APP)
-  if (!(await seen(p.getByLabel(/New password/)))) console.log('DEBUG', p.url(), await text(p), link(await mail(g.email, 'password')).slice(0, 60))
   await again(); check(true, 'the reset link asks for the authenticator, with a way out')
   await p.click('#ask-recovery')
   check(await seen(p.locator('#recovery-asked')), 'the request is sent')

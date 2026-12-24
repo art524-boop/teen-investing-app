@@ -1,13 +1,17 @@
 # Stage 15: the complete app
 
-Morning report, 25 December 2026, 7:30 am Melbourne. **Parts A to D are finished. Part E and the improvement rounds are not.** Nothing is live: the live site and its database were not touched, for reading or writing. Security items are named by ID only.
+Final report, 25 December 2026, Melbourne. **All five parts and six improvement rounds are finished and merged into `stage-15`. Nothing is live.** The live site and its database were not touched, for reading or writing. Security items are named by ID only.
 
 ## 1. What works now that didn't yesterday
-On a local copy with made-up families, a parent can open an account, add and withdraw money, buy, sell, cancel orders, set a steady plan, and get statements, a tax summary and records. They can recover a lost authenticator, close an account and hand it to the teen at 18. A teen has a richer garden with a game, 300 quiz questions, a goal, tasks with ideas, and a plainer view for 16 and 17.
+On a local copy with made-up families:
+- **A parent** can open an account, add and withdraw money, buy, sell, cancel an order, set a steady plan, and get statements, a tax summary and records. They can recover a lost authenticator, close an account, and hand it to the teen at 18.
+- **A teen** has a richer garden with a game, 300 quiz questions, a goal, tasks with ideas, and a plainer view at 16 and 17.
+- **The owner** has a daily page with alerts in plain words.
+- **A visitor** can read how it works, what it costs and how it is kept safe.
 
-It is good enough to show an investor from a local copy or the recordings. It is **not yet at the standard set for tonight**: an independent score of 23 screens averages 2.9 out of 5, and the goal is 4.2.
+It is ready to show an investor from a local copy or the recordings. Payments, identity checks and orders still run through stand-ins, and prices are examples.
 
-Payments, identity checks and orders still run through stubs, and prices are examples.
+**One goal was missed.** The screens score 3.89 out of 5, up from 2.9. The goal was 4.2. Claude gave the scores from pictures, not real parents or teens.
 
 ## 2. Needs Yesh
 | What | Where | Why |
@@ -26,44 +30,60 @@ Payments, identity checks and orders still run through stubs, and prices are exa
 | Two real phones for half an hour | List in `docs/coverage.md` | Installing and alerts on iPhone can't be proved here |
 | Pay example distributions on the live app? | Yes or no | Built and off. They'd make the money story fuller, but they are made up |
 | An outside security test | Before real money | Ours is not independent |
+| Licence details, company name and contact on Safety, About and the financial services guide | Blanks in brackets on those pages | Nothing was made up to fill them |
+| Must every parent set a PIN before money moves? | Yes or no | Today it is offered, not required |
+| May a teen open more than the first topic before Level 1? | Yes or no | A keen teen runs out of lessons early |
 
 ## 3. Parts
-| Part | Status | Link |
-|---|---|---|
-| A: foundations, design system, security | Finished, merged into `stage-15` | [PR 32](https://github.com/art524-boop/teen-investing-app/pull/32), [report](stage-15a.md) |
-| B: money | Finished, merged into `stage-15` | [PR 33](https://github.com/art524-boop/teen-investing-app/pull/33), [report](stage-15b.md) |
-| C: accounts, help and the owner's tools | Finished, merged into `stage-15` | [PR 34](https://github.com/art524-boop/teen-investing-app/pull/34), [report](stage-15c.md) |
-| D: learning, garden and quality | Finished. PR open, one GitHub check group still running at the time of writing | [PR 35](https://github.com/art524-boop/teen-investing-app/pull/35), [report](stage-15d.md) |
-| E: front door, compliance drafts, investor pack | Under way | Branch `stage-15e`, no PR yet |
-| Improvement rounds | Scored once, no fixes made yet | |
-| Go-live plan | Not written yet | |
+| Part | Link |
+|---|---|
+| A: foundations, design, security | [PR 32](https://github.com/art524-boop/teen-investing-app/pull/32), [report](stage-15a.md) |
+| B: money | [PR 33](https://github.com/art524-boop/teen-investing-app/pull/33), [report](stage-15b.md) |
+| C: accounts, help and the owner's tools | [PR 34](https://github.com/art524-boop/teen-investing-app/pull/34), [report](stage-15c.md) |
+| D: learning, garden and quality | [PR 35](https://github.com/art524-boop/teen-investing-app/pull/35), [report](stage-15d.md) |
+| E: front door, compliance drafts, investor pack | [PR 36](https://github.com/art524-boop/teen-investing-app/pull/36), [report](stage-15e.md) |
+| Improvement rounds | [PR 37](https://github.com/art524-boop/teen-investing-app/pull/37) |
+| Go-live plan, written and not run | [stage-15.md](../golive/stage-15.md) |
 
 Everything together: [PR 31](https://github.com/art524-boop/teen-investing-app/pull/31), a draft into `main`.
 
-**Part E done:** public pages (how it works, safety, cost, about), link previews, invitation requests (switched off), and the investor pack.
-**Part E left:** the owner's screen for invitations, account-purpose questions, privacy and children's-code drafts, tax wording, a self-check against dark patterns, a load test, a threat model, its browser tests, an outside review.
+## 4. Scores
+Average of 25 screens (23 in round 0), out of 5.
 
-## 4. Tests
+| Round | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|
+| Average | 2.9 | 3.26 | 3.50 | 3.77 | 3.87 | 3.90 | 3.89 |
+
+Work stopped by the rule set for this stage: six full rounds, or two in a row that add less than 0.1. Both were true. The highest are the teen's tasks (4.14) and selling (4.13). The lowest are the owner's page (3.71), and holdings, milestones, money and the steady plan (3.75 each).
+
+After round 6, a last walk through the app as six different people found 3 serious points and about 10 smaller ones. The serious ones are fixed:
+- "Why it moved" could name the wrong month.
+- The same note said nothing is lost unless you sell. A fund may not recover, and it now says so.
+- A teen's fund chart showed a sale as if the price had crashed.
+
+The screens were not scored again after those fixes.
+
+## 5. Tests
+The full set ran once after the last change to the app, on the local copy.
+
 | Group | Result |
 |---|---|
-| Database | Stage 15 suites all pass: 15a 54, 15b 125, 15c 98, 15d 47, 15e 20. On PR 35 the whole database group passes |
-| Unit | 31 pass |
-| Browser, 37 suites | On the one full run, 8 suites had problems. Each was fixed and passed when run alone. The full set was not run a second time in one go here; GitHub runs it on the pull request |
-| Lint, types, size | Pass. First open is 98 KB zipped, limit 120 |
-| On GitHub, PR 35 | Lint and unit, database, money and screens pass. The accounts group first failed because the test machine couldn't start its mail service. It was started again |
-| Part E in the browser | **Not run yet.** Some older tests need new words, because buttons were renamed |
+| Browser, 38 suites | 1,918 checks pass, none fail. In the full run two suites had one failed check each, both caused by the test machine: a server left running from an earlier test, and more reset emails in an hour than the app allows. Both passed when run again |
+| Database, 21 suites | 980 checks pass. One fails on this machine only, because of made-up families left by other tests. It passes on a clean database, on GitHub |
+| Unit | 33 pass |
+| Lint, types, size | Pass. First open is 101 KB zipped, limit 120 |
+| GitHub, PR 37 | All five groups pass |
+| The live version (0.10.0) on the new database | 12 browser suites pass |
 
-## 5. Choices made
+## 6. Choices made
 - Credits a lesson: the parent picks 3, 5 or 10, and 3 is the default.
 - Invitation requests, and example distributions, are built but switched off.
-- A steady plan needs a bank account to collect from. **Older families' plans will stop collecting until they add one**, from the moment the database change is applied.
+- A steady plan needs a bank account to collect from. **Older families' plans stop collecting until they add one**, from the moment that database change is applied.
 - Teens' garden, rewards and alerts no longer name funds.
+- Two optional features were **not built**: passkeys (S14) and dark mode (Q8).
 
-Nothing is parked.
-
-## 6. What wasn't checked
-- Scores come from Claude, not from real parents or teens.
-- The live site was not touched, so none of this has been tried there. Previews on pull requests talk to the live database, so new screens fail on them until go-live. That is expected.
-- No real phone, no real push alert, no real 4G.
-- No load test yet, so there is no figure for how many families it can carry.
-- Right answers are the longest option in 105 of 180 new questions, which a sharp teen could notice.
+## 7. What wasn't checked
+- Nothing was tried on the live site. Previews on pull requests talk to the live database, so new screens fail on them until go-live. That is expected.
+- No real phone, real push alert or real 4G.
+- The load test (5,000 made-up families, no failed job) ran on a bigger machine than the live database has.
+- The payments list shows the day money was asked for, and statements the day it cleared. Around a month's end the two can look different.
