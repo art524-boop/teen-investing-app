@@ -33,7 +33,7 @@ export default function ParentLogin() {
       )
     }
     if (!['parent', 'owner'].includes(String((data.user?.app_metadata as Record<string, unknown>)?.role))) {
-      await supabase.auth.signOut()
+      await supabase.auth.signOut({ scope: 'local' })
       await refresh()
       return setError('This login is for parents. Teens log in with their username and PIN.')
     }

@@ -1,0 +1,43 @@
+# Data map
+
+Every kind of personal information the app holds: why, who can see it, where it goes, and when it goes.
+Kept with the code so a change to one is a change to both. **Needs legal review** before real money.
+
+Everything is stored in the database's Sydney region. "Server only" means no phone can read it, not even the parent's.
+
+| What | Why | Who can see it | Where it goes | When it is deleted |
+|---|---|---|---|---|
+| Parent's email, first name | Logging in, writing to them | The parent; the owner sees a masked email | The email sender, once there is one | With the family |
+| Password, authenticator secret | Logging in | Nobody. Stored scrambled or encrypted by the sign-in service | Nowhere | With the login |
+| Parent PIN, backup codes | Quick unlock; getting back in | Nobody. Only a scrambled copy is kept | Nowhere | When replaced, or with the family |
+| Teen's nickname, age, avatar, username | The teen's own space | The teen, their parent | Nowhere | With the family |
+| Teen's PIN | Logging in | Nobody. Only a scrambled copy is kept | Nowhere | When replaced, or with the family |
+| Parent's legal name, other names, birth date, address, mobile, tax countries, public role | The law asks who holds an account | The parent. The owner sees results, not details | The identity checker, once there is one | Years set by law after closing |
+| Teen's legal name and birth date | The account is held for them | The parent | The broker, once there is one | Years set by law after closing |
+| Tax file number | Not collected. Only the choice "given", "later" or "not provided" | The parent | Nowhere | With the family |
+| Bank account name, BSB, last 3 digits | Paying money out | The parent | The payment provider holds the full number | Years set by law after closing |
+| Tasks, notes, ideas, shout-outs, credits | What the app is for | The family | Nowhere | With the family |
+| Lesson attempts and scores | Showing progress | The family | Nowhere | With the family |
+| Orders, payments, statements, tax parcels | Money records | The family; the owner by reference | The broker and payment provider, once there are ones | Years set by law after closing |
+| History of actions | Showing who did what | The parent | Nowhere | With the family, except money records |
+| Signed-in phones: type and browser, last used | Spotting someone else | The parent | Nowhere | When logged out; a phone not seen for a year is forgotten |
+| Help messages | Answering | The person who wrote, the owner | The email sender, if they weren't logged in | Set in Settings; complaints kept longer |
+| Alerts | Telling people | The person | The phone's push service (title only, no amounts) | 1 year |
+| Emails waiting or sent | Telling people | Server only | The email sender | 90 days |
+| Sign-in limits: scrambled phone or network address | Stopping guessing | Server only | Nowhere | 1 day |
+| App errors, with names, amounts and addresses taken out | Fixing faults | The owner | Nowhere | 90 days |
+
+**Never collected:** a teen's email, phone, photo or location; contacts; advertising ids. No outside analytics.
+
+## Deleting
+A parent can delete everything from Account, Privacy. Money is closed first, then the logins and family records go.
+What the law makes a business keep moves to a locked table with no nickname, tasks or lessons in it. The number of years
+is a setting (`keep_years`, now 7) and the lawyer must confirm it. Jobs delete the rest on time by themselves.
+
+## Companies involved
+| Company | What for | Agreement |
+|---|---|---|
+| Supabase | Database and sign-in, Sydney | To be listed and checked by the lawyer |
+| Netlify | Serves the app's files. Holds no family data | To be listed and checked by the lawyer |
+| Phone makers' push services | Deliver alerts | Their standard terms |
+| Identity, payment, broker, price and email providers | Not chosen yet | None yet |

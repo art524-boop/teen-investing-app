@@ -39,6 +39,6 @@ export async function openAccount({ email, password, secret, totp }) {
   const latest = Object.values(Object.fromEntries((docs ?? []).reverse().map((d) => [d.kind, d.id])))
   await rpc('accept_documents', { p_ids: latest })
   const done = await rpc('submit_account_opening')
-  await c.auth.signOut().catch(() => {})
+  await c.auth.signOut({ scope: 'local' }).catch(() => {})
   return done
 }
