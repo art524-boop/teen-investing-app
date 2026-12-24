@@ -1,21 +1,25 @@
 // What our emails look like, and who sends them. No personal details beyond the message itself:
 // amounts, names and account numbers stay in the app.
-export interface Mail { to: string; subject: string; body: string; url?: string | null; unsubscribe?: string | null }
+export interface Mail { to: string; subject: string; body: string; url?: string | null; unsubscribe?: string | null; kind?: string }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 export function render(m: Mail, app: { name: string; site: string }): { html: string; text: string } {
   const link = m.url && m.url.startsWith('/') ? app.site + m.url : null
-  const stop = m.unsubscribe ? `${app.site}/unsubscribe?k=${m.unsubscribe}` : null
-  const why = stop ? 'You asked for news by email.' : 'We send this because it is about your account. It can’t be switched off.'
-  const text = [m.subject, '', m.body, link ? `\nOpen the app: ${link}` : '', '', 'We will never ask for your password, PIN or codes.', why, stop ? `Stop these emails: ${stop}` : ''].filter((x, i) => x || i < 3).join('\n')
+  // Someone who asked for an invitation has no account: other words, and a link to delete the address.
+  const ask = m.kind === 'invitation' && !!link
+  const button = ask ? 'Confirm my email' : 'Open the app'
+  const stop = ask ? link!.replace('do=confirm', 'do=remove') : m.unsubscribe ? `${app.site}/unsubscribe?k=${m.unsubscribe}` : null
+  const stopWords = ask ? 'Delete my email' : 'Stop these emails'
+  const why = ask ? 'Someone typed this address on our invitation page.' : stop ? 'You asked for news by email.' : 'We send this because it is about your account. It can’t be switched off.'
+  const text = [m.subject, '', m.body, link ? `\n${button}: ${link}` : '', '', 'We will never ask for your password, PIN or codes.', why, stop ? `${stopWords}: ${stop}` : ''].filter((x, i) => x || i < 3).join('\n')
   const html = `<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(m.subject)}</title></head>
 <body style="margin:0;background:#f3f7f1;font-family:Lexend,Verdana,Arial,sans-serif;color:#13201b"><div style="max-width:520px;margin:0 auto;padding:24px 16px">
 <p style="margin:0 0 16px;font-weight:700;color:#1d4a3b">${esc(app.name)}</p>
 <div style="background:#fff;border-radius:16px;padding:24px"><h1 style="font-size:20px;line-height:1.3;margin:0 0 12px">${esc(m.subject)}</h1>
 <p style="font-size:16px;line-height:1.5;margin:0;white-space:pre-line">${esc(m.body)}</p>${link ? `
-<p style="margin:20px 0 0"><a href="${esc(link)}" style="display:inline-block;background:#1d4a3b;color:#fff;text-decoration:none;border-radius:12px;padding:13px 20px;font-weight:600">Open the app</a></p>` : ''}</div>
-<p style="font-size:13px;line-height:1.5;color:#4b5d55;margin:16px 4px 0">We will never ask for your password, PIN or codes. ${why}${stop ? ` <a href="${esc(stop)}" style="color:#1d4a3b">Stop these emails</a>.` : ''}</p>
+<p style="margin:20px 0 0"><a href="${esc(link)}" style="display:inline-block;background:#1d4a3b;color:#fff;text-decoration:none;border-radius:12px;padding:13px 20px;font-weight:600">${button}</a></p>` : ''}</div>
+<p style="font-size:13px;line-height:1.5;color:#4b5d55;margin:16px 4px 0">We will never ask for your password, PIN or codes. ${why}${stop ? ` <a href="${esc(stop)}" style="color:#1d4a3b">${stopWords}</a>.` : ''}</p>
 </div></body></html>`
   return { html, text }
 }

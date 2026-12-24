@@ -2,7 +2,7 @@
 -- Adds only. Version 0.10.0 keeps working with it.
 
 -- ------------------------------------------------------------------ asking for an invitation (W1)
--- Off until the owner turns it on: app_settings.invitations_open = 1.
+-- Off until the owner turns it on (app_settings.invitations_open = 1) and an email sender is connected.
 insert into public.app_settings (key, value, note) values ('invitations_open', 0, '1 lets parents ask for an invitation on the public page') on conflict do nothing;
 
 create table private.invitation_requests (
@@ -11,6 +11,7 @@ create table private.invitation_requests (
   key          uuid not null unique default gen_random_uuid(), -- in the emailed links: confirm, or remove
   network      text not null, -- a hash, only for the daily limit; cleared after a day
   asked_at     timestamptz not null default now(),
+  mailed_at    timestamptz not null default now(), -- the last email to confirm; one a day at most
   confirmed_at timestamptz,
   answered_at  timestamptz
 );
@@ -20,7 +21,7 @@ comment on table private.invitation_requests is 'A parent''s email and nothing e
 
 create or replace function public.invitations_open()
 returns boolean language sql stable security definer set search_path = '' as $$
-  select coalesce(private.setting('invitations_open'), 0) = 1 $$;
+  select coalesce(private.setting('invitations_open'), 0) = 1 and private.provider('email') <> 'stub' $$;
 revoke all on function public.invitations_open() from public;
 grant execute on function public.invitations_open() to anon, authenticated;
 
@@ -30,16 +31,23 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_email text := lower(btrim(coalesce(p_email, '')));
   h jsonb := coalesce(nullif(current_setting('request.headers', true), '')::jsonb, '{}');
-  v_net text := private.sha('ask:' || coalesce(h ->> 'cf-connecting-ip', h ->> 'x-real-ip', h ->> 'user-agent', ''));
-  v_key uuid;
+  v_ip text := coalesce(h ->> 'cf-connecting-ip', h ->> 'x-real-ip', h ->> 'user-agent', '');
+  v_net text; v_key uuid;
 begin
   if not public.invitations_open() then raise exception 'We aren''t taking requests yet.' using hint = 'closed'; end if;
   if v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$' or char_length(v_email) > 254 then raise exception 'Check the email address.'; end if;
   if p_adult is not true then raise exception 'This is for parents and guardians, 18 or over.'; end if;
   if p_consent is not true then raise exception 'Tick the box so we can email you.'; end if;
-  if (select count(*) from private.invitation_requests where network = v_net and asked_at > now() - interval '1 day') < 5
-     and (select count(*) from private.invitation_requests where asked_at > now() - interval '1 day') < 500 then
-    insert into private.invitation_requests (email, network) values (v_email, v_net) on conflict (email) do nothing returning key into v_key;
+  -- One home connection can hold a huge number of version 6 addresses, so they count as one.
+  begin if family(v_ip::inet) = 6 then v_ip := network(set_masklen(v_ip::inet, 64))::text; end if; exception when others then null; end;
+  v_net := private.sha('ask:' || v_ip);
+  perform pg_advisory_xact_lock(hashtext('ask_invitation'));
+  if (select count(*) from private.invitation_requests where network = v_net and mailed_at > now() - interval '1 day') < 5
+     and (select count(*) from private.invitation_requests where mailed_at > now() - interval '1 day') < 500 then
+    insert into private.invitation_requests as q (email, network) values (v_email, v_net)
+      on conflict (email) do update set mailed_at = now(), network = excluded.network
+        where q.confirmed_at is null and q.mailed_at < now() - interval '1 day'
+      returning key into v_key;
     if v_key is not null then
       insert into private.email_outbox (kind, subject, body, url, to_email)
       values ('invitation', 'Please confirm your email', 'You asked for an invitation. Tap the button to confirm it was you. If it wasn''t, do nothing and we delete your email in 7 days.', '/invitation?do=confirm&k=' || v_key, v_email);
@@ -54,6 +62,7 @@ create or replace function public.invitation_link(p_key uuid, p_do text)
 returns boolean language plpgsql security definer set search_path = '' as $$
 begin
   if p_do = 'remove' then
+    delete from private.email_outbox where kind = 'invitation' and to_email = (select email from private.invitation_requests where key = p_key);
     delete from private.invitation_requests where key = p_key;
   elsif p_do = 'confirm' then
     update private.invitation_requests set confirmed_at = coalesce(confirmed_at, now()) where key = p_key;
@@ -69,6 +78,7 @@ begin
   perform private.require_owner();
   return jsonb_build_object('open', public.invitations_open(),
     'waiting', (select count(*) from private.invitation_requests where confirmed_at is not null and answered_at is null),
+    'full_today', (select count(*) from private.invitation_requests where mailed_at > now() - interval '1 day') >= 500,
     'unconfirmed', (select count(*) from private.invitation_requests where confirmed_at is null),
     'list', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'email', email, 'confirmed_at', confirmed_at, 'answered_at', answered_at) order by confirmed_at), '[]'::jsonb)
                from (select * from private.invitation_requests where confirmed_at is not null order by answered_at nulls first, confirmed_at limit 200) x));
@@ -87,8 +97,10 @@ grant execute on function public.owner_invitations(), public.owner_invitation_an
 
 create or replace function private.invitations_tidy()
 returns void language sql security definer set search_path = '' as $$
-  delete from private.invitation_requests where (confirmed_at is null and asked_at < now() - interval '7 days') or asked_at < now() - interval '1 year';
-  update private.invitation_requests set network = '' where network <> '' and asked_at < now() - interval '1 day';
+  delete from private.invitation_requests where (confirmed_at is null and mailed_at < now() - interval '7 days') or asked_at < now() - interval '1 year';
+  delete from private.email_outbox o where kind = 'invitation' and (created_at < now() - interval '7 days'
+    or not exists (select 1 from private.invitation_requests q where q.email = o.to_email));
+  update private.invitation_requests set network = '' where network <> '' and mailed_at < now() - interval '1 day';
 $$;
 revoke all on function private.invitations_tidy() from public, anon, authenticated;
 do $do$

@@ -234,7 +234,7 @@ function OwnerFamilies() {
 
 interface Code { id: string; hint: string; max_uses: number; uses: number; expires_at: string; note: string | null; created_at: string; disabled_at: string | null; status: string }
 
-interface Asked { open: boolean; waiting: number; unconfirmed: number; list: { id: string; email: string; confirmed_at: string; answered_at: string | null }[] }
+interface Asked { open: boolean; full_today: boolean; waiting: number; unconfirmed: number; list: { id: string; email: string; confirmed_at: string; answered_at: string | null }[] }
 
 /** Parents who asked for an invitation on the public page and confirmed their email. */
 function Invitations() {
@@ -255,7 +255,8 @@ function Invitations() {
   return (
     <div className="card" id="invitations">
       <b>Requests for an invitation</b>
-      <p className="fine">{d.open ? `${d.waiting} waiting. ${d.unconfirmed} not confirmed by email yet.` : 'The public page isn’t taking requests. That is a setting, off until you decide.'}</p>
+      <p className="fine">{d.open ? `${d.waiting} waiting. ${d.unconfirmed} not confirmed by email yet.` : 'The public page isn’t taking requests. It needs your yes and an email sender.'}</p>
+      {d.full_today && <p className="err" role="status">500 emails to confirm went out in the last day, which is the limit. Someone may be misusing the page.</p>}
       {waiting.map((x) => (
         <div className="act" key={x.id}>
           <b style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.email}</b>

@@ -21,7 +21,7 @@ a minute, so 5,000 families due at the same moment take about three minutes. Tha
 the rest.
 
 ## Opening the app
-One family with a long history, both big reads of the parent's home screen together:
+Measured separately with `pgbench` on one family with a long history: both big reads of the parent's home screen together.
 
 | At the same time | Average | Opens a second |
 |---|---|---|

@@ -11,11 +11,11 @@ serve(async () => {
   const { data, error } = await db.rpc('svc_email_claim', { p_limit: 50 })
   if (error) throw error
   let sent = 0
-  for (const m of (data ?? []) as { id: number; subject: string; body: string; url: string | null; to: string | null; blocked: boolean; unsubscribe: string | null }[]) {
+  for (const m of (data ?? []) as { id: number; kind: string; subject: string; body: string; url: string | null; to: string | null; blocked: boolean; unsubscribe: string | null }[]) {
     let ok = false, result = 'blocked'
     if (m.to && !m.blocked && !/\.invalid$/i.test(m.to)) {
       try {
-        const mail = { to: m.to, subject: m.subject, body: m.body, url: m.url, unsubscribe: m.unsubscribe }
+        const mail = { kind: m.kind, to: m.to, subject: m.subject, body: m.body, url: m.url, unsubscribe: m.unsubscribe }
         ;({ ok, result } = await send({ ...mail, ...render(mail, app), id: String(m.id) }))
       } catch { result = 'no answer' }
     }

@@ -36,6 +36,9 @@ begin
   r := r || pg_temp.res(pg_temp.says('select public.ask_invitation(''p@example.com'', true, true)') like 'We aren''t taking requests%', 'and refused by the server, not only hidden');
   -- on
   perform pg_temp.as_admin(); update public.app_settings set value = 1 where key = 'invitations_open'; delete from private.invitation_requests;
+  update private.providers set live = false, provider = 'stub' where kind = 'email';
+  r := r || pg_temp.res(not public.invitations_open(), 'still off while no email can be sent');
+  update private.providers set live = true, keys_ready = true, provider = 'mailpit' where kind = 'email';
   perform set_config('role', 'anon', true); perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   r := r || pg_temp.res(pg_temp.says('select public.ask_invitation(''nope'', true, true)') like 'Check the email%' and pg_temp.says('select public.ask_invitation(''p@example.com'', false, true)') like 'This is for parents%' and pg_temp.says('select public.ask_invitation(''p@example.com'', true, null)') like 'Tick the box%', 'an email, an adult and a yes are needed');
   j := public.ask_invitation(' Parent1@Example.com ', true, true); k := public.ask_invitation('parent1@example.com', true, true);
@@ -45,6 +48,11 @@ begin
   perform pg_temp.as_admin();
   r := r || pg_temp.res((select count(*) from private.invitation_requests) = 5, 'one network can ask five times a day');
   r := r || pg_temp.res((select count(*) from private.email_outbox where kind = 'invitation' and to_email = 'parent1@example.com') = 1, 'one email to confirm, not two');
+  update private.invitation_requests set mailed_at = now() - interval '25 hours' where email = 'parent1@example.com';
+  perform set_config('request.headers', '{"cf-connecting-ip":"2001:db8:1:2::1"}', true); perform public.ask_invitation('parent1@example.com', true, true); perform public.ask_invitation('parent1@example.com', true, true);
+  r := r || pg_temp.res((select count(*) from private.email_outbox where kind = 'invitation' and to_email = 'parent1@example.com') = 2, 'a lost email can be asked for again, once a day');
+  for n in 10..18 loop perform set_config('request.headers', format('{"cf-connecting-ip":"2001:db8:1:2::%s"}', n), true); perform public.ask_invitation('parent' || n || '@example.com', true, true); end loop;
+  r := r || pg_temp.res((select count(*) from private.invitation_requests where email ~ '^parent1[0-9]@') = 4, 'one home''s version 6 addresses count as one network');
   q := (select key::text from private.invitation_requests where email = 'parent1@example.com');
   perform set_config('role', 'anon', true); perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   r := r || pg_temp.res(public.invitation_link(q::uuid, 'confirm') and public.invitation_link(q::uuid, 'confirm'), 'the link confirms, and twice is fine');
@@ -52,12 +60,15 @@ begin
   r := r || pg_temp.res(pg_temp.refused('select public.owner_invitations()'), 'a visitor can''t see the list');
   perform pg_temp.as_user(cpa); r := r || pg_temp.res(pg_temp.refused('select public.owner_invitations()') and pg_temp.refused('select public.owner_invitation_answered(gen_random_uuid())'), 'nor can a parent');
   perform pg_temp.as_user(cta); r := r || pg_temp.res(pg_temp.refused('select public.owner_invitations()'), 'nor a teen');
-  perform pg_temp.as_admin(); update private.invitation_requests set asked_at = now() - interval '8 days';
-  perform private.invitations_tidy();
-  r := r || pg_temp.res((select count(*) from private.invitation_requests) = 1, 'not confirmed in a week: deleted');
+  perform pg_temp.as_admin(); update private.invitation_requests set asked_at = now() - interval '8 days', mailed_at = now() - interval '8 days';
+  perform private.housekeeping();
+  r := r || pg_temp.res((select count(*) from private.invitation_requests) = 1, 'not confirmed in a week: deleted by the nightly job');
+  r := r || pg_temp.res((select count(*) from private.email_outbox where kind = 'invitation' and to_email <> 'parent1@example.com') = 0, '…and so are the emails waiting for them');
   r := r || pg_temp.res((select network from private.invitation_requests) = '', 'the network is forgotten after a day');
   perform set_config('role', 'anon', true);
   r := r || pg_temp.res(public.invitation_link(q::uuid, 'remove') and not public.invitation_link(q::uuid, 'remove'), 'and the link deletes at once');
+  perform pg_temp.as_admin();
+  r := r || pg_temp.res(not exists (select 1 from private.email_outbox where to_email = 'parent1@example.com'), 'the address is gone from the email queue too');
 
   -- ------------------------------------------------------------------ what the account is for
   perform pg_temp.as_user(cpa);
@@ -66,6 +77,7 @@ begin
   insert into public.parent_legal (parent_id, family_id, legal_first_name, legal_last_name, date_of_birth, address_line1, suburb, state, postcode, mobile, tax_resident_au) select id, family_id, 'Ann', 'Test', '1982-04-05', '1 Test Street', 'Sydney', 'NSW', '2000', '0400000000', true from public.parents where id in (pa, pb);
   perform pg_temp.as_user(cpa); perform public.save_account_purpose('education', 'salary');
   r := r || pg_temp.res(pg_temp.says('select public.save_account_purpose(''crime'', ''salary'')') like 'Choose what%', 'only the listed answers');
+  r := r || pg_temp.res(pg_temp.says('select public.save_account_purpose(''savings'', ''lottery'')') like 'Choose where%', 'for the money too');
   perform pg_temp.as_admin();
   r := r || pg_temp.res((select account_purpose from public.parent_legal where parent_id = pa) = 'education' and (select account_purpose from public.parent_legal where parent_id = pb) is null, 'saved for this parent only');
   perform pg_temp.as_user(cta); r := r || pg_temp.res(pg_temp.refused('select public.save_account_purpose(''savings'', ''salary'')'), 'a teen can''t answer it');

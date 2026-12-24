@@ -15,8 +15,9 @@ could significantly affect a person (checklist, rule 16). Suggested words:
 > Some decisions in the app are made by a program, not a person:
 > - **Checking who you are.** [When an identity provider is chosen: your name, birth date and address are compared with
 >   official records. The result can be yes, no, or "a person needs to look".] A no is never final: a person will look if you ask.
-> - **Holding a payment.** A withdrawal waits if you recently changed your bank account, password or authenticator. It uses
->   the date of the change and the amount.
+> - **Holding a payment.** Withdrawals wait for a while after you change your bank account or replace a lost authenticator. A
+>   large withdrawal soon after both a new PIN and a new bank account waits until a person has looked. It uses those dates and
+>   the amount.
 > - **Locking a login.** Too many wrong codes lock a login for a while. It uses the number of wrong tries.
 >
 > You can ask a person to look at any of these, from Help.

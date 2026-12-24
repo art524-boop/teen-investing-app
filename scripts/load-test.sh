@@ -4,7 +4,7 @@
 #   bash scripts/load-test.sh 100 1000 5000
 set -euo pipefail
 : "${DB:?Set DB to the local database (source the env file up.sh writes)}"
-case "$DB" in *127.0.0.1*|*localhost*) ;; *) echo 'Local copy only.' >&2; exit 1 ;; esac
+case "$DB" in postgres*://*@127.0.0.1:*/*|postgres*://*@localhost:*/*) ;; *) echo 'Local copy only.' >&2; exit 1 ;; esac
 
 for N in "${@:-100}"; do
 psql "$DB" -qAt -v ON_ERROR_STOP=1 -v n="$N" <<'SQL'

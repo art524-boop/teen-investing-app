@@ -48,6 +48,8 @@ export default function OpenAccount() {
   const [params] = useSearchParams()
   // Someone 18 or over looks after their own details, so only the under-18s have a step here.
   const kids = useMemo(() => (acct?.own_name ? [] : fam.teens.filter((t) => t.age_band < 18)), [fam.teens, acct?.own_name])
+  const answered = (x: ParentLegal) => !!x.account_purpose && !!x.money_from
+  const [resident, setResident] = useState(false) // has the tax question been answered, now or before?
   const steps = useMemo<Step[]>(() => (kids.length ? ['you', 'address', 'tax', 'teens', 'tfn', 'documents', 'check'] : ['you', 'address', 'tax', 'documents', 'check']), [kids.length])
   const [step, setStep] = useState<Step | null>(null)
   const [p, setP] = useState<ParentLegal>(EMPTY)
@@ -61,6 +63,7 @@ export default function OpenAccount() {
   // Fill the forms from what's saved, once, and start at the first unfinished step.
   useEffect(() => {
     if (!acct || step) return
+    if (acct.parent) setResident(acct.parent.public_role != null)
     if (acct.parent) setP({ ...EMPTY, ...acct.parent, legal_middle_names: acct.parent.legal_middle_names ?? '', address_line2: acct.parent.address_line2 ?? '', other_tax_countries: acct.parent.other_tax_countries ?? '', other_names: acct.parent.other_names ?? '', public_role: acct.parent.public_role ?? null, account_purpose: acct.parent.account_purpose ?? '', money_from: acct.parent.money_from ?? '' })
     setTeens(Object.fromEntries(acct.teens.map((t) => [t.teen_id, { first: t.legal_first_name ?? '', last: t.legal_last_name ?? '', dob: t.date_of_birth ?? '', rel: t.relationship ?? '' }])))
     setTfn(Object.fromEntries(acct.teens.map((t) => [t.teen_id, t.tfn_choice ?? ''])))
@@ -108,6 +111,7 @@ export default function OpenAccount() {
       if (!p.state) return 'Choose your state or territory.'
       if (!/^\d{4}$/.test(p.postcode.trim())) return 'Enter a 4-digit postcode.'
     }
+    if (step === 'tax' && !resident) return 'Answer the question about tax.'
     if (step === 'tax' && p.public_role == null) return 'Answer the question about public roles.'
     if (step === 'tax' && !p.tax_resident_au && !(p.other_tax_countries ?? '').trim()) return 'Tell us which country you are a tax resident of.'
     if (step === 'tax' && !p.account_purpose) return 'Choose what the account is mostly for.'
@@ -123,6 +127,7 @@ export default function OpenAccount() {
       }
     }
     if (step === 'tfn') for (const t of kids) if (!tfn[t.id]) return `Choose an option for ${t.nickname}.`
+    if (step === 'check' && !answered(p)) return 'Two questions are still open: what the account is for, and where the money comes from.'
     if (step === 'documents' && acct.documents.some((d) => !ticks[d.id])) return 'Tick each document to accept it.'
     return ''
   }
@@ -197,10 +202,10 @@ export default function OpenAccount() {
       )}
       {step === 'tax' && (
         <>
-          <Choice legend="Are you an Australian resident for tax purposes?" value={p.tax_resident_au ? 'yes' : 'no'} onChange={(v) => set('tax_resident_au', v === 'yes')}
+          <Choice legend="Are you an Australian resident for tax purposes?" value={!resident ? '' : p.tax_resident_au ? 'yes' : 'no'} onChange={(v) => { setResident(true); set('tax_resident_au', v === 'yes') }}
             items={[{ v: 'yes', label: 'Yes' }, { v: 'no', label: 'No' }]} />
-          {!p.tax_resident_au && <Text label="Which country are you a tax resident of?" value={p.other_tax_countries ?? ''} onChange={(v) => set('other_tax_countries', v)} auto="country-name" />}
-          {p.tax_resident_au && <Text label="Other countries you're a tax resident of (if any)" value={p.other_tax_countries ?? ''} onChange={(v) => set('other_tax_countries', v)} hint="Leave blank if only Australia." />}
+          {resident && !p.tax_resident_au && <Text label="Which country are you a tax resident of?" value={p.other_tax_countries ?? ''} onChange={(v) => set('other_tax_countries', v)} auto="country-name" />}
+          {resident && p.tax_resident_au && <Text label="Other countries you're a tax resident of (if any)" value={p.other_tax_countries ?? ''} onChange={(v) => set('other_tax_countries', v)} hint="Leave blank if only Australia." />}
           <p className="hint">We ask this because the law requires us to report accounts held by tax residents of other countries.</p>
           <Choice legend="Have you, or has someone close to you, held an important public role?" value={p.public_role == null ? '' : p.public_role ? 'yes' : 'no'} onChange={(v) => set('public_role', v === 'yes')}
             items={[{ v: 'no', label: 'No' }, { v: 'yes', label: 'Yes', hint: 'That’s fine. We may ask a few more questions.' }]} />

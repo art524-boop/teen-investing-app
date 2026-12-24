@@ -68,14 +68,14 @@ export function Safety() {
       </section>
       <h2>How the account is protected</h2>
       <ul>
-        <li>Parents log in with a password and a code from an app. Money moves need a separate PIN.</li>
+        <li>Parents log in with a password and a code from an app. You can add a PIN that’s asked before every money move, and we suggest you do.</li>
         <li>A teen’s login can look, learn and send you requests. It can’t move money, whatever happens to the phone.</li>
         <li>Withdrawals go only to one bank account in the parent’s name. Changing it pauses withdrawals for a while.</li>
         <li>Every approval and money action is written down and can’t be edited.</li>
       </ul>
       <h2>Who holds what</h2>
       <p>{LICENCE}</p>
-      <p>Money and investments belong to the family, not to {APP_NAME}. The legal documents will name who holds them before you add any.</p>
+      <p>The legal documents will name who holds the money and the investments before you add any.</p>
       <h2>What isn’t guaranteed</h2>
       <ul>
         <li>The value of a fund. It can fall, and nobody covers the loss.</li>
@@ -96,7 +96,7 @@ export function Cost() {
       <p>Every fund takes a small yearly fee from inside its price. You never get a bill for it. At 0.20% a year, $1,000 costs about $2 a year. The app shows the fee on every fund and before every order.</p>
       <h2>No fee for leaving</h2>
       <p>Selling, withdrawing and closing the account are free. They’re done in the app, by the same person who opened it.</p>
-      <p>Want to see it? Your parent login has <b>Account, Fees</b> with every fee in one list.</p>
+      <p>Want to see it? Your parent login has <b>Invest, Money in and out, Fees</b> with every fee in one list.</p>
     </Page>
   )
 }

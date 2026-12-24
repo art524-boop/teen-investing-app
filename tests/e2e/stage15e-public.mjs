@@ -59,6 +59,7 @@ await p.goto(`${APP}/invitation`)
 check(await seen(p.locator('#inv-closed')) && await p.locator('#inv-email').count() === 0, 'switched off: no form, and it says so')
 await p.goto(`${APP}/parent/signup`)
 setting(1)
+sql("update private.invitation_requests set network = '' where email like 'e2e-ask-%'") // earlier runs don't use up today's five
 const who = `e2e-ask-${Date.now()}@mail-catcher.dev` // the app never writes to reserved test domains; the local mailbox takes any address
 await p.goto(`${APP}/invitation`)
 await seen(p.locator('#inv-email'))
@@ -78,8 +79,10 @@ const mail = async () => {
   }
   return ''
 }
-const link = (await mail()).replaceAll('&amp;', '&').match(/\/invitation\?do=confirm&k=[0-9a-f-]{36}/)?.[0]
-check(!!link, 'the email arrives with a confirm button')
+const html2 = (await mail()).replaceAll('&amp;', '&')
+const [link, gone] = ['confirm', 'remove'].map((d) => html2.match(new RegExp(`/invitation\\?do=${d}&k=[0-9a-f-]{36}`))?.[0])
+check(!!link && />Confirm my email</.test(html2) && !/about your account/.test(html2), 'the email arrives with a confirm button, in the right words')
+check(!!gone, '…and a link to delete the address')
 
 const own = await open()
 await own.goto(`${APP}/parent/login`)
@@ -100,9 +103,9 @@ const row = own.locator('#invitations .act', { hasText: who })
 check(await seen(row), 'now the owner sees the request')
 await row.getByRole('button').click()
 check(await row.waitFor({ state: 'detached' }).then(() => true, () => false), 'and marks it as answered')
-await p.goto(APP + link.replace('do=confirm', 'do=remove'))
+await p.goto(APP + gone)
 await p.locator('#inv-link').click()
-check(await seen(p.locator('#inv-removed')) && sql(`select count(*) from private.invitation_requests where email = '${who}'`) === '0', 'the other link deletes the email for good')
+check(await seen(p.locator('#inv-removed')) && sql(`select (select count(*) from private.invitation_requests where email = '${who}') + (select count(*) from private.email_outbox where to_email = '${who}')`) === '0', 'the other link deletes the email for good')
 await p.goto(APP + link)
 await p.locator('#inv-link').click()
 check(await seen(p.getByText('already been used')), 'an old link says so')

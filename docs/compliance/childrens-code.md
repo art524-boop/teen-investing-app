@@ -10,7 +10,7 @@ them against the exact words. Whether the code covers this app is also a questio
 | Section | Duty in plain words | Today | What is left | Who | By |
 |---|---|---|---|---|---|
 | 11 | Take reasonable steps to know whether a user is a child | A teen's space only exists if a parent adds it, with an age | Nothing in the app | Done | |
-| 12 | By default, collect only what is strictly needed; let the child control the rest | Nickname, age, avatar, username, PIN. No optional data is asked of a teen | Lawyer confirms "goal" and feedback text are fine as optional | Yesh | Jun 2027 |
+| 12 | By default, collect only what is strictly needed; let the child control the rest | Nickname, age, avatar, username and PIN are needed. A goal, notes, ideas and feedback are optional and marked so | Lawyer confirms the optional ones | Yesh | Jun 2027 |
 | 13, 14 | The child's best interests come first in collecting, using and sharing | No ads, tracking, profiles or marketing. Assessment drafted | Record the reasoning per new feature in the assessment | Claude | Each stage |
 | 16 | Under 15, a parent consents; the child gets a notice made for their age | Parent ticks consent when adding a teen, saved with the date. The teen guide is written for teens | Show the notice to a teen under 15 on first login and save that it was shown | Claude | Jun 2027 |
 | 16 | From 15, a teen can consent for themselves | The parent consents for every teen | Ask 15 to 17 themselves, if the lawyer agrees | Claude | Jun 2027 |

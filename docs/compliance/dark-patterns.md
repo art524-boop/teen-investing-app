@@ -11,7 +11,7 @@ parents. The question for each row: is leaving as easy as joining, and does any 
 | Is cancelling a PayTo agreement easy? | On the Money screen, one tap and a confirmation | Yes |
 | Is closing as easy as opening? | Four steps in the app, seen from the start: sell, withdraw, save records, confirm. No phone call, no reason asked. Then seven days in which it can be stopped | Yes. The wait is for safety, and the page says so |
 | Are all costs shown first? | The fund's fee is on every fund and on the check screen. Our own fee is on its own page, with notice before a change | Yes |
-| Is anything ticked in advance? | No. Consent, documents and trusted tasks all start off | Yes |
+| Is anything ticked in advance? | No. Consent, documents, the tax question and trusted tasks all start blank | Yes |
 | Is there a countdown to hurry someone? | A countdown shows when the market opens for an order already placed. It doesn't offer anything or run out | Keep an eye on it |
 | Does any screen shame a "no"? | "Not now", "Later" and "Keep the account open" are plain | Yes |
 | Are alerts about anything but the family's own actions? | No marketing alerts. Quiet hours can be set | Yes |
