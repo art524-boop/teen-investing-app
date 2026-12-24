@@ -59,13 +59,11 @@ test('about how many units', () => {
 })
 
 test('money split by source adds up to the total', () => {
-  const o = (kind, lines, status = 'filled', level = null) => ({ id: Math.random().toString(), teen_id: 't', kind, status, amount: 0, placed_at: '', filled_at: '', cancelled_at: null, milestone_level: level, lines })
+  // What the server says is still held, by source; another teen's units are left out.
   const orders = [
-    o('milestone', [{ etf_code: 'EX07', amount: 50, units: 0.6, price: 83 }, { etf_code: 'EX21', amount: 50, units: 0.55, price: 90 }], 'filled', 1),
-    o('steady', [{ etf_code: 'EX07', amount: 100, units: 1.2, price: 83 }]),
-    o('now', [{ etf_code: 'EX15', amount: 200, units: 9, price: 22 }]),
-    o('now', [{ etf_code: 'EX15', amount: 60, units: null, price: null }], 'waiting'),
-    o('now', [{ etf_code: 'EX15', amount: 70, units: null, price: null }], 'cancelled'),
+    { teen_id: 't', kind: 'milestone', etf_code: 'EX07', units: 0.6, cost: 50 }, { teen_id: 't', kind: 'milestone', etf_code: 'EX21', units: 0.55, cost: 50 },
+    { teen_id: 't', kind: 'steady', etf_code: 'EX07', units: 1.2, cost: 100 }, { teen_id: 't', kind: 'now', etf_code: 'EX15', units: 9, cost: 200 },
+    { teen_id: 'other', kind: 'now', etf_code: 'EX15', units: 5, cost: 100 },
   ]
   const px = { EX07: 84, EX21: 89.5, EX15: 23.11 }
   const parts = splitBySource(orders, 't', (c) => px[c], 'Alex')
@@ -75,6 +73,9 @@ test('money split by source adds up to the total', () => {
   const total = Math.round((0.6 * 84 + 0.55 * 89.5 + 1.2 * 84 + 9 * 23.11) * 100) / 100 + 0.01
   const fixed = splitBySource(orders, 't', (c) => px[c], 'Alex', { total })
   assert.equal(Math.round(fixed.reduce((a, p) => a + p.value, 0) * 100) / 100, total)
+  // Reinvested distributions are a part of their own, shown only once there are any.
+  const re = splitBySource([...orders, { teen_id: 't', kind: 'reinvest', etf_code: 'EX07', units: 0.1, cost: 8 }], 't', (c) => px[c], 'Alex')
+  assert.deepEqual(re.map((p) => p.kind), ['milestone', 'steady', 'now', 'reinvest'])
   // One plant (World shares only).
   const gl = splitBySource(orders, 't', (c) => px[c], 'Alex', { only: (c) => c === 'EX07' })
   assert.deepEqual(gl.map((p) => p.putIn), [50, 100, 0])

@@ -3,7 +3,7 @@
 import { callFn } from './api'
 import { supabase } from './supabase'
 
-export type PushKind = 'task_done' | 'idea' | 'shoutout' | 'milestone' | 'weekly' | 'approved' | 'not_yet' | 'milestone_approved' | 'planted'
+export type PushKind = 'statement' | 'distribution' | 'support' | 'birthday' | 'task_done' | 'idea' | 'shoutout' | 'milestone' | 'weekly' | 'approved' | 'not_yet' | 'milestone_approved' | 'planted'
 
 export const PARENT_KINDS: { kind: PushKind; label: string; hint: string }[] = [
   { kind: 'task_done', label: 'Task marked done', hint: 'When your teen marks a task as done.' },
@@ -11,6 +11,12 @@ export const PARENT_KINDS: { kind: PushKind; label: string; hint: string }[] = [
   { kind: 'shoutout', label: 'Shout-outs', hint: 'When your teen sends a shout-out to approve.' },
   { kind: 'milestone', label: 'Milestone reached', hint: 'When your teen reaches a level.' },
   { kind: 'weekly', label: 'Weekly summary', hint: 'Sunday at 6 pm: the week in short.' },
+]
+/** Money and security: these always appear in Alerts and by email. */
+export const ALWAYS = 'Money in and out, orders, sales, PayTo agreements, bank account changes, sign-ins, PIN changes and closing an account.'
+export const MONEY_KINDS: { kind: PushKind; label: string; hint: string }[] = [
+  { kind: 'statement', label: 'Statements', hint: 'When a monthly statement or tax summary is ready.' },
+  { kind: 'distribution', label: 'Payments from funds', hint: 'When a fund pays money into the account.' },
 ]
 export const TEEN_KINDS: { kind: PushKind; label: string; hint: string }[] = [
   { kind: 'approved', label: 'Task approved', hint: 'When a task you did is approved.' },
@@ -75,14 +81,14 @@ export async function turnOffPush(): Promise<void> {
   try { await sub.unsubscribe() } catch { /* already gone */ }
 }
 
-export interface Prefs { off: PushKind[]; show_amounts: boolean }
+export interface Prefs { off: PushKind[]; show_amounts: boolean; quiet_from: number | null; quiet_to: number | null }
 export async function loadPrefs(): Promise<Prefs> {
-  const { data } = await supabase.from('notification_prefs').select('off, show_amounts').maybeSingle()
-  return { off: ((data?.off as PushKind[] | undefined) ?? []), show_amounts: !!data?.show_amounts }
+  const { data } = await supabase.from('notification_prefs').select('off, show_amounts, quiet_from, quiet_to').maybeSingle()
+  return { off: ((data?.off as PushKind[] | undefined) ?? []), show_amounts: !!data?.show_amounts, quiet_from: data?.quiet_from ?? null, quiet_to: data?.quiet_to ?? null }
 }
 export async function savePrefs(p: Prefs): Promise<void> {
   const uid = (await supabase.auth.getSession()).data.session?.user.id
   // family_id is filled in by the server from the sign-in; this placeholder is replaced.
-  const { error } = await supabase.from('notification_prefs').upsert({ user_id: uid, family_id: '00000000-0000-0000-0000-000000000000', off: p.off, show_amounts: p.show_amounts }, { onConflict: 'user_id' })
+  const { error } = await supabase.from('notification_prefs').upsert({ user_id: uid, family_id: '00000000-0000-0000-0000-000000000000', off: p.off, show_amounts: p.show_amounts, quiet_from: p.quiet_from, quiet_to: p.quiet_to }, { onConflict: 'user_id' })
   if (error) throw new Error(error.message)
 }

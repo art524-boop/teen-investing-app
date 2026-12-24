@@ -40,7 +40,7 @@ export const MONEY_FACTS: string[] = [
   'A share is a tiny piece of a company.',
   'An ETF is one fund that holds lots of companies at once.',
   'The ASX in Sydney is Australia’s main stock exchange.',
-  'The share market is open 10 am to 4 pm Sydney time, Monday to Friday.',
+  'The share market is open 10 am to 4 pm Sydney time, Monday to Friday, but not on public holidays.',
   'Prices move up and down every day. Over many years, time held usually matters more than any one day.',
   'A budget is simply a plan for your money.',
   'Super is money put aside for later life. Employers pay it on top of wages.',

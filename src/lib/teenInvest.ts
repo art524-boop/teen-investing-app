@@ -28,7 +28,7 @@ export interface Fund {
   sources: FundSource[]
   learn_module: string
 }
-export interface TeenInvestments { funds: Fund[]; value: number; put_in: number; growth: number; growth_pct: number; first_bought: string | null }
+export interface TeenInvestments { funds: Fund[]; value: number; put_in: number; growth: number; growth_pct: number; first_bought: string | null; distributions: number; sales: { id: string; on: string; amount: number; note: string | null; fund: string | null }[] }
 
 const n = (v: unknown) => (v == null ? 0 : Number(v))
 
@@ -44,7 +44,7 @@ export function useTeenInvestments(teenId: string) {
   const key = useOrdersKey(teenId)
   const { data, error } = useCached(teenId ? `ti:${teenId}:${key}` : null, () =>
     rpc<Record<string, unknown> & { funds: Record<string, unknown>[] }>('teen_investments', { p_teen: teenId }).then((r): TeenInvestments => ({
-        value: n(r.value), put_in: n(r.put_in), growth: n(r.growth), growth_pct: n(r.growth_pct), first_bought: (r.first_bought as string) ?? null,
+        value: n(r.value), put_in: n(r.put_in), growth: n(r.growth), growth_pct: n(r.growth_pct), first_bought: (r.first_bought as string) ?? null, distributions: n(r.distributions), sales: ((r.sales as TeenInvestments['sales']) ?? []).map((s) => ({ ...s, amount: n(s.amount) })),
         funds: (r.funds ?? []).map((f) => ({
           ...(f as unknown as Fund),
           fee: n(f.fee), units: n(f.units), price: n(f.price), value: n(f.value), put_in: n(f.put_in), growth: n(f.growth),

@@ -1128,6 +1128,7 @@ export function LiveGarden(props: GardenProps) {
               </div>
             </div>
             <p className="small muted">Plants grow with deposits and time held — never with price, so your garden never shrinks.</p>
+            {plantSel.held === false && <p className="note info" id="plant-not-held">This fund isn’t held any more. The plant stays, with everything it grew.</p>}
             <ul className="rows ps-rows">
               <li className="row-static"><span className="grow">Planted</span><b>{fullDate(plantSel.since)}</b></li>
               {plantSel.value != null && <li className="row-static"><span className="grow">Value now</span><b>{money(plantSel.value)}</b></li>}
@@ -1181,7 +1182,7 @@ export function LiveGarden(props: GardenProps) {
       </GSheet>
       <GSheet open={sheet?.k === 'tray'} title="Seedling tray" onClose={() => setSheet(null)}>
         {sheet?.k === 'tray' && <>
-          <p className="muted">Orders wait here until the market opens (Mon–Fri, 10 am–4 pm Sydney). When one is bought, its seedling is planted.</p>
+          <p className="muted">Orders wait here until the market opens (trading days, 10 am–4 pm Sydney time). When one is bought, its seedling is planted.</p>
           <ul className="rows ps-rows">{m.waiting.map((w) => <li key={w.id} className="row-static"><span className="grow"><b>{w.title}</b><span className="muted small one">{marketOpen ? 'Planting now: the market is open' : `Ready to plant when the market opens ${dayTime(w.opensAt)} · in ${countdown(w.opensAt - now)}`}</span></span><b>{money(w.amount)}</b></li>)}</ul>
         </>}
       </GSheet>

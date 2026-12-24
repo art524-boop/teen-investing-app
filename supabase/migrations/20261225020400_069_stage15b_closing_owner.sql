@@ -302,7 +302,7 @@ begin
   if p_on then
     insert into public.money_freezes (family_id, by_owner, reason, note, created_by) values (p_family, true, 'owner', private.clean_text(p_note, 300), auth.uid())
     on conflict (family_id) where lifted_at is null do update set by_owner = true, reason = 'owner', note = excluded.note;
-    perform private.push_parents(p_family, 'freeze', 'Money out is paused', 'We paused withdrawals to keep your family safe. Contact us from Help.', null, '/parent/help');
+    perform private.push_parents(p_family, 'freeze', 'Money out is paused', 'We paused withdrawals to keep your family safe. Contact us from Help.', null, '/help');
   else
     update public.money_freezes set lifted_at = now(), lifted_by = auth.uid() where family_id = p_family and lifted_at is null;
     perform private.push_parents(p_family, 'freeze', 'Money out is on again', 'Withdrawals can be made again.', null, '/parent/invest/money?s=safety');

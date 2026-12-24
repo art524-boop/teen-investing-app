@@ -12,7 +12,7 @@ import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { currentTopic, useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { rpc } from '../../lib/cache'
-import { money, countdown, sydDayTime } from '../../lib/invest'
+import { buying, money, countdown, sydDayTime } from '../../lib/invest'
 import { describeGarden, growthSteps, wxIconSVG, type GardenState } from '../../lib/garden'
 import { monthEnd, monthStart, useGarden } from '../../lib/gardenData'
 import { nextModule, plural, weekStats, weekTip } from '../../lib/stats'
@@ -339,7 +339,7 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
   const [past, setPast] = useState(false)
   const now = Date.now() + inv.market.offset
   const open = inv.market.open ? !inv.market.closesAt || now < inv.market.closesAt : now >= inv.market.nextOpen
-  const waiting = inv.orders.filter((o) => o.teen_id === teen.id && o.status === 'waiting')
+  const waiting = inv.orders.filter((o) => o.teen_id === teen.id && buying(o))
   const waitSum = waiting.reduce((a, o) => a + Number(o.amount), 0)
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const wk = weekStats(teen.id, { ledger: fam.ledger, submissions: fam.submissions, orders: inv.orders, progress: fam.progress })

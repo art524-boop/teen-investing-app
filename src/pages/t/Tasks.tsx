@@ -2,7 +2,7 @@
 // Suggest a task / Shout-out sheets. Approval arrives live as a +credits reward (see Rewards).
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { tourEvent } from '../../tour/store'
-import { useSearchParams } from '../../lib/router'
+import { Link, useSearchParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { latestSubmission, useFamily, type Task } from '../../lib/familyData'
@@ -97,6 +97,7 @@ export default function TeenTasks() {
             {doneList.map((x) => <li key={x.id} className="tcard static done">{x.credits > 0 ? <Coin n={x.credits} /> : <span className="coin" aria-hidden="true">·</span>}<span className="grow"><b className="clamp2">{x.title}</b><span className="muted clamp2">{x.what} · {auDate(sydDay(x.at))}</span></span>{x.credits > 0 && <Icon n="check" size={18} />}</li>)}
           </ul>
           {more}
+          <Link className="more-btn" to="/teen/tasks/history">Everything you’ve done</Link>
         </> : <Empty icon="task" title="Nothing done yet" text="Approved tasks and shout-outs show up here." />)}
       </div>
 

@@ -4,7 +4,7 @@ import { Link } from '../../lib/router'
 import { useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { teenLevel, type LevelState } from '../../lib/stats'
-import { Avatar, Banner, LoadProblem, RowsLoading, Shell } from '../../components/rd'
+import { Avatar, Banner, Bell, LoadProblem, RowsLoading, Shell } from '../../components/rd'
 import { Spinner } from '../../components/ui'
 
 /** `own`: the screen draws its own placeholders while the family loads. */
@@ -13,7 +13,7 @@ export function TShell({ title, children, sub, own }: { title: string; children:
   const me = fam.teens[0]
   return (
     <Shell side="teen" title={title} sub={sub} badge={useReady(me?.id ?? '')}
-      avatar={<Link to="/teen/me" className="av-btn" id="me-open" aria-label="Me: level, badges and settings"><Avatar avatar={me?.avatar ?? 'fox'} size={40} /></Link>}>
+      avatar={<><Bell to="/teen/alerts" /><Link to="/teen/me" className="av-btn" id="me-open" aria-label="Me: level, badges and settings"><Avatar avatar={me?.avatar ?? 'fox'} size={40} /></Link></>}>
       {fam.error && fam.loaded && <p className="err" role="alert">{fam.error}</p>}
       {fam.loading && !own ? <RowsLoading id="teen-loading" /> : children}
     </Shell>

@@ -36,7 +36,9 @@ const FundDocPage = screen(() => import('./pages/Legal').then((m) => ({ default:
 const OpenAccount = screen(() => import('./pages/p/Open'))
 const InvestingAccount = screen(() => import('./pages/p/Money').then((m) => ({ default: m.InvestingAccount })))
 const OwnNameParent = screen(() => import('./pages/p/Money').then((m) => ({ default: m.OwnNameParent })))
-const MoneyPage = screen(() => import('./pages/p/Money').then((m) => ({ default: m.MoneyPage })))
+const Records = screen(() => import('./pages/p/Records').then((m) => ({ default: m.Records })))
+const FeesPage = screen(() => import('./pages/p/MoneyHome').then((m) => ({ default: m.FeesPage })))
+const MoneyPage = screen(() => import('./pages/p/MoneyHome').then((m) => ({ default: m.MoneyPage })))
 const Statements = screen(() => import('./pages/p/Money').then((m) => ({ default: m.Statements })))
 const MonthStatement = screen(() => import('./pages/p/Money').then((m) => ({ default: m.MonthStatement })))
 const TaxSummaryView = screen(() => import('./pages/p/Money').then((m) => ({ default: m.TaxSummaryView })))
@@ -58,6 +60,9 @@ const AddTeen = screen(() => import('./pages/parent/AddTeen'))
 const AccountMenu = screen(() => import('./pages/p/Account'))
 const Security = screen(() => import('./pages/parent/Security'))
 const PinSettings = screen(() => import('./pages/parent/Pin'))
+const History = screen(() => import('./pages/History'))
+const Alerts = screen(() => import('./pages/Alerts'))
+const CloseAccount = screen(() => import('./pages/p/Close'))
 const Notifications = screen(() => import('./pages/Notifications'))
 const Details = screen(() => import('./pages/parent/Details'))
 const DeleteFamily = screen(() => import('./pages/parent/DeleteFamily'))
@@ -93,7 +98,8 @@ const Holdings = screen(() => import('./pages/p/Invest').then((m) => ({ default:
 const Funds = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Funds })))
 const EtfDetail = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.FundPage })))
 const OrderFlow = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.OrderFlow })))
-const Orders = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Orders })))
+const Orders = screen(() => import('./pages/p/Orders').then((m) => ({ default: m.Orders })))
+const Sell = screen(() => import('./pages/p/Sell').then((m) => ({ default: m.Sell })))
 const Steady = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Steady })))
 const Milestones = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Milestones })))
 const MilestoneFlow = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.MilestoneFlow })))
@@ -209,13 +215,16 @@ export default function App() {
             <Route path="/parent/invest/etf/:code" element={<EtfDetail />} />
             <Route path="/parent/invest/order" element={<OrderFlow />} />
             <Route path="/parent/invest/orders" element={<Orders />} />
+            <Route path="/parent/invest/sell/:code" element={<Sell />} />
             <Route path="/parent/invest/steady" element={<Steady />} />
             <Route path="/parent/invest/milestones" element={<Milestones />} />
             <Route path="/parent/invest/milestone" element={<MilestoneFlow />} />
             <Route path="/parent/invest/money" element={<MoneyPage />} />
+            <Route path="/parent/invest/fees" element={<FeesPage />} />
             <Route path="/parent/open" element={<OpenAccount />} />
             <Route path="/parent/account/investing" element={<InvestingAccount />} />
             <Route path="/parent/account/own-name" element={<OwnNameParent />} />
+            <Route path="/parent/statements/download" element={<Records />} />
             <Route path="/parent/statements" element={<Statements />} />
             <Route path="/parent/statements/month/:teen/:ym" element={<MonthStatement />} />
             <Route path="/parent/statements/tax/:teen/:fy" element={<TaxSummaryView />} />
@@ -224,6 +233,9 @@ export default function App() {
             <Route path="/parent/account" element={<AccountMenu />} />
             <Route path="/parent/account/security" element={<Security />} />
             <Route path="/parent/account/pin" element={<PinSettings />} />
+            <Route path="/parent/tasks/history" element={<History />} />
+            <Route path="/parent/alerts" element={<Alerts />} />
+            <Route path="/parent/account/close" element={<CloseAccount />} />
             <Route path="/parent/account/notifications" element={<Notifications />} />
             <Route path="/parent/account/details" element={<Details />} />
             <Route path="/parent/account/delete" element={<DeleteFamily />} />
@@ -254,6 +266,8 @@ export default function App() {
             <Route path="/teen/me/garden-name" element={<MeGardenName />} />
             <Route path="/teen/me/visitors" element={<MeVisitors />} />
             <Route path="/teen/me/own-name" element={<MeOwnName />} />
+            <Route path="/teen/tasks/history" element={<History />} />
+            <Route path="/teen/alerts" element={<Alerts />} />
             <Route path="/teen/me/notifications" element={<Notifications />} />
             <Route path="/teen/investments" element={<Navigate to="/teen/money" replace />} />
             <Route path="/teen/investments/:code" element={<ParamRedirect to="/teen/money/fund/:code" />} />

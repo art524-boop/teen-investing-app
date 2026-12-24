@@ -4,7 +4,7 @@ import { Link, useSearchParams } from '../../lib/router'
 import { useAuth } from '../../lib/auth'
 import { useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { money, signed, sydDayTime, whole } from '../../lib/invest'
+import { isOpenOrder, money, signed, sydDate, sydDayTime, whole } from '../../lib/invest'
 import { useGarden } from '../../lib/gardenData'
 import { plural, teenLevel, weekStats } from '../../lib/stats'
 import { Cols, GardenPic, Icon, LoadProblem, Spark } from '../../components/rd'
@@ -119,7 +119,7 @@ function HomeBody({ teen }: { teen: TeenLite }) {
   const subs = fam.submissions.filter((s) => s.decision === 'pending')
   const mods = fam.progress.filter((p) => p.credit_status === 'pending')
   const ideas = fam.ideas.filter((x) => x.status === 'pending').length + fam.shoutouts.filter((x) => x.status === 'pending').length
-  const waiting = inv.orders.filter((o) => o.teen_id === teen.id && o.status === 'waiting')
+  const waiting = inv.orders.filter((o) => o.teen_id === teen.id && isOpenOrder(o))
   const taskTitle = (id: string) => fam.tasks.find((t) => t.id === id)?.title ?? 'Task'
   const needs: { to: string; icon: string; title: string; sub: string; tone?: string }[] = []
   for (const t of fam.teens) {
@@ -128,7 +128,17 @@ function HomeBody({ teen }: { teen: TeenLite }) {
   }
   if (subs.length + mods.length) needs.push({ to: '/parent/tasks?s=approve', icon: 'approve', title: `${plural(subs.length + mods.length, 'thing')} to approve`, sub: [...subs.map((s) => `${fam.teens.length > 1 ? `${name(s.teen_id)}: ` : ''}${taskTitle(s.task_id)}`), ...mods.map((m) => `Lesson: ${fam.modules.find((x) => x.id === m.module_id)?.title ?? 'Lesson'}`)].join(' · ') })
   if (ideas) needs.push({ to: '/parent/tasks?s=ideas', icon: 'bell', title: `${plural(ideas, 'idea or shout-out', 'ideas and shout-outs')}`, sub: fam.teens.length > 1 ? 'From your teens' : `From ${teen.nickname}` })
-  if (waiting.length) needs.push({ to: '/parent/invest/orders', icon: 'clock', title: `${plural(waiting.length, 'order')} waiting`, sub: `${money(waiting.reduce((a, o) => a + o.amount, 0))} · buys ${sydDayTime(inv.market.nextOpen)}` })
+  if (waiting.length) needs.push({ to: '/parent/invest/orders', icon: 'clock', title: `${plural(waiting.length, 'order')} waiting`, sub: `${money(waiting.reduce((a, o) => a + o.amount, 0))} · goes to market ${sydDayTime(inv.market.nextOpen)}` })
+  for (const t of fam.teens) {
+    const who = fam.teens.length > 1 ? `${t.nickname}: ` : ''
+    // An order that didn't go through stays here for a week, or until it's tried again.
+    const lost = inv.orders.find((o) => o.teen_id === t.id && o.status === 'rejected' && !inv.orders.some((x) => x.retry_of === o.id) && Date.now() - new Date(o.placed_at).getTime() < 7 * 864e5)
+    if (lost) needs.push({ to: `/parent/invest/orders?teen=${t.id}`, icon: 'clock', title: `${who}an order didn’t go through`, sub: 'The money is back in the cash account' })
+    const plan = inv.plans.find((p) => p.teen_id === t.id && p.kind === 'steady')
+    if (plan?.active && plan.retry_on) needs.push({ to: '/parent/invest/steady', icon: 'repeat', title: `${who}a steady plan payment didn’t go through`, sub: `We’ll try once more on ${sydDate(plan.retry_on)}` })
+    else if (plan?.paused_reason === 'needs_bank') needs.push({ to: '/parent/invest/steady', icon: 'repeat', title: `${who}the steady plan needs a bank account`, sub: 'Add one and the plan carries on' })
+    else if (plan && !plan.active && plan.paused_reason && plan.paused_reason !== 'closing') needs.push({ to: '/parent/invest/steady', icon: 'repeat', title: `${who}the steady plan is paused`, sub: 'Tap to see why and start it again' })
+  }
   for (const t of fam.teens) if (!t.username) needs.push({ to: '/parent/teens', icon: 'bell', title: `${t.nickname} hasn't joined yet`, sub: 'Share their invite code' })
 
   const spark = (hist ?? []).map((h) => h.value - h.put_in)

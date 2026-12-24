@@ -7,7 +7,7 @@ import { errorText } from '../../lib/api'
 import { priceHistory, useCached } from '../../lib/cache'
 import { useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { FREQ, money, signed, sydDate, units as fmtUnits } from '../../lib/invest'
+import { FREQ, buying, money, signed, sydDate, units as fmtUnits } from '../../lib/invest'
 import { FLORA } from '../../lib/garden'
 import { useGarden } from '../../lib/gardenData'
 import { firstFill, usePortfolio, usePortfolioHistory, pctText } from '../../lib/portfolio'
@@ -45,17 +45,18 @@ export default function Money() {
   const stage = (cat: string) => g.snap?.state.plants.find((p) => p.category === cat)?.stage ?? 2
   const funds = useMemo(() => [...(ti.data?.funds ?? [])].sort((a, b) => b.value - a.value), [ti.data])
   const [list, more] = useMore(funds, 6)
+  const [sold, moreSold] = useMore(ti.data?.sales ?? [], 3, 10)
   const cats = useMemo(() => Object.values(funds.reduce<Record<string, { cat: string; title: string; value: number }>>((m, f) => {
     m[f.category] = { cat: f.category, title: f.category_title, value: (m[f.category]?.value ?? 0) + f.value }; return m
   }, {})), [funds])
   const w = inv.wallets[teenId]
   const steady = inv.plans.find((p) => p.teen_id === teenId && p.kind === 'steady')
-  const waiting = inv.orders.filter((o) => o.teen_id === teenId && o.status === 'waiting')
+  const waiting = inv.orders.filter((o) => o.teen_id === teenId && buying(o))
   const pts = hist ?? []
   // Stage 13: the total split by where it came from (milestones, steady plan, extras from the parent).
   const parts = useMemo(() => {
     const px = (code: string) => inv.holdings.find((h) => h.teen_id === teenId && h.etf_code === code)?.price ?? inv.quotes[code]?.price ?? 0
-    return splitBySource(inv.orders, teenId, px, fam.parentName, { total: pf.value })
+    return splitBySource(inv.sources, teenId, px, fam.parentName, { total: pf.value })
   }, [inv.orders, inv.holdings, inv.quotes, teenId, fam.parentName, pf.value])
   // Until the numbers arrive, grey placeholders — never "No funds yet" or $0.00 for a moment.
   const fundsLoading = !ti.data && !ti.error
@@ -138,6 +139,9 @@ export default function Money() {
         {more}
       </> : ti.error ? <LoadProblem retry={inv.reload} /> : <Empty icon="seed" title="No funds yet" text={`Funds are where your money grows. Your first one arrives with your first milestone, when ${fam.parentName} invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
 
+      {!!ti.data?.distributions && <p className="note info" id="money-dist">Your funds have paid {money(ti.data.distributions)} from what the companies in them earn. It’s part of your money here.</p>}
+      {!!ti.data?.sales.length && <section id="money-sales"><h2 className="sec">Changed by {fam.parentName}</h2>
+        <ul className="rows card">{sold.map((s) => <li key={s.id} className="row-static"><span className="grow"><b>{s.fund ?? 'A fund'} sold</b><span className="muted" style={{ display: 'block', fontSize: 14 }}>{auDate(sydDay(s.on))}{s.note ? ` · “${s.note}”` : ''}</span></span><b>{money(s.amount)}</b></li>)}</ul>{moreSold}</section>}
       </Cols>
       <Disclaimer />
     </TShell>
@@ -162,12 +166,14 @@ export function TeenFund() {
   const pts = useMemo(() => {
     if (!all || !f) return []
     const fills = inv.orders.filter((o) => o.teen_id === teenId && o.status === 'filled' && o.filled_at)
-      .flatMap((o) => o.lines.filter((l) => l.etf_code === code).map((l) => ({ d: sydDay(o.filled_at!), u: Number(l.units ?? 0), a: Number(l.amount) })))
+      .flatMap((o) => o.lines.filter((l) => l.etf_code === code).map((l) => ({ d: sydDay(o.filled_at!), u: (o.kind === 'sell' ? -1 : 1) * Number(l.units ?? 0), a: Number(l.amount) })))
     return all.filter((p) => p.date >= f.first_bought && p.date <= f.price_date).map((p) => {
       const held = fills.filter((x) => x.d <= p.date)
       return { date: p.date, value: Math.round(held.reduce((s, x) => s + x.u, 0) * p.price * 100) / 100, put_in: held.reduce((s, x) => s + x.a, 0) }
     })
   }, [all, f, inv.orders, teenId, code])
+  // Once some was sold, "put in" on past days isn't the sum of the buys: the line is left out.
+  const sold = inv.orders.some((o) => o.teen_id === teenId && o.kind === 'sell' && o.status === 'filled' && o.lines.some((l) => l.etf_code === code))
   if (ti.data && !f) return <Navigate to="/teen/money" replace />
   const mod = fam.modules.find((m) => m.id === f?.learn_module)
   const modOpen = !!mod && (fam.topics.find((t) => t.id === mod.topic_id)?.unlock_level ?? 99) <= (me?.unlocked_level ?? 0)
@@ -184,7 +190,7 @@ export function TeenFund() {
           </div>
         </div>
         {pts.length > 1 && <div className="card"><div className="lbl">Since you first bought it</div>
-          <TimeChart data={pts} series={SERIES} summary={`${f.short_name} from ${auDate(pts[0].date)} (${money(pts[0].value)}) to ${auDate(pts[pts.length - 1].date)} (${money(pts[pts.length - 1].value)}).`} /></div>}
+          <TimeChart data={pts} series={sold ? SERIES.slice(0, 1) : SERIES} summary={`${f.short_name} from ${auDate(pts[0].date)} (${money(pts[0].value)}) to ${auDate(pts[pts.length - 1].date)} (${money(pts[pts.length - 1].value)}).`} /></div>}
         <div className="facts card" style={{ marginTop: 12 }}>
           <div className="wide"><span>What it is</span><b className="norm">{f.what || f.description}</b></div>
           <div><span>Type</span><b>{f.category_title}</b></div>
@@ -235,7 +241,7 @@ export function TeenActivity() {
         <ul className="rows card act" id="teen-activity">
           {rows.map((r) => (
             <li key={r.id} className="row-static">
-              <span className="grow"><b className="clamp2">{r.title}</b><span className="muted clamp2">{auDate(sydDay(r.at))}{r.status ? ` · ${r.status === 'Filled' ? 'Bought' : r.status === 'Waiting' ? 'Waiting for the market' : r.status}` : ''}{r.sub ? ` · ${r.sub}` : ''}</span></span>
+              <span className="grow"><b className="clamp2">{r.title}</b><span className="muted clamp2">{auDate(sydDay(r.at))}{r.status ? ` · ${r.status === 'Filled' ? (/sale|sold/i.test(r.title) ? 'Sold' : 'Bought') : r.status === 'Waiting' ? 'Waiting for the market' : r.status}` : ''}{r.sub ? ` · ${r.sub}` : ''}</span></span>
               {r.amount && <span className="amt">{r.amount}</span>}
             </li>
           ))}

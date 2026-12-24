@@ -378,8 +378,8 @@ begin
         end;
       end loop;
     end loop;
-    if v_new then perform private.push_parents(f.id, 'statement', 'Your statement is ready', 'The statement for ' || to_char(v_last, 'FMMonth') || ' is ready to read or save.', null, '/parent/invest/statements'); end if;
-    if v_fixed then perform private.push_parents(f.id, 'statement', 'A statement was corrected', 'A new version is ready. The first one is kept too.', null, '/parent/invest/statements'); end if;
+    if v_new then perform private.push_parents(f.id, 'statement', 'Your statement is ready', 'The statement for ' || to_char(v_last, 'FMMonth') || ' is ready to read or save.', null, '/parent/statements'); end if;
+    if v_fixed then perform private.push_parents(f.id, 'statement', 'A statement was corrected', 'A new version is ready. The first one is kept too.', null, '/parent/statements'); end if;
   end loop;
   return n;
 end $$;
