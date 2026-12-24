@@ -1,5 +1,7 @@
 // Stage 10 teen Learn: a winding path of topics, a topic screen, swipeable key-point cards, the quiz
 // in focus mode with instant feedback (checked by the server), and a result screen with the ring.
+import { Pic, type PicName } from '../../art/Art'
+import { LessonPic } from '../../art/Lesson'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
@@ -7,7 +9,7 @@ import { errorText } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { useFamily, type Module } from '../../lib/familyData'
 import { FEATURE_NAME } from '../../lib/garden'
-import { plural } from '../../lib/stats'
+import { nextModule, plural } from '../../lib/stats'
 import { Confetti, Flow, Icon, MovingRing, Sheet, useBack, useUi } from '../../components/rd'
 import { FirstTip } from '../../components/FirstTip'
 import { TShell, TeenLoading, useLevel, useMe } from './common'
@@ -27,6 +29,8 @@ function useLearn() {
 
 /* ------------------------------------------------------------------ path */
 
+const TOPIC_PIC: Record<number, PicName> = { 1: 'seed', 2: 'bank', 3: 'sprig', 4: 'tree', 5: 'orders', 6: 'clock' }
+
 export default function LearnPath() {
   const { fam, me, passed, topics, mods, isOpen } = useLearn()
   const st = useLevel(me?.id ?? '')
@@ -34,16 +38,24 @@ export default function LearnPath() {
   const [locked, setLocked] = useState<number | null>(null)
   const state = (tid: number) => { const ms = mods(tid); const n = ms.filter((m) => passed.has(m.id)).length; return { n, total: ms.length, open: isOpen(tid), done: ms.length > 0 && n === ms.length } }
   const current = topics.find((t) => state(t.id).open && !state(t.id).done)
+  const next = me ? nextModule(me, fam.topics, fam.modules, fam.progress) : undefined
   const W = 340, step = 150, top = 44
   const xs = [0.5, 0.74, 0.5, 0.26, 0.5, 0.74, 0.5, 0.26].map((f) => f * W)
   const path = topics.map((_, i) => (i ? `C${xs[i - 1]} ${top + i * step - step / 2} ${xs[i]} ${top + (i - 1) * step + step / 2} ${xs[i]} ${top + i * step}` : `M${xs[0]} ${top}`)).join(' ')
   const lt = locked != null ? fam.topics.find((t) => t.id === locked) : null
   return (
     <TShell title="Learn" sub={fam.loaded ? `${passed.size} of ${fam.modules.length} lessons passed` : undefined}>
+      {next && (
+        <Link className="card nextup" id="learn-next" to={`/teen/learn/m/${next.id}`}>
+          <span className="np"><LessonPic topic={next.topic_id} /></span>
+          <span className="grow"><span className="lbl">{passed.size ? 'Next lesson' : 'Start here'}</span><b>{next.title}</b><span className="muted">{next.minutes} min · {plural(next.credits, 'credit')} when you pass</span></span>
+          <Icon n="chev" size={20} />
+        </Link>
+      )}
       {/* Stage 13: in the page above the path, so it never covers a topic. */}
       {topics.length > 0 && <FirstTip id="learn" inline target=".path .node.cur, .path .node.open" text="Start here: tap your next topic. Pass its lessons to earn credits." />}
       <div className="path" style={{ height: topics.length * step }}>
-        <svg className="pathline" viewBox={`0 0 ${W} ${topics.length * step}`} preserveAspectRatio="none" aria-hidden="true"><path d={path} fill="none" stroke="#e7dcb8" strokeWidth="10" strokeLinecap="round" strokeDasharray="2 16" /></svg>
+        <svg className="pathline" viewBox={`0 0 ${W} ${topics.length * step}`} preserveAspectRatio="none" aria-hidden="true"><path d={path} fill="none" stroke="#efe3bd" strokeWidth="14" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></svg>
         <ol>
           {topics.map((t, i) => {
             const s = state(t.id), cur = current?.id === t.id
@@ -51,8 +63,8 @@ export default function LearnPath() {
             return (
               <li key={t.id} style={{ left: `${(xs[i] / W) * 100}%`, top: top + i * step - 34 }}>
                 <button type="button" className={`node ${cls}`} onClick={() => (s.open ? navigate(`/teen/learn/topic/${t.id}`) : setLocked(t.id))}>
-                  <span className="disc" aria-hidden="true">{s.done ? <Icon n="check" size={28} /> : s.open ? <span className="tnum">{i + 1}</span> : <Icon n="lock" size={24} />}</span>
-                  <span className="nlabel"><b>{t.title}</b><span className="muted">{s.done ? 'Done' : s.open ? <>{s.n}/{s.total} lessons<span className="sr-only"> passed</span></> : `Unlocks at Level ${t.unlock_level}`}</span></span>
+                  <span className="disc" aria-hidden="true"><Pic n={TOPIC_PIC[t.id] ?? 'topic'} size={46} /><span className="dmark">{s.done ? <Icon n="check" size={16} /> : s.open ? i + 1 : <Icon n="lock" size={14} />}</span></span>
+                  <span className="nlabel"><b>{t.title}</b><span className="muted">{s.done ? 'Done' : s.open ? <>{s.n}/{s.total} lessons<span className="sr-only"> passed</span></> : `Quiz at Level ${t.unlock_level}`}</span></span>
                 </button>
               </li>
             )
@@ -121,10 +133,11 @@ export function ModuleCards() {
       : <button type="button" className="b pri wide" onClick={() => to(i + 1)}>Next card</button>
   return (
     <Flow side="teen" title={m.title} onBack={back} footer={footer}>
-      <div className="muted" aria-live="polite">Key points · {i + 1} of {n}{n > 1 ? ' · swipe' : ''}</div>
+      <LessonPic topic={topic?.id ?? 3} />
+      <div className="muted" aria-live="polite">Key points · {i + 1} of {n}{n > 1 && <span className="touch-only"> · swipe</span>}</div>
       <div className="kp" data-tour="lesson-card" ref={ref} onScroll={onScroll} tabIndex={0} role="group" aria-label="Key points. Swipe or use the arrow keys."
         onKeyDown={(e) => { if (e.key === 'ArrowRight') to(Math.min(n - 1, i + 1)); if (e.key === 'ArrowLeft') to(Math.max(0, i - 1)) }}>
-        {m.key_points.map((k, j) => <div key={j} className="kpcard" aria-hidden={j !== i}><span className="kpn">{j + 1}</span><p>{k}</p></div>)}
+        {m.key_points.map((k, j) => <div key={j} className="kpcard" aria-hidden={j !== i}><p>{k}</p></div>)}
       </div>
       <div className="dots" aria-hidden="true">{m.key_points.map((_, j) => <i key={j} className={j === i ? 'on' : ''} />)}</div>
       {open && i < n - 1 && <button type="button" className="more-btn" onClick={() => navigate(`/teen/learn/quiz/${id}`)}>Skip to the quiz</button>}
@@ -181,6 +194,9 @@ export function QuizScreen() {
     }
     setResult(null); setQuiz(q); save(key, q)
   }
+  // The answers switch off once one is picked, so focus moves on to the next step.
+  const answeredNow = quiz ? Object.keys(quiz.fb ?? {}).length : 0
+  useEffect(() => { if (answeredNow && document.activeElement === document.body) (document.getElementById('quiz-next') ?? document.getElementById('see-result'))?.focus({ preventScroll: true }) }, [answeredNow])
   useEffect(() => {
     if (started.current || quiz || !m || !me || !isOpen(m.topic_id)) return
     started.current = true
@@ -241,15 +257,17 @@ export function QuizScreen() {
   return (
     <Flow side="teen" title={q.prompt} step={quiz.at + 1} of={quiz.questions.length} unit="Question"
       onBack={() => (quiz.at > 0 ? set({ ...quiz, at: quiz.at - 1 }) : leave())} onClose={leave}
-      footer={!fb ? <p className="muted center" style={{ margin: 0 }}>Pick an answer · your progress is saved</p>
+      footer={!fb ? undefined
         : last ? <button type="button" className="b pri wide" id="see-result" disabled={busy || answered < quiz.questions.length} onClick={submit}>{busy ? 'Checking…' : 'See my score'}</button>
-          : <button type="button" className="b pri wide" onClick={() => set({ ...quiz, at: quiz.at + 1 })}>Next question</button>}>
+          : <button type="button" className="b pri wide" id="quiz-next" onClick={() => set({ ...quiz, at: quiz.at + 1 })}>Next question</button>}>
+      <p className="quiztopic"><Pic n={TOPIC_PIC[m.topic_id] ?? 'topic'} size={36} />{m.title}</p>
       <div className="quiz" role="group" aria-label="Answers">
         {q.options.map((o, j) => {
           const state = !fb ? '' : chosen === o.i ? (fb.right ? 'right' : 'wrong') : 'dim'
           return <button key={o.i} type="button" className={`qopt ${state}`} disabled={!!fb || busy} aria-pressed={chosen === o.i} onClick={() => pick(o.i)}><span className="ql" aria-hidden="true">{'ABCD'[j]}</span><span className="grow">{o.text}</span>{state === 'right' && <Icon n="check" size={20} />}</button>
         })}
       </div>
+      {!fb && <p className="hint">Pick an answer. Your progress is saved.</p>}
       <div aria-live="polite">
         {fb && <div className={`feedback ${fb.right ? 'ok' : 'no'}`} id="quiz-feedback"><b>{fb.right ? 'Right!' : 'Not quite.'}</b><p>{fb.why}</p></div>}
       </div>
@@ -281,7 +299,7 @@ function QuizResult({ m, r, onRetry, busy }: { m: Module; r: Result & { before: 
             <p className="lead-big">+{r.credits} credits</p>
             <MovingRing from={r.before} to={after} max={r.max} level={r.level} size={110} />
           </> : r.first_pass && r.credit_status === 'pending' ? <p className="muted">Your {p?.credits ?? m.credits} credits are waiting for {parentName} to approve.</p>
-            : <p className="muted">Credits come with the first pass only. Nice practice!</p>
+            : <p className="muted">Credits come with the first pass only. Nice work!</p>
         ) : <p className="muted">You need {PASS} to pass. Nothing is lost. You can try again now, with new questions.</p>}
       </div>
       {r.passed && m.talk && <section className="card talk" id="talk"><div className="lbl">Talk about it with {parentName}</div><p style={{ margin: '4px 0 0' }}>{m.talk}</p></section>}

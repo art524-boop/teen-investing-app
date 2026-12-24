@@ -84,6 +84,16 @@ begin
   perform pg_temp.as_admin();
   r := r || pg_temp.res(exists (select 1 from private.pin_guarded_calls where path = '/rpc/save_account_purpose'), 'behind the PIN');
   perform pg_temp.as_admin();
+  -- Alerts lead to the teen they are about (migration 075).
+  perform private.push_parents(fa, 'order', 'Order not placed', 'An order for Mia didn''t go through.', null, '/parent/invest/orders');
+  r := r || pg_temp.res((select url from public.notifications where user_id = pa order by id desc limit 1) = '/parent/invest/orders?teen=' || ta, 'an alert about Mia opens on Mia');
+  perform private.push_parents(fa, 'sale', 'Sold', 'Part of Leo''s World Shares was sold.', null, '/parent/invest/money?s=safety');
+  r := r || pg_temp.res((select url from public.notifications where user_id = pa order by id desc limit 1) = '/parent/invest/money?s=safety&teen=' || t2, 'a name with ’s, and a link that already has a part');
+  perform private.push_parents(fa, 'statement', 'Your statement is ready', 'The statement for November is ready.', null, '/parent/statements');
+  r := r || pg_temp.res((select url from public.notifications where user_id = pa order by id desc limit 1) = '/parent/statements', 'no name: the link stays general');
+  r := r || pg_temp.res((select bool_and(late_after >= interval '26 hours') from private.job_health where job in ('distribution_stub', 'birthdays', 'identity')), 'once-a-night jobs are not called late after ten minutes');
+  update private.job_health set last_ok_at = now() - interval '27 hours' where job = 'birthdays';
+  r := r || pg_temp.res(exists (select 1 from private.problems_now() where text like 'Birthday notices: running late%'), 'a late job is named in plain words');
   return query select unnest(r);
 end $$;
 select * from pg_temp.run_stage15e();

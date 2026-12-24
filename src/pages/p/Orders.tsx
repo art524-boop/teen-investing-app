@@ -111,6 +111,7 @@ export function Orders() {
   const none = !!rows && !rows.length
   return (
     <Flow side="parent" title="Orders" onBack={back}>
+      {inv.teenId && teen && <p className="muted forteen">For {teen.nickname}</p>}
       <div className="row gap"><p className="hint" style={{ margin: 0 }}>Orders go through on trading days, 10 am–4 pm Sydney time.</p><Info title="When orders go through" terms={['market', 'waiting', 'milestone']}><p>Inside market hours an order goes through straight away at the day's price. Outside them, on weekends and on public holidays, it waits for the next open, with a countdown.</p><p>You can cancel a waiting order until then. Milestone orders can't be cancelled.</p><p>Money from a sale takes 2 business days to reach the cash account.</p></Info></div>
       {!inv.loading && <FirstTip id="orders" inline
         target={anyWaiting ? '.card.order .st.waiting' : mine.length ? '.card.order .st' : '#orders-empty .b'}

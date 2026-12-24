@@ -1,6 +1,7 @@
 // Stage 14: the investment account (details, bank account, identity), money in and out, and
 // statements: trade confirmations, monthly statements and the annual tax summary (each one
 // viewable here and downloadable as a PDF).
+import { Pic } from '../../art/Art'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from '../../lib/router'
 import { Flow, Icon, RowsLoading, Sheet, useBack, useMore, Cols } from '../../components/rd'
@@ -130,19 +131,20 @@ export function Statements() {
   )
   return (
     <PShell title="Statements" sub={teen.nickname}>
-      <p><Link to="/parent/invest">← Invest</Link></p>
+      <p><Link className="backlink" to="/parent/invest">Invest</Link></p>
+      <div className="helphead"><Pic n="orders" size={56} /><p className="muted">{teen.nickname}’s money, written down. Every month, every order and each tax year, ready to keep or print.</p></div>
       <Cols side={<>
-        <h2>Tax summaries</h2>
+        <h2 className="sec">Tax summaries</h2>
         <ul className="rows card" id="tax-list">{fys.map((y, i) => link(`/parent/statements/tax/${teen.id}/${y}`, `Financial year ${y - 1}–${String(y).slice(2)}`, i === 0 ? 'This year so far' : undefined))}</ul>
-        <h2>All your records</h2>
+        <h2 className="sec">All your records</h2>
         <ul className="rows card">{link('/parent/statements/download', 'Download everything', 'Spreadsheets and PDFs in one file')}</ul>
       </>}>
-      <h2>Monthly statements</h2>
-      <ul className="rows card" id="month-list">{months.map((m, i) => link(`/parent/statements/month/${teen.id}/${m}`, monthName(m), i === 0 ? 'This month so far' : undefined))}</ul>
+      <h2 className="sec">Monthly statements</h2>
+      <ul className="rows card" id="month-list">{months.map((m, i) => link(`/parent/statements/month/${teen.id}/${m}`, monthName(m), i === 0 ? 'This month so far' : 'Ready to read or download'))}</ul>
       {moreMonths}
-      <h2>Trade confirmations</h2>
+      <h2 className="sec">Trade confirmations</h2>
       {inv.loading ? <RowsLoading rows={2} label="Loading confirmations…" /> : !filled.length && <p className="muted">A confirmation appears here for each order once it goes through.</p>}
-      {!!filled.length && <ul className="rows card" id="tc-list">{filled.map((o) => link(`/parent/statements/confirmation/${o.id}`, `${KIND[o.kind]} · ${money(o.amount)}`, longDate(o.filled_at!)))}</ul>}
+      {!!filled.length && <ul className="rows card" id="tc-list">{filled.map((o) => link(`/parent/statements/confirmation/${o.id}`, `${o.kind === 'sell' ? 'Sold' : 'Bought'} ${money(o.amount)} · ${o.lines.map((l) => inv.etfs.find((e) => e.code === l.etf_code)?.short_name ?? l.etf_code).join(', ')}`, `${o.kind === 'sell' ? 'Sale' : KIND[o.kind]} · ${longDate(o.filled_at!)}`))}</ul>}
       {filled.length === 5 && <Link className="more-btn" to="/parent/invest/orders">Every order and its confirmation</Link>}
       </Cols>
     </PShell>
@@ -205,7 +207,7 @@ export function docLines(doc: DocData): { title: string; file: string; lines: Pd
     sec('Summary')
     kv('Value at the start of the month', money(n(s.opening_value)))
     kv(over ? 'Value at the end of the month' : `Value on ${longDate(s.made_on)}`, money(n(s.closing_value)), true)
-    kv('Money put in since the account opened', money(n(s.put_in_total)))
+    kv('Cost of the investments held', money(n(s.put_in_total)))
     if (s.cash_opening != null) kv('Cash account at the start of the month', money(n(s.cash_opening)))
     if (s.cash_closing != null) kv(over ? 'Cash account at the end of the month' : 'Cash account today', money(n(s.cash_closing)))
     else if (s.cash_now != null) kv('Cash account today', money(n(s.cash_now)))

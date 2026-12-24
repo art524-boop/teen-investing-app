@@ -165,7 +165,7 @@ try {
   check(tabs.length === 4 && ['Garden', 'Tasks', 'Learn', 'Money'].every((n, i) => tabs[i]?.replace(/^\d+\s*/, '').startsWith(n)), `teen tabs: ${tabs.join(' | ')}`)
   check(await seen(t.locator('.gl-jar', { hasText: /0 of 100\s*to Level 1/ })) && await seen(t.locator('#chip-tasks', { hasText: /tasks? ready/ })), 'garden home: seed jar "0 of 100 to Level 1", tasks-ready chip')
   await t.locator('#sheet-toggle').click()
-  check(await seen(t.locator('#money-tip')) && await seen(t.locator('#your-week', { hasText: 'A quiet week so far' })), 'garden sheet: money tip and an empty "Your week"')
+  check(await seen(t.locator('#money-tip')) && await seen(t.locator('#your-week', { hasText: 'No tasks or lessons finished yet' })), 'garden sheet: money tip and an empty "Your week"')
   await t.keyboard.press('Escape')
   await shot(t, 't02-garden')
   await axe(t, 'teen Garden')
@@ -393,7 +393,7 @@ try {
 
   // ---------------- milestone: settings, reach 100 credits, approve
   await p.goto(`${APP}/parent/invest/milestones`)
-  await p.getByRole('button', { name: /Set up the milestone plan|Milestone settings/ }).click()
+  await p.getByRole('button', { name: /Set up the milestone plan|Change milestones/ }).click()
   await p.getByLabel(/Amount per level/).fill('100')
   await p.getByLabel('Family perk for the next level').fill('Movie night')
   await p.locator('#split-add').click()
@@ -450,7 +450,7 @@ try {
   await tTab('Money')
   await t.locator('#money-total').waitFor()
   check(await t.getByText(/practice money/i).count() === 0, 'teen Money: no "practice money" wording')
-  check(await seen(t.getByText('Growth since start')), 'teen Money: "Growth since start"')
+  check(await seen(t.getByText(/(Up|Down) \$[\d.,]+ .*since start|Nothing invested yet/)), 'teen Money: up or down since start')
   const chips = (await t.getByRole('group', { name: /range/i }).getByRole('button').allInnerTexts().catch(() => [])).map((s) => s.trim())
   // Only ranges with data behind them: none before the first order, never 1D or 5Y without the prices.
   check(chips.length === 0 || (chips[0] === '5D' && chips.at(-1) === 'All' && !chips.includes('1D') && !chips.includes('5Y')), `chart ranges: ${chips.join(' · ') || 'none yet'}`)

@@ -35,7 +35,7 @@ export default function Details() {
 
   return (
     <Layout side="parent" title="Your details">
-      <p><Link to="/parent/account">← Account</Link></p>
+      <p><Link className="backlink" to="/parent/account">Account</Link></p>
       <h1>Your details</h1>
       <form onSubmit={save} noValidate>
         <Field label="Your name">{({ id }) => <input id={id} type="text" maxLength={40} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />}</Field>

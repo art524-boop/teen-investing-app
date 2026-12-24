@@ -1,10 +1,12 @@
 // Stage 14: legal documents from the database (newest version of each), and the placeholder
 // PDS and TMD page for each fund.
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from '../lib/router'
 import { Layout } from '../components/Layout'
 import { Spinner } from '../components/ui'
 import { DocBody, docVersions, isDocKind, useLegalDocs, type DocKind } from '../lib/legal'
-import { longDate } from '../lib/invest'
+import { longDate, money } from '../lib/invest'
+import { supabase } from '../lib/supabase'
 
 function Back() {
   const nav = useNavigate()
@@ -68,9 +70,17 @@ const FUND_DOC = {
   tmd: { title: 'Target Market Determination', short: 'TMD', what: 'The TMD is the fund issuer’s description of the kind of investor the fund is designed for.' },
 } as const
 
+interface FundFacts { name: string; description: string; fee: number; risk: string; category: { purpose: string; moves: string } | null }
+
 /** /legal/fund/:code/:doc: the issuer's PDS or TMD for a fund. */
 export function FundDocPage() {
   const { code = '', doc = '' } = useParams()
+  const [fund, setFund] = useState<FundFacts | null>(null)
+  useEffect(() => {
+    let on = true
+    void supabase.from('etfs').select('name, description, fee, risk, category:etf_categories(purpose, moves)').eq('code', code.toUpperCase()).maybeSingle().then(({ data }) => { if (on) setFund(data as unknown as FundFacts | null) })
+    return () => { on = false }
+  }, [code])
   if (doc !== 'pds' && doc !== 'tmd') return <Navigate to="/legal" replace />
   const f = FUND_DOC[doc]
   const c = code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
@@ -82,6 +92,23 @@ export function FundDocPage() {
       <div className="card soft" role="note">
         <p style={{ margin: 0 }}><b>[Link to the issuer’s {f.short} for {c}.]</b> The issuer publishes the current version. Read it before you decide to invest in this fund.</p>
       </div>
+      {fund && <article id="fund-doc">
+        <h2>{fund.name} in short</h2>
+        <p>{fund.description}</p>
+        {doc === 'pds' ? <>
+          <h2>What it costs</h2>
+          <p>{Number(fund.fee).toFixed(2)}% a year, or {money(Number(fund.fee))} on each $100. The fund takes it out before its price is worked out. This app’s own order fees are on the <Link to="/cost">costs page</Link>.</p>
+          <h2>What could go wrong</h2>
+          <p>Its risk level is {fund.risk.toLowerCase()}. {fund.category?.moves} You could get back less than you put in. Nobody guarantees the value.</p>
+          <h2>Getting your money out</h2>
+          <p>You can sell in market hours. The money reaches the cash account a few days later. You see the date before you confirm.</p>
+        </> : <>
+          <h2>What it’s for</h2>
+          <p>{fund.category?.purpose}</p>
+          <h2>Who it may not suit</h2>
+          <p>Anyone who needs the money soon, or who couldn’t leave it alone after a fall. Its risk level is {fund.risk.toLowerCase()}. {fund.category?.moves}</p>
+        </>}
+      </article>}
       <p className="muted">General information, not advice. Past performance is not a reliable indicator of future performance.</p>
     </Layout>
   )
@@ -109,6 +136,18 @@ export function Accessibility() {
       </ul>
       <h2>Something in your way?</h2>
       <p>Tell us and we’ll help you get it done another way. <Link to="/help/ask">Ask for help</Link></p>
+    </Layout>
+  )
+}
+
+/** Any address the app doesn't have. */
+export function NotFound() {
+  return (
+    <Layout side="neutral" title="Page not found">
+      <h1>We can’t find that page</h1>
+      <p>The link may be old, or typed a little differently.</p>
+      <Link className="btn pri wide" to="/">Go to the start</Link>
+      <p className="center"><Link className="tap-link" to="/help">Help</Link></p>
     </Layout>
   )
 }

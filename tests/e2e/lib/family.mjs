@@ -39,7 +39,7 @@ export async function makeFamily({ teens = [{ nickname: 'Mia', age: 14, avatar: 
     update public.plans set updated_at = ${at} where family_id = (select family_id from public.parents where id = '${pid}');
     insert into public.tour_progress (user_id, tour, step, status) values ('${pid}', 'parent', 6, 'finished')${list.map((t) => `, ('${t.id}', 'teen', 8, 'finished')`).join('')} on conflict (user_id) do update set status = 'finished';
     insert into public.identity_checks (parent_id, family_id, status, method, decided_at) select id, family_id, 'verified', 'stub_auto', ${at} from public.parents where id = '${pid}' on conflict do nothing;
-    insert into public.parent_legal (parent_id, family_id, legal_first_name, legal_last_name, date_of_birth, address_line1, suburb, state, postcode, mobile, tax_resident_au) select id, family_id, '${parent}', 'Test', '1982-04-05', '1 Test Street', 'Sydney', 'NSW', '2000', '0400000000', true from public.parents where id = '${pid}';
+    insert into public.parent_legal (parent_id, family_id, legal_first_name, legal_last_name, date_of_birth, address_line1, suburb, state, postcode, mobile, tax_resident_au, public_role, account_purpose, money_from) select id, family_id, '${parent}', 'Test', '1982-04-05', '1 Test Street', 'Sydney', 'NSW', '2000', '0400000000', true, false, 'education', 'salary' from public.parents where id = '${pid}';
     insert into public.teen_legal (teen_id, family_id, legal_first_name, legal_last_name, date_of_birth, relationship, tfn_choice) select id, family_id, nickname, 'Test', current_date - (age_band * 365 + 120), 'parent', 'not_provided' from public.teens where family_id = (select family_id from public.parents where id = '${pid}');
     insert into public.document_acceptances (parent_id, family_id, document_id) select p.id, p.family_id, d.id from public.parents p, (select distinct on (kind) id from public.legal_documents where needs_acceptance order by kind, version desc) d where p.id = '${pid}' on conflict do nothing;
     update public.parents set general_info_ack_at = ${at} where id = '${pid}';
@@ -97,7 +97,7 @@ export async function moneyFamily() {
   f.act('2026-09-01 10:30', [['save_nominated_account', ['Ann Test', '062-000', '123']], ['request_deposit', [mia, 900, 'payto', k()]],
     ['invest_now', [mia, [{ etf_code: 'EX07', amount: 300 }, { etf_code: 'EX01', amount: 150 }], k()]], ['save_steady_plan', [mia, 50, 'fortnightly', { EX07: 50, EX21: 50 }, 100, true]], ['save_milestone_plan', [mia, 100, { EX07: 50, EX15: 50 }, 'Movie night']]])
   sql(`insert into public.distributions (etf_code, ex_date, pay_date, per_unit) values ('EX07', '2026-10-01', '2026-10-16', 0.62) on conflict do nothing`)
-  for (const d of ['2026-09-15', '2026-09-29', '2026-10-13', '2026-10-27', '2026-11-10', '2026-11-24', '2026-12-08', '2026-12-22', '2026-12-23']) { f.tick(`${d} 09:01`); f.tick(`${d} 10:01`) }
+  for (const d of ['2026-09-02', '2026-09-16', '2026-09-30', '2026-10-14', '2026-10-28', '2026-11-11', '2026-11-25', '2026-12-09', '2026-12-23']) { f.tick(`${d} 09:01`); f.tick(`${d} 10:01`) }
   for (const [n, why, d] of [[20, 'Clean your room', '2026-09-06'], [30, 'Mow the lawn', '2026-09-19'], [25, 'Cook dinner', '2026-10-02'], [30, 'Passed: What is a share?', '2026-10-11']]) f.credits(mia, n, why, `${d} 16:00`)
   f.act('2026-10-12 11:00', [['approve_milestone', [mia]]])
   for (const [n, why, d] of [[20, 'Clean your room', '2026-11-01'], [25, 'Help with the shopping', '2026-11-22'], [12, 'Water the plants', '2026-12-12']]) f.credits(mia, n, why, `${d} 16:00`)

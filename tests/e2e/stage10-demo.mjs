@@ -59,7 +59,7 @@ try {
   // ---------------- parent
   const p = await phone('parent')
   const home = await screen(p, '/parent', { money: true })
-  check(/Growth since start/.test(home.text), 'Home: "Growth since start"')
+  check(/since start/.test(home.text), 'Home: "since start"')
   check(/This week/.test(home.text) && /invested/.test(home.text), 'Home: "This week" with invested (filled orders only)')
   await screen(p, '/parent/tasks?s=approve')
   const segs = (await p.getByRole('tab').allInnerTexts()).map((s) => s.replace(/\(.*\)/s, '').replace(/\d+/g, '').trim())
@@ -70,7 +70,7 @@ try {
   const chips = (await p.getByRole('group', { name: 'Chart range' }).first().getByRole('button').allInnerTexts()).map((s) => s.trim())
   // Only ranges with data behind them (the demo garden is about 100 days old).
   check(chips[0] === '5D' && chips.at(-1) === 'All' && chips.includes('1M') && !chips.includes('5Y'), `Invest chart ranges: ${chips.join(' · ')}`)
-  check(/Value/.test(inv.text) && /Put in/.test(inv.text), 'Invest chart legend: "Value" and "Put in"')
+  check(/Value/.test(inv.text) && /Money put in/.test(inv.text), 'Invest chart legend: "Value" and "Money put in"')
   await screen(p, '/parent/invest/funds', { money: true })
   await p.getByRole('searchbox').fill('EX07')
   await p.waitForTimeout(400)
@@ -121,7 +121,7 @@ try {
   const money = await screen(t, '/teen/money', { money: true })
   const tchips = (await t.getByRole('group', { name: 'Chart range' }).first().getByRole('button').allInnerTexts()).map((s) => s.trim())
   check(tchips[0] === '5D' && tchips.at(-1) === 'All' && tchips.includes('1M') && !tchips.includes('5Y'), `teen Money chart ranges: ${tchips.join(' · ')}`)
-  check(/Value/.test(money.text) && /Put in/.test(money.text) && /Growth since start/.test(money.text), 'teen Money: "Value", "Put in", "Growth since start"')
+  check(/Value/.test(money.text) && /Money put in/.test(money.text) && /since start/.test(money.text), 'teen Money: "Value", "Money put in", "since start"')
   const tf = await screen(t, '/teen/money/fund/EX07', { money: true })
   check(/General information only|not advice/i.test(tf.text), 'teen fund page: general-information note')
   await screen(t, '/teen/money/activity', { money: true })

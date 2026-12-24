@@ -92,8 +92,8 @@ export default function Teens() {
 
   return (
     <Layout side="parent" title="Your teens">
-      <p><Link to="/parent/family">← Family settings</Link></p>
-      <p><Link to="/parent/account">← Account</Link></p>
+      <p><Link className="backlink" to="/parent/family">Family settings</Link></p>
+      <p><Link className="backlink" to="/parent/account">Account</Link></p>
       <h1>Your teens</h1>
       <p className="lead" style={{ marginTop: 0 }}>{familyName}: sign-in status, PIN resets and invite codes.</p>
 

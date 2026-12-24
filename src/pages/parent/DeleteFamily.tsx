@@ -39,7 +39,7 @@ export default function DeleteFamily() {
   if (fam.isDemo) {
     return (
       <Layout side="parent" title="Delete our family's data">
-        <p><Link to="/parent/account">← Account</Link></p>
+        <p><Link className="backlink" to="/parent/account">Account</Link></p>
         <h1>Delete our family's data</h1>
         <p>The demo family can't be deleted. It resets to its starting state every night.</p>
       </Layout>
@@ -48,7 +48,7 @@ export default function DeleteFamily() {
 
   return (
     <Layout side="parent" title="Delete our family's data">
-      <p><Link to="/parent/account">← Account</Link></p>
+      <p><Link className="backlink" to="/parent/account">Account</Link></p>
       <h1>Delete our family's data</h1>
       <div className="warn" role="note">
         <b>This can't be undone.</b> It deletes everything for <b>{fam.familyName}</b>: your account and your teens' accounts,

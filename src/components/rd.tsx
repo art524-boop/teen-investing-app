@@ -219,7 +219,7 @@ export function TabBar({ side, badge, variant }: { side: 'parent' | 'teen'; badg
   const { pathname } = useLocation()
   const plain = !!useFamilyMaybe()?.teens[0]?.simple_home && side === 'teen'
   const tabs = side === 'parent' ? PARENT_TABS : plain ? TEEN_TABS.map((t) => (t[0] === '/teen' ? ['/teen', 'Home', 'home'] : t)) : TEEN_TABS
-  const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || (pathname === '/teen/garden' && to === '/teen') || (pathname.startsWith('/parent/teen-view') && to === '/parent') : pathname === to || pathname.startsWith(`${to}/`))
+  const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || (pathname === '/teen/garden' && to === '/teen') || (pathname.startsWith('/parent/teen-view') && to === '/parent') : (to === '/parent/invest' && pathname.startsWith('/parent/statements')) || pathname === to || pathname.startsWith(`${to}/`))
   return (
     <nav className={`rd-tabs ${variant ?? ''}`} aria-label="Main">
       {!variant && <span className="rail-brand" aria-hidden="true"><Logo size={34} />{APP_NAME}</span>}
@@ -252,7 +252,7 @@ export function Flow({ side, title, step, of, onBack, onClose, children, footer,
 }) {
   useTitle(title)
   const h = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { h.current?.focus() }, [title])
+  useEffect(() => { if (!document.querySelector('.reward')) h.current?.focus() }, [title])
   const problem = useFamilyProblem()
   return (
     <div className={`rd-app ${side} flow${wide ? ' two-pane' : ''}`}>
@@ -280,8 +280,9 @@ export function Flow({ side, title, step, of, onBack, onClose, children, footer,
 }
 
 /** Two panes from 1000 px; one after the other on a phone (main first). */
-export function Cols({ children, side }: { children: ReactNode; side: ReactNode }) {
-  return <div className="cols"><div className="col-main">{children}</div><div className="col-side">{side}</div></div>
+/** Two columns on a wide screen. `swap`: the side column is the wide one. */
+export function Cols({ children, side, swap, cash }: { children: ReactNode; side: ReactNode; swap?: boolean; cash?: boolean }) {
+  return <div className={`cols${swap ? ' swap' : ''}${cash ? ' cash' : ''}`}><div className="col-main">{children}</div><div className="col-side">{side}</div></div>
 }
 
 export function Toasts() {
@@ -399,8 +400,10 @@ export function Segments<T extends string>({ value, onChange, items, label }: { 
 /** Short lists: show `n`, then "Show more" adds `step` at a time. */
 export function useMore<T>(list: T[], n = 5, step = n) {
   const [k, setK] = useState(n)
-  const more = list.length > k ? <button type="button" className="more-btn" onClick={() => setK(k + step)}>Show more <span className="muted">({list.length - k} more)</span></button> : null
-  return [list.slice(0, k), more] as const
+  // One more is shown at once: a button for a single line isn't worth the tap.
+  const all = list.length <= k + 1
+  const more = !all ? <button type="button" className="more-btn" onClick={() => setK(k + step)}>Show more <span className="muted">({list.length - k} more)</span></button> : null
+  return [all ? list : list.slice(0, k), more] as const
 }
 
 /** "General information, not advice": once, at the bottom of money screens and on order review. */
@@ -450,7 +453,8 @@ export function Spark({ values, up }: { values: number[]; up?: boolean }) {
   return <svg className="spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><path d={d} fill="none" stroke={isUp ? 'var(--up)' : 'var(--down)'} strokeWidth="2" strokeLinejoin="round" /></svg>
 }
 
-export function MixBar({ parts }: { parts: { cat: string; title: string; value: number }[] }) {
+export function MixBar({ parts: given }: { parts: { cat: string; title: string; value: number }[] }) {
+  const parts = [...given].sort((a, b) => b.value - a.value || a.title.localeCompare(b.title)) // biggest first, everywhere
   const total = parts.reduce((a, p) => a + p.value, 0) || 1
   const pc = (v: number) => Math.round((v / total) * 100)
   return (
@@ -506,18 +510,20 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
   const t0 = dms(data[0].date), t1 = Math.max(dms(data[data.length - 1].date), t0 + 86400000)
   const vals = data.flatMap((d) => series.map((s) => val(d, s.key)))
   const lo0 = Math.min(...vals), hi0 = Math.max(...vals)
-  const zeroBase = series.some((s) => s.step)
-  // Round axis numbers: lo, lo + step, lo + 2 steps, with step 1, 2, 2.5 or 5 × 10^k, covering every point.
-  const top0 = hi0 * 1.02, span = Math.max((zeroBase ? top0 : top0 - lo0) / 2, 0.5)
-  const mag = 10 ** Math.floor(Math.log10(span))
-  let step = 0, lo = 0
-  for (let k = 0; k < 12 && !step; k++) {
-    const m = [1, 2, 2.5, 5][k % 4] * mag * 10 ** Math.floor(k / 4)
+  const stepped = series.find((s) => s.step)
+  const zeroBase = !!stepped
+  // Round axis numbers: two to five equal steps of 1, 2, 2.5 or 5 × 10^k that cover every point and
+  // leave the least empty space above it. A chart of dollars put in starts at zero; a price doesn't have to.
+  const top0 = Math.max(hi0 * 1.02, lo0 + 0.5), room = zeroBase ? top0 : top0 - lo0
+  let best = { lo: 0, step: top0 / 2, n: 2 }
+  const mag = 10 ** Math.floor(Math.log10(room))
+  let gap = Infinity
+  for (const m of [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5].map((k) => k * mag)) {
     const l = zeroBase ? 0 : Math.floor(lo0 / m) * m
-    if (m >= span * 0.9 && l + 2 * m >= top0) { step = m; lo = l }
+    const n = Math.max(2, Math.ceil((top0 - l) / m - 1e-9))
+    if (n <= 5 && n * m < gap - 1e-9) { best = { lo: l, step: m, n }; gap = n * m }
   }
-  if (!step) { step = span; lo = 0 }
-  const hi = lo + 2 * step
+  const { lo } = best, hi = lo + best.n * best.step
   const x = (d: string) => L + ((dms(d) - t0) / (t1 - t0)) * (w - L - Rr)
   const y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B)
   // Ticks: the 1st of each month (or each week when the range is shorter than ~2 months), thinned evenly.
@@ -535,13 +541,13 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
   }
   const every = Math.max(1, Math.ceil(ticks.length / Math.max(1, Math.floor((w - L) / 56))))
   const shown = ticks.filter((_, i) => i % every === 0)
-  const fmtAx = (v: number) => `${unit}${v >= 1000 ? `${(v / 1000).toFixed(v % 1000 ? 1 : 0)}k` : Math.round(v * 100) / 100}`
+  const fmtAx = (v: number) => `${unit}${v >= 10000 ? `${Math.round(v / 100) / 10}k` : (Math.round(v * 100) / 100).toLocaleString('en-AU')}`
   return (
     <div className="tchart-wrap">
       <div className="tchart" ref={ref} style={{ height: H }}>
         <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} role="img" aria-label={summary}>
           <g fontSize="12" fill="#5b6b64" className="ax-y">
-            {[lo, (lo + hi) / 2, hi].map((v, k) => <g key={k}><line x1={L} x2={w - Rr} y1={y(v)} y2={y(v)} stroke="#e8eeea" /><text x={L - 6} y={y(v) + 4} textAnchor="end">{fmtAx(v)}</text></g>)}
+            {Array.from({ length: best.n + 1 }, (_, k) => lo + k * best.step).map((v, k) => <g key={k}><line x1={L} x2={w - Rr} y1={y(v)} y2={y(v)} stroke="#e8eeea" /><text x={L - 6} y={y(v) + 4} textAnchor="end">{fmtAx(v)}</text></g>)}
           </g>
           <g fontSize="12" fill="#5b6b64" className="ax-x">
             {shown.map((t) => <text key={t.d} x={Math.min(Math.max(x(t.d), L + 14), w - Rr - 16)} y={H - 5} textAnchor="middle">{t.t}</text>)}
@@ -549,7 +555,8 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
           {series.map((s) => {
             let p: string
             if (s.step) { p = `M${x(data[0].date)} ${y(val(data[0], s.key))}`; data.forEach((d, i) => { if (i) p += `H${x(d.date).toFixed(1)}V${y(val(d, s.key)).toFixed(1)}` }); p += `H${(w - Rr).toFixed(1)}` }
-            else p = data.map((d, i) => `${i ? 'L' : 'M'}${x(d.date).toFixed(1)} ${y(val(d, s.key)).toFixed(1)}`).join('')
+            // The day money went in, the value steps up with it. A slope there would look like growth.
+            else p = data.map((d, i) => `${i ? (stepped && val(d, stepped.key) !== val(data[i - 1], stepped.key) ? `H${x(d.date).toFixed(1)}V${y(val(d, s.key)).toFixed(1)}` : `L${x(d.date).toFixed(1)} ${y(val(d, s.key)).toFixed(1)}`) : `M${x(d.date).toFixed(1)} ${y(val(d, s.key)).toFixed(1)}`}`).join('')
             const last = data[data.length - 1]
             return (
               <g key={s.key}>

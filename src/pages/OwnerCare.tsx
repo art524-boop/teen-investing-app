@@ -41,15 +41,16 @@ interface Today {
   open: { text: string; since: string }[]; email_on: boolean; emails_waiting: number
   notice: { is_on: boolean; level: 'info' | 'problem'; text: string; ends_at: string | null }; log: { action: string; detail: Record<string, unknown>; at: string }[]
 }
-export function OwnerToday() {
+export function OwnerToday({ go }: { go: (tab: 'messages' | 'money' | 'errors') => void }) {
   const { data, error, busy, run } = useOwner<Today>('owner_alerts')
   const [n, setN] = useState({ text: '', level: 'info', hours: '4' })
   if (!data) return error ? <Err text={error} /> : <Spinner />
   return (
     <div id="owner-today">
       <Err text={error} />
-      <Part title={data.open.length ? `Needs a look (${data.open.length})` : 'Needs a look'} id="owner-alerts">
-        {data.open.length ? data.open.map((a) => <div className="act" key={a.text}><b>{a.text}</b><div className="lbl">Since {fmtDate(a.since)}</div></div>) : <p className="fine">Nothing. Everything ran on time.</p>}
+      <Part title="Needs a look" id="owner-alerts">
+        {data.open.length ? data.open.map((a) => <div className="act alertrow" key={a.text}><div className="grow"><b>{a.text.replace(/\.? Open Messages.*$/, '')}</b><div className="lbl">Since {fmtDate(a.since)}</div></div>{/message|complaint/i.test(a.text) ? <button type="button" className="btn sm pri" onClick={() => go('messages')}>Open messages</button> : /error/i.test(a.text) ? <button type="button" className="btn sm" onClick={() => go('errors')}>Open errors</button> : /order|payment|money|price|settle/i.test(a.text) ? <button type="button" className="btn sm" onClick={() => go('money')}>Open money</button> : null}</div>) : <p className="fine">Nothing. Everything ran on time.</p>}
+        {data.open.length > 0 && <p className="fine">Everything else is running normally.</p>}
       </Part>
       {!data.email_on && <Part title="Emails"><p className="warn">No email service is connected, so {data.emails_waiting} {data.emails_waiting === 1 ? 'email is' : 'emails are'} waiting.</p></Part>}
       <Part title="Message to everyone">
@@ -61,10 +62,11 @@ export function OwnerToday() {
             <label className="fld"><span>Kind</span><select value={n.level} onChange={(e) => setN({ ...n, level: e.target.value })}><option value="info">Planned work</option><option value="problem">A problem now</option></select></label>
             <label className="fld"><span>Hours to show it</span><input inputMode="numeric" value={n.hours} onChange={(e) => setN({ ...n, hours: e.target.value.replace(/\D/g, '').slice(0, 3) })} /></label>
           </div>
-          <button type="button" className="btn pri" id="notice-on" disabled={busy || n.text.trim().length < 10} onClick={() => void run('owner_notice', { p_on: true, p_text: n.text, p_level: n.level, p_hours: Number(n.hours) || null })}>Show it</button>
+          <button type="button" className="btn pri" id="notice-on" disabled={busy || n.text.trim().length < 10} onClick={() => void run('owner_notice', { p_on: true, p_text: n.text, p_level: n.level, p_hours: Number(n.hours) || null })}>Show it to everyone</button>
+          {n.text.trim().length < 10 && <p className="fine">Write at least 10 characters first.</p>}
         </>}
       </Part>
-      <details className="card"><summary><b>What was done here</b></summary>{data.log.map((l, i) => <div className="act" key={i}><b>{words(l.action)}</b><div className="lbl">{fmtDate(l.at)} · {Object.entries(l.detail ?? {}).map(([k, v]) => `${words(k)}: ${String(v)}`).join(' · ')}</div></div>)}</details>
+      <details className="card"><summary><b>Owner action log</b></summary>{data.log.map((l, i) => <div className="act" key={i}><b>{words(l.action)}</b><div className="lbl">{fmtDate(l.at)} · {Object.entries(l.detail ?? {}).map(([k, v]) => `${words(k)}: ${String(v)}`).join(' · ')}</div></div>)}</details>
     </div>
   )
 }

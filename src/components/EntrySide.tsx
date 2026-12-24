@@ -7,7 +7,7 @@ const PLANTS: [string, number][] = [['gl', 9], ['au', 7], ['di', 6], ['pr', 7], 
 const STATE = { plants: PLANTS.map(([category, stage]) => ({ category, title: '', stage, deposits: 4, since: '2026-01-05', etfs: [] })), features: [1, 2, 3, 4], badges: { mile: 'x', six: 'x' } } as unknown as GardenState
 
 const WORDS = {
-  parent: { h: 'You invest. They learn why it grows.', li: ['You approve every task and every dollar', 'Your teen sees it all and can’t move any of it', 'Two-step sign-in on every new phone'] },
+  parent: { h: 'You invest. They learn why it grows.', li: ['You approve every task and every dollar', 'Your teen sees it all and can’t move any of it', 'Every approval and payment is written down'] },
   teen: { h: 'Your garden grows with every level.', li: ['Do tasks and lessons to earn credits', 'See every dollar invested for you', 'Your PIN is yours: we never show it to anyone'] },
 }
 export default function EntrySide({ side }: { side: 'parent' | 'teen' }) {

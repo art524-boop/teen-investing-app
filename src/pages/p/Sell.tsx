@@ -105,7 +105,7 @@ export function Sell() {
       footer={<button type="button" className="b pri wide" id="sell-next" data-net disabled={busy || bad || paused || !most} onClick={() => void review()}>{busy ? 'Checking…' : 'Review'}</button>}>
       <div className="card row gap">
         <FundPlant cat={e!.category} size={48} />
-        <div className="grow"><b>{money(h!.value)} held</b><div className="muted small">{units(h!.units)} units · {money(h!.invested)} put in</div></div>
+        <div className="grow"><b>{money(h!.value)} held</b><div className="muted small">{units(h!.units)} units · {money(h!.invested)} put in{h!.price_date ? ` · price for ${sydDate(h!.price_date)}` : ''}</div></div>
       </div>
       {paused && <p className="note warn">{cantBuy(e)} You can sell when it starts again.</p>}
       <Segments value={how} onChange={(v) => { setHow(v); setErr('') }} label="How much to sell" items={[{ v: 'some', label: 'An amount' }, { v: 'all', label: 'All of it' }]} />
@@ -114,7 +114,14 @@ export function Sell() {
           <input id="sell-amount" inputMode="decimal" value={amt} aria-describedby="sell-hint" aria-invalid={over || undefined} onChange={(x) => setAmt(x.target.value.replace(/[^\d.]/g, ''))} onKeyDown={(x) => { if (x.key === 'Enter' && !bad) void review() }} /></span></label>
       ) : <p>All {most ? units(most.units_free) : units(h!.units)} units of {name}, worth about {money(most?.most ?? h!.value)} now.</p>}
       <p className={over ? 'err' : 'hint'} id="sell-hint" role={over ? 'alert' : undefined}>{most ? `You can sell up to ${money(most.most)}${most.units_free < h!.units ? '. The rest is in another open sale' : ''}.` : 'Checking what can be sold…'}</p>
+      {most && <dl className="card quickfacts" id="sell-when">
+        <div><dt>Sells</dt><dd>{mkt.open ? 'Now, at today’s price' : `${openWords(mkt.nextOpen, mkt.now)}, at the price then. The market is closed now`}</dd></div>
+        <div><dt>Fee</dt><dd>{money(most.fee)}</dd></div>
+        <div><dt>Money arrives</dt><dd>{sydDate(most.cash_on)}, in the cash account</dd></div>
+        <div><dt>Tax</dt><dd>A sale can count for tax. Details are on the next screen</dd></div>
+      </dl>}
       <label className="fld"><span>A note for {teen!.nickname} (optional)</span><input value={note} maxLength={200} placeholder="For example, it’s for the school trip" onChange={(x) => setNote(x.target.value)} /></label>
+      <p className="hint">{teen!.nickname} sees the sale, and your note if you add one. The garden never shrinks.</p>
       {err && <p className="err" role="alert">{err}</p>}
       <Disclaimer />
     </Flow>

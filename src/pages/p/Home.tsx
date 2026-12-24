@@ -1,13 +1,14 @@
-import { useMemo, useEffect, useState } from 'react'
+import { SinceStart } from '../../components/SinceStart'
+import { Suspense, lazy, useMemo, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { Link, useSearchParams } from '../../lib/router'
 import { useAuth } from '../../lib/auth'
 import { useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { isOpenOrder, money, signed, sydDate, sydDayTime, whole } from '../../lib/invest'
+import { isOpenOrder, money, sydDate, sydDayTime, whole } from '../../lib/invest'
 import { useGarden } from '../../lib/gardenData'
 import { plural, teenLevel, weekStats } from '../../lib/stats'
-import { Cols, GardenPic, Icon, LoadProblem, Spark } from '../../components/rd'
+import { Cols, Icon, LoadProblem } from '../../components/rd'
 import { Spinner } from '../../components/ui'
 import { loadServerTour, readTour, useTour } from '../../tour/store'
 import { useStartTour } from '../../tour/Tour'
@@ -16,7 +17,7 @@ import { useAccount } from '../../lib/account'
 import { rpc, useCached } from '../../lib/cache'
 import { DocsNote } from './Documents'
 import { NewOwner, type Handover } from './OwnName'
-import { AddMoneySheet, PShell, TeenBar, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
+import { AddMoneySheet, PShell, TeenBar, usePortfolio, useTeen, useToApprove } from './common'
 
 /* ------------------------------------------------------------------ getting started (until done) */
 
@@ -136,8 +137,8 @@ function HomeBody({ teen }: { teen: TeenLite }) {
   const fam = useFamily()
   const inv = useInvest()
   const [addMoney, setAddMoney] = useState(false)
+  const toApprove = useToApprove()
   const pf = usePortfolio(teen.id)
-  const { data: hist } = usePortfolioHistory(teen.id, 'All')
   const st = teenLevel(teen.id, fam.balances[teen.id] ?? 0, inv.plans, inv.milestones)
   const wk = weekStats(teen.id, { ledger: fam.ledger, submissions: fam.submissions, orders: inv.orders, progress: fam.progress })
   const name = (id: string) => fam.teens.find((t) => t.id === id)?.nickname ?? 'Your teen'
@@ -154,7 +155,6 @@ function HomeBody({ teen }: { teen: TeenLite }) {
   }
   if (subs.length + mods.length) needs.push({ to: '/parent/tasks?s=approve', icon: 'approve', title: `${plural(subs.length + mods.length, 'thing')} to approve`, sub: [...subs.map((s) => `${fam.teens.length > 1 ? `${name(s.teen_id)}: ` : ''}${taskTitle(s.task_id)}`), ...mods.map((m) => `Lesson: ${fam.modules.find((x) => x.id === m.module_id)?.title ?? 'Lesson'}`)].join(' · ') })
   if (ideas) needs.push({ to: '/parent/tasks?s=ideas', icon: 'bell', title: `${plural(ideas, 'idea or shout-out', 'ideas and shout-outs')}`, sub: fam.teens.length > 1 ? 'From your teens' : `From ${teen.nickname}` })
-  if (waiting.length) needs.push({ to: '/parent/invest/orders', icon: 'clock', title: `${plural(waiting.length, 'order')} waiting`, sub: `${money(waiting.reduce((a, o) => a + o.amount, 0))} · goes to market ${sydDayTime(inv.market.nextOpen)}` })
   for (const t of fam.teens) {
     const who = fam.teens.length > 1 ? `${t.nickname}: ` : ''
     // An order that didn't go through stays here for a week, or until it's tried again.
@@ -167,20 +167,21 @@ function HomeBody({ teen }: { teen: TeenLite }) {
   }
   for (const t of fam.teens) if (!t.username) needs.push({ to: '/parent/teens', icon: 'bell', title: `${t.nickname} hasn't joined yet`, sub: 'Share their invite code' })
 
-  const spark = (hist ?? []).map((h) => h.value - h.put_in)
+  const steady = inv.plans.find((p) => p.teen_id === teen.id && p.kind === 'steady')
+  const openTasks = fam.tasks.filter((t) => t.teen_id === teen.id && t.status === 'open').length
   return (
     <PShell title={`Hi ${fam.parentName || 'there'}`}>
       <Cols side={<>
         <section className="card" aria-labelledby="wk" id="this-week">
           <div className="row"><h2 id="wk" className="h3">This week</h2><span className="muted">{wk.label}</span></div>
-          <div className="stats3">
+          {!wk.credits && !wk.tasks && !wk.invested ? <p className="wk-none">No tasks or lessons finished yet this week. {openTasks ? <>{teen.nickname} has {plural(openTasks, 'open task')}.</> : <><Link to="/parent/tasks/new">Add a task</Link> to get started.</>}</p> : <div className="stats3">
             <div><b>+{wk.credits}</b><span>credits earned</span></div>
             <div><b>{wk.tasks}</b><span>{wk.tasks === 1 ? 'task' : 'tasks'} approved</span></div>
             <div><b>{money(wk.invested)}</b><span>invested</span></div>
-          </div>
+          </div>}
           {wk.waitingCount > 0 && <p className="hint" style={{ marginBottom: 0 }}>Plus {money(wk.waiting)} waiting for the market ({plural(wk.waitingCount, 'order')}).</p>}
         </section>
-        <GardenCard teen={teen} progress={Math.min(1, st.credits / st.z)} />
+        <GardenCard teen={teen} />
       </>}>
       <TeenBar teen={teen} wallet />
       <DocsNote />
@@ -190,10 +191,8 @@ function HomeBody({ teen }: { teen: TeenLite }) {
         <div className="hero-row">
           <div>
             <div className="big">{money(pf.value)}</div>
-            <div className={pf.growth >= 0 ? 'up' : 'down'}>{signed(pf.growth)} ({pctText(pf.pct)}) <span className="hero-k">Growth since start</span></div>
+            <SinceStart pf={pf} />
           </div>
-          {/* While the history loads, keep the sparkline's space so the growth line doesn't re-wrap. */}
-          {hist === undefined ? <span className="spark" aria-hidden="true" /> : spark.length > 1 && <Spark values={spark} />}
         </div>
         <Icon n="chev" size={18} />
       </Link>
@@ -215,10 +214,16 @@ function HomeBody({ teen }: { teen: TeenLite }) {
       <h2 className="sec">Quick actions</h2>
       <div className="quick">
         <Link to="/parent/tasks/new"><span className="qi"><Icon n="plus" /></span>Add task</Link>
-        <Link to="/parent/tasks?s=approve"><span className="qi"><Icon n="approve" />{fam.pendingCount > 0 && <span className="dot" aria-hidden="true">{fam.pendingCount}</span>}</span>Approve{fam.pendingCount > 0 && <span className="sr-only">, {fam.pendingCount} waiting</span>}</Link>
-        <Link to="/parent/invest/funds"><span className="qi"><Icon n="invest" /></span>Invest</Link>
+        <Link to="/parent/tasks?s=approve"><span className="qi"><Icon n="approve" />{toApprove > 0 && <span className="dot" aria-hidden="true">{toApprove}</span>}</span>Approve{toApprove > 0 && <span className="sr-only">, {toApprove} waiting</span>}</Link>
+        <Link to="/parent/invest/funds"><span className="qi"><Icon n="invest" /></span>Buy a fund</Link>
         <button type="button" onClick={() => setAddMoney(true)}><span className="qi"><Icon n="wallet" /></span>Add money</button>
       </div>
+      <h2 className="sec">Coming up</h2>
+      <ul className="rows card" id="coming-up">
+        {waiting.length > 0 && <li><Link className="row-link" to="/parent/invest/orders"><span className="ri"><Icon n="clock" size={20} /></span><span className="grow"><b>{plural(waiting.length, 'order')} waiting</b><span className="muted one">{money(waiting.reduce((a, o) => a + o.amount, 0))} · goes to market {sydDayTime(inv.market.nextOpen)}</span></span><Icon n="chev" size={18} /></Link></li>}
+        <li><Link className="row-link" to="/parent/invest/milestones"><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>Level {st.pending?.level ?? st.level}</b><span className="muted one">{st.pending || st.reached ? 'Reached. It’s waiting for your yes' : `${st.credits} of ${st.z} credits. Then ${whole(st.z)} is invested, once you say yes`}</span></span><Icon n="chev" size={18} /></Link></li>
+        <li><Link className="row-link" to="/parent/invest/steady"><span className="ri"><Icon n="repeat" size={20} /></span><span className="grow"><b>Steady plan</b><span className="muted one">{steady?.active ? `${money(steady.amount)} is added ${steady.next_due ? `on ${sydDate(steady.next_due)}` : 'at the next 9 am run'}` : steady?.paused_reason ? 'Paused' : 'Off'}</span></span><Icon n="chev" size={18} /></Link></li>
+      </ul>
       <AddMoneySheet open={addMoney} onClose={() => setAddMoney(false)} teen={teen} />
 
       </Cols>
@@ -226,13 +231,14 @@ function HomeBody({ teen }: { teen: TeenLite }) {
   )
 }
 
-function GardenCard({ teen, progress }: { teen: TeenLite; progress: number }) {
+const GardenStill = lazy(() => import('../../garden/GardenStill'))
+function GardenCard({ teen }: { teen: TeenLite }) {
   const g = useGarden(teen.id, null)
   const plants = g.snap?.state.plants.length ?? 0
   return (
     <Link className="card garden-card" to={`/parent/teen-view/${teen.id}`}>
-      {g.snap ? <GardenPic g={g.snap.state} weather={g.snap.weather.weather} progress={progress} small label={`${teen.nickname}'s garden: ${plants ? plural(plants, 'plant') : 'nothing planted yet'}`} /> : <div className="garden small" style={{ aspectRatio: '400 / 190', background: '#e2f5fb' }} />}
-      <div className="row"><span><b>Visit {teen.nickname}'s garden</b><span className="muted one">See their garden, tasks, lessons and money</span></span><Icon n="chev" size={18} /></div>
+      <Suspense fallback={<div className="garden small still-wait" />}><GardenStill teen={teen} label={`${teen.nickname}'s garden${g.snap ? `: ${plants ? plural(plants, 'plant') : 'nothing planted yet'}` : ''}`} /></Suspense>
+      <div className="row"><span><b>Visit {teen.nickname}'s garden</b><span className="muted one">See what {teen.nickname} sees</span></span><Icon n="chev" size={18} /></div>
     </Link>
   )
 }

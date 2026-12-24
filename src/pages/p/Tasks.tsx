@@ -4,9 +4,10 @@ import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { PROOF_LABEL, useFamily, type Idea, type Module, type Progress, type Proof, type Shoutout, type Submission, type Task, type TeenLite } from '../../lib/familyData'
-import { auDate, dueWords, sydDay } from '../../lib/stats'
+import { auDate, dueWords, sydDay, plural } from '../../lib/stats'
 import { Avatar, Coin, Empty, Flow, Icon, Segments, Sheet, useBack, useMore, useUi } from '../../components/rd'
-import { PShell, useTeen } from './common'
+import { PShell, TeenBar, useLevelsWaiting, useTeen } from './common'
+import { whole } from '../../lib/invest'
 import { Spinner } from '../../components/ui'
 
 // Quick reasons from v6 (weekly wording: tasks repeat weekly here).
@@ -47,8 +48,11 @@ type Seg = 'approve' | 'tasks' | 'ideas'
 export default function ParentTasks() {
   const fam = useFamily()
   const [params, setParams] = useSearchParams()
-  const seg = (['approve', 'tasks', 'ideas'].includes(params.get('s') ?? '') ? params.get('s') : 'approve') as Seg
   const approveN = fam.submissions.filter((x) => x.decision === 'pending').length + fam.progress.filter((p) => p.credit_status === 'pending').length
+  const lv = useLevelsWaiting().length
+  // Nothing to approve: open on the tasks themselves, and say so.
+  const clear = !fam.loading && !approveN && !lv
+  const seg = (['approve', 'tasks', 'ideas'].includes(params.get('s') ?? '') ? params.get('s') : clear ? 'tasks' : 'approve') as Seg
   const ideasN = fam.ideas.filter((x) => x.status === 'pending').length + fam.shoutouts.filter((x) => x.status === 'pending').length
   return (
     <PShell title="Tasks">
@@ -59,7 +63,7 @@ export default function ParentTasks() {
       ]} />
       <div role="tabpanel" aria-label={seg === 'approve' ? 'Approve' : seg === 'tasks' ? 'Tasks' : 'Ideas and shout-outs'}>
         {seg === 'approve' && <ToApprove />}
-        {seg === 'tasks' && <TaskList />}
+        {seg === 'tasks' && <>{clear && !params.get('s') && <Caught />}<TaskList title="Open tasks" /></>}
         {seg === 'ideas' && <IdeasShouts />}
       </div>
       <Link className="more-btn" to="/parent/tasks/history" id="tasks-history">Full history</Link>
@@ -69,6 +73,8 @@ export default function ParentTasks() {
 
 /* ------------------------------------------------------------------ Approve */
 
+const Caught = () => <div className="caught" role="status"><Icon n="check" size={20} /><span><b>All caught up</b><span className="muted one">When your teen marks a task done, it waits under Approve.</span></span></div>
+
 type Item = { kind: 'task'; at: string; sub: Submission } | { kind: 'module'; at: string; prog: Progress }
 
 function ToApprove() {
@@ -77,12 +83,18 @@ function ToApprove() {
     ...fam.submissions.filter((s) => s.decision === 'pending').map((sub): Item => ({ kind: 'task', at: sub.submitted_at, sub })),
     ...fam.progress.filter((p) => p.credit_status === 'pending').map((prog): Item => ({ kind: 'module', at: prog.updated_at, prog })),
   ].sort((a, b) => a.at.localeCompare(b.at))
+  const lv = useLevelsWaiting()
   const [list, more] = useMore(items)
   if (fam.loading) return <Spinner />
-  if (!items.length) return <Empty icon="task" title="All caught up" text="When your teen marks a task done, it shows up here." />
+  const levels = lv.map((l) => (
+    <Link key={l.teen.id} className="card row-link gold levelcard" to={`/parent/invest/milestone?teen=${l.teen.id}`}><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>{l.teen.nickname} reached Level {l.level}</b><span className="muted one">Review it, then {whole(l.amount)} is invested</span></span><Icon n="chev" size={18} /></Link>
+  ))
+  if (!items.length && levels.length) return <>{levels}</>
+  if (!items.length) return <Caught />
   const subs = items.flatMap((it) => (it.kind === 'task' ? [it.sub] : []))
   return (
     <>
+      {levels}
       {subs.length >= 2 && <ApproveAll subs={subs} />}
       {list.map((it) => it.kind === 'task'
         ? <TaskCard key={it.sub.id} sub={it.sub} />
@@ -223,7 +235,7 @@ function ModuleCard({ prog, module }: { prog: Progress; module: Module | undefin
 
 export const statusWord = (t: Task) => (t.status === 'submitted' ? 'waiting for you' : t.status === 'done' ? (t.repeats === 'weekly' ? 'done this week' : 'done') : t.status === 'archived' ? 'archived' : 'to do')
 
-function TaskList() {
+function TaskList({ title = 'Tasks' }: { title?: string }) {
   const fam = useFamily()
   const teen = useTeen()
   const [showArchived, setShowArchived] = useState(false)
@@ -235,13 +247,13 @@ function TaskList() {
   if (!teen) return <Empty icon="party" title="Add your teen first" action={<Link className="b pri wide" to="/parent/add-teen">Add a teen</Link>} />
   return (
     <>
-      <Link className="b pri wide" to="/parent/tasks/new"><Icon n="plus" size={18} />Add task</Link>
-      {fam.teens.length > 1 && <p className="hint">Showing {teen.nickname}'s tasks. Switch teen from Home or the account menu.</p>}
+      <div className="row listhead"><h2 className="sec" tabIndex={-1}>{title}</h2><Link className="b pri sm" to="/parent/tasks/new"><Icon n="plus" size={18} />Add task</Link></div>
+      {fam.teens.length > 1 && <TeenBar teen={teen} />}
       {live.length ? (
-        <ul className="rows card" style={{ marginTop: 12 }}>
+        <ul className="rows card taskgrid" style={{ marginTop: 12 }}>
           {list.map((t) => (
             <li key={t.id}><Link className="row-link" to={`/parent/tasks/${t.id}`}>
-              <span className="grow"><b>{t.title}</b><span className="muted one">{t.repeats === 'weekly' ? 'Weekly' : 'One-off'} · {statusWord(t)}{t.due_date ? ` · due ${auDate(t.due_date)}` : ''}</span></span>
+              <span className="grow"><b>{t.title}</b><span className="muted one">{plural(t.credits, 'credit')} · {t.repeats === 'weekly' ? 'weekly' : 'one-off'} · {statusWord(t)}{t.due_date ? ` · due ${auDate(t.due_date)}` : ''}</span></span>
               <Coin n={t.credits} /><Icon n="chev" size={18} />
             </Link></li>
           ))}
@@ -411,6 +423,8 @@ export function AddTaskFlow() {
     say(`Task added — ${teen.nickname} can see it now`)
     tourEvent('task-added')
     close()
+    // The form is gone: keyboard and screen-reader users land on the list's heading, not at the top of the page.
+    window.setTimeout(() => document.querySelector<HTMLElement>('.rd-main h2, h1')?.focus(), 80)
   }
   const footer = step === 1
     ? <button type="button" className="b pri wide" disabled={!t.title.trim() || !teen} onClick={() => setStep(2)}>Next</button>

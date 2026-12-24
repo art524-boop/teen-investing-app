@@ -1,4 +1,4 @@
-// Start screen (Stage 12 Part A, rebuilt in Stage 13 Part D): a "For parents" / "For teens" switch,
+// Start screen (Stage 12 Part A, rebuilt in Stage 13 Part D): a "Parent tour" / "Teen game" switch,
 // four interactive cards for parents, the teens' garden game (Stage 13b; played in full by
 // stage13b-game.mjs), and the sticky parent / teen / demo buttons. Signed out.
 // Every interaction, swipe, keyboard, screen reader announcements, funnel counts, axe, reduced
@@ -67,14 +67,14 @@ const axe = async (page, what) => {
   check(await page.getByRole('heading', { level: 1 }).isVisible(), `one h1: "${(await page.getByRole('heading', { level: 1 }).textContent())?.trim()}"`)
   check(await page.getByText(/practice money|made-up/i).count() === 0, 'no "practice money" or "made-up" wording')
 
-  // The switch: two tabs, "For parents" first and selected.
+  // The switch: two tabs, "Parent tour" first and selected.
   const tl = page.getByRole('tablist', { name: 'Show the cards' })
   check(await tl.count() === 1 && await tl.getByRole('tab').count() === 2, 'a tablist "Show the cards" with two tabs')
-  check(await tab(page, 'For parents').getAttribute('aria-selected') === 'true' && await tab(page, 'For teens').getAttribute('aria-selected') === 'false', '"For parents" is selected by default')
-  check(await tab(page, 'For parents').getAttribute('tabindex') === '0' && await tab(page, 'For teens').getAttribute('tabindex') === '-1', 'roving tabindex: only the selected tab is in the Tab order')
-  const pp = page.getByRole('tabpanel', { name: 'For parents' })
-  check(await pp.count() === 1 && await pp.getAttribute('id') === await tab(page, 'For parents').getAttribute('aria-controls'), 'the parents tabpanel is labelled by its tab and controlled by it')
-  check(await page.locator('[data-side="teens"], .gm').count() === 0, 'lazy: the teens\' game is not built (or loaded) until "For teens" is chosen')
+  check(await tab(page, 'Parent tour').getAttribute('aria-selected') === 'true' && await tab(page, 'Teen game').getAttribute('aria-selected') === 'false', '"Parent tour" is selected by default')
+  check(await tab(page, 'Parent tour').getAttribute('tabindex') === '0' && await tab(page, 'Teen game').getAttribute('tabindex') === '-1', 'roving tabindex: only the selected tab is in the Tab order')
+  const pp = page.getByRole('tabpanel', { name: 'Parent tour' })
+  check(await pp.count() === 1 && await pp.getAttribute('id') === await tab(page, 'Parent tour').getAttribute('aria-controls'), 'the parents tabpanel is labelled by its tab and controlled by it')
+  check(await page.locator('[data-side="teens"], .gm').count() === 0, 'lazy: the teens\' game is not built (or loaded) until "Teen game" is chosen')
   const deck = panel(page, 'parents').locator('section.st-deck')
   check(await deck.getAttribute('aria-roledescription') === 'carousel' && /for parents/.test(await deck.getAttribute('aria-label') ?? ''), 'the parent cards are a labelled carousel')
   for (const [n, name] of [[1, 'How it works'], [2, 'Three ways to invest'], [3, 'You stay in control'], [4, 'Watch it grow']]) {
@@ -140,7 +140,7 @@ const axe = async (page, what) => {
   await next(page)
   check(await current(page, 'control'), 'Next → card 3 (You stay in control) in view')
   const C = card(page, 3, 'You stay in control')
-  for (const f of ['You approve every task and every dollar.', 'A PIN locks the parent side on your phone.', 'Your teen sees every dollar, but never your bank, tax or legal details.']) check(await C.getByText(f).isVisible(), `Control: "${f}"`)
+  for (const f of ['You approve every task and every dollar.', 'You can lock the parent side with a PIN.', 'Your teen sees every dollar, but never your bank, tax or legal details.']) check(await C.getByText(f).isVisible(), `Control: "${f}"`)
   const collect = (await C.getByRole('list', { name: "What your teen's app keeps" }).locator('li').allTextContents()).map((t) => t.trim())
   check(collect.join() === 'Nickname,Age band,Avatar,Username', `Control: what we collect: ${collect.join(', ')}`)
   // Stage 14: no "never collect" list; it says what the parent adds to open the account instead.
@@ -177,16 +177,16 @@ const axe = async (page, what) => {
   check(seconds < 40, `all four parent cards played in ${seconds.toFixed(1)} s (under 40 s)`)
 
   // Switch to the teens: the garden game (played step by step in stage13b-game.mjs).
-  await tab(page, 'For teens').click()
-  check(await tab(page, 'For teens').getAttribute('aria-selected') === 'true' && await panel(page, 'parents').isHidden() && await panel(page, 'teens').isVisible(), '"For teens": its panel shows, the parents\' panel hides')
+  await tab(page, 'Teen game').click()
+  check(await tab(page, 'Teen game').getAttribute('aria-selected') === 'true' && await panel(page, 'parents').isHidden() && await panel(page, 'teens').isVisible(), '"Teen game": its panel shows, the parents\' panel hides')
   check(/Showing the garden game for teens/.test(await live(page)), `the switch is announced: "${await live(page)}"`)
   check(await page.evaluate(() => sessionStorage.getItem('start-side')) === 'teens', 'the choice is remembered for this visit (sessionStorage)')
-  check(await gameShown(page), 'For teens: the garden game loads (lazily) and shows')
-  check(await panel(page, 'teens').locator('[data-card], .st-deck').count() === 0, 'For teens: the old teen cards are gone')
+  check(await gameShown(page), 'Teen game: the garden game loads (lazily) and shows')
+  check(await panel(page, 'teens').locator('[data-card], .st-deck').count() === 0, 'Teen game: the old teen cards are gone')
   check(/Make it yours/.test(await game(page).getByRole('heading', { level: 2 }).textContent() ?? '') && await game(page).getAttribute('data-step') === 'yours', 'game step 1: "Make it yours"')
   check(/Step 1 of 6/.test(await game(page).getByRole('progressbar', { name: 'Game progress' }).getAttribute('aria-valuetext') ?? ''), 'game: progress "Step 1 of 6"')
   check(await game(page).getByRole('radiogroup', { name: 'Pick an animal' }).getByRole('radio').count() >= 4 && await game(page).getByLabel('First name').isVisible(), 'game step 1: pick an animal, type a first name')
-  check(await game(page).getByRole('button', { name: 'Back to For parents' }).isVisible() && await game(page).getByRole('button', { name: 'Skip this step' }).isVisible(), 'game: Back and Skip are there')
+  check(await game(page).getByRole('button', { name: 'Back to Parent tour' }).isVisible() && await game(page).getByRole('button', { name: 'Skip this step' }).isVisible(), 'game: Back and Skip are there')
 
   await page.waitForTimeout(200)
   names = events.map((e) => e.p_event + (e.p_step ? `:${e.p_step}` : ''))
@@ -207,8 +207,8 @@ const axe = async (page, what) => {
   await axe(page, 'teens, the game\'s first step')
 
   // Back to the parents: their deck kept its place and progress.
-  await tab(page, 'For parents').click()
-  check(await current(page, 'watch') && await panel(page, 'parents').locator('.st-dot.ok').count() === 4, 'back to "For parents": the same card, progress kept')
+  await tab(page, 'Parent tour').click()
+  check(await current(page, 'watch') && await panel(page, 'parents').locator('.st-dot.ok').count() === 4, 'back to "Parent tour": the same card, progress kept')
 
   // Back, dots, and swipes (parents' deck).
   await page.getByRole('button', { name: 'Back to the previous card' }).click()
@@ -236,16 +236,16 @@ const axe = async (page, what) => {
     await page.keyboard.press('Tab')
     reached = await page.evaluate(() => document.activeElement?.getAttribute('role') === 'tab')
   }
-  check(reached && await page.evaluate(() => document.activeElement?.textContent) === 'For parents', 'Tab reaches the selected tab, "For parents"')
+  check(reached && await page.evaluate(() => document.activeElement?.textContent) === 'Parent tour', 'Tab reaches the selected tab, "Parent tour"')
   check(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle) !== 'none', 'the tab shows a visible focus ring')
   await page.keyboard.press('ArrowRight')
-  check(await page.evaluate(() => document.activeElement?.textContent) === 'For teens' && await tab(page, 'For teens').getAttribute('aria-selected') === 'true' && await gameShown(page), 'ArrowRight → "For teens" focused, selected and shown')
+  check(await page.evaluate(() => document.activeElement?.textContent) === 'Teen game' && await tab(page, 'Teen game').getAttribute('aria-selected') === 'true' && await gameShown(page), 'ArrowRight → "Teen game" focused, selected and shown')
   await page.keyboard.press('ArrowLeft')
-  check(await page.evaluate(() => document.activeElement?.textContent) === 'For parents' && await current(page, 'how'), 'ArrowLeft → back to "For parents"')
+  check(await page.evaluate(() => document.activeElement?.textContent) === 'Parent tour' && await current(page, 'how'), 'ArrowLeft → back to "Parent tour"')
   await page.keyboard.press('End')
-  check(await tab(page, 'For teens').getAttribute('aria-selected') === 'true', 'End → "For teens"')
+  check(await tab(page, 'Teen game').getAttribute('aria-selected') === 'true', 'End → "Teen game"')
   await page.keyboard.press('Home')
-  check(await tab(page, 'For parents').getAttribute('aria-selected') === 'true', 'Home → "For parents"')
+  check(await tab(page, 'Parent tour').getAttribute('aria-selected') === 'true', 'Home → "Parent tour"')
   // Tab from the switch into the card: the How button comes first.
   await page.keyboard.press('Tab')
   check(await page.evaluate(() => document.activeElement?.classList.contains('st-act')), 'Tab from the switch → the card\'s "Approve" button')
@@ -277,7 +277,7 @@ const axe = async (page, what) => {
   await page.getByRole('button', { name: 'Milestones' }).focus(); await page.keyboard.press('Enter')
   check(await page.getByRole('button', { name: 'Milestones' }).getAttribute('aria-pressed') === 'true', 'Enter on "Milestones" shows it')
   // The game's animals work from the keyboard too.
-  await tab(page, 'For teens').click(); await gameShown(page)
+  await tab(page, 'Teen game').click(); await gameShown(page)
   await game(page).getByRole('radio', { name: 'Owl' }).focus(); await page.keyboard.press('Space')
   check(await game(page).getByRole('radio', { name: 'Owl' }).getAttribute('aria-checked') === 'true', 'Space on an animal in the game picks it')
   await ctx.close()
@@ -297,7 +297,7 @@ const axe = async (page, what) => {
   check(/You approve: \$100 invested/.test(await card(page, 2, 'Three ways to invest').locator('.st-beat').textContent() ?? ''), 'reduced motion: Milestones, finished picture')
   const a1 = await anims(page, '.st-panel *')
   check(a1 === 0, `reduced motion: nothing loops (parents) (${a1})`)
-  await tab(page, 'For teens').click(); await gameShown(page)
+  await tab(page, 'Teen game').click(); await gameShown(page)
   await game(page).getByRole('radio', { name: 'Koala' }).click()
   check(await anims(page, '.gm *') === 0, 'reduced motion: the game keeps still')
   await game(page).getByRole('button', { name: 'Next' }).click()
@@ -332,7 +332,7 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
   let vis = await inView()
   check(vis.every(Boolean), `${w}×${h}: all 3 buttons fully on screen${sticky ? ' without scrolling' : ' after scrolling'}, 44 px tall`, vis.join())
   await page.evaluate(() => scrollTo(0, 0))
-  const tabsOn = await page.getByRole('tab', { name: 'For teens' }).boundingBox()
+  const tabsOn = await page.getByRole('tab', { name: 'Teen game' }).boundingBox()
   check(tabsOn && tabsOn.y >= 0 && tabsOn.y + tabsOn.height <= h, `${w}×${h}: the switch is on screen at the start`)
   if (sticky) {
     // Scrolled to the middle and to the end, the bar is still whole.
@@ -368,11 +368,11 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
     for (let i = 0; clip.length && i < 16; i++) { await page.waitForTimeout(250); clip = await clipped() }
     check(clip.length === 0, `${w}×${h}: ${side}' card words stay inside their cards`, clip.slice(0, 5).join('; '))
   }
-  await tab(page, 'For parents').click()
+  await tab(page, 'Parent tour').click()
   await card(page, 1, 'How it works').locator('.st-act').click()
   check(await waitText(card(page, 1, 'How it works').locator('.st-count').filter({ hasText: '100 credits' })), `${w}×${h}: How it works plays`)
   // The teens' game fits too (its own sizes test is in stage13b-game.mjs).
-  await tab(page, 'For teens').click()
+  await tab(page, 'Teen game').click()
   check(await gameShown(page), `${w}×${h}: the game shows`)
   const gOver = await page.evaluate(() => { const r = document.querySelector('#st-panel-teens .gm').getBoundingClientRect(); return { page: document.documentElement.scrollWidth - innerWidth, l: r.left, r: innerWidth - r.right } })
   check(gOver.page <= 0 && gOver.l >= -0.5 && gOver.r >= -0.5, `${w}×${h}: the game fits the width`, JSON.stringify(gOver))
@@ -388,12 +388,12 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
 {
   const { ctx, page } = await open(390, 844)
   // On a phone the service worker has already saved the game; here it is loaded once while online.
-  await tab(page, 'For teens').click(); await gameShown(page)
-  await tab(page, 'For parents').click()
+  await tab(page, 'Teen game').click(); await gameShown(page)
+  await tab(page, 'Parent tour').click()
   await ctx.setOffline(true)
   await card(page, 1, 'How it works').locator('.st-act').click()
   check(await waitText(card(page, 1, 'How it works').locator('.st-count').filter({ hasText: '100 credits' })), 'offline: the parent cards still work')
-  await tab(page, 'For teens').click()
+  await tab(page, 'Teen game').click()
   await game(page).getByRole('radio', { name: 'Koala' }).click()
   await game(page).getByRole('button', { name: 'Next' }).click()
   await game(page).getByRole('button', { name: /Mow the lawn/ }).click()
@@ -411,7 +411,7 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
 {
   const { ctx, page } = await open(390, 844)
   await ctx.setOffline(true)
-  await tab(page, 'For teens').click()
+  await tab(page, 'Teen game').click()
   const again = panel(page, 'teens').getByRole('button', { name: 'Try again' })
   check(await waitText(again, 8000) && /needs the internet/.test(await panel(page, 'teens').textContent() ?? ''), 'offline, game not saved yet: "The game needs the internet the first time." and "Try again"')
   await ctx.setOffline(false)
@@ -423,18 +423,18 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
 // ------------------------------------------------------------------ 6. the switch is remembered for the visit, and storage can fail
 {
   const { ctx, page } = await open(390, 844)
-  await tab(page, 'For teens').click()
+  await tab(page, 'Teen game').click()
   await page.reload()
   await page.locator('.gm').waitFor({ timeout: 10000 })
-  check(await tab(page, 'For teens').getAttribute('aria-selected') === 'true' && await gameShown(page) && await page.locator('[data-side="parents"]').count() === 0, 'reload: "For teens" is still chosen (and only the game is built)')
+  check(await tab(page, 'Teen game').getAttribute('aria-selected') === 'true' && await gameShown(page) && await page.locator('[data-side="parents"]').count() === 0, 'reload: "Teen game" is still chosen (and only the game is built)')
   const p2 = await ctx.newPage() // a new tab is a new visit
   await p2.goto(`${APP}/`)
   await p2.locator('[data-card="how"]').waitFor({ timeout: 10000 })
-  check(await tab(p2, 'For parents').getAttribute('aria-selected') === 'true', 'a new tab starts on "For parents"')
+  check(await tab(p2, 'Parent tour').getAttribute('aria-selected') === 'true', 'a new tab starts on "Parent tour"')
   await ctx.close()
   const blocked = await open(390, 844, { init: () => { const no = () => { throw new Error('blocked') }; Storage.prototype.getItem = no; Storage.prototype.setItem = no } })
-  check(await tab(blocked.page, 'For parents').getAttribute('aria-selected') === 'true', 'storage blocked: starts on "For parents"')
-  await tab(blocked.page, 'For teens').click()
+  check(await tab(blocked.page, 'Parent tour').getAttribute('aria-selected') === 'true', 'storage blocked: starts on "Parent tour"')
+  await tab(blocked.page, 'Teen game').click()
   check(await gameShown(blocked.page), 'storage blocked: the switch still works (the game shows)')
   await blocked.ctx.close()
 }

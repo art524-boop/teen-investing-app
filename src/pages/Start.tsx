@@ -42,7 +42,7 @@ export default function Start() {
 /* ------------------------------------------------------------------ who the cards are for */
 
 type Side = 'parents' | 'teens'
-const SIDES: { v: Side; label: string }[] = [{ v: 'parents', label: 'For parents' }, { v: 'teens', label: 'For teens' }]
+const SIDES: { v: Side; label: string }[] = [{ v: 'parents', label: 'Parent tour' }, { v: 'teens', label: 'Teen game' }]
 const SIDE_KEY = 'start-side'
 function readSide(): Side {
   // A link can choose the side: ?for=parents (the teen game's "Ask my parent" link) or ?for=teens.
@@ -253,7 +253,7 @@ function Story({ shown, say, onFinished }: { shown: boolean; say: (m: string) =>
             <button key={c.key} type="button" className={`st-dot${i === idx ? ' on' : ''}${done[c.key] ? ' ok' : ''}`} onClick={() => goTo(i)} aria-label={`Card ${i + 1}: ${c.name}`} aria-current={i === idx ? 'true' : undefined}><i /></button>
           ))}
         </div>
-        <button type="button" className={`b sm pri st-next${done[cards[idx].key] ? ' go' : ''}`} onClick={next}>{last ? 'Done' : 'Next'}</button>
+        <button type="button" className={`b sm st-next${done[cards[idx].key] ? ' go' : ''}`} onClick={next}>{last ? 'Done' : 'Next'}</button>
       </div>
     </section>
   )
@@ -323,8 +323,8 @@ const Status = ({ done, children }: { done: boolean; children: ReactNode }) => <
 const HOW_STEPS = [
   'Your teen ticks off a task.',
   'You approve it with one tap.',
-  'Credits fill their jar ($1 each).',
-  'Milestones invest real dollars.',
+  'Credits fill their jar. 1 credit = $1 of your pledge.',
+  'Milestones invest real dollars. Values can fall.',
 ]
 const KANGAROO = AVATARS.find((a) => a.key === 'kangaroo') ?? AVATARS[0]
 
@@ -387,7 +387,7 @@ function HowCard({ done, onDone, say }: CardProps) {
           })}
         </ol>
         {phase >= 4 && <Status done>Done: $100 is invested, and the next learning topic unlocks.</Status>}
-        <button type="button" className={`b sm st-act ${phase >= 4 ? 'ghost' : 'pri'}`} onClick={act} aria-disabled={busy || undefined}>{label}</button>
+        <button type="button" className={`b sm st-act ${phase >= 4 ? 'ghost' : 'sample'}`} onClick={act} aria-disabled={busy || undefined}>{label}</button>
       </Body>
     </div>
   )
@@ -519,7 +519,7 @@ function ControlCard({ shown, done, onDone }: CardProps) {
       <Body title="You stay in control">
         <ul className="st-facts">
           <li>You approve every task and every dollar.</li>
-          <li>A PIN locks the parent side on your phone.</li>
+          <li>You can lock the parent side with a PIN.</li>
           <li>Your teen sees every dollar, but never your bank, tax or legal details.</li>
         </ul>
         <h3 className="st-h3" id="st-collect">What your teen's app keeps</h3>

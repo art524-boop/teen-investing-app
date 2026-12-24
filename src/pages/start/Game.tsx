@@ -456,7 +456,7 @@ export default function Game({ shown, onExit, onFinished }: { shown: boolean; on
         </div>
 
         <div className="gm-foot">
-          <button type="button" className="b sm gm-back" onClick={back} aria-label={step === 0 ? 'Back to For parents' : 'Back'}><Icon n="back" size={20} /><span className="gm-back-t">Back</span></button>
+          <button type="button" className="b sm gm-back" onClick={back} aria-label={step === 0 ? 'Back to Parent tour' : 'Back'}><Icon n="back" size={20} /><span className="gm-back-t">Back</span></button>
           {key === 'finish'
             ? <button type="button" className="b pri gm-main gm-share" onClick={() => void share()}>Ask my parent to set it up</button>
             : <button type="button" className={`b pri gm-main${done ? ' go' : ''}`} disabled={!done} onClick={next}>Next</button>}

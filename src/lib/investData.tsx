@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { firstScreenDone, liveChannel, supabase } from './supabase'
 import { useAuth } from './auth'
+import { useLocation } from './router'
 import { useFamily } from './familyData'
 import { errorText } from './api'
 import { loadReference } from './cache'
@@ -176,6 +177,13 @@ export function InvestProvider({ children }: { children: ReactNode }) {
     try { sessionStorage.setItem(chosenKey, id) } catch { /* private mode */ }
   }, [chosenKey])
   const teenId = chosenTeen && teens.some((t) => t.id === chosenTeen) ? chosenTeen : teens[0]?.id ?? ''
+
+  // A link that names a teen (an alert, a card on Home) opens on that teen.
+  const { pathname, search } = useLocation()
+  useEffect(() => {
+    const id = new URLSearchParams(search).get('teen')
+    if (id && pathname.startsWith('/parent/') && teens.some((t) => t.id === id)) setTeenId(id)
+  }, [pathname, search, teens, setTeenId])
 
   // The order basket, kept per teen for this tab. Until the family has loaded the teen isn't known:
   // then the basket is held as it is (a fund picked meanwhile is kept and given to the teen once

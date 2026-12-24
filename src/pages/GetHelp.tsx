@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase'
 import { callFn, errorText, fmtDate } from '../lib/api'
 import { sydDate } from '../lib/invest'
 import { Flow, LoadProblem, RowsLoading, useBack } from '../components/rd'
+import { Pic } from '../art/Art'
 import { Field, Spinner } from '../components/ui'
 
 type Kind = 'help' | 'complaint' | 'privacy'
@@ -20,7 +21,7 @@ export const ABOUT: Record<string, string> = {
   question: 'A privacy question', lost_authenticator: 'Replacing your authenticator',
 }
 const CHOICES: Record<'parent' | 'teen' | 'visitor', string[]> = {
-  parent: ['money', 'orders', 'tasks', 'account', 'login', 'not_me', 'lost_phone', 'other'], teen: ['tasks', 'orders', 'login', 'not_me', 'other'], visitor: ['cant_login', 'lost_phone', 'not_me', 'other'],
+  parent: ['not_me', 'lost_phone', 'money', 'orders', 'tasks', 'account', 'login', 'other'], teen: ['not_me', 'tasks', 'orders', 'login', 'other'], visitor: ['cant_login', 'not_me', 'lost_phone', 'other'],
 }
 const PRIVACY = ['see', 'correct', 'delete', 'question']
 
@@ -33,6 +34,8 @@ export default function GetHelp() {
   const back = useBack('/help')
   const list = kind === 'privacy' ? PRIVACY : kind === 'complaint' ? [] : CHOICES[who]
   const [about, setAbout] = useState(params.get('about') ?? '')
+  // A link that already says what it's about shows only that choice, so the next step is in view.
+  const [short, setShort] = useState(!!params.get('about'))
   const [email, setEmail] = useState('')
   const [body, setBody] = useState('')
   const [busy, setBusy] = useState(false)
@@ -72,17 +75,18 @@ export default function GetHelp() {
   )
   return (
     <Flow side={side} title={title} onBack={back}>
-      {kind === 'help' && <p className="muted" style={{ marginTop: -6 }}>We answer within 2 working days. Urgent messages come first.</p>}
+      {kind === 'help' && <div className="helphead"><Pic n="help" size={56} /><p className="muted">You’re not on your own. We read every message and answer within 2 working days, urgent ones first.</p></div>}
       {kind === 'complaint' && <Complaints teen={teen} />}
       {kind === 'privacy' && <p className="muted" style={{ marginTop: -6 }}>{teen ? 'You can ask to see what we know about you, fix it, or have it deleted. We answer within 30 days.' : 'You can ask to see, fix or delete personal information. We answer within 30 days. Records of money may have to be kept for some years by law.'}</p>}
       <form onSubmit={(e) => void send(e)} noValidate id="help-form">
         {list.length > 0 && <fieldset className="field" style={{ border: 0, padding: 0 }}>
           <legend className="lbl">{kind === 'privacy' ? 'What would you like?' : 'What is it about?'}</legend>
-          <div className="options">{list.map((k) => (
+          <div className="options twoup" id="help-about">{list.filter((k) => !short || !(list as string[]).includes(about) || k === about).map((k) => (
             <label key={k} className={`opt ${about === k ? 'on' : ''}`}><input type="radio" name="about" value={k} checked={about === k} onChange={() => setAbout(k)} /><span className="grow"><b>{ABOUT[k]}</b></span></label>
           ))}</div>
+          {short && (list as string[]).includes(about) && <button type="button" className="more-btn" id="help-other" onClick={() => setShort(false)}>Change</button>}
+          {kind === 'help' && about && <div className="under"><Urgent about={about} who={who} /></div>}
         </fieldset>}
-        {kind === 'help' && <Urgent about={about} who={who} />}
         {who === 'visitor' && <Field label="Your email" hint="We’ll answer here.">{({ id, describedBy }) => <input id={id} type="email" inputMode="email" autoComplete="email" aria-describedby={describedBy} value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>}
         <Field label={kind === 'complaint' ? 'What went wrong, and what would put it right?' : 'Tell us more'} hint="Never send a password, PIN or code.">
           {({ id, describedBy }) => <textarea id={id} rows={5} maxLength={4000} aria-describedby={describedBy} value={body} onChange={(e) => setBody(e.target.value)} />}

@@ -92,7 +92,7 @@ await own.locator('.secret').first().waitFor()
 await own.getByLabel(/6-digit code/).fill(totp((await own.locator('.secret').first().textContent()).trim()))
 await own.getByRole('button', { name: 'Continue' }).click()
 await own.waitForURL('**/owner**').catch(() => {})
-const tab = async () => { await own.getByRole('button', { name: /^invite codes/i }).or(own.getByRole('tab', { name: /^invite codes/i })).first().click(); await seen(own.locator('#invitations')) }
+const tab = async () => { await own.getByLabel('Section', { exact: true }).selectOption('invite codes'); await seen(own.locator('#invitations')) }
 await tab()
 check(!(await own.locator('#invitations').innerText()).includes(who), 'the owner does not see an address before it is confirmed')
 await p.goto(APP + link)

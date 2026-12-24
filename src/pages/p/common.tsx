@@ -15,11 +15,25 @@ import { AddMoneySheet, WithdrawSheet } from './cash'
 
 /* ------------------------------------------------------------------ shell */
 
+/** Everything waiting for the parent's yes: tasks, lessons, ideas, shout-outs and levels reached. */
+export function useToApprove() {
+  return useFamily().pendingCount + useLevelsWaiting().length
+}
+/** Levels a teen has reached that a parent hasn't approved yet. */
+export function useLevelsWaiting() {
+  const fam = useFamily()
+  const inv = useInvest()
+  return fam.teens.flatMap((teen) => {
+    const st = teenLevel(teen.id, fam.balances[teen.id] ?? 0, inv.plans, inv.milestones)
+    return !inv.loading && (st.pending || st.reached) ? [{ teen, level: st.pending?.level ?? st.level, amount: Number(st.pending?.amount ?? st.z) }] : []
+  })
+}
+
 export function PShell({ title, children, sub }: { title: string; children: ReactNode; sub?: ReactNode }) {
   const fam = useFamily()
   const [menu, setMenu] = useState(false)
   return (
-    <Shell side="parent" title={title} sub={sub} badge={fam.pendingCount} avatar={<><Bell to="/parent/alerts" /><ParentAvatar onClick={() => setMenu(true)} /></>}>
+    <Shell side="parent" title={title} sub={sub} badge={useToApprove()} avatar={<><Bell to="/parent/alerts" /><ParentAvatar onClick={() => setMenu(true)} /></>}>
       {fam.error && fam.loaded && <p className="err" role="alert">{fam.error}</p>}
       {children}
       <AccountSheet open={menu} onClose={() => setMenu(false)} />
