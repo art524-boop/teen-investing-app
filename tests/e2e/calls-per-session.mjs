@@ -1,6 +1,7 @@
 // Counts Supabase calls in a fixed demo session (parent and teen, ~2.5 minutes each, 7 screens,
 // 20 s on each) and the JS downloaded for the first screen. Used for Stage 8's before/after numbers.
 // Run: npm run build && npm run preview, then DEMO_CODE=<the demo code> node tests/e2e/calls-per-session.mjs
+import './lib/guard.mjs'
 import { demoCopy } from './lib/session.mjs'
 import { chromium, devices } from '@playwright/test'
 import { readFileSync, existsSync } from 'node:fs'

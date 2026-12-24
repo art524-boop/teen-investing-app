@@ -12,6 +12,7 @@
 //
 // Needs a confirmed parent with no authenticator yet (see README.md):
 //   APP_URL (default http://localhost:4173), E2E_PASSWORD, E2E_PARENT_C, PW_CHROMIUM (optional), SHOTS (optional)
+import './lib/guard.mjs'
 import { chromium, devices } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { createHmac } from 'node:crypto'

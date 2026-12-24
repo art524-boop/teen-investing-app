@@ -6,6 +6,7 @@
 //
 // Run: npm run build && npx vite preview --port 4181 --strictPort, then
 //   APP=http://localhost:4181 [SHOTS=<folder>] node tests/e2e/stage12-signup.mjs
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'

@@ -15,6 +15,7 @@
 //
 // Run: npm run build && npx vite preview --port 4183, then
 //   DEMO_CODE=<code> [VISIT=<private copy>] APP=http://localhost:4183 node tests/e2e/stage13-three-ways.mjs
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import { demoCopy, rpcAs, signedIn } from './lib/session.mjs'

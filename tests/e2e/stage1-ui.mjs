@@ -5,6 +5,7 @@
 //   E2E_PASSWORD, E2E_PARENT_C
 //   SHOTS (optional folder for screenshots)
 // Run: node tests/e2e/stage1-ui.mjs
+import './lib/guard.mjs'
 import { chromium, devices } from '@playwright/test'
 import { createHmac } from 'node:crypto'
 import { mkdirSync } from 'node:fs'

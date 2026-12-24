@@ -7,6 +7,7 @@
 //
 // Needs a confirmed parent with no authenticator yet (a fictional e2e-…@example.com test parent):
 //   APP_URL (default http://localhost:4173), E2E_PASSWORD, E2E_PARENT_C, PW_CHROMIUM (optional), SHOTS (optional)
+import './lib/guard.mjs'
 import { chromium, devices } from '@playwright/test'
 import { createHmac } from 'node:crypto'
 import { mkdirSync } from 'node:fs'

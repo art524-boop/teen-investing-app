@@ -4,6 +4,7 @@
 // ranges and legend words, the fund page's "1 month" equals the fund list, "Show more" on long
 // lists, and the old routes still land on the new screens. Nothing is bought or changed.
 // Run: npm run build && npm run preview, then DEMO_CODE=<the demo code> node tests/e2e/stage10-demo.mjs
+import './lib/guard.mjs'
 import { demoCopy } from './lib/session.mjs'
 import { chromium } from '@playwright/test'
 

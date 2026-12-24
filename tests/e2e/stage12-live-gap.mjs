@@ -7,6 +7,7 @@
 // C. The app opens and its first load has answered, but the live connection is still joining (held
 //    back on purpose) when the parent approves: once it has joined, the app must catch up.
 // Private demo copy only (never the shared demo family or a real one).
+import './lib/guard.mjs'
 import { chromium } from 'playwright'
 import { demoCopy, env, rpcAs, signedIn } from './lib/session.mjs'
 

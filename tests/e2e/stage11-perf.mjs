@@ -12,6 +12,7 @@
 // Run: npm run build && npm run preview, then
 //   DEMO_CODE=<the demo code> [VISIT=<private copy token>] node tests/e2e/stage11-perf.mjs
 // Uses a private demo copy, never the shared demo family.
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright'

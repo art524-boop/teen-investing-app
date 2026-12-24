@@ -3,6 +3,7 @@
 // The family load (family_snapshot: who the teens are) is held back on purpose while the parent is on
 // the fund page and the buy screen. Before the fix, a fund chosen before the teen was known was
 // dropped ("Choose a fund first"). Private demo copy only (never the shared demo family or a real one).
+import './lib/guard.mjs'
 import { chromium } from 'playwright'
 import { demoCopy, signedIn } from './lib/session.mjs'
 

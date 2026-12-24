@@ -1,17 +1,23 @@
 // Part A check: an open app moves onto a new release by itself.
 // Run: node tests/e2e/stage4-update.mjs   (builds and serves the app itself on port 4174)
+import './lib/guard.mjs'
 import { chromium } from '@playwright/test'
 import { execSync, spawn } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 
 const PORT = 4174
 const URL = `http://localhost:${PORT}`
 let pass = 0, fail = 0
 const ok = (c, m) => { c ? pass++ : fail++; console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`) }
-const build = () => execSync('npx vite build', { stdio: 'ignore' })
+// Its own output folder, so other suites can keep using dist while this one rebuilds.
+const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'stage4-update-'))
+const build = () => execSync(`npx vite build --outDir ${OUT} --emptyOutDir`, { stdio: 'ignore' })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 build()
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'ignore' })
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock', '--outDir', OUT], { stdio: 'ignore' })
 for (let i = 0; i < 100; i++) { // wait (up to 20 s) until the preview server answers
   if (await fetch(URL).then((r) => r.ok, () => false)) break
   await sleep(200)

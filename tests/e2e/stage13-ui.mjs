@@ -5,6 +5,7 @@
 // Needs one confirmed, never-used made-up parent (@example.com) and APP (the built app, e.g.
 // http://localhost:4190), E2E_PASSWORD, E2E_PARENT_A, PW_CHROMIUM. SHOTS=<dir> saves screenshots.
 // Never prints PINs, tokens or secrets.
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import { createClient } from '@supabase/supabase-js'

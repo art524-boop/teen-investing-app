@@ -7,6 +7,7 @@
 // waits for RESET_DIR/planted. Run plant.sql with database access (e.g. the SQL editor), then
 // create the file `planted`. Nothing is printed that could sign in: no password, code or token.
 // Private demo copies only (never the shared demo family, never a real family).
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHmac, randomBytes } from 'node:crypto'

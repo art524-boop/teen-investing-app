@@ -20,6 +20,7 @@
 // Run: npm run build && npm run preview, then
 //   DEMO_CODE=<the demo code> [VISIT=<private copy token>] [SHOTS=<folder>] node tests/e2e/stage13-garden.mjs
 // Never uses the shared demo family: everything happens in a private copy (24 hours).
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { chromium } from 'playwright'

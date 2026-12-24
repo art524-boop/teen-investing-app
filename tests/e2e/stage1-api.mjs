@@ -4,6 +4,7 @@
 //   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY  (from .env)
 //   E2E_PASSWORD, E2E_PARENT_A, E2E_PARENT_B
 // Run: node --env-file=.env tests/e2e/stage1-api.mjs
+import './lib/guard.mjs'
 import { createClient } from '@supabase/supabase-js'
 import { createHmac, randomUUID } from 'node:crypto'
 

@@ -4,6 +4,7 @@
 // motion), SLOW=1 (every request 600 ms late), OFFLINE=1 (each screen goes offline and back: the
 // offline notice shows, then clears, with no errors), SHOTS=dir for screenshots.
 // Needs APP, DEMO_CODE (never printed), PW_CHROMIUM.
+import './lib/guard.mjs'
 import { chromium } from 'playwright'
 import { demoCopy, signedIn } from './lib/session.mjs'
 

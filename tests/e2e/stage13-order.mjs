@@ -6,6 +6,7 @@
 //
 // Run: npm run build && npx vite preview --port 4183, then
 //   DEMO_CODE=<code> [VISIT=<private copy>] APP=http://localhost:4183 [SHOTS=<folder>] node tests/e2e/stage13-order.mjs
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'

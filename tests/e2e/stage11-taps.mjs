@@ -11,6 +11,7 @@
 // Run: npm run build && npm run preview, then
 //   DEMO_CODE=<the demo code> [VISIT=<private copy token>] [MINUTES=5] node tests/e2e/stage11-taps.mjs
 // Never uses the shared demo family: everything happens in a private copy (24 hours).
+import './lib/guard.mjs'
 import { chromium } from 'playwright'
 import { demoCopy, signedIn, sceneTime } from './lib/session.mjs'
 import { driver } from './lib/events.mjs'

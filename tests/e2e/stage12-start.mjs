@@ -7,6 +7,7 @@
 // Run: npm run build && npm run preview, then
 //   node tests/e2e/stage12-start.mjs            (APP=http://localhost:4180 for another port)
 // Needs no account and writes nothing: funnel calls are answered by the test, not the database.
+import './lib/guard.mjs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
 
