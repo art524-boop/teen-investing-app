@@ -1,6 +1,3 @@
--- NEEDS YESH. NOT APPLIED. To apply: move this file into supabase/migrations with the next version
--- number and apply it with the Supabase MCP (rename it to the version it records).
---
 -- A monthly statement's value now always equals the total of the investments it lists.
 -- The value was worked out by adding every fund and rounding once, while the listed funds are each
 -- rounded to the cent and then added, so the two could differ by a cent or so on one statement. The

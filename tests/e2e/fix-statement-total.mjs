@@ -1,7 +1,6 @@
 // Fix 2026-12-24: a monthly statement's value equals the total of the investments it lists (they
 // could differ by a cent). On a private demo copy (never the shared demo family or a real one).
-// Reads only. Needs supabase/pending/061_statement_value_matches_holdings.sql to be applied: before
-// that, it fails for any month where the two roundings differ.
+// Reads only. The fix is in the database: supabase/migrations/20261224154023_061_statement_value_matches_holdings.sql.
 //
 // Run: npm run build && npx vite preview --port 4183, then
 //   DEMO_CODE=<code> [VISIT=<private copy>] APP=http://localhost:4183 node tests/e2e/fix-statement-total.mjs
