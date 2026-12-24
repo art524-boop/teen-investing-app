@@ -4,7 +4,7 @@ Final report, 25 December 2026, Melbourne. **All five parts and six improvement 
 
 ## 1. What works now that didn't yesterday
 On a local copy with made-up families:
-- **A parent** can open an account, add and withdraw money, buy, sell, cancel an order, set a steady plan, and get statements, a tax summary and records. They can recover a lost authenticator, close an account, and hand it to the teen at 18.
+- **A parent** can open an account, add and withdraw money, buy, sell, cancel an order, set a steady plan, and get statements, a tax summary and records. They can get back in with a backup code after losing their authenticator, close an account, and hand it to the teen at 18.
 - **A teen** has a richer garden with a game, 300 quiz questions, a goal, tasks with ideas, and a plainer view at 16 and 17.
 - **The owner** has a daily page with alerts in plain words.
 - **A visitor** can read how it works, what it costs and how it is kept safe.
@@ -17,8 +17,9 @@ It is ready to show an investor from a local copy or the recordings. Payments, i
 | What | Where | Why |
 |---|---|---|
 | Say "go live", and choose the backup | This project. Supabase Pro is listed at US$25 a month | The free plan has no automatic backups. A backup comes before 12 database changes |
-| Approve each database change | The approval prompt, one file at a time | Only Yesh may change the live database |
-| Password minimum 10, secure password change, an email sender | Supabase, Authentication settings | The first two are switches. Emails to real families need a sender |
+| **Approve the new privacy policy, terms and teen guide** | Drafts in `supabase/golive/stage15_legal_drafts.sql`; questions for a lawyer in `docs/compliance/privacy-draft.md` | The live ones say deleting removes everything. After this release money records are kept for 7 years. Going live waits for this |
+| Approve each database change | The approval prompt, one step at a time | Only Yesh may change the live database |
+| Password minimum 10, secure password change, an email sender | Supabase, Authentication settings | The first two are switches. Emails to real families need a sender. Until there is one, a parent who loses their authenticator and has no backup code has to write to you, and you can't replace it safely |
 | A second Supabase project | Supabase dashboard | Previews need a database that isn't the live one before anyone can click through them. Both free projects are in use, so this may cost money |
 | A rule protecting `main` | GitHub, Settings, Rules | Stops a change going live without its checks |
 | Final name, web address, help and complaints email | Tell this project | They sit in one settings file, and in the legal drafts |
@@ -64,16 +65,23 @@ After round 6, a last walk through the app as six different people found 3 serio
 The screens were not scored again after those fixes.
 
 ## 5. Tests
-The full set ran once after the last change to the app, on the local copy.
+The full set ran once more after the review fixes, on the local copy.
 
 | Group | Result |
 |---|---|
-| Browser, 38 suites | 1,918 checks pass, none fail. In the full run two suites had one failed check each, both caused by the test machine: a server left running from an earlier test, and more reset emails in an hour than the app allows. Both passed when run again |
-| Database, 21 suites | 980 checks pass. One fails on this machine only, because of made-up families left by other tests. It passes on a clean database, on GitHub |
+| Browser, 38 suites | 1,916 checks pass, none fail |
+| Database, 21 suites | 988 checks pass, none fail, on a freshly built database |
 | Unit | 33 pass |
 | Lint, types, size | Pass. First open is 101 KB zipped, limit 120 |
-| GitHub, PR 37 | All five groups pass |
-| The live version (0.10.0) on the new database | 12 browser suites pass |
+| The live version (0.10.0) on the new database | 12 browser suites pass. See the proof section of the [go-live plan](../golive/stage-15.md) |
+
+### After the first go-live review
+The review found three things that had to change first. All three are fixed on this branch:
+1. **Legal wording.** The live documents say deleting removes everything. New drafts say what is kept, list the details collected since, and take in pull request 26. They wait for Yesh and a lawyer.
+2. **Database changes 066 to 069** go in as one step, all or nothing. The plan now says where it is safe to stop.
+3. **Lost authenticator.** A parent who missed the week to finish can ask again. Requests are switched off until an email sender is connected, and the screen says so.
+
+Also: parents with a steady plan and no bank account are told before a payment is missed, and deleting a family now removes its help messages.
 
 ## 6. Choices made
 - Credits a lesson: the parent picks 3, 5 or 10, and 3 is the default.

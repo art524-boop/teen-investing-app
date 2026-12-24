@@ -55,13 +55,13 @@ App errors (with emails, ids and long numbers blanked out), and records of wrong
 ## Where it's stored, and who handles it overseas
 Your family's records are stored in Sydney, Australia, by Supabase. Some information is handled outside Australia by these companies, only to run the service:
 - **Netlify** delivers the app to your phone. It is based in the **United States**, and it and its providers keep request and security records there, including IP addresses. Some requests pass through its servers in other countries, near the person using the app.
-- **Supabase** runs our database and sign-in. Your records stay in Sydney, but it is based in the **United States** and its staff there can reach them for support and security. It also uses support staff in **Singapore**.
+- **Supabase** runs our database and sign-in. Your records stay in Sydney, but it is based in the **United States** and its staff there can reach them for support and security. It also uses support staff in **Singapore**. Emails from its sign-in service, such as password resets, are sent from the **United States**.
 - **Apple, Google or Mozilla** deliver notifications, only if you or your teen turn them on. They receive the text of each one. These services are run from the **United States**.
 
 We'll update this list before we add a company or a country.
 
 ## Who can see it
-- **You** see everything for your family.
+- **You** see everything for your family, except what your teen writes to us from Help.
 - **Your teen** sees their own tasks, credits, learning, garden and investments in dollars. They can't see legal, tax or bank details.
 - **Other families** can't see anything about yours.
 - **{{app_name}} staff** can access the database to run the app and check identities. We look at family data only when needed for support, safety or the law. The app records each time one of us opens a family.
