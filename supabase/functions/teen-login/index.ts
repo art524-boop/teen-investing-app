@@ -27,8 +27,9 @@ serve(async (req, body) => {
   if (!a.ok || !a.teen) return await refuse()
 
   const { session, status } = await signInTeen(a.teen, pin)
-  if (!session && status === 429) {
-    await admin.rpc('svc_teen_login_undo', { p_teen: a.teen, p_device, p_known: !!a.known })
+  // Only the sign-in service's own "wrong password" (400) is a wrong PIN. Busy or down gives the try back.
+  if (!session && status !== 400) {
+    await admin.rpc('svc_teen_login_undo', { p_teen: a.teen, p_device, p_ip, p_known: !!a.known })
     throw new HttpError(429, 'busy', 'Too many logins right now. Please wait a minute and try again.')
   }
   const { error: endErr } = await admin.rpc('svc_teen_login_end', { p_teen: a.teen, p_device, p_ip, p_ok: !!session, p_known: !!a.known, p_attempt: a.attempt ?? 0 })

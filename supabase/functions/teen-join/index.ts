@@ -95,6 +95,10 @@ serve(async (req, body) => {
   const { session } = await signInTeen(teenId, pin)
   if (!session) throw new Error('Sign-in after join failed')
 
+  // This is the teen's own phone from now on: somebody else's wrong tries elsewhere can't rest it.
+  const { error: phoneErr } = await admin.rpc('svc_teen_login_end', { p_teen: teenId, p_device: device, p_ip: clientIp(req), p_ok: true, p_known: false, p_attempt: 0 })
+  if (phoneErr) throw phoneErr
+
   await audit(admin, {
     family_id: teen.family_id, actor: teenId, action: 'teen_joined',
     details: { teen_id: teenId, username },

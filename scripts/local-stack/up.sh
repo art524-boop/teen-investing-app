@@ -32,6 +32,7 @@ fi
 # push_kick() names the live address, so its job must never run here.
 psql "$DB" -qAt -c "select cron.unschedule(jobid) from cron.job where jobname = 'push-kick'" >/dev/null
 psql "$DB" -qAt -v ON_ERROR_STOP=1 -f supabase/golive/stage14_golive.sql >/dev/null
+psql "$DB" -qAt -c "update public.app_settings set value = 1 where key = 'garden_2027'" >/dev/null # stage15a_golive.sql, without the live address
 
 # 3. Throwaway local settings, made once per machine and never printed
 if [ ! -f "$S15_HOME/fn.env" ]; then

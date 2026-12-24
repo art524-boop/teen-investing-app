@@ -215,7 +215,7 @@ export async function signInTeen(teenId: string, pin: string) {
     email: teenEmail(teenId),
     password: await pinPassword(teenId, pin),
   })
-  if (error || !data.session) return { session: null, status: error?.status ?? 400 }
+  if (error || !data.session) return { session: null, status: error ? (error.status || 503) : 503 }
   const s = data.session
   return {
     session: {

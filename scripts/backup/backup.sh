@@ -25,10 +25,14 @@ pg pg_dump --data-only --no-owner --snapshot="$snap" --table='public.*' --table=
 pgq -c "$FINGERPRINT" >"$t/q.sql"
 { echo "select 'rows';"; cat "$t/q.sql"; echo 'commit;'; } >&4; exec 4>&-; wait
 sed '1,/^rows$/d' "$t/out" >"$t/fingerprints.txt"; rm -f "$t/q.sql" "$t/in" "$t/out"
-# What pg_dump leaves out: sign-up triggers, jobs and the list of live tables.
+# What pg_dump leaves out: sign-up triggers, jobs, the list of live tables and the API's check.
 pgq -c "select pg_get_triggerdef(t.oid) || ';' from pg_trigger t join pg_class c on c.oid = t.tgrelid where c.relnamespace = 'auth'::regnamespace and not t.tgisinternal" >"$t/3-triggers.sql"
 pgq -c "select format('alter publication supabase_realtime add table %I.%I;', schemaname, tablename) from pg_publication_tables where pubname = 'supabase_realtime'" >"$t/4-live-tables.sql"
 pgq -c "select format('select cron.schedule(%L, %L, %L);', jobname, schedule, command) from cron.job where jobname is not null" >"$t/5-jobs.sql"
+pgq -c "select format('alter role %I set %s = %L;', r.rolname, split_part(c, '=', 1), substr(c, strpos(c, '=') + 1)) from pg_roles r, unnest(r.rolconfig) c where r.rolname = 'authenticator' and c like 'pgrst.%'" >"$t/6-api.sql"
+echo "notify pgrst, 'reload config';" >>"$t/6-api.sql"
+grep -q db_pre_request "$t/6-api.sql" || { echo "This database has no check before each call (hooks.pre_request). Nothing was saved."; exit 1; }
+pgq -c "$GRANTS" >"$t/grants.txt"
 f="$to/teen-invest-$(date -u +%Y%m%d-%H%M%S).tar.gpg"
 tar -C "$t" -cz . | gpg --batch --yes --quiet --symmetric --cipher-algo AES256 --pinentry-mode loopback --passphrase-fd 3 -o "$f" 3<<<"$BACKUP_PASSPHRASE"
 echo "Saved $f: $(wc -l <"$t/fingerprints.txt") tables, $(awk -F'|' '{s+=$2} END {print s}' "$t/fingerprints.txt") rows, $(du -h "$f" | cut -f1)"

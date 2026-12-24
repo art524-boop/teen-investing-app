@@ -22,10 +22,14 @@ gpg --batch --quiet --decrypt --pinentry-mode loopback --passphrase-fd 3 "$file"
   echo "set local session_replication_role = replica;"
   cat "$t/2-data.sql"
   echo "set local session_replication_role = origin;"
+  # Settings on the API's own login: the check that runs before every call (the parent PIN).
+  cat "$t/6-api.sql"
   cat "$t/3-triggers.sql" "$t/4-live-tables.sql"
   [ "${JOBS:-0}" = 1 ] && cat "$t/5-jobs.sql"
   echo 'commit;'
 } | pgq >/dev/null
+[ "$(pgq -c "$API_CHECK")" = t ] || { echo "The check that runs before every call isn't set, so the parent PIN would not be asked for. Don't use this copy."; exit 1; }
+pgq -c "$GRANTS" >"$t/g.txt"; diff "$t/grants.txt" "$t/g.txt" >/dev/null || { echo "The permissions differ from the copy. Don't use this one: $(diff "$t/grants.txt" "$t/g.txt" | grep -c '^[<>]') line(s)."; diff "$t/grants.txt" "$t/g.txt" | head -20; exit 1; }
 pgq -c "$FINGERPRINT" >"$t/q.sql"; pgq <"$t/q.sql" >"$t/now.txt"
 if diff "$t/fingerprints.txt" "$t/now.txt" >"$t/diff.txt"; then
   echo "Restored: $(wc -l <"$t/now.txt") tables, $(awk -F'|' '{s+=$2} END {print s}' "$t/now.txt") rows, every table the same as the copy."

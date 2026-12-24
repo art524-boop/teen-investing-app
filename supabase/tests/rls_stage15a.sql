@@ -105,7 +105,7 @@ begin
   r := r || pg_temp.res(not (public.svc_teen_login_begin(ua, dev2, '10.0.0.2') ->> 'ok')::boolean, 'five wrong PINs on another phone: that login rests');
   j := public.svc_teen_login_begin(ua, dev, '10.0.0.1');
   r := r || pg_temp.res((j ->> 'ok')::boolean and (j ->> 'known')::boolean, '…but the teen''s own phone still works');
-  perform public.svc_teen_login_undo(ta, dev, true);
+  perform public.svc_teen_login_undo(ta, dev, '10.0.0.1', true);
   for i in 1..5 loop
     j := public.svc_teen_login_begin(ua, dev, '10.0.0.1');
     perform public.svc_teen_login_end(ta, dev, '10.0.0.1', false, (j ->> 'known')::boolean, (j ->> 'attempt')::int);
@@ -130,6 +130,8 @@ begin
   r := r || pg_temp.res(public.svc_teen_login_begin('nobody_x', 'device-0000-0000-0009', '10.0.0.10') ->> 'reason' = 'limited', 'one phone trying many usernames must wait');
   for i in 1..40 loop perform public.svc_teen_login_begin('nobody_' || i, null, '10.0.0.77'); end loop;
   r := r || pg_temp.res(public.svc_teen_login_begin('nobody_x', 'device-0000-0000-0010', '10.0.0.77') ->> 'reason' = 'limited', 'one network trying many usernames must wait');
+  r := r || pg_temp.res((public.svc_teen_login_begin(ua, dev, '10.0.0.77') ->> 'ok')::boolean and public.svc_teen_login_begin(ua, 'device-0000-0000-0011', '10.0.0.77') ->> 'reason' = 'limited',
+    'on that network the teen still gets in on their own phone, and nobody can on a new one');
   perform pg_temp.as_admin();
   r := r || pg_temp.res(private.pin_guarded('/rpc/unlock_teen') and private.pin_guarded('/rpc/request_withdrawal') and not private.pin_guarded('/rpc/family_snapshot'), 'unlocking asks for the parent PIN');
 
@@ -194,6 +196,9 @@ begin
 
   -- ------------------------------------------------------------------ weather and badges
   perform pg_temp.as_admin();
+  update public.app_settings set value = 0 where key = 'garden_2027';
+  r := r || pg_temp.res(private.weather_month(private.syd_today()) = date_trunc('month', private.syd_today()::timestamp)::date, 'before the go-live step the weather stays as the live version words it');
+  update public.app_settings set value = 1 where key = 'garden_2027';
   r := r || pg_temp.res(private.weather_month(date '2026-12-15') = date '2026-11-01' and private.weather_month(date '2026-12-31') = date '2026-11-01', 'the weather comes from the month that has finished, all month long');
   return query select unnest(r);
 exception when others then
