@@ -50,6 +50,18 @@ create policy support_messages_own on public.support_messages for select to auth
   exists (select 1 from public.support_cases c where c.id = case_id and c.user_id = (select auth.uid())));
 grant select on public.support_messages to authenticated;
 grant select, insert, update, delete on public.support_messages to service_role;
+-- Deleting a family or a teen takes their help messages too. Complaints stay, without the person's id, for the
+-- years a complaint has to be kept (keep_cases_years).
+create or replace function private.forget_cases()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_table_name = 'families' then delete from public.support_cases where family_id = old.id and kind <> 'complaint';
+  else delete from public.support_cases where user_id = old.id and kind <> 'complaint'; end if;
+  return old;
+end $$;
+revoke all on function private.forget_cases() from public, anon, authenticated;
+create trigger families_forget_cases before delete on public.families for each row execute function private.forget_cases();
+create trigger teens_forget_cases before delete on public.teens for each row execute function private.forget_cases();
 
 create or replace function private.working_days(p_from date, p_days integer)
 returns date language plpgsql stable security definer set search_path = '' as $$

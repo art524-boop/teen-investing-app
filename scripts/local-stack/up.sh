@@ -46,6 +46,7 @@ fi
 # Emails from the queue go to the local mail catcher (http://127.0.0.1:54324), never outside.
 grep -q EMAIL_PROVIDER "$S15_HOME/fn.env" || printf 'EMAIL_PROVIDER=mailpit\nEMAIL_URL=http://%s:8025\n' "$(docker ps --format '{{.Names}}' | grep '^supabase_inbucket_' | head -1)" >>"$S15_HOME/fn.env"
 psql "$DB" -qAt -c "update private.providers set provider = 'mailpit', live = true, keys_ready = true where kind = 'email'" >/dev/null 2>&1 || true
+psql "$DB" -qAt -c "update public.app_settings set value = 1 where key = 'recovery_requests'" >/dev/null # off on live until an email sender is connected
 . "$S15_HOME/secrets.sh"
 psql "$DB" -qAt -v h="$(printf %s "$DEMO_CODE" | sha256sum | cut -d' ' -f1)" >/dev/null <<'SQL'
 insert into private.demo_family (id, code_hash) values (1, :'h') on conflict (id) do update set code_hash = excluded.code_hash;

@@ -783,16 +783,23 @@ begin
 end $$;
 
 -- Plans that are already on, in families with no bank account: tell the parent now, before a payment
--- is missed. The app shows the same thing on Home and on the plan.
-do $$
-declare p record;
+-- is missed. The app shows the same thing on Home and on the plan. Each family hears it once.
+create or replace function private.warn_plans_without_bank()
+returns integer language plpgsql security definer set search_path = '' as $$
+declare v_family uuid; n integer := 0;
 begin
-  for p in update public.plans pl set paused_reason = 'needs_bank'
-            where pl.kind = 'steady' and pl.active and pl.paused_reason is null
-              and not exists (select 1 from public.nominated_accounts n where n.family_id = pl.family_id)
-              and not exists (select 1 from public.families f where f.id = pl.family_id and f.is_demo)
-            returning pl.family_id
+  for v_family in
+    with u as (update public.plans pl set paused_reason = 'needs_bank'
+                where pl.kind = 'steady' and pl.active and pl.paused_reason is null
+                  and not exists (select 1 from public.nominated_accounts a where a.family_id = pl.family_id)
+                  and not exists (select 1 from public.families f where f.id = pl.family_id and f.is_demo)
+                returning pl.family_id)
+    select distinct family_id from u
   loop
-    perform private.push_parents(p.family_id, 'steady', 'Steady plan needs your bank account', 'Add your bank account before the next payment, so the plan can collect it.', null, '/parent/invest/money');
+    perform private.push_parents(v_family, 'steady', 'Steady plan needs your bank account', 'Add your bank account before the next payment, so the plan can collect it.', null, '/parent/invest/money');
+    n := n + 1;
   end loop;
+  return n;
 end $$;
+revoke all on function private.warn_plans_without_bank() from public, anon, authenticated;
+select private.warn_plans_without_bank();

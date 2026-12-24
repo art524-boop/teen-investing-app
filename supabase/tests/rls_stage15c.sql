@@ -81,6 +81,15 @@ begin
   r := r || pg_temp.res(public.svc_backup_code_use(pb, 'h4') = 'no', 'and never for someone else');
   perform public.svc_backup_code_use(pa, 'z'); perform public.svc_backup_code_use(pa, 'z'); perform public.svc_backup_code_use(pa, 'z'); perform public.svc_backup_code_use(pa, 'z');
   r := r || pg_temp.res(public.svc_backup_code_use(pa, 'h5') = 'limited', 'wrong codes run out');
+  -- Off, or without an email sender: nothing can be asked, and the parent's screen knows.
+  perform pg_temp.as_admin(); update public.app_settings set value = 0 where key = 'recovery_requests'; update private.providers set provider = 'mailpit', live = true where kind = 'email'; perform pg_temp.as_user(svc);
+  r := r || pg_temp.res(public.svc_recovery_ask(pa) = 'closed', 'a new authenticator can''t be asked for while that is switched off');
+  perform pg_temp.as_admin(); update public.app_settings set value = 1 where key = 'recovery_requests'; update private.providers set provider = 'stub', live = false where kind = 'email'; perform pg_temp.as_user(svc);
+  s := public.svc_recovery_ask(pa); perform pg_temp.as_user(cpa || '{"aal":"aal1"}');
+  r := r || pg_temp.res(s = 'closed' and not (public.recovery_state() ->> 'can_ask')::boolean and public.recovery_state() ->> 'status' = 'none', 'nor without an email sender to warn the real owner');
+  perform pg_temp.as_user(anon); r := r || pg_temp.res(pg_temp.refused('select private.recovery_open()'), 'the switch is not readable from outside');
+  perform pg_temp.as_admin(); update private.providers set provider = 'mailpit', live = true where kind = 'email';
+  perform pg_temp.as_user(cpa || '{"aal":"aal1"}'); r := r || pg_temp.res((public.recovery_state() ->> 'can_ask')::boolean, 'with both, it can'); perform pg_temp.as_user(svc);
   r := r || pg_temp.res(public.svc_recovery_ask(pa) = 'asked' and public.svc_recovery_ask(pa) = 'asked' and not public.svc_recovery_ready(pa), 'asking for a new authenticator changes nothing yet');
   perform pg_temp.as_admin();
   select id into a from private.recoveries where parent_id = pa;
@@ -98,6 +107,9 @@ begin
   r := r || pg_temp.res(public.svc_recovery_ready(pa), 'then it is ready');
   perform pg_temp.as_admin(); update private.recoveries set ready_at = now() - interval '8 days' where id = a; perform pg_temp.as_user(svc);
   r := r || pg_temp.res(not public.svc_recovery_ready(pa), 'for a week, not forever');
+  s := public.svc_recovery_ask(pa); perform pg_temp.as_admin();
+  r := r || pg_temp.res(s = 'asked' and (select count(*) = 1 from private.recoveries where parent_id = pa and status = 'asked') and (select status = 'stopped' from private.recoveries where id = a), 'a parent who missed that week can ask again');
+  delete from private.recoveries where parent_id = pa and status = 'asked'; update private.recoveries set status = 'approved', done_at = null where id = a;
   perform pg_temp.as_admin(); update private.recoveries set ready_at = now() - interval '1 minute' where id = a; perform pg_temp.as_user(svc);
   perform public.svc_authenticator_replaced(pa, 'recovery', s1); perform pg_temp.as_admin();
   insert into public.nominated_accounts (family_id, account_name, bsb, account_last3) values (fa, 'Ann Test', '062000', '123') on conflict do nothing;
@@ -279,6 +291,12 @@ begin
   perform pg_temp.as_user(cya); perform public.share_with_parent(true); perform pg_temp.as_user(cpa); r := r || pg_temp.res((public.shared_with_me() -> 0 ->> 'value')::numeric is not null, 'unless the young adult shares the total');
   perform pg_temp.as_user(cya); r := r || pg_temp.res((select count(*) from public.teens) = 1 and (select count(*) from public.audit_log where details ->> 'teen_id' = ta::text) > 1, 'the new owner has the account and its history');
   perform pg_temp.as_admin(); r := r || pg_temp.res((select raw_app_meta_data ->> 'family_id' from auth.users where id = ta) = fy::text and exists (select 1 from private.kept_records) and not exists (select 1 from public.invites where teen_id = ta) and (select encrypted_password from auth.users where id = ta) = '', 'the garden login follows, its old PIN and invites end, and the trustee years are kept on record');
+
+  -- deleting a family takes its help messages; a complaint stays for its years, with nobody's id on it
+  perform pg_temp.as_admin(); delete from public.support_cases where family_id = fb;
+  insert into public.support_cases (ref, kind, category, user_id, family_id, who, due_on) values ('TI-T1', 'help', 'other', pb, fb, 'parent', current_date), ('TI-T2', 'help', 'other', tb, fb, 'teen', current_date), ('TI-T3', 'complaint', 'other', pb, fb, 'parent', current_date);
+  perform private.delete_family(fb);
+  r := r || pg_temp.res((select string_agg(ref || coalesce(family_id::text, '-') || coalesce(user_id::text, '-'), ',') from public.support_cases where ref like 'TI-T_') = 'TI-T3--', 'deleting a family takes its help messages, and leaves a complaint with nobody''s id');
   return query select unnest(r);
 exception when others then
   get stacked diagnostics x = pg_exception_context;

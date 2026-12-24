@@ -177,6 +177,13 @@ await part('lost everything but the email', async () => {
   await p.goto(`${APP}/parent/forgot`); await p.getByLabel(/Email/).fill(g.email); await p.locator('main button[type=submit]').click()
   await p.goto(link(await mail(g.email, 'password')) || APP)
   await again(); check(true, 'the reset link asks for the authenticator, with a way out')
+  // While requests are switched off, the screen says so and offers only what works.
+  sql(`update public.app_settings set value = 0 where key = 'recovery_requests'`)
+  try {
+    await p.reload(); await again()
+    check(await seen(p.locator('#recovery-closed')) && !(await p.locator('#ask-recovery').count()) && !/we.ll email|we email/i.test(await text(p)), 'switched off: honest about it, with no request button and no promise of an email', await text(p))
+  } finally { sql(`update public.app_settings set value = 1 where key = 'recovery_requests'`) }
+  await p.reload(); await again()
   await p.click('#ask-recovery')
   check(await seen(p.locator('#recovery-asked')), 'the request is sent')
   sql(`update private.email_outbox set sent_at = now(), result = 'sent' where user_id = '${g.parentId}'`) // no email sender is connected on this copy

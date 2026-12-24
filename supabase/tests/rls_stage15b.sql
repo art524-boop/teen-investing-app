@@ -109,6 +109,14 @@ begin
   perform public.invest_now(ta, '[{"etf_code":"EX07","amount":300},{"etf_code":"EX15","amount":151.55}]', 'buy-0000-1');
   j := public.save_steady_plan(ta, 100, 'weekly', '{"EX21":100}', 100, true);
   r := r || pg_temp.res(j #>> '{agreement,status}' = 'active', 'steady plan: its own agreement');
+  begin -- a plan from before bank accounts were needed; undone again by the exception
+    perform pg_temp.as_admin(); delete from public.nominated_accounts where family_id = fa;
+    s := private.warn_plans_without_bank() || '/' || private.warn_plans_without_bank() || '/' || (select paused_reason || active from public.plans where teen_id = ta and kind = 'steady')
+      || '/' || (select count(*) from public.notifications where user_id = pa and title = 'Steady plan needs your bank account');
+    raise exception '%', s;
+  exception when others then s := sqlerrm; end;
+  r := r || pg_temp.res(s = '1/0/needs_bankt/1' or s = '1/0/needs_banktrue/1', 'a plan with no bank account: the parent is told once, before a payment is missed · ' || s);
+  perform pg_temp.as_user(cpa);
   perform pg_temp.as_admin();
   insert into public.credit_ledger (teen_id, change, reason, source_type) values (ta, 100, 'test', 'task');
   perform pg_temp.as_user(cpa);
