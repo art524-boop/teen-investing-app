@@ -14,6 +14,8 @@ Everything is stored in the database's Sydney region. "Server only" means no pho
 | Teen's PIN | Logging in | Nobody. Only a scrambled copy is kept | Nowhere | When replaced, or with the family |
 | Parent's legal name, other names, birth date, address, mobile, tax countries, public role | The law asks who holds an account | The parent. The owner sees results, not details | The identity checker, once there is one | Years set by law after closing |
 | Teen's legal name and birth date | The account is held for them | The parent | The broker, once there is one | Years set by law after closing |
+| What the account is for, where the money comes from | The money laundering law asks | The parent | The licensee, once there is one | With the family |
+| Email of someone asking for an invitation | Sending an invite code. Switched off for now | The owner | The email sender | Not confirmed in 7 days, after a year, or at once with the link in the email |
 | Tax file number | Not collected. Only the choice "given", "later" or "not provided" | The parent | Nowhere | With the family |
 | Bank account name, BSB, last 3 digits | Paying money out | The parent | The payment provider holds the full number | Years set by law after closing |
 | Tasks, notes, ideas, shout-outs, credits | What the app is for | The family | Nowhere | With the family |
@@ -34,7 +36,7 @@ A parent can delete everything from Account, Privacy. Money is closed first, the
 What the law makes a business keep moves to a locked table: orders, deposits, withdrawals, statements, documents
 accepted, and who they belong to (legal names, birth dates, home address, BSB and last 3 digits of the bank account).
 No nickname, email, mobile, tasks or lessons. Exactly what must be kept is a question for the lawyer. The number of years
-is a setting (`keep_years`, now 7) and the lawyer must confirm it. Jobs delete the rest on time by themselves.
+is a setting (`keep_records_years`, now 7) and the lawyer must confirm it. Jobs delete the rest on time by themselves.
 
 ## Companies involved
 | Company | What for | Agreement |

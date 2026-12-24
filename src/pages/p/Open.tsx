@@ -14,14 +14,16 @@ import { longDate } from '../../lib/invest'
 
 type Step = 'you' | 'address' | 'tax' | 'teens' | 'tfn' | 'documents' | 'check'
 const STEP_TITLE: Record<Step, string> = {
-  you: 'About you', address: 'Your home address', tax: 'Tax and public roles', teens: 'Your teen', tfn: 'Tax file number',
+  you: 'About you', address: 'Your home address', tax: 'A few questions we have to ask', teens: 'Your teen', tfn: 'Tax file number',
   documents: 'Read and accept', check: 'Check and submit',
 }
 
 const EMPTY: ParentLegal = {
   legal_first_name: '', legal_middle_names: '', legal_last_name: '', date_of_birth: '', address_line1: '', address_line2: '',
-  suburb: '', state: '', postcode: '', mobile: '', tax_resident_au: true, other_tax_countries: '', other_names: '', public_role: null,
+  suburb: '', state: '', postcode: '', mobile: '', tax_resident_au: true, other_tax_countries: '', other_names: '', public_role: null, account_purpose: '', money_from: '',
 }
+const PURPOSES: Record<string, string> = { savings: 'Long-term savings', education: 'Study costs', first_home: 'A first home', learning: 'Learning how investing works', other: 'Something else' }
+const SOURCES: Record<string, string> = { salary: 'Pay from a job', savings: 'Savings', business: 'A business', gift: 'A gift or inheritance', other: 'Somewhere else' }
 interface TeenForm { first: string; last: string; dob: string; rel: 'parent' | 'legal_guardian' | '' }
 
 const yearsOn = (dob: string) => {
@@ -46,6 +48,8 @@ export default function OpenAccount() {
   const [params] = useSearchParams()
   // Someone 18 or over looks after their own details, so only the under-18s have a step here.
   const kids = useMemo(() => (acct?.own_name ? [] : fam.teens.filter((t) => t.age_band < 18)), [fam.teens, acct?.own_name])
+  const answered = (x: ParentLegal) => !!x.account_purpose && !!x.money_from
+  const [resident, setResident] = useState(false) // has the tax question been answered, now or before?
   const steps = useMemo<Step[]>(() => (kids.length ? ['you', 'address', 'tax', 'teens', 'tfn', 'documents', 'check'] : ['you', 'address', 'tax', 'documents', 'check']), [kids.length])
   const [step, setStep] = useState<Step | null>(null)
   const [p, setP] = useState<ParentLegal>(EMPTY)
@@ -59,7 +63,8 @@ export default function OpenAccount() {
   // Fill the forms from what's saved, once, and start at the first unfinished step.
   useEffect(() => {
     if (!acct || step) return
-    if (acct.parent) setP({ ...EMPTY, ...acct.parent, legal_middle_names: acct.parent.legal_middle_names ?? '', address_line2: acct.parent.address_line2 ?? '', other_tax_countries: acct.parent.other_tax_countries ?? '', other_names: acct.parent.other_names ?? '', public_role: acct.parent.public_role ?? null })
+    if (acct.parent) setResident(acct.parent.public_role != null)
+    if (acct.parent) setP({ ...EMPTY, ...acct.parent, legal_middle_names: acct.parent.legal_middle_names ?? '', address_line2: acct.parent.address_line2 ?? '', other_tax_countries: acct.parent.other_tax_countries ?? '', other_names: acct.parent.other_names ?? '', public_role: acct.parent.public_role ?? null, account_purpose: acct.parent.account_purpose ?? '', money_from: acct.parent.money_from ?? '' })
     setTeens(Object.fromEntries(acct.teens.map((t) => [t.teen_id, { first: t.legal_first_name ?? '', last: t.legal_last_name ?? '', dob: t.date_of_birth ?? '', rel: t.relationship ?? '' }])))
     setTfn(Object.fromEntries(acct.teens.map((t) => [t.teen_id, t.tfn_choice ?? ''])))
     setTicks(Object.fromEntries(acct.documents.map((d) => [d.id, !!d.accepted_at])))
@@ -106,8 +111,11 @@ export default function OpenAccount() {
       if (!p.state) return 'Choose your state or territory.'
       if (!/^\d{4}$/.test(p.postcode.trim())) return 'Enter a 4-digit postcode.'
     }
+    if (step === 'tax' && !resident) return 'Answer the question about tax.'
     if (step === 'tax' && p.public_role == null) return 'Answer the question about public roles.'
     if (step === 'tax' && !p.tax_resident_au && !(p.other_tax_countries ?? '').trim()) return 'Tell us which country you are a tax resident of.'
+    if (step === 'tax' && !p.account_purpose) return 'Choose what the account is mostly for.'
+    if (step === 'tax' && !p.money_from) return 'Choose where the money will mostly come from.'
     if (step === 'teens') {
       for (const t of kids) {
         const f = teens[t.id]
@@ -119,12 +127,17 @@ export default function OpenAccount() {
       }
     }
     if (step === 'tfn') for (const t of kids) if (!tfn[t.id]) return `Choose an option for ${t.nickname}.`
+    if (step === 'check' && !answered(p)) return 'Two questions are still open: what the account is for, and where the money comes from.'
     if (step === 'documents' && acct.documents.some((d) => !ticks[d.id])) return 'Tick each document to accept it.'
     return ''
   }
   const save = async (): Promise<boolean> => {
     if (step === 'tax') {
-      return run(() => rpc('save_parent_details', { p: { ...p, mobile: p.mobile.replace(/[\s()-]/g, '') } }))
+      return run(async () => {
+        await rpc('save_parent_details', { p: { ...p, mobile: p.mobile.replace(/[\s()-]/g, '') } })
+        const { error } = await supabase.rpc('save_account_purpose', { p_purpose: p.account_purpose, p_from: p.money_from })
+        if (error) throw error
+      })
     }
     if (step === 'teens') {
       return run(async () => { for (const t of kids) { const f = teens[t.id]; await rpc('save_teen_legal', { p_teen: t.id, p: { legal_first_name: f.first, legal_last_name: f.last, date_of_birth: f.dob, relationship: f.rel } }) } })
@@ -189,14 +202,17 @@ export default function OpenAccount() {
       )}
       {step === 'tax' && (
         <>
-          <Choice legend="Are you an Australian resident for tax purposes?" value={p.tax_resident_au ? 'yes' : 'no'} onChange={(v) => set('tax_resident_au', v === 'yes')}
+          <Choice legend="Are you an Australian resident for tax purposes?" value={!resident ? '' : p.tax_resident_au ? 'yes' : 'no'} onChange={(v) => { setResident(true); set('tax_resident_au', v === 'yes') }}
             items={[{ v: 'yes', label: 'Yes' }, { v: 'no', label: 'No' }]} />
-          {!p.tax_resident_au && <Text label="Which country are you a tax resident of?" value={p.other_tax_countries ?? ''} onChange={(v) => set('other_tax_countries', v)} auto="country-name" />}
-          {p.tax_resident_au && <Text label="Other countries you're a tax resident of (if any)" value={p.other_tax_countries ?? ''} onChange={(v) => set('other_tax_countries', v)} hint="Leave blank if only Australia." />}
+          {resident && !p.tax_resident_au && <Text label="Which country are you a tax resident of?" value={p.other_tax_countries ?? ''} onChange={(v) => set('other_tax_countries', v)} auto="country-name" />}
+          {resident && p.tax_resident_au && <Text label="Other countries you're a tax resident of (if any)" value={p.other_tax_countries ?? ''} onChange={(v) => set('other_tax_countries', v)} hint="Leave blank if only Australia." />}
           <p className="hint">We ask this because the law requires us to report accounts held by tax residents of other countries.</p>
           <Choice legend="Have you, or has someone close to you, held an important public role?" value={p.public_role == null ? '' : p.public_role ? 'yes' : 'no'} onChange={(v) => set('public_role', v === 'yes')}
             items={[{ v: 'no', label: 'No' }, { v: 'yes', label: 'Yes', hint: 'That’s fine. We may ask a few more questions.' }]} />
           <p className="hint">For example a politician, senior judge, ambassador, or military leader, here or overseas. We ask everyone.</p>
+          <Pick label="What is the account mostly for?" value={p.account_purpose ?? ''} onChange={(v) => set('account_purpose', v)} options={PURPOSES} />
+          <Pick label="Where will the money mostly come from?" value={p.money_from ?? ''} onChange={(v) => set('money_from', v)} options={SOURCES} />
+          <p className="hint">Investment accounts have to ask this to help stop money laundering. It doesn't change what you can do.</p>
         </>
       )}
       {step === 'teens' && kids.map((t) => {
@@ -245,6 +261,19 @@ function Text({ label, value, onChange, type = 'text', auto = 'off', hint, input
       {({ id, describedBy }) => (
         <input id={id} type={type} value={value} autoComplete={auto} inputMode={inputMode} maxLength={type === 'date' ? undefined : 100}
           aria-describedby={describedBy} onChange={(e) => onChange(e.target.value)} />
+      )}
+    </Field>
+  )
+}
+
+function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: Record<string, string> }) {
+  return (
+    <Field label={label}>
+      {({ id }) => (
+        <select id={id} className="sel" value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value="">Choose…</option>
+          {Object.entries(options).map(([v, words]) => <option key={v} value={v}>{words}</option>)}
+        </select>
       )}
     </Field>
   )
@@ -305,10 +334,13 @@ function CheckStep({ acct, p, go, hasTeens }: { acct: AccountState; p: ParentLeg
         {row('Mobile', p.mobile, 'you')}
         {row('Address', [p.address_line1, p.address_line2, `${p.suburb} ${p.state} ${p.postcode}`].filter(Boolean).join(', '), 'address')}
         {row('Tax residency', p.tax_resident_au ? `Australia${p.other_tax_countries ? `, ${p.other_tax_countries}` : ''}` : p.other_tax_countries ?? '', 'tax')}
+        {row('What the account is for', PURPOSES[p.account_purpose ?? ''] ?? 'Not chosen yet', 'tax')}
+        {row('Where the money comes from', SOURCES[p.money_from ?? ''] ?? 'Not chosen yet', 'tax')}
         {acct.teens.map((t) => row(`Account for ${t.nickname}`, t.account_name ?? 'Not added yet', 'teens'))}
-        {acct.teens.map((t) => row(`${t.nickname}'s TFN`, t.tfn_choice === 'provided' ? 'Will be provided' : t.tfn_choice === 'not_provided' ? 'Not provided' : 'Not chosen yet', 'tfn'))}
+        {acct.teens.map((t) => row(`${t.nickname}'s tax file number`, t.tfn_choice === 'provided' ? 'Will be provided' : t.tfn_choice === 'not_provided' ? 'Not provided (it’s optional)' : 'Not chosen yet', 'tfn'))}
         {row('Documents', acct.documents.every((d) => d.accepted_at) ? 'All accepted' : 'Not all accepted yet', 'documents')}
       </ul>
+      {acct.teens.some((t) => t.account_name) && <p className="hint">“ATF” means “as trustee for”: you hold the account for your teen.</p>}
       {!hasTeens && !acct.own_name && <p className="hint">Add a teen to open an account for them. You can do it after this.</p>}
       <p className="hint">When you submit, we check your identity with the details above. We'll tell you here when it's done.</p>
     </>

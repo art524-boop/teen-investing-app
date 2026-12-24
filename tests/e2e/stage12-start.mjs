@@ -197,10 +197,10 @@ const axe = async (page, what) => {
   // The three buttons and the small links.
   const parent = page.getByRole('link', { name: "I'm a parent" })
   const teen = page.getByRole('link', { name: "I'm a teen" })
-  const demo = page.getByRole('link', { name: /Try the demo/ })
+  const demo = page.getByRole('link', { name: /I have a demo code/ })
   check(await parent.getAttribute('href') === '/parent/login', '"I\'m a parent" → /parent/login')
   check(await teen.getAttribute('href') === '/teen/join', '"I\'m a teen" → /teen/join on a new phone')
-  check(await demo.getAttribute('href') === '/demo' && /private copy/i.test(await demo.textContent() ?? ''), '"Try the demo family" → /demo, "your own private copy"')
+  check(await demo.getAttribute('href') === '/demo' && /example family/i.test(await demo.textContent() ?? ''), '"I have a demo code" → /demo, "an example family"')
   check(await page.locator('.st-links a[href="/legal/privacy"]').count() === 1 && await page.locator('a[href="/legal/teen_guide"]').count() === 1 && await page.locator('a[href="/legal"]').count() === 1, 'small links: Privacy policy, Teen guide, Legal documents')
   const small2 = await smallTargets(page)
   check(small2.length === 0, '44 px tap targets (teens)', small2.join('; '))
@@ -315,7 +315,7 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
   const sticky = (w < 700 && h > w) || (w > h && h <= 520) // phones: the buttons are a bar along the bottom
   const inView = async () => {
     const out = []
-    for (const name of ["I'm a parent", "I'm a teen", /Try the demo/]) {
+    for (const name of ["I'm a parent", "I'm a teen", /I have a demo code/]) {
       const l = page.getByRole('link', { name })
       if (!sticky) await l.scrollIntoViewIfNeeded()
       const r = await l.boundingBox()

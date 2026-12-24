@@ -6,9 +6,9 @@
 // database has queued for people who subscribed. The VAPID key pair is made here and kept in
 // Supabase Vault; it is never printed or logged. Never log subscription endpoints or message text.
 import webpush from 'npm:web-push@3.6.7'
-import { adminClient, json, serve } from '../_shared/common.ts'
+import { ORIGINS, adminClient, json, serve } from '../_shared/common.ts'
 
-const SUBJECT = 'https://teeninvest8.netlify.app'
+const SUBJECT = ORIGINS.site
 type Keys = { publicKey: string; privateKey: string }
 
 async function keys(): Promise<Keys> {

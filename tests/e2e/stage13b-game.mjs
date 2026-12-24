@@ -187,7 +187,7 @@ async function common(page, i, what) {
   const shared = await page.evaluate(() => window.__rec.share)
   check(shared.length === 1 && shared[0].url === `${new URL(APP).origin}/?for=parents`, `6: the share sheet opens with the start page, parent view (${shared[0]?.url})`)
   check(!JSON.stringify(shared).includes(NAME), '6: the shared message has no name in it')
-  check(await page.getByRole('status').filter({ hasText: 'Sent!' }).isVisible(), '6: "Sent!" shown')
+  check(await page.getByRole('status').filter({ hasText: 'Sent.' }).isVisible(), '6: "Sent" shown, with what happens next')
   const seconds = (Date.now() - t0) / 1000
   check(seconds < 60, `played with taps only in ${seconds.toFixed(1)} s, screenshots included (under 60 s)`)
   check(await unnamed(page).then((u) => u.length === 0), 'every control has a name')
@@ -288,7 +288,7 @@ async function common(page, i, what) {
   // Tab order reaches every control; focus is visible.
   await page.locator('.gm-skip').click(); await page.locator('.gm-back').click() // to Earn and back
   await page.getByRole('radio', { name: 'Owl' }).focus(); await page.keyboard.press('Enter')
-  check(await page.getByRole('radio', { name: 'Owl' }).getAttribute('aria-checked') === 'true', 'keyboard: Enter picks an animal')
+  check(await page.getByRole('radio', { name: 'Owl', checked: true }).waitFor({ timeout: 3000 }).then(() => true, () => false), 'keyboard: Enter picks an animal')
   check(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle) !== 'none', 'focus is visible')
   // No share sheet: the link is copied instead.
   await ctx.close()
@@ -364,7 +364,7 @@ for (const [w, h] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1024, 76
   }
   check(bad.length === 0, `${w}×${h}: every step fits: no sideways scroll, dots and Back/Next/Skip on screen${tiny ? ' above the start buttons (scrolling)' : sticky ? ' above the start buttons without scrolling' : ''}`, bad.join('; '))
   const vis = []
-  for (const name of ["I'm a parent", "I'm a teen", /Try the demo/]) {
+  for (const name of ["I'm a parent", "I'm a teen", /I have a demo code/]) {
     const l = page.getByRole('link', { name })
     if (!sticky) await l.scrollIntoViewIfNeeded()
     const x = await l.boundingBox()

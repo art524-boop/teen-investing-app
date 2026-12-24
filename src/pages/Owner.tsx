@@ -234,6 +234,40 @@ function OwnerFamilies() {
 
 interface Code { id: string; hint: string; max_uses: number; uses: number; expires_at: string; note: string | null; created_at: string; disabled_at: string | null; status: string }
 
+interface Asked { open: boolean; full_today: boolean; waiting: number; unconfirmed: number; list: { id: string; email: string; confirmed_at: string; answered_at: string | null }[] }
+
+/** Parents who asked for an invitation on the public page and confirmed their email. */
+function Invitations() {
+  const [d, setD] = useState<Asked | null>(null)
+  const [err, setErr] = useState('')
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc('owner_invitations')
+    if (error) setErr(errorText(error)); else setD(data as Asked)
+  }, [])
+  useEffect(() => { void load() }, [load])
+  const answered = async (id: string) => {
+    const { error } = await supabase.rpc('owner_invitation_answered', { p_id: id })
+    if (error) setErr(errorText(error)); else await load()
+  }
+  if (err) return <p className="err" role="alert">{err}</p>
+  if (!d) return null
+  const waiting = d.list.filter((x) => !x.answered_at)
+  return (
+    <div className="card" id="invitations">
+      <b>Requests for an invitation</b>
+      <p className="fine">{d.open ? `${d.waiting} waiting. ${d.unconfirmed} not confirmed by email yet.` : 'The public page isn’t taking requests. It needs your yes and an email sender.'}</p>
+      {d.full_today && <p className="err" role="status">500 emails to confirm went out in the last day, which is the limit. Someone may be misusing the page.</p>}
+      {waiting.map((x) => (
+        <div className="act" key={x.id}>
+          <b style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.email}</b>
+          <div className="lbl">Asked {fmtDate(x.confirmed_at)}</div>
+          <button type="button" className="btn sm" onClick={() => void answered(x.id)}>I’ve sent a code</button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** Sign-up invite codes: 8 characters, one family each by default, 30 days. A new code is shown
  *  once; only its last 2 characters are kept to tell codes apart. */
 function OwnerCodes() {
@@ -273,6 +307,7 @@ function OwnerCodes() {
         <button type="button" className="btn pri" disabled={busy} onClick={() => void create()}>{busy ? 'Making…' : 'Make a code'}</button>
         {made && <p className="okbox" role="status" id="new-code">Code: <b style={{ fontFamily: 'ui-monospace, monospace', fontSize: 20, letterSpacing: 2 }}>{made.code}</b><br />For {made.max_uses} {made.max_uses === 1 ? 'family' : 'families'}, until {fmtDate(made.expires_at)}. Copy it now: it isn't shown again.</p>}
       </div>
+      <Invitations />
       {error && <p className="err" role="alert">{error}</p>}
       {!list && !error && <Spinner />}
       {list?.length === 0 && <p className="fine">No codes yet.</p>}

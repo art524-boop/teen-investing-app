@@ -280,13 +280,13 @@ export default function Game({ shown, onExit, onFinished }: { shown: boolean; on
     try {
       if (typeof navigator.share === 'function') {
         await navigator.share({ title: APP_NAME, text: `Can you set up my ${APP_NAME} garden?`, url })
-        setNote('Sent! Your parent can set it up.')
+        setNote('Sent. It opens a page for your parent. They need an invite code to open an account.')
         return
       }
     } catch (e) {
       if ((e as { name?: string })?.name === 'AbortError') return
     }
-    try { await navigator.clipboard.writeText(url); setNote('Link copied. Send it to your parent.') } catch { setNote(`Send your parent this link: ${url}`) }
+    try { await navigator.clipboard.writeText(url); setNote('Link copied. Send it to your parent. They need an invite code to open an account.') } catch { setNote(`Send your parent this link: ${url}`) }
   }
 
   /* ---- nav: Next, Back, Skip */
