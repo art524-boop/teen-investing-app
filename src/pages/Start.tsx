@@ -9,6 +9,8 @@ import { AVATARS } from '../lib/avatars'
 import { CAN_SVG, POT_SVG, SPECIES, STAGE_NAMES, bedSVG, jarSVG, plantSVG, SEED_SVG, type Cat } from '../garden/art'
 import './start.css'
 import { APP_NAME } from '../lib/app'
+import { ExampleLine } from '../components/ExampleLine'
+import { Animal, Logo } from '../art/Art'
 
 /** The teens' game is only loaded once "For teens" is chosen. If it can't load (offline before
  *  the app has been saved on this phone), a short note and "Try again" show instead. */
@@ -41,7 +43,7 @@ export default function Start() {
 /* ------------------------------------------------------------------ who the cards are for */
 
 type Side = 'parents' | 'teens'
-const SIDES: { v: Side; label: string }[] = [{ v: 'parents', label: 'For parents' }, { v: 'teens', label: 'For teens' }]
+const SIDES: { v: Side; label: string }[] = [{ v: 'parents', label: 'Parent tour' }, { v: 'teens', label: 'Teen game' }]
 const SIDE_KEY = 'start-side'
 function readSide(): Side {
   // A link can choose the side: ?for=parents (the teen game's "Ask my parent" link) or ?for=teens.
@@ -107,9 +109,10 @@ function StartScreen() {
           <p className="okbox" role="status">Your family's data has been deleted and you've been signed out.</p>
         )}
         <div className="st-top">
-          <div className="brand st-brand"><span className="logo" aria-hidden="true">🌱</span>{APP_NAME}</div>
+          <div className="brand st-brand"><Logo size={34} />{APP_NAME}</div>
           <h1 className="st-h">Earn. Learn. Invest. Grow.</h1>
           <p className="st-sub">A family investing app for Australian teens.</p>
+          <ExampleLine />
           <div className="st-side" role="tablist" aria-label="Show the cards" onKeyDown={onKey}>
             {SIDES.map((s) => (
               <button key={s.v} type="button" role="tab" id={`st-tab-${s.v}`} aria-controls={`st-panel-${s.v}`} aria-selected={side === s.v}
@@ -130,10 +133,11 @@ function StartScreen() {
         <div className="start-btns st-btns" id="st-start">
           <Link className="b pri wide" to="/parent/login">I'm a parent</Link>
           <Link className="b wide teenbtn" to={last === 'teen' ? '/teen/login' : '/teen/join'}>I'm a teen</Link>
-          <Link className="b ghost wide st-demo" to="/demo"><span>Try the demo family</span><small>your own private copy</small></Link>
+          <Link className="b ghost wide st-demo" to="/demo"><span>I have a demo code</span><small>look around with an example family</small></Link>
         </div>
         <p className="start-links st-links">
-          <Link to="/legal/privacy">Privacy policy</Link> · <Link to="/legal/teen_guide">Teen guide</Link> · <Link to="/legal">Legal documents</Link><br />
+          <Link to="/how-it-works">How it works</Link> · <Link to="/safety">Safety</Link> · <Link to="/cost">What it costs</Link> · <Link to="/about">About us</Link><br />
+          <Link to="/legal/privacy">Privacy policy</Link> · <Link to="/legal/teen_guide">Teen guide</Link> · <Link to="/legal">Legal documents</Link> · <Link to="/accessibility">Accessibility</Link><br />
           General information only, not financial advice.
         </p>
       </main>
@@ -251,7 +255,7 @@ function Story({ shown, say, onFinished }: { shown: boolean; say: (m: string) =>
             <button key={c.key} type="button" className={`st-dot${i === idx ? ' on' : ''}${done[c.key] ? ' ok' : ''}`} onClick={() => goTo(i)} aria-label={`Card ${i + 1}: ${c.name}`} aria-current={i === idx ? 'true' : undefined}><i /></button>
           ))}
         </div>
-        <button type="button" className={`b sm pri st-next${done[cards[idx].key] ? ' go' : ''}`} onClick={next}>{last ? 'Done' : 'Next'}</button>
+        <button type="button" className={`b sm st-next${done[cards[idx].key] ? ' go' : ''}`} onClick={next}>{last ? 'Done' : 'Next'}</button>
       </div>
     </section>
   )
@@ -321,8 +325,8 @@ const Status = ({ done, children }: { done: boolean; children: ReactNode }) => <
 const HOW_STEPS = [
   'Your teen ticks off a task.',
   'You approve it with one tap.',
-  'Credits fill their jar ($1 each).',
-  'Milestones invest real dollars.',
+  'Credits fill their jar. 1 credit = $1 of the milestone amount you choose.',
+  'Milestones invest it. Values can fall.',
 ]
 const KANGAROO = AVATARS.find((a) => a.key === 'kangaroo') ?? AVATARS[0]
 
@@ -364,7 +368,7 @@ function HowCard({ done, onDone, say }: CardProps) {
       <div className="st-scene st-scene-how" ref={scene}>
         <Sky />
         <div className={`st-note${phase >= 4 ? ' ok' : ''}`} ref={note} aria-hidden="true">
-          <span className="st-note-av" style={{ background: KANGAROO.bg }}>{KANGAROO.emoji}</span>
+          <span className="st-note-av" style={{ background: KANGAROO.bg }}><Animal k="kangaroo" size="100%" /></span>
           <span className="st-note-t">{msg}</span>
         </div>
         <div className={`st-jar st-jar-how${phase === 2 ? ' full' : ''}`} ref={jar}>
@@ -385,7 +389,7 @@ function HowCard({ done, onDone, say }: CardProps) {
           })}
         </ol>
         {phase >= 4 && <Status done>Done: $100 is invested, and the next learning topic unlocks.</Status>}
-        <button type="button" className={`b sm st-act ${phase >= 4 ? 'ghost' : 'pri'}`} onClick={act} aria-disabled={busy || undefined}>{label}</button>
+        <button type="button" className={`b sm st-act ${phase >= 4 ? 'ghost' : 'sample'}`} onClick={act} aria-disabled={busy || undefined}>{label}</button>
       </Body>
     </div>
   )
@@ -499,7 +503,7 @@ function WaysCard({ shown, done, onDone, say }: CardProps) {
 /* ------------------------------------------------------------------ P3. You stay in control */
 
 const COLLECT = ['Nickname', 'Age band', 'Avatar', 'Username']
-const FROM_PARENT = ['Legal name', 'Date of birth', 'Tax file number: given or not']
+const FROM_PARENT = ['Legal name', 'Date of birth', 'Tax file number: plan to give one or not']
 
 function ControlCard({ shown, done, onDone }: CardProps) {
   // Reading it is the whole card: it counts as done once shown (quietly).
@@ -509,7 +513,7 @@ function ControlCard({ shown, done, onDone }: CardProps) {
       <div className="st-scene st-scene-ctl">
         <Sky />
         <div className="st-profile" aria-hidden="true">
-          <span className="st-prof-av" style={{ background: KANGAROO.bg }}>{KANGAROO.emoji}</span>
+          <span className="st-prof-av" style={{ background: KANGAROO.bg }}><Animal k="kangaroo" size="100%" /></span>
           <span className="st-prof-t"><b>Jamie</b><span>Age 14 · @jamie_k</span></span>
           <span className="st-prof-lock"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="#2f9a4f" /><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" fill="none" stroke="#2f9a4f" strokeWidth="2.2" /></svg></span>
         </div>
@@ -517,7 +521,7 @@ function ControlCard({ shown, done, onDone }: CardProps) {
       <Body title="You stay in control">
         <ul className="st-facts">
           <li>You approve every task and every dollar.</li>
-          <li>A PIN locks the parent side on your phone.</li>
+          <li>You can lock the parent side with a PIN.</li>
           <li>Your teen sees every dollar, but never your bank, tax or legal details.</li>
         </ul>
         <h3 className="st-h3" id="st-collect">What your teen's app keeps</h3>
@@ -528,7 +532,7 @@ function ControlCard({ shown, done, onDone }: CardProps) {
         <ul className="st-chips st-never" aria-labelledby="st-parent">
           {FROM_PARENT.map((k) => <li key={k}>{k}</li>)}
         </ul>
-        <p className="st-fine" style={{ fontSize: 13, margin: "6px 0 0" }}>The law asks for these to open an investment account. Your teen never sees them. The privacy policy lists everything we collect.</p>
+        <p className="st-fine" style={{ fontSize: 13, margin: "6px 0 0" }}>We’ll need these to open an investment account. Your teen never sees them. The privacy policy lists everything we collect.</p>
       </Body>
     </div>
   )

@@ -3,10 +3,11 @@
 // Parent: Help → "Take the tour again" → add a teen → invite code → first task → milestone →
 // add money → an investment → the steady plan → the teen's garden → "You're set up".
 // Stage 13: "Show me" beats on Milestones and the steady plan (nothing saved), the order amount beat.
-// Teen: name the garden → seed jar → a plant → rosella → where your money comes from → first task sent →
+// Teen: name the garden → seed jar → a plant → rosella → how your money gets invested → first task sent →
 // first lesson → finish.
 // Also: skip a step, pause with Escape and resume from Help, focus and screen-reader text,
 // no credits given by the tour, 320×568 and landscape, axe on a spotlight.
+import './lib/guard.mjs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
 import { demoCopy, signedIn, rpcAs } from './lib/session.mjs'
@@ -264,7 +265,7 @@ const allTexts = []
     await page.keyboard.press('Escape')
   } else await next(page)
   // 4. Rosella (if it's there)
-  t = await waitText(page, /rosella|Your money comes from/)
+  t = await waitText(page, /rosella|Your money is invested/)
   allTexts.push(t)
   if (/rosella/.test(t)) {
     check(true, `teen step 4: "${t}"`)
@@ -274,10 +275,10 @@ const allTexts = []
     await pause(page, 600)
     await page.keyboard.press('Escape')
   } else check(true, 'teen step 4: no rosella in this garden, so the step is left out')
-  // 5. Where your money comes from
-  t = await waitText(page, /Your money comes from/)
+  // 5. How your money gets invested
+  t = await waitText(page, /Your money is invested/)
   allTexts.push(t)
-  check(page.url().endsWith('/teen/money') && /^Your money comes from milestones you earn, the steady plan and extras from \S+\.$/.test(t) && await seen(page.locator('[data-tour="money-sources"]')), `teen step 5 shows the money split by source: "${t}"`)
+  check(page.url().endsWith('/teen/money') && /^Your money is invested at milestones, by the steady plan, and whenever \S+ chooses\.$/.test(t) && await seen(page.locator('[data-tour="money-sources"]')), `teen step 5 shows the money split by source: "${t}"`)
   await shot(page, 'tour-teen-money')
   await pause(page, 900)
   await next(page)
@@ -308,9 +309,9 @@ const allTexts = []
   check(/learn/.test(page.url()) && await seen(page.locator('[data-tour="lesson-card"]')), `teen step 7 opens the first lesson's key points: "${t}"`)
   await pause(page, 900)
   await next(page)
-  t = await waitText(page, /\+3 seeds/)
+  t = await waitText(page, /more seeds/)
   allTexts.push(t)
-  check(/^Pass this lesson's quiz for \+3 seeds\.$/.test(t) && await seen(bubble(page).getByRole('button', { name: 'Start' })), `then: "${t}" with Start`)
+  check(/^Pass this lesson's quiz to earn more seeds\.$/.test(t) && await seen(bubble(page).getByRole('button', { name: 'Start' })), `then: "${t}" with Start`)
   await pause(page, 900)
   await bubble(page).getByRole('button', { name: 'Later' }).click()
   // 8. Finish

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { useFamily } from '../lib/familyData'
 import { useInvest } from '../lib/investData'
-import { milestoneMoneyWord, money } from '../lib/invest'
+import { bought, milestoneMoneyWord, money } from '../lib/invest'
 import { FLORA } from '../lib/garden'
 import { useGarden } from '../lib/gardenData'
 import { BADGES, plural, teenLevel } from '../lib/stats'
@@ -76,7 +76,7 @@ export function Celebrations() {
     for (const p of fam.progress) {
       if (!p.passed_at) continue
       const m = fam.modules.find((x) => x.id === p.module_id)
-      const c = p.credit_status === 'given' ? (m?.credits ?? 3) : 0
+      const c = p.credit_status === 'given' ? (p.credits ?? m?.credits ?? 3) : 0
       add(`mod:${p.teen_id}:${p.module_id}`, p.passed_at, { kind: 'module', title: 'Lesson passed!', sub: `${m?.title ?? 'Lesson'} · ${p.best_score}/10${c ? ` · +${c} credits` : ''}`, credits: c, ...(c ? ring(p.teen_id, c) : {}) },
         `${name(p.teen_id)} passed ${m?.title ?? 'a lesson'}`)
       // Module credits approved later by the parent: their own small reward.
@@ -86,7 +86,7 @@ export function Celebrations() {
       }
     }
     for (const ms of inv.milestones) {
-      add(`mile:${ms.id}`, ms.reached_at, { kind: 'milestone', title: `Level ${ms.level} reached!`, sub: `${fam.parentName} will approve it, then ${money(Number(ms.amount))} is invested for you.` },
+      add(`mile:${ms.id}`, ms.reached_at, { kind: 'milestone', title: `Level ${ms.level} reached!`, sub: `${fam.parentName} will approve it, then ${money(Number(ms.amount))} from the cash account is invested.` },
         `${name(ms.teen_id)} reached Level ${ms.level}`, true)
       if (ms.approved_at) {
         const topic = fam.topics.find((t) => t.unlock_level === ms.level)
@@ -98,23 +98,21 @@ export function Celebrations() {
       }
     }
     // Filled orders; the first order with a new kind of fund also brings a new plant.
-    const filled = inv.orders.filter((o) => o.status === 'filled' && o.filled_at).sort((a, b) => (a.filled_at ?? '').localeCompare(b.filled_at ?? ''))
+    const filled = inv.orders.filter((o) => bought(o)).sort((a, b) => (a.filled_at ?? '').localeCompare(b.filled_at ?? ''))
     const had = new Map<string, Set<string>>()
     for (const o of filled) {
       const cats = had.get(o.teen_id) ?? new Set<string>()
       const lineCats = (o.lines ?? []).map((l) => byCode[l.etf_code]?.category).filter(Boolean) as string[]
       const fresh = [...new Set(lineCats)].filter((c) => !cats.has(c))
       const big = [...(o.lines ?? [])].sort((a, b) => Number(b.amount) - Number(a.amount))[0]
-      const funds = (o.lines ?? []).map((l) => byCode[l.etf_code]?.short_name ?? l.etf_code)
-      const fundText = funds.length > 2 ? `${funds.slice(0, 2).join(', ')} and ${plural(funds.length - 2, 'more fund')}` : funds.join(' and ')
       if (cats.size && fresh.length) {
         const c = fresh[0]
         // Stage 13 (Part A 5): the teen sees who planted what — "Alex planted $100 in World Shares".
-        add(`plant:${o.id}`, o.filled_at, { kind: 'plant', cat: c, title: `New plant: ${FLORA[c]?.plant ?? 'a plant'}`, sub: `${fam.parentName} planted ${money(Number(o.amount))} in ${fundText}. It's growing in your garden.` },
+        add(`plant:${o.id}`, o.filled_at, { kind: 'plant', cat: c, title: `New plant: ${FLORA[c]?.plant ?? 'a plant'}`, sub: `${fam.parentName} planted ${money(Number(o.amount))} in your garden. See what it is in Money.` },
           `${name(o.teen_id)}'s garden has a new ${FLORA[c]?.plant.toLowerCase() ?? 'plant'}`, true)
         markCelebratedLater.add(`ord:${o.id}`)
       } else {
-        add(`ord:${o.id}`, o.filled_at, { kind: 'filled', cat: byCode[big?.etf_code ?? '']?.category, title: `${fam.parentName} planted ${money(Number(o.amount))}`, sub: `in ${fundText} · bought at the market price.` },
+        add(`ord:${o.id}`, o.filled_at, { kind: 'filled', cat: byCode[big?.etf_code ?? '']?.category, title: `${fam.parentName} planted ${money(Number(o.amount))}`, sub: 'In your garden, bought at the market price. See what it is in Money.' },
           `${name(o.teen_id)}'s order filled · ${money(Number(o.amount))}`)
       }
       lineCats.forEach((c) => cats.add(c))
@@ -123,7 +121,7 @@ export function Celebrations() {
     // Badges (teen only: garden_state says when each was earned).
     if (badges) for (const b of BADGES) {
       const when = badges[b.key]
-      if (when) add(`badge:${b.key}`, `${when.slice(0, 10)}T12:00:00+10:00`, { kind: 'badge', badge: b.emoji, title: `Badge: ${b.name}`, sub: `${b.how}: done!` }, '')
+      if (when) add(`badge:${b.key}`, `${when.slice(0, 10)}T12:00:00+10:00`, { kind: 'badge', badge: b.pic, title: `Badge: ${b.name}`, sub: `${b.how}: done!` }, '')
     }
     return out.sort((a, b) => a.at - b.at)
   }, [fam.loading, inv.loading, fam.submissions, fam.shoutouts, fam.tasks, fam.progress, fam.modules, fam.topics, fam.balances, fam.parentName, inv.milestones, inv.orders, inv.etfs, inv.plans, badges]) // eslint-disable-line react-hooks/exhaustive-deps

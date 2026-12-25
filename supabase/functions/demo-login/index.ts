@@ -7,6 +7,8 @@
 //     device or IP blocks demo logins and joins from it for 15 minutes.
 //   * First use creates the demo family: parent "Alex" (demo-parent@demo.invalid) and teen
 //     "Jamie" (@demo_teen), each with a random password / PIN kept only in the database.
+//     "Jamie"'s stored password, PIN and authenticator secret are encrypted with a key made from a
+//     server secret, so the database alone can't open a demo login (S9).
 //   * Only for a family flagged is_demo (checked in svc_demo_get), and only while the
 //     demo_enabled setting is 1.
 //   * Self-healing: if someone changes the demo password, PIN or authenticator, the next demo
@@ -115,21 +117,50 @@ async function setup(admin: SupabaseClient): Promise<Demo> {
   await audit(admin, { family_id: familyId, actor: p.user.id, action: 'demo_family_created', details: { teen_id: teenId } })
 
   const demo = { parent_id: p.user.id, teen_id: teenId, parent_email: email, parent_password: parentPassword, teen_pin: pin, factor_id: null, totp_secret: null }
-  const { error: sErr } = await admin.rpc('svc_demo_save', { p: demo })
+  const { error: sErr } = await admin.rpc('svc_demo_save', { p: await seal(demo) })
   if (sErr) throw sErr
   return demo
 }
 
 type Save = (p: Partial<Demo>) => Promise<void>
 const saveShared = (admin: SupabaseClient): Save => async (p) => {
-  const { error } = await admin.rpc('svc_demo_save', { p })
+  const { error } = await admin.rpc('svc_demo_save', { p: await seal(p) })
   if (error) throw error
+}
+
+const SECRETS = ['parent_password', 'totp_secret', 'teen_pin'] as const
+const MARK = 'enc1:'
+let storeKey: Promise<CryptoKey> | null = null
+const keyFor = () => storeKey ??= pinPassword('demo-store', 'key').then((hex) =>
+  crypto.subtle.importKey('raw', Uint8Array.from(hex.match(/../g)!, (x) => parseInt(x, 16)), 'AES-GCM', false, ['encrypt', 'decrypt']))
+async function seal<T extends Record<string, unknown>>(p: T): Promise<T> {
+  const out: Record<string, unknown> = { ...p }
+  for (const k of SECRETS) {
+    if (typeof out[k] !== 'string') continue
+    const iv = crypto.getRandomValues(new Uint8Array(12))
+    const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFor(), new TextEncoder().encode(out[k] as string)))
+    out[k] = MARK + btoa(String.fromCharCode(...iv, ...c))
+  }
+  return out as T
+}
+/** The stored login, readable. `old` = it was saved before encryption, so it should be saved again. */
+async function open<T extends Demo>(d: T): Promise<{ d: T; old: boolean }> {
+  const out = { ...d } as T
+  let old = false
+  for (const k of SECRETS) {
+    const v = out[k]
+    if (!v) continue
+    if (!v.startsWith(MARK)) { old = true; continue }
+    const b = Uint8Array.from(atob(v.slice(MARK.length)), (x) => x.charCodeAt(0))
+    try { out[k] = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, await keyFor(), b.slice(12))) as T[typeof k] } catch { out[k] = (k === 'totp_secret' ? null : k === 'teen_pin' ? newPin() : randomHex(24)) as T[typeof k]; old = true } // the server secret changed: start again (the self-healing below puts it right)
+  }
+  return { d: out, old }
 }
 
 /** A visitor's private copy: new parent, family and teen, then the demo story. */
 async function setupCopy(admin: SupabaseClient, tokenHash: string, ipKey: string): Promise<Demo & { expires_at?: string }> {
   const save = async (p: Record<string, unknown>) => {
-    const { error } = await admin.rpc('svc_demo_visit_save', { p: { token_hash: tokenHash, ...p } })
+    const { error } = await admin.rpc('svc_demo_visit_save', { p: { token_hash: tokenHash, ...(await seal(p)) } })
     if (error) throw error
   }
   await save({ ip_key: ipKey }) // recorded first, so the hourly job tidies up a copy that fails half way
@@ -171,7 +202,7 @@ async function setupCopy(admin: SupabaseClient, tokenHash: string, ipKey: string
   if (storyErr) throw storyErr
   const { data: v, error: vErr } = await admin.rpc('svc_demo_visit_get', { p_token_hash: tokenHash })
   if (vErr || !v) throw vErr ?? new Error('copy not found after setup')
-  return v as Demo & { expires_at?: string }
+  return (await open(v as Demo & { expires_at?: string })).d
 }
 
 async function parentSession(admin: SupabaseClient, d: Demo, save: Save) {
@@ -265,10 +296,12 @@ serve(async (req, body) => {
     }
     const tokenHash = await sha256(visit)
     const save: Save = async (p) => {
-      const { error } = await admin.rpc('svc_demo_visit_save', { p: { token_hash: tokenHash, ...p } })
+      const { error } = await admin.rpc('svc_demo_visit_save', { p: { token_hash: tokenHash, ...(await seal(p)) } })
       if (error) throw error
     }
-    const session = as === 'teen' ? await teenSession(admin, copy) : await parentSession(admin, copy, save)
+    const kept = await open(copy)
+    if (kept.old) await save({ parent_password: kept.d.parent_password, totp_secret: kept.d.totp_secret, teen_pin: kept.d.teen_pin })
+    const session = as === 'teen' ? await teenSession(admin, kept.d) : await parentSession(admin, kept.d, save)
     return json(200, { session, as, visit, expires_at: copy.expires_at, fresh })
   }
 
@@ -286,7 +319,9 @@ serve(async (req, body) => {
     throw new HttpError(403, 'not_demo', 'This code does not open a demo family.')
   }
   if (!found) await wrongCode()
-  let demo = found as Demo
+  const kept = await open(found as Demo)
+  let demo = kept.d
+  if (kept.old) await saveShared(admin)({ parent_password: demo.parent_password, totp_secret: demo.totp_secret, teen_pin: demo.teen_pin })
   if (!demo.parent_id || !demo.teen_id) demo = { ...demo, ...(await setup(admin)) }
 
   const session = as === 'teen' ? await teenSession(admin, demo) : await parentSession(admin, demo, saveShared(admin))

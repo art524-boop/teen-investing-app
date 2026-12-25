@@ -8,12 +8,20 @@ export interface Etf {
   fee: number
   risk: 'Lowest' | 'Lower' | 'Medium' | 'Higher' | 'Highest'
   description: string
+  status?: 'open' | 'closed_to_new' | 'suspended' | 'closed'
+  status_note?: string | null
+  former_code?: string | null
+  documents_version?: number
 }
 export interface EtfCategory { code: string; title: string; purpose: string; moves: string; sort_order: number }
 export interface PricePoint { date: string; price: number }
 /** One ETF's latest price (etf_quotes): the same price and date everywhere in the app. */
-export interface Quote { etf_code: string; date: string; price: number; m1Pct: number | null; y1Pct: number | null; spark: number[] }
-export interface Wallet { teen_id: string; free_cash: number; steady_cash: number }
+export interface Quote { etf_code: string; date: string; price: number; m1Pct: number | null; y1Pct: number | null; spark: number[]; sparkY1?: number[]; firstDate?: string | null }
+export interface Wallet { teen_id: string; free_cash: number; steady_cash: number
+  /** In orders that haven't finished. */
+  held_cash: number
+  /** From sales, on its way to the cash account. */
+  settling_cash: number; settles_on: string | null; distribution_choice: 'cash' | 'reinvest' }
 export type Split = Record<string, number>
 export interface Plan {
   teen_id: string
@@ -25,20 +33,44 @@ export interface Plan {
   next_due: string | null
   perk: string | null
   active: boolean
+  due_day?: number | null
+  /** The parent has set this plan up at least once (a new teen comes with an unused one). */
+  started?: boolean
+  /** After a failed payment: the day it's tried again. */
+  retry_on?: string | null
+  paused_reason?: 'payment_failed' | 'agreement' | 'needs_bank' | 'closing' | 'needs_documents' | 'own_name' | null
 }
-export interface OrderLine { order_id: string; etf_code: string; amount: number; units: number | null; price: number | null }
+export interface OrderLine { order_id: string; etf_code: string; amount: number; units: number | null; price: number | null; filled_amount?: number; sell_units?: number | null }
+export type OrderStatus = 'waiting' | 'submitted' | 'part_filled' | 'filled' | 'cancelled' | 'rejected' | 'expired'
+export type OrderKind = 'now' | 'steady' | 'milestone' | 'sell' | 'reinvest'
 export interface Order {
   id: string
   teen_id: string
-  kind: 'now' | 'steady' | 'milestone'
+  kind: OrderKind
   amount: number
-  status: 'waiting' | 'filled' | 'cancelled'
+  status: OrderStatus
   placed_at: string
   filled_at: string | null
   cancelled_at: string | null
   milestone_level: number | null
   lines: OrderLine[]
+  ended_at?: string | null
+  fee?: number
+  /** What was asked for, when only part of it went through. */
+  asked_amount?: number | null
+  /** What went back to the cash account. */
+  refunded?: number | null
+  reason?: string | null
+  /** Why an open order is still waiting. */
+  hold_reason?: string | null
+  settles_on?: string | null
+  note?: string | null
+  retry_of?: string | null
 }
+/** Still open: waiting for the market, sent, or part filled. */
+export const isOpenOrder = (o: Pick<Order, 'status'>) => o.status === 'waiting' || o.status === 'submitted' || o.status === 'part_filled'
+/** Units held, by where the money came from (sales take the oldest units first). */
+export interface HeldSource { teen_id: string; etf_code: string; kind: OrderKind; units: number; cost: number }
 export interface Milestone {
   id: string
   teen_id: string
@@ -57,11 +89,19 @@ export interface Holding {
   invested: number
   price: number
   value: number
+  price_date?: string
 }
-export interface Market { open: boolean; nextOpen: number; closesAt: number | null; offset: number }
+export interface Market { open: boolean; nextOpen: number; closesAt: number | null; offset: number; holiday?: string | null; earlyClose?: string | null }
+
+/** Why a fund can't be bought right now, or null. */
+export const cantBuy = (e: Etf | undefined): string | null => !e || !e.status || e.status === 'open' ? null
+  : e.status_note || (e.status === 'suspended' ? 'Trading in this fund is paused.' : e.status === 'closed' ? 'This fund has closed.' : 'This fund isn\'t taking new money.')
 
 export const RISKS = ['Lowest', 'Lower', 'Medium', 'Higher', 'Highest'] as const
-export const KIND: Record<Order['kind'], string> = { now: 'Invest now', steady: 'Steady plan', milestone: 'Milestone' }
+export const KIND: Record<Order['kind'], string> = { now: 'Invest now', steady: 'Steady plan', milestone: 'Milestone', sell: 'Sale', reinvest: 'Reinvested distribution' }
+export const ORDER_STATUS: Record<OrderStatus, string> = {
+  waiting: 'Waiting', submitted: 'Sent', part_filled: 'Part filled', filled: 'Filled', cancelled: 'Cancelled', rejected: 'Not accepted', expired: 'Ran out of time',
+}
 export const FREQ: Record<'weekly' | 'fortnightly' | 'monthly', string> = { weekly: 'Weekly', fortnightly: 'Fortnightly', monthly: 'Monthly' }
 export const PER_MONTH: Record<'weekly' | 'fortnightly' | 'monthly', number> = { weekly: 4, fortnightly: 2, monthly: 1 }
 
@@ -84,6 +124,8 @@ export const pct = (n: number) => `${n >= 0 ? '▲ +' : '▼ −'}${Math.abs(n *
 /** Units in lists: 3 decimals. */
 export const units = (n: number) => n.toLocaleString('en-AU', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 /** Units on an order's own detail: full precision (up to 6 decimals). */
+/** A unit price with up to 4 decimals, as orders fill, so units × price gives the amount beside it. */
+export const unitPrice = (n: number) => `$${n.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`
 export const unitsFull = (n: number) => n.toLocaleString('en-AU', { minimumFractionDigits: 3, maximumFractionDigits: 6 })
 export const cents = (n: number) => Math.round(n * 100) / 100
 
@@ -155,8 +197,14 @@ export function milestoneState(credits: number, plan: Plan | undefined, ms: Mile
 
 /** An approved level's money is only "invested" once its order has bought. Outside market hours the
  *  order waits for the next open, so until then say so. */
-export const milestoneMoneyWord = (m: Milestone, orders: Order[]) =>
-  orders.some((o) => o.id === m.order_id && o.status === 'waiting') ? 'approved, waiting to buy' : 'invested'
+export const milestoneMoneyWord = (m: Milestone, orders: Order[]) => {
+  const o = orders.find((x) => x.id === m.order_id)
+  return !o || o.status === 'filled' ? 'invested' : isOpenOrder(o) ? 'approved, waiting to buy' : 'approved, not invested yet'
+}
+/** Buys that have finished, oldest or newest order kept as given. */
+export const bought = (o: Order) => o.kind !== 'sell' && o.status === 'filled' && !!o.filled_at
+/** Buys still on their way. */
+export const buying = (o: Order) => o.kind !== 'sell' && isOpenOrder(o)
 
 /** A fresh key for one order attempt; the server turns a repeat of the same key into the same order. */
 export const newKey = () => crypto.randomUUID()

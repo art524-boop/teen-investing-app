@@ -9,6 +9,8 @@ import { Field, Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { callFn, errorText } from '../../lib/api'
+import { verifyCode } from '../../lib/mfa'
+import { LostAuthenticator } from './LostAuthenticator'
 import { APP_NAME } from '../../lib/app'
 
 /** An error the email link came back with (expired or already used). */
@@ -30,6 +32,7 @@ export default function ParentReset() {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [lost, setLost] = useState(false)
 
   // Only a session made by the reset link may set a new password here.
   useEffect(() => {
@@ -64,15 +67,8 @@ export default function ParentReset() {
     setError('')
     setBusy(true)
     try {
-      const { data, error: le } = await supabase.auth.mfa.listFactors()
-      if (le) throw le
-      const f = data?.totp.find((x) => x.status === 'verified')
-      if (!f) throw new Error('No authenticator app is set up for this account.')
-      const { error: ve } = await supabase.auth.mfa.challengeAndVerify({ factorId: f.id, code })
-      if (ve) {
-        setError(ve.code === 'mfa_verification_failed' ? 'That code didn’t match. Codes change every 30 seconds — try the current one.' : errorText(ve))
-        return
-      }
+      const wrong = await verifyCode(code)
+      if (wrong) return setError(wrong)
       await savePassword()
       setStep('done')
     } catch (err) {
@@ -83,11 +79,18 @@ export default function ParentReset() {
   }
 
   if (loading) return <Spinner />
+  // The old authenticator is gone, so the new password can be saved; a new authenticator comes next.
+  const replaced = async () => {
+    await supabase.auth.refreshSession()
+    await savePassword()
+    navigate('/parent/two-step', { replace: true })
+  }
+  if (lost) return <Layout side="parent" title="Lost your authenticator"><LostAuthenticator onReplaced={replaced} onCancel={() => setLost(false)} /></Layout>
   const ask = <Link className="btn pri wide" to="/parent/forgot">Ask for a new link</Link>
 
   return (
     <Layout side="parent" title={step === 'code' ? 'Enter your code' : 'Set a new password'}>
-      <p><Link to="/parent/login">← Log in</Link></p>
+      <p><Link className="backlink" to="/parent/login">Log in</Link></p>
       {bad && !session ? (
         <>
           <h1>Set a new password</h1>
@@ -126,6 +129,7 @@ export default function ParentReset() {
           </Field>
           <button className="btn pri wide" type="submit" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : 'Save new password'}</button>
           <button type="button" className="btn wide" style={{ marginTop: 8 }} onClick={() => { setStep('password'); setError(''); setCode('') }}>Back</button>
+          <p className="center"><button type="button" className="linkish" id="lost-link" onClick={() => setLost(true)}>Lost your authenticator?</button></p>
         </form>
       ) : (
         <div id="reset-done">

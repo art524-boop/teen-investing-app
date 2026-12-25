@@ -5,6 +5,7 @@
 // Needs one confirmed, never-used made-up parent (@example.com) and APP (the built app, e.g.
 // http://localhost:4190), E2E_PASSWORD, E2E_PARENT_A, PW_CHROMIUM. SHOTS=<dir> saves screenshots.
 // Never prints PINs, tokens or secrets.
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import { createClient } from '@supabase/supabase-js'
@@ -79,7 +80,7 @@ console.log(`NOTE | parent PIN feature on the server: ${PIN_ON ? 'on' : 'off (no
 
 const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }
-const ctx = await signedIn(browser, parentSession, phone)
+const ctx = await signedIn(browser, parentSession, { ...phone, askPin: true })
 await ctx.addInitScript(() => { try { localStorage.setItem('tour-paused', '1') } catch { /* */ } })
 const p = await ctx.newPage()
 const pauseTourIfAny = async () => {
@@ -172,7 +173,7 @@ if (PIN_ON) {
   check(await seen(p.getByRole('heading', { name: 'Enter your PIN' }), 10000), '"Lock parent side" shows the lock screen')
   await shot(p, 'pin-4-lock')
   await p.getByLabel('Parent PIN (6 digits)').pressSequentially('604913')
-  check(await seen(p.getByText('4 tries left'), 10000), 'a wrong PIN says how many tries are left')
+  check(await seen(p.getByText('4 tries left'), 10000), 'a wrong PIN says how many tries are left', (await p.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300))
   await shot(p, 'pin-5-wrong')
   await p.getByLabel('Parent PIN (6 digits)').pressSequentially(PIN)
   check(await seen(p.getByRole('link', { name: 'Parent PIN' }), 15000), 'the right PIN opens the parent side again')
@@ -223,6 +224,7 @@ if (PIN_ON) {
 
 // ---- E: notification settings
 {
+  await ctx.grantPermissions(['notifications'], { origin: APP }) // some browsers start with them blocked
   await p.goto(`${APP}/parent/account/notifications`)
   check(await seen(p.locator('#push-kinds'), 15000), 'parent Notifications shows the kinds to choose from')
   check(await seen(p.locator('#push-toggle')), 'a "Turn on" button for this phone')
@@ -234,8 +236,9 @@ if (PIN_ON) {
     check(pr?.[0]?.off?.includes('weekly'), 'turning one kind off is saved', JSON.stringify(pr))
   } else check(false, 'a Weekly summary switch is listed')
   await shot(p, 'notifications-parent')
-  await ctx.grantPermissions(['notifications'], { origin: APP })
-  await p.locator('#push-toggle').click()
+  // Some test browsers can't show notifications at all: the button is off and the screen says what to do.
+  await p.waitForFunction(() => !/Checking/.test(document.querySelector('#push-toggle')?.closest('.card')?.textContent ?? 'Checking'), null, { timeout: 10000 }).catch(() => {})
+  if (await p.locator('#push-toggle').isEnabled()) await p.locator('#push-toggle').click()
   const msg = p.locator('.ok-msg, .err').first()
   await msg.waitFor({ state: 'visible', timeout: 20000 }).catch(() => {})
   const said = (await msg.textContent().catch(() => ""))?.trim() ?? ""

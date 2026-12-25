@@ -36,14 +36,14 @@ function IntroArt({ a }: { a: Art }) {
 
 const CARDS: Record<'parent' | 'teen', [Art, string, string][]> = {
   parent: [
-    ['tasks', 'Your teen earns credits', 'Add tasks and approve them. Lessons earn credits too. 1 credit stands for $1 of your pledge.'],
-    ['milestone', 'Credits unlock milestones', 'When your teen reaches a level, you approve it and that amount is invested.'],
+    ['tasks', 'Your teen earns credits', 'Add tasks and approve them. Lessons earn credits too. 1 credit stands for $1 of the milestone amount you choose.'],
+    ['milestone', 'Credits unlock milestones', 'When your teen reaches a level, you approve it and that amount is invested from the cash account.'],
     ['garden', 'They watch it grow', 'Each fund becomes a plant in their garden. The garden never shrinks, even when prices dip.'],
   ],
   teen: [
     ['tasks', 'Do tasks, earn credits', 'Mark a task done and your parent approves it. “Not yet” never costs you anything.'],
-    ['learn', 'Learn and level up', 'Short lessons with a 10-question quiz. Pass with 8 to earn 3 credits.'],
-    ['garden', 'Grow your garden', 'Every level invests money for you, and a plant appears in your garden.'],
+    ['learn', 'Learn and level up', 'Short lessons with a 10-question quiz. Pass with 8 to earn credits.'],
+    ['garden', 'Grow your garden', 'Each level invests money that’s already in your account, and a plant appears in your garden.'],
   ],
 }
 

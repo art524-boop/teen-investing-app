@@ -1,19 +1,40 @@
 // Shared helpers for the Stage 1 Edge Functions.
 // Never log request bodies, PINs, passwords, tokens or TEEN_PIN_SECRET.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2'
+import { networkAddress, originAllowed, type OriginRules } from './network.ts'
 import { pinDecision, type PinState } from './pinDecision.ts'
 
-export const AVATARS = ['koala', 'kangaroo', 'turtle', 'owl', 'dolphin', 'fox', 'frog', 'sunflower'] as const
+export const AVATARS = ['koala', 'kangaroo', 'turtle', 'owl', 'dolphin', 'fox', 'frog', 'sunflower', 'wombat', 'platypus', 'echidna', 'quoll', 'cockatoo', 'wattle'] as const
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? ''
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? ''
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 
-export const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-device-id',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+/** Websites that may call the functions. APP_ORIGINS adds a custom domain (comma separated). */
+export const ORIGINS: OriginRules = {
+  site: Deno.env.get('APP_SITE') ?? 'https://teeninvest8.netlify.app',
+  extra: Deno.env.get('APP_ORIGINS'),
+  local: /^http:\/\/(kong|localhost|127\.0\.0\.1|host\.docker\.internal|supabase_kong[\w-]*)(:|\/|$)/.test(SUPABASE_URL),
 }
+/** Where this copy is running. Every answer says so, so a check can prove it is Sydney (scripts/golive/regions.mjs). */
+export const REGION = { 'x-fn-region': Deno.env.get('SB_REGION') ?? 'local' }
+function corsHeaders(origin: string | null): Record<string, string> {
+  return {
+    'Access-Control-Allow-Origin': origin && originAllowed(origin, ORIGINS) ? origin : ORIGINS.site,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-device-id',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+    ...REGION,
+  }
+}
+
+/** Runs after the answer has been sent, so how long it takes can't be measured from outside. */
+export function later(work: Promise<unknown>): void {
+  const w = work.catch((e) => console.error('later:', String((e as { message?: string })?.message ?? 'failed')))
+  const rt = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime
+  if (rt) rt.waitUntil(w)
+}
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export class HttpError extends Error {
   constructor(public status: number, public code: string, message: string, public extra: Record<string, unknown> = {}) {
@@ -24,32 +45,40 @@ export class HttpError extends Error {
 export function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
   })
 }
 
-/** Wraps a handler: CORS preflight, POST only, JSON body, errors as JSON. */
+/** Wraps a handler: known websites only, CORS preflight, POST only, JSON body, errors as JSON. */
 export function serve(handler: (req: Request, body: Record<string, unknown>) => Promise<Response>) {
   Deno.serve(async (req) => {
-    if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
-    if (req.method !== 'POST') return json(405, { error: 'method_not_allowed', message: 'Use POST.' })
-    try {
-      let body: Record<string, unknown> = {}
-      try {
-        const parsed = await req.json()
-        if (parsed && typeof parsed === 'object') body = parsed as Record<string, unknown>
-      } catch {
-        throw new HttpError(400, 'bad_request', 'The request was not valid JSON.')
-      }
-      return await handler(req, body)
-    } catch (e) {
-      if (e instanceof HttpError) return json(e.status, { error: e.code, message: e.message, ...e.extra })
-      // Log only the error's message and code (database / auth errors are plain objects).
-      const err = (e ?? {}) as { message?: unknown; code?: unknown }
-      console.error('Unexpected error:', String(err.message ?? 'unknown'), String(err.code ?? ''))
-      return json(500, { error: 'server_error', message: 'Something went wrong on our side. Please try again.' })
-    }
+    const origin = req.headers.get('origin')
+    const cors = corsHeaders(origin)
+    if (!originAllowed(origin, ORIGINS)) return new Response(JSON.stringify({ error: 'origin', message: 'Open the app at its own address.' }), { status: 403, headers: { ...cors, 'Content-Type': 'application/json' } })
+    if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+    const res = await answer(req, handler)
+    for (const [k, v] of Object.entries(cors)) res.headers.set(k, v)
+    return res
   })
+}
+async function answer(req: Request, handler: (req: Request, body: Record<string, unknown>) => Promise<Response>): Promise<Response> {
+  if (req.method !== 'POST') return json(405, { error: 'method_not_allowed', message: 'Use POST.' })
+  try {
+    let body: Record<string, unknown> = {}
+    try {
+      const parsed = await req.json()
+      if (parsed && typeof parsed === 'object') body = parsed as Record<string, unknown>
+    } catch {
+      throw new HttpError(400, 'bad_request', 'The request was not valid JSON.')
+    }
+    return await handler(req, body)
+  } catch (e) {
+    if (e instanceof HttpError) return json(e.status, { error: e.code, message: e.message, ...e.extra })
+    // Log only the error's message and code (database / auth errors are plain objects).
+    const err = (e ?? {}) as { message?: unknown; code?: unknown }
+    console.error('Unexpected error:', String(err.message ?? 'unknown'), String(err.code ?? ''))
+    return json(500, { error: 'server_error', message: 'Something went wrong on our side. Please try again.' })
+  }
 }
 
 /** Service-role client: bypasses RLS. Server code only. */
@@ -189,7 +218,7 @@ export async function signInTeen(teenId: string, pin: string) {
     email: teenEmail(teenId),
     password: await pinPassword(teenId, pin),
   })
-  if (error || !data.session) return { session: null, status: error?.status ?? 400 }
+  if (error || !data.session) return { session: null, status: error ? (error.status || 503) : 503 }
   const s = data.session
   return {
     session: {
@@ -244,8 +273,7 @@ export async function audit(
   if (error) throw error
 }
 
-/** Client IP as seen by the Supabase gateway. */
+/** The caller's network address (see network.ts). */
 export function clientIp(req: Request): string {
-  const xff = req.headers.get('x-forwarded-for') ?? ''
-  return xff.split(',')[0].trim() || req.headers.get('x-real-ip') || 'unknown'
+  return networkAddress((n) => req.headers.get(n))
 }

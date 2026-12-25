@@ -12,6 +12,7 @@ import { CREATURE_SVG, REACT_SVG, SEED_SVG, VISITOR_SVG, bedSVG, gateArt, jarSVG
 import { track } from '../../lib/track'
 import './game.css'
 import { APP_NAME } from '../../lib/app'
+import { Animal } from '../../art/Art'
 
 const STEPS = [
   { key: 'yours', name: 'Make it yours', hint: 'Pick an animal and type your first name.' },
@@ -25,7 +26,7 @@ type StepKey = (typeof STEPS)[number]['key']
 const N = STEPS.length
 
 /** Garden animals from the avatar set (the sunflower and dolphin don't live in a garden). */
-export const ANIMALS = AVATARS.filter((a) => a.key !== 'sunflower' && a.key !== 'dolphin')
+export const ANIMALS = AVATARS.filter((a) => ['koala', 'kangaroo', 'wombat', 'platypus', 'owl', 'frog'].includes(a.key))
 export const CHORES = ['Mow the lawn', 'Walk the dog', 'Help with dinner'] as const
 const PER = 10, FULL = 30, BONUS = 5
 const YEARS = [0, 1, 3, 5] as const
@@ -44,7 +45,9 @@ export const gardenOf = (name: string) => (name.trim() ? `${name.trim()}'s garde
 /* ------------------------------------------------------------------ sound (only after a tap) */
 
 let ac: AudioContext | null = null
+let quiet = (() => { try { return localStorage.getItem('game-quiet') === '1' } catch { return false } })()
 function audio(): AudioContext | null {
+  if (quiet) return null
   try {
     if (!ac) {
       const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
@@ -110,6 +113,8 @@ interface Fly { id: number; x: number; y: number; dx: number; dy: number; delay:
 /* ------------------------------------------------------------------ the game */
 
 export default function Game({ shown, onExit, onFinished }: { shown: boolean; onExit: () => void; onFinished: () => void }) {
+  const [mute, setMute] = useState(quiet)
+  const flip = () => { quiet = !mute; setMute(quiet); try { localStorage.setItem('game-quiet', quiet ? '1' : '0') } catch { /* private mode */ } }
   const [step, setStep] = useState(0)
   const [name, setName] = useState(() => cleanName(load(NAME_KEY)))
   const [animal, setAnimal] = useState(() => { const k = load(ANIMAL_KEY); return ANIMALS.some((a) => a.key === k) ? k : '' })
@@ -275,13 +280,13 @@ export default function Game({ shown, onExit, onFinished }: { shown: boolean; on
     try {
       if (typeof navigator.share === 'function') {
         await navigator.share({ title: APP_NAME, text: `Can you set up my ${APP_NAME} garden?`, url })
-        setNote('Sent! Your parent can set it up.')
+        setNote('Sent. It opens a page for your parent. They need an invite code to open an account.')
         return
       }
     } catch (e) {
       if ((e as { name?: string })?.name === 'AbortError') return
     }
-    try { await navigator.clipboard.writeText(url); setNote('Link copied. Send it to your parent.') } catch { setNote(`Send your parent this link: ${url}`) }
+    try { await navigator.clipboard.writeText(url); setNote('Link copied. Send it to your parent. They need an invite code to open an account.') } catch { setNote(`Send your parent this link: ${url}`) }
   }
 
   /* ---- nav: Next, Back, Skip */
@@ -323,6 +328,7 @@ export default function Game({ shown, onExit, onFinished }: { shown: boolean; on
       <div className="gm-dots" role="progressbar" aria-label="Game progress" aria-valuemin={1} aria-valuemax={N} aria-valuenow={step + 1} aria-valuetext={`Step ${step + 1} of ${N}: ${STEPS[step].name}`}>
         {STEPS.map((s, i) => <i key={s.key} className={i === step ? 'on' : i < step ? 'ok' : ''} aria-hidden="true" />)}
       </div>
+      <button type="button" className="gm-mute" id="game-mute" aria-pressed={mute} onClick={flip}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" fill="currentColor" />{mute ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />}</svg><span className="sr-only">Mute sounds</span></button>
       <div className="gm-card">
         <div className={`gm-scene gm-s-${key}`} ref={scene}>
           <Svg className="gm-bg" vb="0 0 360 200" html={HILLS} fill />
@@ -331,7 +337,7 @@ export default function Game({ shown, onExit, onFinished }: { shown: boolean; on
           {!sun && <Svg className="gm-sun-still" vb="0 0 60 60" html={SUN} />}
 
           <Piece className="gm-sign" vb={sign.vb} html={sign.svg} left={2} bottom={8} h={sign.h * 0.8} aspect={sign.w / sign.h} />
-          {av && <div key={animal} className="gm-av" style={{ background: av.bg }} aria-hidden="true">{av.emoji}</div>}
+          {av && <div key={animal} className="gm-av" style={{ background: av.bg }} aria-hidden="true"><Animal k={av.key} size="100%" /></div>}
           <div className="gm-bed" ref={bed}><Svg vb="-62 -22 124 44" html={bedHtml} /></div>
           {showPlant && <Plant stage={stage} />}
 
@@ -415,7 +421,7 @@ export default function Game({ shown, onExit, onFinished }: { shown: boolean; on
               <div className="gm-animals" role="radiogroup" aria-label="Pick an animal">
                 {ANIMALS.map((a) => (
                   <button key={a.key} type="button" role="radio" aria-checked={animal === a.key} aria-label={a.label} className={`gm-animal${animal === a.key ? ' on' : ''}`}
-                    style={{ background: a.bg }} onClick={() => pickAnimal(a.key)}><span aria-hidden="true">{a.emoji}</span></button>
+                    style={{ background: a.bg }} onClick={() => pickAnimal(a.key)}><Animal k={a.key} size={38} /></button>
                 ))}
               </div>
               <label className="gm-name"><span>First name</span>
@@ -450,7 +456,7 @@ export default function Game({ shown, onExit, onFinished }: { shown: boolean; on
         </div>
 
         <div className="gm-foot">
-          <button type="button" className="b sm gm-back" onClick={back} aria-label={step === 0 ? 'Back to For parents' : 'Back'}><Icon n="back" size={20} /><span className="gm-back-t">Back</span></button>
+          <button type="button" className="b sm gm-back" onClick={back} aria-label={step === 0 ? 'Back to Parent tour' : 'Back'}><Icon n="back" size={20} /><span className="gm-back-t">Back</span></button>
           {key === 'finish'
             ? <button type="button" className="b pri gm-main gm-share" onClick={() => void share()}>Ask my parent to set it up</button>
             : <button type="button" className={`b pri gm-main${done ? ' go' : ''}`} disabled={!done} onClick={next}>Next</button>}

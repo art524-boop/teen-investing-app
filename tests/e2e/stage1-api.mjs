@@ -4,6 +4,7 @@
 //   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY  (from .env)
 //   E2E_PASSWORD, E2E_PARENT_A, E2E_PARENT_B
 // Run: node --env-file=.env tests/e2e/stage1-api.mjs
+import './lib/guard.mjs'
 import { createClient } from '@supabase/supabase-js'
 import { createHmac, randomUUID } from 'node:crypto'
 
@@ -149,9 +150,9 @@ let oldRefresh
     'unknown username and wrong PIN give the same message')
   for (let i = 0; i < 3; i++) await fn('teen-login', { username: USER, pin: '111222' })
   const fifth = await fn('teen-login', { username: USER, pin: '111222' })
-  check(fifth.status === 423 && fifth.body.error === 'locked', '5th wrong PIN locks the account', JSON.stringify(fifth))
+  check(fifth.status === 401 && fifth.body.message === unknown.body.message, 'the 5th wrong PIN gets the same answer as an unknown username', JSON.stringify(fifth))
   const right = await fn('teen-login', { username: USER, pin: PIN1 })
-  check(right.status === 423 && /15 minutes or ask your parent/.test(right.body.message), 'while locked, even the right PIN is refused with the clear message')
+  check(right.status === 401 && /15 minutes.*parent can unlock/.test(right.body.message), 'while the login rests, even the right PIN is refused, and the words say what to do')
   const { data } = await pa.c.from('teens').select('locked_until').eq('id', teenId).single()
   const mins = (new Date(data.locked_until) - Date.now()) / 60000
   check(mins > 14 && mins <= 15.1, 'lock lasts 15 minutes', String(mins))

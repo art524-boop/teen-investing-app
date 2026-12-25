@@ -5,6 +5,7 @@
 // Needs a confirmed owner login with no authenticator yet (README.md, "Owner account") and:
 //   APP_URL (default http://localhost:4173), E2E_PASSWORD, E2E_OWNER
 // Run: npm run build && npm run preview, then node tests/e2e/owner-ui.mjs
+import './lib/guard.mjs'
 import { chromium, devices } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { createHmac } from 'node:crypto'
@@ -48,6 +49,8 @@ try {
   await p.getByRole('button', { name: 'Continue' }).click()
   await p.getByRole('heading', { name: 'Owner', level: 1 }).waitFor()
   check(p.url().endsWith('/owner'), 'with the authenticator the owner lands on /owner')
+  check(await seen(p.locator('#owner-today')), 'the owner starts on Today (what needs a look)')
+  await p.getByLabel('Section', { exact: true }).selectOption('feedback')
   const fb = p.getByRole('button', { name: /Mark as (not )?done/ })
   await fb.or(p.getByText('No feedback yet.')).first().waitFor({ timeout: 15000 })
   const fam = p.getByText(/^From a (parent|teen)/)
@@ -71,10 +74,10 @@ try {
   } else check(await seen(p.getByText('No feedback yet.')), 'feedback tab (empty)')
   const a1 = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa']).analyze()
   check(!a1.violations.some((v) => ['serious', 'critical'].includes(v.impact)), 'axe: owner feedback', a1.violations.map((v) => v.id).join())
-  await p.getByRole('button', { name: 'Usage' }).click()
-  check(await seen(p.getByText('Families', { exact: true })) && await seen(p.getByRole('table')), 'usage: numbers and the weekly table')
+  await p.getByLabel('Section', { exact: true }).selectOption('usage')
+  check(await seen(p.locator('.kv').getByText('Families', { exact: true })) && await seen(p.getByRole('table')), 'usage: numbers and the weekly table')
   check(!(await p.getByText('Demo family', { exact: true }).count()), 'usage leaves the demo family out')
-  await p.getByRole('button', { name: 'Errors' }).click()
+  await p.getByLabel('Section', { exact: true }).selectOption('errors')
   check(await seen(p.getByText(/in total\. Messages have emails, ids and long numbers blanked out/)), 'errors tab')
   const a2 = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa']).analyze()
   check(!a2.violations.some((v) => ['serious', 'critical'].includes(v.impact)), 'axe: owner usage/errors', a2.violations.map((v) => v.id).join())

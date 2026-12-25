@@ -62,9 +62,9 @@ begin
     -- (the owner here signs in as a user that exists, so 'decided_by' and 'created_by' point at a real row)
     c_svc := jsonb_build_object('role', 'service_role');
 
-    -- ================================================= switches start off (live 0.9.1 unchanged)
-    r := r || pg_temp.res(coalesce(private.setting('signup_requires_code'), 0) = 0, 'switch: signup_requires_code is off until go-live');
-    r := r || pg_temp.res(coalesce(private.setting('deposits_only'), 0) = 0, 'switch: deposits_only is off until go-live');
+    -- ================================================= the go-live switches are on, as on the live project
+    r := r || pg_temp.res(coalesce(private.setting('signup_requires_code'), 0) = 1, 'switch: signup_requires_code is on');
+    r := r || pg_temp.res(coalesce(private.setting('deposits_only'), 0) = 1, 'switch: deposits_only is on');
 
     -- ================================================= account opening
     perform pg_temp.as_user(c_pa);
@@ -103,7 +103,7 @@ begin
     perform pg_temp.as_admin();
     select array_agg(id) into docs from private.docs_to_accept();
     perform pg_temp.as_user(c_pa);
-    r := r || pg_temp.res(cardinality(docs) = 4, 'four documents to accept (FSG, general advice warning, terms, privacy)');
+    r := r || pg_temp.res(cardinality(docs) = 3, 'three documents to accept (general advice warning, terms, privacy); the FSG waits for a licence');
     j := public.accept_documents(docs);
     r := r || pg_temp.res(not ((j -> 'missing') ? 'documents') and (j -> 'missing') = '["submit"]'::jsonb, 'documents accepted; only "submit" left');
     select count(*) into n from public.legal_documents where body ~* 'AFSL [0-9]|licence number [0-9]|ABN [0-9]';
@@ -259,8 +259,8 @@ begin
     update public.fee_settings set flat = 0 where key = 'order';
     perform pg_temp.as_user(c_pa);
     j := public.trade_confirmation(oid);
-    r := r || pg_temp.res(j ->> 'account_name' = 'Alex Smith ATF Jamie Smith' and (j ->> 'fee')::numeric = 1.50 and (j ->> 'total')::numeric = 101.50 and j ->> 'broker_ref' like 'STUB-%' and j ->> 'settles_on' = '2026-06-17',
-      'trade confirmation: account name, fee, total, broker reference, settles T+2 (Wed 17 Jun)');
+    r := r || pg_temp.res(j ->> 'account_name' = 'Alex Smith ATF Jamie Smith' and (j ->> 'fee')::numeric = 1.50 and (j ->> 'total')::numeric = 101.50 and j ->> 'broker_ref' is null and j ->> 'settles_on' = '2026-06-17',
+      'trade confirmation: account name, fee, total, no stand-in reference, settles T+2 (Wed 17 Jun)');
     perform pg_temp.as_user(c_pb);
     begin perform public.trade_confirmation(oid); r := r || pg_temp.res(false, 'family B can''t open A''s confirmation');
     exception when others then r := r || pg_temp.res(true, 'family B can''t open A''s confirmation'); end;
@@ -349,7 +349,7 @@ begin
 
     -- ================================================= go-live switch: steady plan deposits
     perform pg_temp.as_admin();
-    select count(*) into n from cron.job where jobname = 'payments-tick' and active;
+    select count(*) into n from cron.job where jobname = 'minute-tick' and active;
     r := r || pg_temp.res(n = 1, 'the payments job runs every minute');
 
     -- ================================================= go-live review fixes

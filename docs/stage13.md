@@ -36,7 +36,7 @@ in this stage is **additive and switched off for the live app** until "go live":
 - End-to-end tests of Invest now, the steady plan and milestones, fixing whatever breaks.
 - One plain sentence on each screen, plus "How this works" (3 steps).
 - Parent tour steps for each way, with a "Show me" that saves nothing.
-- Teen tour step "Where your money comes from".
+- Teen tour step "How your money gets invested".
 - The teen Money tab splits the total by source; each plant's "How it was fed" uses the same split.
 - First-run tips never cover a row or button.
 

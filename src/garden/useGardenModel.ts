@@ -11,6 +11,7 @@ import { useTeenInvestments } from '../lib/teenInvest'
 import { liveChannel } from '../lib/supabase'
 import { teenLevel } from '../lib/stats'
 import { splitBySource } from '../lib/sources'
+import { bought, buying } from '../lib/invest'
 import type { Cat, Fence, GWeather } from './art'
 import { REACTIONS, type GardenModel, type GNote, type GPlant, type GWaiting } from './model'
 export { REACTIONS }
@@ -72,13 +73,13 @@ export function useGardenModel(teen: TeenLite | undefined) {
     const catTitle = Object.fromEntries(inv.cats.map((c) => [c.code, c.title]))
     const funds = ti.data?.funds ?? []
     // How each plant was fed: every filled order with money in that plant's kind of fund.
-    const filled = inv.orders.filter((o) => o.teen_id === id && o.status === 'filled' && o.filled_at)
+    const filled = inv.orders.filter((o) => o.teen_id === id && bought(o))
       .sort((a, b) => String(b.filled_at).localeCompare(String(a.filled_at)))
     const fedFor = (category: string) => filled.flatMap((o) => {
       const amount = o.lines.filter((l) => cat[l.etf_code] === category).reduce((a, l) => a + Number(l.amount), 0)
       if (!amount) return []
       // Stage 13: the same words as the Money tab's split by source.
-      const label = o.kind === 'milestone' ? `Earned by you${o.milestone_level ? ` · Level ${o.milestone_level}` : ''}` : o.kind === 'steady' ? 'Steady plan' : `Extra from ${fam.parentName || 'your parent'}`
+      const label = o.kind === 'milestone' ? `Invested at ${o.milestone_level ? `Level ${o.milestone_level}` : 'a milestone'}` : o.kind === 'steady' ? 'Steady plan' : o.kind === 'reinvest' ? 'Paid by your funds and reinvested' : `Extra from ${fam.parentName || 'your parent'}`
       return [{ label, amount: Math.round(amount * 100) / 100, date: SYD_DATE.format(new Date(o.filled_at!)) }]
     })
     const plants: GPlant[] = S.plants.map((p) => {
@@ -89,16 +90,17 @@ export function useGardenModel(teen: TeenLite | undefined) {
       const learn = fs.find((f) => f.learn_module)?.learn_module
       const mod = learn ? fam.modules.find((m) => m.id === learn) : null
       return {
-        category: p.category as Cat, title: p.title, steps: p.stage, since: p.since, deposits: p.deposits, etfs: p.etfs,
+        category: p.category as Cat, title: p.title, steps: p.stage, since: p.since, deposits: p.deposits, etfs: p.etfs, held: (p as { held?: boolean }).held,
         fund: fs.length === 1 ? `${fs[0].code} ${fs[0].short_name}` : undefined,
         value,
         putIn: fs.length ? fs.reduce((a, f) => a + f.put_in, 0) : undefined,
         lesson: mod ? { id: mod.id, title: mod.title } : undefined,
         fed: fed.length ? fed : undefined,
-        fedBy: fed.length ? splitBySource(inv.orders, id, px, fam.parentName, { only: (code) => cat[code] === p.category, total: value }) : undefined,
+        sold: inv.orders.filter((o) => o.teen_id === id && o.kind === 'sell' && o.status === 'filled').flatMap((o) => o.lines).filter((l) => cat[l.etf_code] === p.category).reduce((a, l) => a + Number(l.amount), 0) || undefined,
+        fedBy: fed.length ? splitBySource(inv.sources, id, px, fam.parentName, { only: (code) => cat[code] === p.category, total: value }) : undefined,
       }
     })
-    const waiting: GWaiting[] = inv.orders.filter((o) => o.teen_id === id && o.status === 'waiting').map((o) => {
+    const waiting: GWaiting[] = inv.orders.filter((o) => o.teen_id === id && buying(o)).map((o) => {
       const code = o.lines[0]?.etf_code ?? ''
       const c = (cat[code] ?? 'gl') as Cat
       return { id: o.id, category: c, title: o.lines.length > 1 ? `${o.lines.length} funds` : catTitle[c] ?? code, amount: Number(o.amount), opensAt: nextOpen }
@@ -111,6 +113,7 @@ export function useGardenModel(teen: TeenLite | undefined) {
     const month = Wx.month ? MON[Number(Wx.month.slice(5, 7)) - 1] : ''
     const scene = (Wx as unknown as { scene?: GWeather }).scene ?? home.scene ?? Wx.weather
     return {
+      goal: teen.goal || undefined,
       teen: teen.nickname,
       parent: fam.parentName,
       name: home.layout?.name || `${teen.nickname}'s garden`,

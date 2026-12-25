@@ -4,17 +4,18 @@ import { Link } from '../../lib/router'
 import { useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { teenLevel, type LevelState } from '../../lib/stats'
-import { Avatar, Banner, Shell } from '../../components/rd'
+import { Avatar, Banner, Bell, LoadProblem, RowsLoading, Shell } from '../../components/rd'
 import { Spinner } from '../../components/ui'
 
-export function TShell({ title, children, sub }: { title: string; children: ReactNode; sub?: ReactNode }) {
+/** `own`: the screen draws its own placeholders while the family loads. */
+export function TShell({ title, children, sub, own }: { title: string; children: ReactNode; sub?: ReactNode; own?: boolean }) {
   const fam = useFamily()
   const me = fam.teens[0]
   return (
     <Shell side="teen" title={title} sub={sub} badge={useReady(me?.id ?? '')}
-      avatar={<Link to="/teen/me" className="av-btn" id="me-open" aria-label="Me: level, badges and settings"><Avatar avatar={me?.avatar ?? 'fox'} size={40} /></Link>}>
-      {(fam.error) && <p className="err" role="alert">{fam.error}</p>}
-      {children}
+      avatar={<><Bell to="/teen/alerts" /><Link to="/teen/me" className="av-btn" id="me-open" aria-label="Me: level, badges and settings"><Avatar avatar={me?.avatar ?? 'fox'} size={40} /></Link></>}>
+      {fam.error && fam.loaded && <p className="err" role="alert">{fam.error}</p>}
+      {fam.loading && !own ? <RowsLoading id="teen-loading" /> : children}
     </Shell>
   )
 }
@@ -38,10 +39,11 @@ export function useReady(teenId: string): number {
 
 /** Stage 13 Part G: shown while the teen's own details load, instead of a blank screen. */
 export function TeenLoading() {
+  const fam = useFamily()
   return (
     <div className="rd-app teen">
       <Banner />
-      <main className="rd-main" id="main"><Spinner /></main>
+      <main className="rd-main" id="main">{!fam.loading && fam.error && !fam.loaded ? <LoadProblem retry={fam.reload} /> : <Spinner />}</main>
     </div>
   )
 }

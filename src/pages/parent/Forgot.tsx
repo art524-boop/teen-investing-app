@@ -31,7 +31,7 @@ export default function ParentForgot() {
 
   return (
     <Layout side="parent" title="Forgot password">
-      <p><Link to="/parent/login">← Log in</Link></p>
+      <p><Link className="backlink" to="/parent/login">Log in</Link></p>
       <h1>Forgot your password?</h1>
       {sent ? (
         <div id="reset-sent">

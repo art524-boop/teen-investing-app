@@ -30,18 +30,32 @@ function screen<T extends ComponentType<any>>(load: () => Promise<{ default: T }
 }
 const Start = screen(() => import('./pages/Start'))
 const TourHost = lazy(() => import('./tour/Tour').then((m) => ({ default: m.TourHost })))
+const pub = (k: 'How' | 'Safety' | 'Cost' | 'About' | 'Invitation') => screen(() => import('./pages/Public').then((m) => ({ default: m[k] })))
+const How = pub('How'), Safety = pub('Safety'), Cost = pub('Cost'), About = pub('About'), Invitation = pub('Invitation')
+const NotFound = screen(() => import('./pages/Legal').then((m) => ({ default: m.NotFound })))
 const LegalIndex = screen(() => import('./pages/Legal'))
+const Accessibility = screen(() => import('./pages/Legal').then((m) => ({ default: m.Accessibility })))
 const LegalDocPage = screen(() => import('./pages/Legal').then((m) => ({ default: m.LegalDocPage })))
 const FundDocPage = screen(() => import('./pages/Legal').then((m) => ({ default: m.FundDocPage })))
 const OpenAccount = screen(() => import('./pages/p/Open'))
 const InvestingAccount = screen(() => import('./pages/p/Money').then((m) => ({ default: m.InvestingAccount })))
-const OwnNameParent = screen(() => import('./pages/p/Money').then((m) => ({ default: m.OwnNameParent })))
-const MoneyPage = screen(() => import('./pages/p/Money').then((m) => ({ default: m.MoneyPage })))
+const OwnNameParent = screen(() => import('./pages/p/OwnName'))
+const FamilyFile = screen(() => import('./pages/p/FamilyFile'))
+const Documents = screen(() => import('./pages/p/Documents'))
+const GetHelp = screen(() => import('./pages/GetHelp'))
+const Messages = screen(() => import('./pages/GetHelp').then((m) => ({ default: m.Messages })))
+const Unsubscribe = screen(() => import('./pages/Unsubscribe'))
+const Records = screen(() => import('./pages/p/Records').then((m) => ({ default: m.Records })))
+const FeesPage = screen(() => import('./pages/p/MoneyHome').then((m) => ({ default: m.FeesPage })))
+const MoneyPage = screen(() => import('./pages/p/MoneyHome').then((m) => ({ default: m.MoneyPage })))
 const Statements = screen(() => import('./pages/p/Money').then((m) => ({ default: m.Statements })))
 const MonthStatement = screen(() => import('./pages/p/Money').then((m) => ({ default: m.MonthStatement })))
 const TaxSummaryView = screen(() => import('./pages/p/Money').then((m) => ({ default: m.TaxSummaryView })))
 const ConfirmationView = screen(() => import('./pages/p/Money').then((m) => ({ default: m.ConfirmationView })))
-const MeOwnName = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeOwnName })))
+const MePrivacy = screen(() => import('./pages/t/Privacy').then((m) => ({ default: m.MePrivacy })))
+const MeOwnName = screen(() => import('./pages/t/Privacy').then((m) => ({ default: m.MeOwnName })))
+/** Development and preview builds only. */
+const Gallery = __PREVIEW__ ? screen(() => import('./pages/Gallery')) : null
 const Demo = screen(() => import('./pages/Demo'))
 const ParentSignUp = screen(() => import('./pages/parent/SignUp'))
 const ParentLogin = screen(() => import('./pages/parent/Login'))
@@ -56,6 +70,9 @@ const AddTeen = screen(() => import('./pages/parent/AddTeen'))
 const AccountMenu = screen(() => import('./pages/p/Account'))
 const Security = screen(() => import('./pages/parent/Security'))
 const PinSettings = screen(() => import('./pages/parent/Pin'))
+const History = screen(() => import('./pages/History'))
+const Alerts = screen(() => import('./pages/Alerts'))
+const CloseAccount = screen(() => import('./pages/p/Close'))
 const Notifications = screen(() => import('./pages/Notifications'))
 const Details = screen(() => import('./pages/parent/Details'))
 const DeleteFamily = screen(() => import('./pages/parent/DeleteFamily'))
@@ -91,7 +108,8 @@ const Holdings = screen(() => import('./pages/p/Invest').then((m) => ({ default:
 const Funds = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Funds })))
 const EtfDetail = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.FundPage })))
 const OrderFlow = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.OrderFlow })))
-const Orders = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Orders })))
+const Orders = screen(() => import('./pages/p/Orders').then((m) => ({ default: m.Orders })))
+const Sell = screen(() => import('./pages/p/Sell').then((m) => ({ default: m.Sell })))
 const Steady = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Steady })))
 const Milestones = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Milestones })))
 const MilestoneFlow = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.MilestoneFlow })))
@@ -177,6 +195,12 @@ export default function App() {
         <Suspense fallback={<Spinner />}>
         <Routes>
           <Route path="/" element={<Start />} />
+          <Route path="/how-it-works" element={<How />} />
+          <Route path="/safety" element={<Safety />} />
+          <Route path="/cost" element={<Cost />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/invitation" element={<Invitation />} />
+          <Route path="/accessibility" element={<Accessibility />} />
           <Route path="/legal" element={<LegalIndex />} />
           <Route path="/legal/fund/:code/:doc" element={<FundDocPage />} />
           <Route path="/legal/:kind" element={<LegalDocPage />} />
@@ -184,7 +208,10 @@ export default function App() {
           <Route path="/privacy/teen" element={<Navigate to="/legal/teen_guide" replace />} />
           <Route path="/notice" element={<Navigate to="/legal/advice_warning" replace />} />
           <Route path="/help" element={<Help />} />
+          <Route path="/help/ask" element={<GetHelp />} />
+          <Route path="/unsubscribe" element={<Unsubscribe />} />
           <Route path="/owner" element={<Owner />} />
+          {Gallery && <Route path="/gallery" element={<Gallery />} />}
           <Route path="/demo" element={<Demo />} />
           <Route path="/parent/signup" element={<ParentSignUp />} />
           <Route path="/parent/login" element={<ParentLogin />} />
@@ -206,13 +233,19 @@ export default function App() {
             <Route path="/parent/invest/etf/:code" element={<EtfDetail />} />
             <Route path="/parent/invest/order" element={<OrderFlow />} />
             <Route path="/parent/invest/orders" element={<Orders />} />
+            <Route path="/parent/invest/sell/:code" element={<Sell />} />
             <Route path="/parent/invest/steady" element={<Steady />} />
             <Route path="/parent/invest/milestones" element={<Milestones />} />
             <Route path="/parent/invest/milestone" element={<MilestoneFlow />} />
             <Route path="/parent/invest/money" element={<MoneyPage />} />
+            <Route path="/parent/invest/fees" element={<FeesPage />} />
             <Route path="/parent/open" element={<OpenAccount />} />
             <Route path="/parent/account/investing" element={<InvestingAccount />} />
+            <Route path="/parent/documents" element={<Documents />} />
+            <Route path="/parent/help/messages" element={<Messages />} />
+            <Route path="/parent/family/file" element={<FamilyFile />} />
             <Route path="/parent/account/own-name" element={<OwnNameParent />} />
+            <Route path="/parent/statements/download" element={<Records />} />
             <Route path="/parent/statements" element={<Statements />} />
             <Route path="/parent/statements/month/:teen/:ym" element={<MonthStatement />} />
             <Route path="/parent/statements/tax/:teen/:fy" element={<TaxSummaryView />} />
@@ -221,6 +254,9 @@ export default function App() {
             <Route path="/parent/account" element={<AccountMenu />} />
             <Route path="/parent/account/security" element={<Security />} />
             <Route path="/parent/account/pin" element={<PinSettings />} />
+            <Route path="/parent/tasks/history" element={<History />} />
+            <Route path="/parent/alerts" element={<Alerts />} />
+            <Route path="/parent/account/close" element={<CloseAccount />} />
             <Route path="/parent/account/notifications" element={<Notifications />} />
             <Route path="/parent/account/details" element={<Details />} />
             <Route path="/parent/account/delete" element={<DeleteFamily />} />
@@ -233,6 +269,7 @@ export default function App() {
           <Route path="/teen/login" element={<TeenLogin />} />
           <Route element={<TeenArea />}>
             <Route path="/teen" element={<Garden />} />
+            <Route path="/teen/garden" element={<Garden />} />
             <Route path="/teen/intro" element={<TeenIntro />} />
             <Route path="/teen/tasks" element={<TeenTasks />} />
             <Route path="/teen/learn" element={<Learn />} />
@@ -250,14 +287,18 @@ export default function App() {
             <Route path="/teen/me/edit" element={<MeEdit />} />
             <Route path="/teen/me/garden-name" element={<MeGardenName />} />
             <Route path="/teen/me/visitors" element={<MeVisitors />} />
+            <Route path="/teen/me/privacy" element={<MePrivacy />} />
+            <Route path="/teen/help/messages" element={<Messages />} />
             <Route path="/teen/me/own-name" element={<MeOwnName />} />
+            <Route path="/teen/tasks/history" element={<History />} />
+            <Route path="/teen/alerts" element={<Alerts />} />
             <Route path="/teen/me/notifications" element={<Notifications />} />
             <Route path="/teen/investments" element={<Navigate to="/teen/money" replace />} />
             <Route path="/teen/investments/:code" element={<ParamRedirect to="/teen/money/fund/:code" />} />
             <Route path="/teen/journey" element={<Navigate to="/teen/me" replace />} />
             <Route path="/teen/credits" element={<Navigate to="/teen/me" replace />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
       </BrowserRouter>

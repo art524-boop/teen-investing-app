@@ -1,6 +1,9 @@
 [build]
   command = "npm run build"
   publish = "dist"
+  # Exit 0 skips the build: nothing outside the documents changed since the last published commit.
+  # Without a last commit to compare with (a new branch), it builds.
+  ignore = "[ -n \"$CACHED_COMMIT_REF\" ] && [ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- . ':(exclude)docs' ':(exclude)*.md' || exit 1"
 
 [build.environment]
   NODE_VERSION = "22"

@@ -71,6 +71,8 @@ begin
     values (pa, fa, 'verified', 'stub_auto', now(), now());
     insert into public.teen_legal (teen_id, family_id, legal_first_name, legal_last_name, date_of_birth, relationship, tfn_choice, tfn_choice_at)
     values (ta, fa, 'Mia', 'Test', (current_date - interval '14 years')::date, 'parent', 'not_provided', now());
+    -- Steady payments are collected from a bank account.
+    insert into public.nominated_accounts (family_id, account_name, bsb, account_last3) values (fa, 'Ann Test', '062000', '123');
 
     c_pa := jsonb_build_object('sub', pa, 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fa));
     c_pb := jsonb_build_object('sub', pb, 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fb));
@@ -110,7 +112,7 @@ begin
     r := r || pg_temp.res(public.next_market_open('2026-11-27 16:30+11') = '2026-11-30 10:00+11', 'Fri 16:30 → opens Mon 10:00');
     r := r || pg_temp.res(public.next_market_open('2026-11-21 09:00+11') = '2026-11-23 10:00+11', 'Saturday → opens Mon 10:00');
     r := r || pg_temp.res(public.next_market_open('2026-11-24 08:00+11') = '2026-11-24 10:00+11', 'Tue 08:00 → opens today 10:00');
-    r := r || pg_temp.res(public.next_market_open('2026-04-03 17:00+11') = '2026-04-06 10:00+10', 'daylight saving ends: Mon open is 10:00 AEST (+10)');
+    r := r || pg_temp.res(public.next_market_open('2026-04-02 17:00+11') = '2026-04-07 10:00+10', 'daylight saving ends over Easter: Tue open is 10:00 AEST (+10)');
     r := r || pg_temp.res(public.next_market_open('2026-10-02 17:00+10') = '2026-10-05 10:00+11', 'daylight saving starts: Mon open is 10:00 AEDT (+11)');
     perform pg_temp.at('2026-11-25 19:00+11');
     r := r || pg_temp.res(public.app_now() = '2026-11-25 19:00+11' and (public.market_status() ->> 'open')::boolean = false, 'app_now() follows the test clock');

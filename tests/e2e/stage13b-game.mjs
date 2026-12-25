@@ -1,4 +1,4 @@
-// Start screen, "For teens" (Stage 13b): the one-minute "build your garden" game. Signed out.
+// Start screen, "Teen game" (Stage 13b): the one-minute "build your garden" game. Signed out.
 // Tap-only play-through, drag and swipe, keyboard, Back and Skip on every step, progress dots,
 // screen-reader names and announcements, the first name staying on the phone (never in a request),
 // sound only after a tap, vibration, reduced motion (still pictures), the share sheet link, the
@@ -8,6 +8,7 @@
 // Run: npm run build && npm run preview, then
 //   APP=http://localhost:4173 node tests/e2e/stage13b-game.mjs
 // Needs no account and writes nothing: funnel calls are answered by the test, not the database.
+import './lib/guard.mjs'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
@@ -17,7 +18,7 @@ const SHOTS = process.env.SHOTS ?? 'tests/e2e/.tmp/game-shots'
 mkdirSync(SHOTS, { recursive: true })
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 const AXE = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']
 const NAME = 'Zelda'
@@ -47,7 +48,7 @@ async function open(w, h, opts = {}) {
   await page.locator('[data-card="how"], .gm').first().waitFor({ timeout: 20000 })
   return { ctx, page, events, requests }
 }
-const teens = async (page) => { await page.getByRole('tab', { name: 'For teens' }).click(); await page.locator('.gm').waitFor({ timeout: 10000 }) }
+const teens = async (page) => { await page.getByRole('tab', { name: 'Teen game' }).click(); await page.locator('.gm').waitFor({ timeout: 10000 }) }
 const onStep = (page, key, timeout = 3000) => page.waitForFunction((k) => document.querySelector('.gm')?.getAttribute('data-step') === k, key, { timeout }).then(() => true, () => false)
 const btn = (page, name) => page.locator('.gm').getByRole('button', { name, exact: true })
 const next = (page) => btn(page, 'Next').click()
@@ -86,10 +87,10 @@ async function common(page, i, what) {
 {
   const t0 = Date.now()
   const { ctx, page, events, requests } = await open(390, 844, { dsf: 2 })
-  check(await page.locator('.gm').count() === 0 && !requests.some((r) => /\/Game-[\w-]+\.js/.test(r.url)), 'lazy: the game is not loaded until "For teens" is chosen')
+  check(await page.locator('.gm').count() === 0 && !requests.some((r) => /\/Game-[\w-]+\.js/.test(r.url)), 'lazy: the game is not loaded until "Teen game" is chosen')
   await teens(page)
-  check(requests.some((r) => /\/Game-[\w-]+\.js/.test(r.url)), 'the game loads when "For teens" is chosen')
-  check(await page.locator('#st-panel-teens .st-deck, #st-panel-teens [data-card]').count() === 0, 'the old "For teens" cards are gone')
+  check(requests.some((r) => /\/Game-[\w-]+\.js/.test(r.url)), 'the game loads when "Teen game" is chosen')
+  check(await page.locator('#st-panel-teens .st-deck, #st-panel-teens [data-card]').count() === 0, 'the old "Teen game" cards are gone')
   check(/Showing the garden game for teens/.test(await page.locator('.st-say').textContent() ?? ''), 'the switch is announced')
   check((await page.locator('.gm').getAttribute('aria-label'))?.includes('game'), 'the game is a labelled region')
   check(await page.evaluate(() => window.__rec.audio) === 0, 'no sound before a tap (no audio made yet)')
@@ -101,7 +102,7 @@ async function common(page, i, what) {
   check(await animals.count() === 6, `1: six garden animals to pick (${(await animals.evaluateAll((a) => a.map((e) => e.getAttribute('aria-label')))).join(', ')})`)
   check(await btn(page, 'Next').isEnabled(), '1: Next works without a name (the name is optional)')
   await page.getByRole('radio', { name: 'Koala' }).click()
-  check(await page.getByRole('radio', { name: 'Koala' }).getAttribute('aria-checked') === 'true' && await page.locator('.gm-av').textContent() === '🐨', '1: Koala picked: it shows in the garden')
+  check(await page.getByRole('radio', { name: 'Koala' }).getAttribute('aria-checked') === 'true' && await page.locator('.gm-av').locator('svg').count() === 1, '1: Koala picked: it shows in the garden')
   check(await page.locator('.gm-av').evaluate((e) => getComputedStyle(e).animationName) === 'gm-bounce', '1: the animal bounces in')
   check(await page.evaluate(() => window.__rec.audio) === 1, '1: sound starts only after the first tap')
   await page.getByLabel('First name').fill(`${NAME}9!`)
@@ -186,7 +187,7 @@ async function common(page, i, what) {
   const shared = await page.evaluate(() => window.__rec.share)
   check(shared.length === 1 && shared[0].url === `${new URL(APP).origin}/?for=parents`, `6: the share sheet opens with the start page, parent view (${shared[0]?.url})`)
   check(!JSON.stringify(shared).includes(NAME), '6: the shared message has no name in it')
-  check(await page.getByRole('status').filter({ hasText: 'Sent!' }).isVisible(), '6: "Sent!" shown')
+  check(await page.getByRole('status').filter({ hasText: 'Sent.' }).isVisible(), '6: "Sent" shown, with what happens next')
   const seconds = (Date.now() - t0) / 1000
   check(seconds < 60, `played with taps only in ${seconds.toFixed(1)} s, screenshots included (under 60 s)`)
   check(await unnamed(page).then((u) => u.length === 0), 'every control has a name')
@@ -210,9 +211,9 @@ async function common(page, i, what) {
 // ------------------------------------------------------------------ 2. drag, swipe and keyboard; the wrong answer
 {
   const { ctx, page } = await open(390, 844, { dsf: 2, query: '?for=teens' })
-  check(await page.getByRole('tab', { name: 'For teens' }).getAttribute('aria-selected') === 'true', 'a "?for=teens" link opens the teen side')
+  check(await page.getByRole('tab', { name: 'Teen game' }).getAttribute('aria-selected') === 'true', 'a "?for=teens" link opens the teen side')
   check(await page.getByLabel('First name').inputValue() === '', 'a new phone starts with no name')
-  await page.getByRole('radio', { name: 'Fox' }).click()
+  await page.getByRole('radio', { name: 'Owl' }).click()
   await page.getByLabel('First name').fill('Mia')
   await page.getByLabel('First name').press('Enter')
   check(await onStep(page, 'earn'), 'Enter in the name box → next step')
@@ -264,7 +265,7 @@ async function common(page, i, what) {
 {
   const { ctx, page } = await open(390, 844, { query: '?for=teens' })
   await page.locator('.gm-back').click()
-  check(await page.getByRole('tab', { name: 'For parents' }).getAttribute('aria-selected') === 'true' && await page.locator('.gm-back').isHidden(), 'step 1: Back → "For parents"')
+  check(await page.getByRole('tab', { name: 'Parent tour' }).getAttribute('aria-selected') === 'true' && await page.locator('.gm-back').isHidden(), 'step 1: Back → "Parent tour"')
   await teens(page)
   await page.locator('.gm-skip').click()
   check(await onStep(page, 'earn'), 'Skip on step 1 → Earn')
@@ -287,7 +288,7 @@ async function common(page, i, what) {
   // Tab order reaches every control; focus is visible.
   await page.locator('.gm-skip').click(); await page.locator('.gm-back').click() // to Earn and back
   await page.getByRole('radio', { name: 'Owl' }).focus(); await page.keyboard.press('Enter')
-  check(await page.getByRole('radio', { name: 'Owl' }).getAttribute('aria-checked') === 'true', 'keyboard: Enter picks an animal')
+  check(await page.getByRole('radio', { name: 'Owl', checked: true }).waitFor({ timeout: 3000 }).then(() => true, () => false), 'keyboard: Enter picks an animal')
   check(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle) !== 'none', 'focus is visible')
   // No share sheet: the link is copied instead.
   await ctx.close()
@@ -299,7 +300,7 @@ async function common(page, i, what) {
   await nos.ctx.close()
   // The shared link opens the parents' side.
   const par = await open(390, 844, { query: '?for=parents' })
-  check(await par.page.getByRole('tab', { name: 'For parents' }).getAttribute('aria-selected') === 'true' && await par.page.locator('[data-card="how"]').count() === 1, 'the shared link ("?for=parents") opens the parent view')
+  check(await par.page.getByRole('tab', { name: 'Parent tour' }).getAttribute('aria-selected') === 'true' && await par.page.locator('[data-card="how"]').count() === 1, 'the shared link ("?for=parents") opens the parent view')
   await par.ctx.close()
 }
 
@@ -363,7 +364,7 @@ for (const [w, h] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1024, 76
   }
   check(bad.length === 0, `${w}×${h}: every step fits: no sideways scroll, dots and Back/Next/Skip on screen${tiny ? ' above the start buttons (scrolling)' : sticky ? ' above the start buttons without scrolling' : ''}`, bad.join('; '))
   const vis = []
-  for (const name of ["I'm a parent", "I'm a teen", /Try the demo/]) {
+  for (const name of ["I'm a parent", "I'm a teen", /I have a demo code/]) {
     const l = page.getByRole('link', { name })
     if (!sticky) await l.scrollIntoViewIfNeeded()
     const x = await l.boundingBox()

@@ -1,5 +1,6 @@
 // Stage 10 teen Money tab (read-only, in dollars): total, growth, chart, mix, plant cards, wallet and
 // steady plan; each fund's own page; and the money activity behind "See all".
+import { SinceStart } from '../../components/SinceStart'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
@@ -7,20 +8,21 @@ import { errorText } from '../../lib/api'
 import { priceHistory, useCached } from '../../lib/cache'
 import { useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { FREQ, money, signed, sydDate, units as fmtUnits } from '../../lib/invest'
+import { FREQ, buying, money, signed, sydDate, units as fmtUnits } from '../../lib/invest'
 import { FLORA } from '../../lib/garden'
 import { useGarden } from '../../lib/gardenData'
-import { usePortfolio, usePortfolioHistory, pctText } from '../../lib/portfolio'
+import { firstFill, usePortfolio, usePortfolioHistory } from '../../lib/portfolio'
 import { feeWords, RISK_WORDS, sourceText, useTeenInvestments } from '../../lib/teenInvest'
 import { auDate, heldFor, plural, sydDay } from '../../lib/stats'
-import { Disclaimer, Empty, Flow, Icon, Info, MixBar, PlantArt, RangeChips, TimeChart, useBack, useMore, type Range } from '../../components/rd'
+import { Cols, Disclaimer, Empty, Flow, Icon, Info, LoadProblem, MixBar, PlantArt, RangeChips, TimeChart, useBack, useMore, type Range } from '../../components/rd'
+import { WhyMoved } from '../../components/Moved'
 import { FirstTip } from '../../components/FirstTip'
 import { SourceSplit } from '../../components/SourceSplit'
 import { splitBySource } from '../../lib/sources'
 import { TShell, useMe } from './common'
 
-const rangeWords: Record<Range, string> = { '1M': 'the last month', '6M': 'the last 6 months', '1Y': 'the last year', All: 'all time' }
-const SERIES = [{ key: 'value', label: 'Value', colour: '#237a3c', fill: '#2f9a4f18' }, { key: 'put_in', label: 'Put in', colour: '#8a9a93', dash: true, step: true }]
+const rangeWords: Record<Range, string> = { '5D': 'the last 5 trading days', '1M': 'the last month', '6M': 'the last 6 months', '1Y': 'the last year', '5Y': 'the last 5 years', All: 'all time' }
+const SERIES = [{ key: 'value', label: 'Value', colour: '#237a3c', fill: '#2f9a4f18' }, { key: 'put_in', label: 'Money put in', colour: '#8a9a93', dash: true, step: true }]
 
 /** The chart's place while it loads: the chart's own box and legend line, so nothing moves. */
 function ChartLoading() {
@@ -28,6 +30,7 @@ function ChartLoading() {
     <div className="tchart-wrap" id="money-chart-loading" aria-hidden="true">
       <div className="tchart skel" style={{ height: 170 }} />
       <ul className="legend" style={{ minHeight: '1.5em' }}><li><span className="skel in" style={{ width: 120 }} /></li></ul>
+      <div style={{ height: 48 }} />
     </div>
   )
 }
@@ -45,26 +48,45 @@ export default function Money() {
   const stage = (cat: string) => g.snap?.state.plants.find((p) => p.category === cat)?.stage ?? 2
   const funds = useMemo(() => [...(ti.data?.funds ?? [])].sort((a, b) => b.value - a.value), [ti.data])
   const [list, more] = useMore(funds, 6)
+  const [sold, moreSold] = useMore(ti.data?.sales ?? [], 3, 10)
   const cats = useMemo(() => Object.values(funds.reduce<Record<string, { cat: string; title: string; value: number }>>((m, f) => {
     m[f.category] = { cat: f.category, title: f.category_title, value: (m[f.category]?.value ?? 0) + f.value }; return m
   }, {})), [funds])
   const w = inv.wallets[teenId]
   const steady = inv.plans.find((p) => p.teen_id === teenId && p.kind === 'steady')
-  const waiting = inv.orders.filter((o) => o.teen_id === teenId && o.status === 'waiting')
+  const waiting = inv.orders.filter((o) => o.teen_id === teenId && buying(o))
   const pts = hist ?? []
   // Stage 13: the total split by where it came from (milestones, steady plan, extras from the parent).
   const parts = useMemo(() => {
     const px = (code: string) => inv.holdings.find((h) => h.teen_id === teenId && h.etf_code === code)?.price ?? inv.quotes[code]?.price ?? 0
-    return splitBySource(inv.orders, teenId, px, fam.parentName, { total: pf.value })
+    return splitBySource(inv.sources, teenId, px, fam.parentName, { total: pf.value })
   }, [inv.orders, inv.holdings, inv.quotes, teenId, fam.parentName, pf.value])
   // Until the numbers arrive, grey placeholders — never "No funds yet" or $0.00 for a moment.
   const fundsLoading = !ti.data && !ti.error
   const totalLoading = inv.loading
+  if (inv.error && !inv.loaded) return <TShell title="Money"><LoadProblem retry={inv.reload} /><Disclaimer /></TShell>
   return (
-    <TShell title="Money">
+    <TShell title="Money" own>
       {/* Stage 13: at the top from the first paint, so it never pushes the numbers down later. */}
       <FirstTip id="money" inline target="#money-total" text="Every dollar invested for you is here, and where it came from." />
-      <section className="card" aria-labelledby="m-total" aria-busy={totalLoading}>
+      <Cols cash side={<>
+      <div className="split2" id="money-cash">
+        <div className="card mini" aria-busy={totalLoading}><div className="lbl">Cash</div>{totalLoading
+          ? <><b><span className="skel in" style={{ width: 90 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
+          : <><b>{money(w?.free_cash ?? 0)}</b><span className="muted small">cash, not invested yet</span></>}</div>
+        <div className="card mini" aria-busy={totalLoading}><div className="lbl">Steady plan</div>{totalLoading
+          ? <><b><span className="skel in" style={{ width: 80 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
+          : steady?.active
+          ? <><b>{money(Number(steady.amount))}</b><span className="muted small">{FREQ[steady.frequency ?? 'fortnightly'].toLowerCase()}{steady.next_due ? ` · next ${sydDate(steady.next_due)}` : ''}{(w?.steady_cash ?? 0) > 0 ? ` · ${money(w?.steady_cash ?? 0)} saved` : ''}</span></>
+          : (w?.steady_cash ?? 0) > 0
+          ? <><b>Paused</b><span className="muted small" id="steady-paused-teen">{money(w?.steady_cash ?? 0)} saved stays in the plan until it’s back on</span></>
+          : <><b>Off</b><span className="muted small">{fam.parentName} can start one</span></>}</div>
+      </div>
+
+      <Link className="row-link card" to="/teen/money/activity" id="money-activity"><span className="grow"><b>Activity</b><span className="muted one">Every order, deposit and milestone</span></span><span className="muted">See all</span><Icon n="chev" size={18} /></Link>
+      <Link className="row-link card" style={{ marginTop: 12 }} to="/teen/me/own-name" id="row-own-name"><span className="grow"><b>When I turn 18</b><span className="muted one">Move this account into your name</span></span><Icon n="chev" size={18} /></Link>
+      </>}>
+      <section className="card total" aria-labelledby="m-total" aria-busy={totalLoading}>
         <div className="lbl" id="m-total">Your investments</div>
         {/* Stage 13: the placeholders take the same lines and heights as the numbers, so nothing
             below moves when they arrive (the chart, range buttons and mix bar keep their places). */}
@@ -75,14 +97,16 @@ export default function Money() {
           <div className="muted small" aria-hidden="true"><span className="skel in" style={{ width: 110 }} /></div>
         </> : <>
           <div className="big" id="money-total">{money(pf.value)}</div>
-          <div className={pf.growth >= 0 ? 'up' : 'down'}>{signed(pf.growth)} ({pctText(pf.pct)}) <span className="muted" style={{ fontWeight: 400 }}>Growth since start</span></div>
-          <div className="muted small">Put in {money(pf.put)}</div>
+          <SinceStart pf={pf} />
+          <div className="muted small">Money put in {money(pf.put)}</div>
+          {pf.put > pf.value && <p className="hint">Prices go up and down, and falls are normal. Your plants keep growing.</p>}
+          {pf.holdings.length > 0 && <WhyMoved teenId={teenId} />}
         </>}
         {pts.length > 1
           ? <TimeChart data={pts} series={SERIES} summary={`Value over ${rangeWords[range]}: ${money(pts[0].value)} to ${money(pts[pts.length - 1].value)}, with ${money(pts[pts.length - 1].put_in)} put in.`} />
           : !hist || totalLoading ? <ChartLoading /> : <p className="hint">The chart starts with your first investment.</p>}
-        <RangeChips value={range} onChange={setRange} />
-        {cats.length > 0 ? <div style={{ marginTop: 12 }}><MixBar parts={cats} /></div>
+        <RangeChips value={range} onChange={setRange} since={firstFill(inv.orders, teenId)} />
+        {cats.length > 0 ? <div className="mixown"><MixBar parts={cats} /></div>
           : (totalLoading || fundsLoading) && (totalLoading || fam.loading || pf.holdings.length > 0 || pf.put > 0) && <div style={{ marginTop: 12, height: 62, overflow: 'hidden' }} aria-hidden="true" id="money-mix-loading"><span className="skel" style={{ height: 14, borderRadius: 999 }} /><span className="skel in" style={{ width: 200, marginTop: 10 }} /><br /><span className="skel in" style={{ width: 140 }} /></div>}
       </section>
       {totalLoading || fam.loading
@@ -91,7 +115,7 @@ export default function Money() {
 
       {waiting.length > 0 && <p className="hint" id="money-waiting">{plural(waiting.length, 'order')} on {waiting.length === 1 ? 'its' : 'their'} way · {money(waiting.reduce((a, o) => a + Number(o.amount), 0))} waiting for the market</p>}
 
-      <h2 className="sec">Your funds <Info title="Where your money comes from" terms={['credits', 'milestone', 'steady', 'etf']}><p>{fam.parentName} invests for you. Each milestone you reach adds money to your funds, and a steady plan can add more on a schedule.</p><p>You can always see every dollar here. Only {fam.parentName} can buy or change things.</p></Info></h2>
+      <h2 className="sec">Your funds <Info title="How your money gets invested" terms={['credits', 'milestone', 'steady', 'etf']}><p>{fam.parentName} invests for you. Each milestone you reach invests money that’s already in your account. It isn’t extra money. A steady plan can add money on a schedule.</p><p>You can always see every dollar here. Only {fam.parentName} can buy or change things.</p></Info></h2>
       {fundsLoading ? (
         <div className="plantcards" aria-busy="true" id="funds-loading">
           <span className="sr-only" role="status">Loading your funds…</span>
@@ -118,23 +142,12 @@ export default function Money() {
           ))}
         </div>
         {more}
-      </> : <Empty icon="🌱" title="No funds yet" text={`Funds are where your money grows. Your first one arrives with your first milestone, when ${fam.parentName} invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
+      </> : ti.error ? <LoadProblem retry={inv.reload} /> : <Empty icon="seed" title="No funds yet" text={`Funds are where your money grows. Your first one arrives with your first milestone, when ${fam.parentName} invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
 
-      <div className="split2">
-        <div className="card mini" aria-busy={totalLoading}><div className="lbl">Cash</div>{totalLoading
-          ? <><b><span className="skel in" style={{ width: 90 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
-          : <><b>{money(w?.free_cash ?? 0)}</b><span className="muted small">ready for {fam.parentName} to invest</span></>}</div>
-        <div className="card mini" aria-busy={totalLoading}><div className="lbl">Steady plan</div>{totalLoading
-          ? <><b><span className="skel in" style={{ width: 80 }} /></b><span className="muted small"><span className="skel in" style={{ width: 110 }} /><br /><span className="skel in" style={{ width: 70 }} /></span></>
-          : steady?.active
-          ? <><b>{money(Number(steady.amount))}</b><span className="muted small">{FREQ[steady.frequency ?? 'fortnightly'].toLowerCase()}{steady.next_due ? ` · next ${sydDate(steady.next_due)}` : ''}{(w?.steady_cash ?? 0) > 0 ? ` · ${money(w?.steady_cash ?? 0)} saved` : ''}</span></>
-          : (w?.steady_cash ?? 0) > 0
-          ? <><b>Paused</b><span className="muted small" id="steady-paused-teen">{money(w?.steady_cash ?? 0)} saved stays in the plan until it’s back on</span></>
-          : <><b>Off</b><span className="muted small">{fam.parentName} can start one</span></>}</div>
-      </div>
-
-      <Link className="row-link card" to="/teen/money/activity" id="money-activity"><span className="grow"><b>Activity</b><span className="muted one">Every order, deposit and milestone</span></span><span className="muted">See all</span><Icon n="chev" size={18} /></Link>
-      <Link className="row-link card" style={{ marginTop: 12 }} to="/teen/me/own-name" id="row-own-name"><span className="grow"><b>When I turn 18</b><span className="muted one">Move this account into your name</span></span><Icon n="chev" size={18} /></Link>
+      {!!ti.data?.distributions && <p className="note info" id="money-dist">Your funds have paid {money(ti.data.distributions)} from what the companies in them earn. It’s part of your money here.</p>}
+      {!!ti.data?.sales.length && <section id="money-sales"><h2 className="sec">Changed by {fam.parentName}</h2>
+        <ul className="rows card">{sold.map((s) => <li key={s.id} className="row-static"><span className="grow"><b>{s.fund ?? 'A fund'} sold</b><span className="muted" style={{ display: 'block', fontSize: 14 }}>{auDate(sydDay(s.on))}{s.note ? ` · “${s.note}”` : ''}</span></span><b>{money(s.amount)}</b></li>)}</ul>{moreSold}</section>}
+      </Cols>
       <Disclaimer />
     </TShell>
   )
@@ -158,12 +171,28 @@ export function TeenFund() {
   const pts = useMemo(() => {
     if (!all || !f) return []
     const fills = inv.orders.filter((o) => o.teen_id === teenId && o.status === 'filled' && o.filled_at)
-      .flatMap((o) => o.lines.filter((l) => l.etf_code === code).map((l) => ({ d: sydDay(o.filled_at!), u: Number(l.units ?? 0), a: Number(l.amount) })))
-    return all.filter((p) => p.date >= f.first_bought && p.date <= f.price_date).map((p) => {
-      const held = fills.filter((x) => x.d <= p.date)
-      return { date: p.date, value: Math.round(held.reduce((s, x) => s + x.u, 0) * p.price * 100) / 100, put_in: held.reduce((s, x) => s + x.a, 0) }
-    })
+      .flatMap((o) => o.lines.filter((l) => l.etf_code === code).map((l) => ({ d: sydDay(o.filled_at!), u: (o.kind === 'sell' ? -1 : 1) * Number(l.units ?? 0), a: Number(l.amount) })))
+    fills.sort((a, b) => a.d.localeCompare(b.d))
+    // A sale uses up the oldest units first, as the server does, so "put in" falls by what those units cost.
+    const cost = (day: string) => {
+      const lots: { u: number; a: number }[] = []
+      for (const x of fills) {
+        if (x.d > day) break
+        if (x.u >= 0) { lots.push({ u: x.u, a: x.a }); continue }
+        let left = -x.u
+        while (left > 1e-9 && lots.length) {
+          const l = lots[0], k = Math.min(left, l.u)
+          l.a -= l.a * (k / l.u); l.u -= k; left -= k
+          if (l.u <= 1e-9) lots.shift()
+        }
+      }
+      return Math.round(lots.reduce((s, l) => s + l.a, 0) * 100) / 100
+    }
+    return all.filter((p) => p.date >= f.first_bought && p.date <= f.price_date).map((p) => ({
+      date: p.date, value: Math.round(fills.filter((x) => x.d <= p.date).reduce((s, x) => s + x.u, 0) * p.price * 100) / 100, put_in: cost(p.date),
+    }))
   }, [all, f, inv.orders, teenId, code])
+  const sales = inv.orders.filter((o) => o.teen_id === teenId && o.kind === 'sell' && o.status === 'filled' && o.filled_at && o.lines.some((l) => l.etf_code === code))
   if (ti.data && !f) return <Navigate to="/teen/money" replace />
   const mod = fam.modules.find((m) => m.id === f?.learn_module)
   const modOpen = !!mod && (fam.topics.find((t) => t.id === mod.topic_id)?.unlock_level ?? 99) <= (me?.unlocked_level ?? 0)
@@ -180,9 +209,10 @@ export function TeenFund() {
           </div>
         </div>
         {pts.length > 1 && <div className="card"><div className="lbl">Since you first bought it</div>
-          <TimeChart data={pts} series={SERIES} summary={`${f.short_name} from ${auDate(pts[0].date)} (${money(pts[0].value)}) to ${auDate(pts[pts.length - 1].date)} (${money(pts[pts.length - 1].value)}).`} /></div>}
+          <TimeChart data={pts} series={SERIES} summary={`${f.short_name} from ${auDate(pts[0].date)} (${money(pts[0].value)}) to ${auDate(pts[pts.length - 1].date)} (${money(pts[pts.length - 1].value)}).`} />
+          {sales.map((o) => <p className="hint" key={o.id}>{fam.parentName} sold {money(o.amount)} on {auDate(sydDay(o.filled_at!))}. That’s the step down on the chart, not a fall in price.</p>)}</div>}
         <div className="facts card" style={{ marginTop: 12 }}>
-          <div className="wide"><span>What it is</span><b className="norm">{f.what || f.description}</b></div>
+          <div className="wide"><span>What it is</span><b className="norm">{f.description || f.what}</b></div>
           <div><span>Type</span><b>{f.category_title}</b></div>
           <div><span>Ups and downs</span><b className="row gap">{f.risk}{cat && <Info title={`How ${cat.title.toLowerCase()} move`} terms={['etf', 'diversification']}><p>{RISK_WORDS[f.risk]}</p><p>{cat.purpose}</p><p>{cat.moves}</p></Info>}</b></div>
           <div><span>Held for</span><b>{heldFor(f.first_bought)}</b></div>
@@ -226,12 +256,12 @@ export function TeenActivity() {
     <Flow side="teen" title="Activity" onBack={back}>
       {error && <p className="err" role="alert">{error}</p>}
       {!rows && !error && <p className="loading" role="status">Loading…</p>}
-      {rows?.length === 0 && <Empty icon="🧾" title="No activity yet" text={`Every deposit, order and milestone shows up here. Nothing has happened yet — your first plant arrives with your first milestone.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
+      {rows?.length === 0 && <Empty icon="orders" title="No activity yet" text={`Every deposit, order and milestone shows up here. Nothing has happened yet — your first plant arrives with your first milestone.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
       {rows && rows.length > 0 && (
         <ul className="rows card act" id="teen-activity">
           {rows.map((r) => (
             <li key={r.id} className="row-static">
-              <span className="grow"><b className="clamp2">{r.title}</b><span className="muted clamp2">{auDate(sydDay(r.at))}{r.status ? ` · ${r.status === 'Filled' ? 'Bought' : r.status === 'Waiting' ? 'Waiting for the market' : r.status}` : ''}{r.sub ? ` · ${r.sub}` : ''}</span></span>
+              <span className="grow"><b className="clamp2">{r.title}</b><span className="muted clamp2">{auDate(sydDay(r.at))}{r.status ? ` · ${r.status === 'Filled' ? (/sale|sold/i.test(r.title) ? 'Sold' : 'Bought') : r.status === 'Waiting' ? 'Waiting for the market' : /not placed|out of time/i.test(r.status) ? 'Didn’t go through, so the money is back in cash' : r.status}` : ''}{r.sub ? ` · ${r.sub}` : ''}</span></span>
               {r.amount && <span className="amt">{r.amount}</span>}
             </li>
           ))}

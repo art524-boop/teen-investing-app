@@ -4,6 +4,7 @@
 // ranges and legend words, the fund page's "1 month" equals the fund list, "Show more" on long
 // lists, and the old routes still land on the new screens. Nothing is bought or changed.
 // Run: npm run build && npm run preview, then DEMO_CODE=<the demo code> node tests/e2e/stage10-demo.mjs
+import './lib/guard.mjs'
 import { demoCopy } from './lib/session.mjs'
 import { chromium } from '@playwright/test'
 
@@ -58,7 +59,7 @@ try {
   // ---------------- parent
   const p = await phone('parent')
   const home = await screen(p, '/parent', { money: true })
-  check(/Growth since start/.test(home.text), 'Home: "Growth since start"')
+  check(/since start/.test(home.text), 'Home: "since start"')
   check(/This week/.test(home.text) && /invested/.test(home.text), 'Home: "This week" with invested (filled orders only)')
   await screen(p, '/parent/tasks?s=approve')
   const segs = (await p.getByRole('tab').allInnerTexts()).map((s) => s.replace(/\(.*\)/s, '').replace(/\d+/g, '').trim())
@@ -67,15 +68,16 @@ try {
   await screen(p, '/parent/tasks?s=ideas')
   const inv = await screen(p, '/parent/invest', { money: true })
   const chips = (await p.getByRole('group', { name: 'Chart range' }).first().getByRole('button').allInnerTexts()).map((s) => s.trim())
-  check(chips.join(' ') === '1M 6M 1Y All', `Invest chart ranges: ${chips.join(' · ')}`)
-  check(/Value/.test(inv.text) && /Put in/.test(inv.text), 'Invest chart legend: "Value" and "Put in"')
+  // Only ranges with data behind them (the demo garden is about 100 days old).
+  check(chips[0] === '5D' && chips.at(-1) === 'All' && chips.includes('1M') && !chips.includes('5Y'), `Invest chart ranges: ${chips.join(' · ')}`)
+  check(/Value/.test(inv.text) && /Money put in/.test(inv.text), 'Invest chart legend: "Value" and "Money put in"')
   await screen(p, '/parent/invest/funds', { money: true })
   await p.getByRole('searchbox').fill('EX07')
   await p.waitForTimeout(400)
-  const listPct = /([+−-]?\d+\.\d%)/.exec(await p.locator('ul.rows li', { hasText: 'EX07' }).first().innerText())?.[1]
+  const listPct = /([+−-]?\d+\.\d%)/.exec(await p.locator('ul.rows li', { hasText: 'World Shares' }).first().innerText())?.[1]
   const fund = await screen(p, '/parent/invest/etf/EX07', { money: true })
-  const pagePct = /([+−-]?\d+\.\d%) over 1 month/.exec(fund.text)?.[1]
-  check(!!listPct && listPct === pagePct, `EX07 "1 month": list ${listPct}, fund page ${pagePct}`)
+  const pagePct = /([+−-]?\d+\.\d%) over 1 year/.exec(fund.text)?.[1]
+  check(!!listPct && listPct === pagePct, `EX07 over a year: list ${listPct}, fund page ${pagePct}`)
   check(/General information only|not advice/i.test(fund.text), 'fund page: general-information note')
   await screen(p, '/parent/invest/holdings', { money: true })
   await screen(p, '/parent/invest/orders', { money: true })
@@ -118,8 +120,8 @@ try {
   await screen(t, '/teen/learn')
   const money = await screen(t, '/teen/money', { money: true })
   const tchips = (await t.getByRole('group', { name: 'Chart range' }).first().getByRole('button').allInnerTexts()).map((s) => s.trim())
-  check(tchips.join(' ') === '1M 6M 1Y All', `teen Money chart ranges: ${tchips.join(' · ')}`)
-  check(/Value/.test(money.text) && /Put in/.test(money.text) && /Growth since start/.test(money.text), 'teen Money: "Value", "Put in", "Growth since start"')
+  check(tchips[0] === '5D' && tchips.at(-1) === 'All' && tchips.includes('1M') && !tchips.includes('5Y'), `teen Money chart ranges: ${tchips.join(' · ')}`)
+  check(/Value/.test(money.text) && /Money put in/.test(money.text) && /since start/.test(money.text), 'teen Money: "Value", "Money put in", "since start"')
   const tf = await screen(t, '/teen/money/fund/EX07', { money: true })
   check(/General information only|not advice/i.test(tf.text), 'teen fund page: general-information note')
   await screen(t, '/teen/money/activity', { money: true })

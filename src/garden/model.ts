@@ -19,6 +19,10 @@ export interface GPlant {
   value?: number
   putIn?: number
   fed?: { label: string; amount: number; date: string }[]
+  /** Dollars of this kind of fund sold since. */
+  sold?: number
+  /** false: the fund was sold. The plant stays as grown. */
+  held?: boolean
   /** Stage 13: the plant's value split by where the money came from (milestones, steady plan, extras). */
   fedBy?: SourcePart[]
   lesson?: { id: string; title: string }
@@ -29,6 +33,8 @@ export interface GardenModel {
   teen: string
   parent: string
   name: string
+  /** The teen's own few words, on the sign under the garden's name. */
+  goal?: string
   plants: GPlant[]
   /** Topic sort_orders with every lesson passed. */
   features: number[]
@@ -145,7 +151,7 @@ export const DECOR: DecorDef[] = [
   { id: 'birdhouse', name: 'Birdhouse', size: 's', why: `finished ${TOPIC_NAMES[5]}`, has: topic(5), def: 'S4' },
   { id: 'flowers', name: 'Flower bed', size: 'l', why: `finished ${TOPIC_NAMES[6]}`, has: topic(6), def: 'L4' },
   { id: 'letterbox', name: 'Letterbox', size: 's', why: 'your first task was approved', has: (m) => !!m.badges.task, def: 'S1' },
-  { id: 'hammock', name: 'Hammock', size: 'l', why: 'you stayed invested through a cloudy month', has: (m) => !!m.badges.dip, def: 'L3' },
+  { id: 'hammock', name: 'Hammock', size: 'l', why: 'you held an investment for 3 months', has: (m) => !!m.badges.dip, def: 'L3' },
   { id: 'veggies', name: 'Veggie patch', size: 'l', why: 'you reached Level 4', has: (m) => m.level >= 4, def: 'L4' },
 ]
 /** Fixed extras (not movable). */

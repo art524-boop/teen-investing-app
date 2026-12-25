@@ -21,7 +21,9 @@ begin
   if to_regclass('private.demo_signup_allow') is null then
     raise exception 'Migration 058 is missing: apply it first.';
   end if;
-  if position('teen_account_open' in pg_get_functiondef('private.steady_tick()'::regprocedure)) = 0 then
+  -- On a new copy, Stage 15's 062 has already moved this check into private.steady_plan_run().
+  if position('teen_account_open' in pg_get_functiondef('private.steady_tick()'::regprocedure)) = 0
+     and to_regprocedure('private.steady_plan_run(uuid)') is null then
     raise exception 'Migration 059 is missing: apply it first.';
   end if;
   if position('add_practice_money' in pg_get_functiondef('private.demo_story(uuid, uuid, uuid)'::regprocedure)) > 0 then

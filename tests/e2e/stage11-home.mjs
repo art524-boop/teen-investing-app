@@ -5,6 +5,7 @@
 // Run: npm run build && npm run preview, then
 //   DEMO_CODE=<the demo code> [VISIT=<private copy token>] node tests/e2e/stage11-home.mjs
 // Uses a private demo copy (24 hours), never the shared demo family.
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
@@ -24,7 +25,7 @@ const teenId = await ev.id()
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
 const seen = (loc, timeout = 5000) => loc.first().waitFor({ timeout }).then(() => true, () => false)
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 
 async function open(session, w, h, path, opts = {}) {
@@ -147,7 +148,7 @@ const layout = (page) => page.evaluate(() => {
       check(want >= 0 && txt.includes(`${names[want]} · ${want + 1} of 5`), `plant sheet stage follows the rule (${pl ? `${pl.deposits} deposits, server steps ${pl.stage}` : 'plant not found'} → ${names[want] ?? '?'}): "${(txt.match(/Growth stage (\w+ · \d of 5)/) ?? [])[1] ?? ''}"`)
       const fed = d.locator('.ps-fed li')
       const rows = await fed.allInnerTexts()
-      check(/How it was fed/.test(txt) && rows.length >= 1 && rows.every((r) => /(Milestone|Earned by you|Steady plan|Invest now|Extra from \S)[\s\S]*\d{1,2} \w+ \d{4}[\s\S]*\$[\d,]+\.\d\d/.test(r)) && (!pl || rows.length >= Math.min(pl.deposits, 12)),
+      check(/How it was fed/.test(txt) && rows.length >= 1 && rows.every((r) => /(Milestone|Invested at |Steady plan|Invest now|Extra from \S)[\s\S]*\d{1,2} \w+ \d{4}[\s\S]*\$[\d,]+\.\d\d/.test(r)) && (!pl || rows.length >= Math.min(pl.deposits, 12)),
         `plant sheet: "How it was fed" lists ${rows.length} deposit(s) with how, when and how much ("${(rows[0] ?? '').replace(/\s+/g, ' ')}")`)
     }
     if (k === 'note') {
@@ -156,7 +157,7 @@ const layout = (page) => page.evaluate(() => {
     }
     await page.keyboard.press('Escape'); await page.waitForTimeout(250)
   }
-  for (const [sel, title] of [['.gl-jar', /Seed jar/], ['.gl-wx', /so far in/]]) {
+  for (const [sel, title] of [['.gl-jar', /Seed jar/], ['.gl-wx', /this month/]]) {
     await page.locator(sel).click()
     check(await seen(page.locator('dialog[open] h2', { hasText: title })), `tapping ${sel.slice(4)} opens its sheet`, await page.evaluate(() => [...document.querySelectorAll('dialog')].filter((d) => d.open).map((d) => d.querySelector('h2')?.textContent).join() || 'no dialog open'))
     await page.keyboard.press('Escape'); await page.waitForTimeout(250)
@@ -292,7 +293,7 @@ for (const [w, h] of SIZES) {
   check(f.oneRow && !f.row2, '320×568: one row of top controls (weather, ✎, avatar); no chip row under it')
   check(f.inSheet === 2, '320×568: the task and lesson chips are in the swipe-up sheet')
   check(f.s >= 0.85, `320×568: the garden zooms in (scale ${f.s}; was 0.766 with two rows)`)
-  check(/^(Sunny|Mostly sunny|Cloudy|Rainy|Rainbow)$/.test(f.wx) && f.wxLabel.startsWith(`Weather: ${f.wx} so far in`), `320×568: weather pill says "${f.wx}"; screen readers hear "${f.wxLabel}"`)
+  check(/^(Sunny|Mostly sunny|Cloudy|Rainy|Rainbow)$/.test(f.wx) && f.wxLabel.startsWith(`Weather: ${f.wx} this month`), `320×568: weather pill says "${f.wx}"; screen readers hear "${f.wxLabel}"`)
   check(f.cut.length === 0, '320×568: no cut-off chip or weather text', f.cut.join(' | '))
   await page.locator('#sheet-toggle').click(); await page.waitForTimeout(600)
   check(await seen(page.locator('#th-week #chip-lesson')), 'chips can be reached once the sheet is open')
@@ -353,6 +354,8 @@ for (const [w, h] of SIZES) {
   for (const k of ['7', '5', '0', '0', '0', '0']) await pad.getByRole('button', { name: k, exact: true }).click()
   check(await seen(page.getByText(/Cash account now/)), 'live "Cash account now"')
   await page.getByRole('button', { name: 'Add $750,000.00' }).click()
+  check(await seen(page.locator('#check-amount', { hasText: '$750,000.00' })), 'a large amount gets a second look first')
+  await page.locator('#check-yes').click()
   check(await seen(page.getByRole('button', { name: 'Invest it now' }), 10000), 'no limit: $750,000 added, coin-drop confirmation with "Invest it now"')
   await page.screenshot({ path: `${SHOTS}/parent-add-money-done.png` })
   await page.getByRole('button', { name: 'Invest it now' }).click()

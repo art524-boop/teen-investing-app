@@ -4,9 +4,10 @@ import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { PROOF_LABEL, useFamily, type Idea, type Module, type Progress, type Proof, type Shoutout, type Submission, type Task, type TeenLite } from '../../lib/familyData'
-import { auDate, dueWords, sydDay } from '../../lib/stats'
+import { auDate, dueWords, sydDay, plural } from '../../lib/stats'
 import { Avatar, Coin, Empty, Flow, Icon, Segments, Sheet, useBack, useMore, useUi } from '../../components/rd'
-import { PShell, useTeen } from './common'
+import { PShell, TeenBar, useLevelsWaiting, useTeen } from './common'
+import { whole } from '../../lib/invest'
 import { Spinner } from '../../components/ui'
 
 // Quick reasons from v6 (weekly wording: tasks repeat weekly here).
@@ -47,8 +48,11 @@ type Seg = 'approve' | 'tasks' | 'ideas'
 export default function ParentTasks() {
   const fam = useFamily()
   const [params, setParams] = useSearchParams()
-  const seg = (['approve', 'tasks', 'ideas'].includes(params.get('s') ?? '') ? params.get('s') : 'approve') as Seg
   const approveN = fam.submissions.filter((x) => x.decision === 'pending').length + fam.progress.filter((p) => p.credit_status === 'pending').length
+  const lv = useLevelsWaiting().length
+  // Nothing to approve: open on the tasks themselves, and say so.
+  const clear = !fam.loading && !approveN && !lv
+  const seg = (['approve', 'tasks', 'ideas'].includes(params.get('s') ?? '') ? params.get('s') : clear ? 'tasks' : 'approve') as Seg
   const ideasN = fam.ideas.filter((x) => x.status === 'pending').length + fam.shoutouts.filter((x) => x.status === 'pending').length
   return (
     <PShell title="Tasks">
@@ -59,14 +63,17 @@ export default function ParentTasks() {
       ]} />
       <div role="tabpanel" aria-label={seg === 'approve' ? 'Approve' : seg === 'tasks' ? 'Tasks' : 'Ideas and shout-outs'}>
         {seg === 'approve' && <ToApprove />}
-        {seg === 'tasks' && <TaskList />}
+        {seg === 'tasks' && <>{clear && !params.get('s') && <Caught />}<TaskList title="Open tasks" /></>}
         {seg === 'ideas' && <IdeasShouts />}
       </div>
+      <Link className="more-btn" to="/parent/tasks/history" id="tasks-history">Full history</Link>
     </PShell>
   )
 }
 
 /* ------------------------------------------------------------------ Approve */
+
+const Caught = () => <div className="caught" role="status"><Icon n="check" size={20} /><span><b>All caught up</b><span className="muted one">When your teen marks a task done, it waits under Approve.</span></span></div>
 
 type Item = { kind: 'task'; at: string; sub: Submission } | { kind: 'module'; at: string; prog: Progress }
 
@@ -76,12 +83,18 @@ function ToApprove() {
     ...fam.submissions.filter((s) => s.decision === 'pending').map((sub): Item => ({ kind: 'task', at: sub.submitted_at, sub })),
     ...fam.progress.filter((p) => p.credit_status === 'pending').map((prog): Item => ({ kind: 'module', at: prog.updated_at, prog })),
   ].sort((a, b) => a.at.localeCompare(b.at))
+  const lv = useLevelsWaiting()
   const [list, more] = useMore(items)
   if (fam.loading) return <Spinner />
-  if (!items.length) return <Empty icon="✅" title="All caught up" text="When your teen marks a task done, it shows up here." />
+  const levels = lv.map((l) => (
+    <Link key={l.teen.id} className="card row-link gold levelcard" to={`/parent/invest/milestone?teen=${l.teen.id}`}><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>{l.teen.nickname} reached Level {l.level}</b><span className="muted one">Review it, then {whole(l.amount)} is invested</span></span><Icon n="chev" size={18} /></Link>
+  ))
+  if (!items.length && levels.length) return <>{levels}</>
+  if (!items.length) return <Caught />
   const subs = items.flatMap((it) => (it.kind === 'task' ? [it.sub] : []))
   return (
     <>
+      {levels}
       {subs.length >= 2 && <ApproveAll subs={subs} />}
       {list.map((it) => it.kind === 'task'
         ? <TaskCard key={it.sub.id} sub={it.sub} />
@@ -132,7 +145,7 @@ function ApproveAll({ subs }: { subs: Submission[] }) {
         </ul>
         <div className="row total-row"><span>Total</span><b>+{pickedTotal} credits</b></div>
         <p className="hint">Credits are points, not money. Each approval goes in the audit log.</p>
-        <button type="button" className="b pri wide" id="approve-all-go" disabled={busy} onClick={() => void go()}>{busy ? 'Approving…' : `Approve all · +${pickedTotal} credits`}</button>
+        <button type="button" className="b pri wide" id="approve-all-go" data-net disabled={busy} onClick={() => void go()}>{busy ? 'Approving…' : `Approve all · +${pickedTotal} credits`}</button>
         <button type="button" className="b ghost wide" onClick={() => setOpen(false)}>Cancel</button>
       </Sheet>
     </>
@@ -197,7 +210,7 @@ function ModuleCard({ prog, module }: { prog: Progress; module: Module | undefin
   const { busy, run } = useDecide()
   const [asking, setAsking] = useState(false)
   const [name, teen] = nameOf(prog.teen_id)
-  const credits = module?.credits ?? 3
+  const credits = prog.credits ?? module?.credits ?? 3
   const id = `${prog.teen_id}-${prog.module_id}`
   const args = { p_teen: prog.teen_id, p_module: prog.module_id }
   return (
@@ -222,7 +235,7 @@ function ModuleCard({ prog, module }: { prog: Progress; module: Module | undefin
 
 export const statusWord = (t: Task) => (t.status === 'submitted' ? 'waiting for you' : t.status === 'done' ? (t.repeats === 'weekly' ? 'done this week' : 'done') : t.status === 'archived' ? 'archived' : 'to do')
 
-function TaskList() {
+function TaskList({ title = 'Tasks' }: { title?: string }) {
   const fam = useFamily()
   const teen = useTeen()
   const [showArchived, setShowArchived] = useState(false)
@@ -231,21 +244,21 @@ function TaskList() {
   const live = mine.filter((t) => t.status !== 'archived')
   const archived = mine.filter((t) => t.status === 'archived')
   const [list, more] = useMore(live)
-  if (!teen) return <Empty icon="👋" title="Add your teen first" action={<Link className="b pri wide" to="/parent/add-teen">Add a teen</Link>} />
+  if (!teen) return <Empty icon="party" title="Add your teen first" action={<Link className="b pri wide" to="/parent/add-teen">Add a teen</Link>} />
   return (
     <>
-      <Link className="b pri wide" to="/parent/tasks/new"><Icon n="plus" size={18} />Add task</Link>
-      {fam.teens.length > 1 && <p className="hint">Showing {teen.nickname}'s tasks. Switch teen from Home or the account menu.</p>}
+      <div className="row listhead"><h2 className="sec" tabIndex={-1}>{title}</h2><Link className="b pri sm" to="/parent/tasks/new"><Icon n="plus" size={18} />Add task</Link></div>
+      {fam.teens.length > 1 && <TeenBar teen={teen} />}
       {live.length ? (
-        <ul className="rows card" style={{ marginTop: 12 }}>
+        <ul className="rows card taskgrid" style={{ marginTop: 12 }}>
           {list.map((t) => (
             <li key={t.id}><Link className="row-link" to={`/parent/tasks/${t.id}`}>
-              <span className="grow"><b>{t.title}</b><span className="muted one">{t.repeats === 'weekly' ? 'Weekly' : 'One-off'} · {statusWord(t)}{t.due_date ? ` · due ${auDate(t.due_date)}` : ''}</span></span>
+              <span className="grow"><b>{t.title}</b><span className="muted one">{plural(t.credits, 'credit')} · {t.repeats === 'weekly' ? 'weekly' : 'one-off'} · {statusWord(t)}{t.due_date ? ` · due ${auDate(t.due_date)}` : ''}</span></span>
               <Coin n={t.credits} /><Icon n="chev" size={18} />
             </Link></li>
           ))}
         </ul>
-      ) : <Empty icon="📝" title="No tasks yet" text={`Tasks are jobs ${teen.nickname} does to earn credits toward a milestone. Add the first one, or start from a template.`} action={<Link className="b pri wide" to="/parent/tasks/new">Add a first task</Link>} />}
+      ) : <Empty icon="notes" title="No tasks yet" text={`Tasks are jobs ${teen.nickname} does to earn credits toward a milestone. Add the first one, or start from a template.`} action={<Link className="b pri wide" to="/parent/tasks/new">Add a first task</Link>} />}
       {more}
       {archived.length > 0 && <button type="button" className="more-btn" aria-expanded={showArchived} onClick={() => setShowArchived(!showArchived)}>{showArchived ? 'Hide archived' : `Archived (${archived.length})`}</button>}
       {showArchived && (
@@ -266,7 +279,7 @@ function IdeasShouts() {
   const all = [...shouts.map((s) => ({ at: s.created_at, s })), ...ideas.map((i) => ({ at: i.created_at, i }))].sort((a, b) => a.at.localeCompare(b.at))
   const [list, more] = useMore(all)
   if (fam.loading) return <Spinner />
-  if (!all.length) return <Empty icon="💡" title="Nothing new" text="Your teen's task ideas and shout-outs show up here." />
+  if (!all.length) return <Empty icon="idea" title="Nothing new" text="Your teen's task ideas and shout-outs show up here." />
   return (
     <>
       {list.map((x) => ('s' in x && x.s ? <ShoutCard key={x.s.id} shout={x.s} /> : 'i' in x && x.i ? <IdeaCard key={x.i.id} idea={x.i} /> : null))}
@@ -344,6 +357,15 @@ const TEMPLATES: { title: string; credits: number; repeats: 'none' | 'weekly'; p
   { title: 'Track a week of spending', credits: 10, repeats: 'none', proof: 'note', category: 'Money skills' },
   { title: 'Compare prices for something you want', credits: 5, repeats: 'none', proof: 'note', category: 'Money skills' },
 ]
+/** Jobs that earn money outside the family. The credits are for the effort of finding out and trying. */
+const EARNING: typeof TEMPLATES = [
+  { title: 'List three skills someone might pay for', credits: 5, repeats: 'none', proof: 'note', category: 'Earning' },
+  { title: 'Ask a neighbour if they need a hand', credits: 5, repeats: 'none', proof: 'check-in', category: 'Earning' },
+  { title: 'Write a one-page résumé', credits: 10, repeats: 'none', proof: 'check-in', category: 'Earning' },
+  { title: 'Practise three interview questions together', credits: 10, repeats: 'none', proof: 'check-in', category: 'Earning' },
+  { title: 'Sell something you no longer use', credits: 10, repeats: 'none', proof: 'note', category: 'Earning' },
+  { title: 'Check a payslip: hours, pay, tax and super', credits: 5, repeats: 'none', proof: 'note', category: 'Earning' },
+]
 const PROOFS: [Proof, string, string][] = [
   ['none', 'No proof', 'It goes straight to your approval list'],
   ['check-in', 'I’ll check in person', 'You look, then approve'],
@@ -385,6 +407,7 @@ export function AddTaskFlow() {
   useEffect(() => { if (!teenId && current) setTeenId(current.id) }, [current, teenId])
   const teen = fam.teens.find((t) => t.id === teenId)
   const [step, setStep] = useState(1)
+  const [pack, setPack] = useState<'home' | 'earn'>('home')
   const [t, setT] = useState({ title: '', credits: 10, repeats: 'weekly' as 'none' | 'weekly', proof: 'none' as Proof, due: '', category: 'Home' })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -400,6 +423,8 @@ export function AddTaskFlow() {
     say(`Task added — ${teen.nickname} can see it now`)
     tourEvent('task-added')
     close()
+    // The form is gone: keyboard and screen-reader users land on the list's heading, not at the top of the page.
+    window.setTimeout(() => document.querySelector<HTMLElement>('.rd-main h2, h1')?.focus(), 80)
   }
   const footer = step === 1
     ? <button type="button" className="b pri wide" disabled={!t.title.trim() || !teen} onClick={() => setStep(2)}>Next</button>
@@ -416,8 +441,10 @@ export function AddTaskFlow() {
           )}
           <label className="fld"><span>Task name</span><input value={t.title} onChange={(e) => setT({ ...t, title: e.target.value })} placeholder="e.g. Wash the dishes" maxLength={80} /></label>
           <div className="lbl" style={{ marginTop: 18 }}>Or start from an idea</div>
+          <Segments label="Ideas" value={pack} onChange={setPack} items={[{ v: 'home', label: 'Home and study' }, { v: 'earn', label: 'Earning' }]} />
+          {pack === 'earn' && <p className="hint">First steps to earning outside the family. The credits are for the effort, not for what they make.</p>}
           <div className="tpl" data-tour="templates">
-            {TEMPLATES.map((x) => (
+            {(pack === 'earn' ? EARNING : TEMPLATES).map((x) => (
               <button key={x.title} type="button" aria-pressed={t.title === x.title} onClick={() => setT({ ...t, title: x.title, credits: x.credits, repeats: x.repeats, proof: x.proof, category: x.category })}>
                 <span>{x.title}</span><Coin n={x.credits} />
               </button>
@@ -430,7 +457,7 @@ export function AddTaskFlow() {
           <div className="lbl" id="cr-lbl">Credits</div>
           <div className="picks big" role="group" aria-labelledby="cr-lbl">{[5, 10, 15].map((c) => <button key={c} type="button" aria-pressed={t.credits === c} onClick={() => setT({ ...t, credits: c })}>{c}</button>)}</div>
           <label className="fld"><span>Other amount</span><input inputMode="numeric" value={String(t.credits || '')} onChange={(e) => setT({ ...t, credits: Number(e.target.value.replace(/\D/g, '')) || 0 })} /></label>
-          <p className="hint">1 credit stands for $1 of your pledge.</p>
+          <p className="hint">1 credit stands for $1 of the milestone amount you choose.</p>
           <div className="lbl" style={{ marginTop: 18 }}>Repeats</div>
           <Segments label="Repeats" value={t.repeats} onChange={(v) => setT({ ...t, repeats: v })} items={[{ v: 'none', label: 'One-off' }, { v: 'weekly', label: 'Every week' }]} />
         </>

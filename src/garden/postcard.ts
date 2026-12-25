@@ -4,13 +4,14 @@ import * as A from './art'
 import * as M from './model'
 import { buildScene } from './scene'
 
+const STILL = '0 150 600 320'
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 
-export async function postcard(m: M.GardenModel, time: A.TimeOfDay): Promise<string> {
+/** Everything in the garden, as it stands, without the paper around it. */
+function drawing(m: M.GardenModel, time: A.TimeOfDay): string {
   const sky = A.skyColours(time, m.weather)
   const sc = buildScene(m, false, 1), placed = sc.plants, decor = sc.decor
-  let g = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${M.W} ${M.H + 70}" width="1200" height="${(M.H + 70) * 2}">`
-  g += `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".55" stop-color="${sky[1]}"/></linearGradient>`
+  let g = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset=".55" stop-color="${sky[1]}"/></linearGradient>`
   g += `<linearGradient id="gx-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9dcc0"/><stop offset="1" stop-color="#93c59a"/></linearGradient><linearGradient id="gx-mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd394"/><stop offset="1" stop-color="#7fbf74"/></linearGradient><linearGradient id="gx-lawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc46c"/><stop offset="1" stop-color="#4b9a4a"/></linearGradient><pattern id="gx-tex" width="26" height="20" patternUnits="userSpaceOnUse"><path d="M3 15l1-5M7 17l1.5-6M15 9l1-4" stroke="#3f8a3c" stroke-width="1.2" opacity=".55"/></pattern></defs>`
   g += `<rect width="${M.W}" height="${M.H}" fill="url(#sk)"/>`
   if (m.weather === 'rainbow') g += `<g transform="translate(60 40) scale(1.2 1)">${A.RAINBOW_SVG.replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`
@@ -25,6 +26,16 @@ export async function postcard(m: M.GardenModel, time: A.TimeOfDay): Promise<str
   for (const c of sc.creatures) if (c.id !== 'bee') items.push([c.y, `<g transform="translate(${c.x} ${c.y})">${A.CREATURE_SVG[c.id].svg}</g>`])
   items.sort((a, b) => a[0] - b[0]).forEach(([, s]) => { g += s })
   if (time === 'night' || time === 'evening') g += `<rect y="230" width="${M.W}" height="${M.H - 230}" fill="${A.TINT[time]}"/>`
+  return g
+}
+
+/** The same garden as a still picture for the parent's Home: the fence, the first bed and what grows there. */
+export function gardenStill(m: M.GardenModel, time: A.TimeOfDay): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${STILL}">${drawing(m, time)}</svg>`)}`
+}
+
+export async function postcard(m: M.GardenModel, time: A.TimeOfDay): Promise<string> {
+  let g = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${M.W} ${M.H + 70}" width="1200" height="${(M.H + 70) * 2}">${drawing(m, time)}`
   const when = new Date().toLocaleDateString('en-AU', { month: 'long', year: 'numeric' })
   const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!)
   g += `<rect y="${M.H}" width="${M.W}" height="70" fill="#fffdf5"/><text x="24" y="${M.H + 32}" font-family="system-ui, sans-serif" font-size="22" font-weight="700" fill="#13201b">${esc(m.name)}</text><text x="24" y="${M.H + 56}" font-family="system-ui, sans-serif" font-size="14" fill="#5b6b64">${when} · ${plural(m.plants.length, 'kind')} of plant · Level ${m.level}</text>`

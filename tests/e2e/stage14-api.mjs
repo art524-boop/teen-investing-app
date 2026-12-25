@@ -8,6 +8,7 @@
 //   S14_CODE (an open invite code for 1 family), S14_CODE_EXPIRED (an expired one)
 // QUICK=1 skips waiting for the payments job (bank transfer and withdrawal reaching their end state).
 // Never prints PINs, tokens, passwords or codes.
+import './lib/guard.mjs'
 import { createClient } from '@supabase/supabase-js'
 import { createHmac, randomUUID } from 'node:crypto'
 import { env } from './lib/session.mjs'
@@ -104,10 +105,10 @@ const tdob = new Date(Date.now() - 14.5 * 365.25 * 864e5).toISOString().slice(0,
 const t1 = await rpc(pa, 'save_teen_legal', { p_teen: teenId, p: { legal_first_name: 'Jamie', legal_last_name: 'Smith', date_of_birth: tdob, relationship: 'parent' } })
 check(t1.body?.teens?.[0]?.account_name === 'Alex Smith ATF Jamie Smith', 'teen details saved: "Alex Smith ATF Jamie Smith"', JSON.stringify(t1.body))
 await rpc(pa, 'save_tfn_choice', { p_teen: teenId, p_choice: 'not_provided' })
-const docs = await rows(pa, 'legal_documents?select=id,kind,version&needs_acceptance=eq.true&order=version.desc')
+const docs = await rows(pa, 'legal_documents?select=id,kind,version&needs_acceptance=eq.true&kind=neq.fsg&order=version.desc')
 const latest = Object.values(Object.fromEntries((docs.body ?? []).reverse().map((d) => [d.kind, d.id])))
 const acc = await rpc(pa, 'accept_documents', { p_ids: latest })
-check(acc.status === 200 && JSON.stringify(acc.body.missing) === '["submit"]', 'four documents accepted; only Submit left', JSON.stringify(acc.body?.missing ?? acc.body))
+check(acc.status === 200 && JSON.stringify(acc.body.missing) === '["submit"]', 'three documents accepted; only Submit left', JSON.stringify(acc.body?.missing ?? acc.body))
 const sub = await rpc(pa, 'submit_account_opening')
 check(sub.status === 200 && sub.body.identity === 'verified' && sub.body.complete === true, 'submitted: the made-up family is verified by the stub and complete', JSON.stringify(sub.body))
 

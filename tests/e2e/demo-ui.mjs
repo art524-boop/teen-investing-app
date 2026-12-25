@@ -1,6 +1,7 @@
 // Demo family: the parent and teen demo links open straight in (no password or authenticator
 // code), a typed code works, a wrong one is refused, and the two demo phones stay in sync.
 // Run: npm run build && npm run preview, then DEMO_CODE=<the demo code> node tests/e2e/demo-ui.mjs
+import './lib/guard.mjs'
 import { chromium, devices } from '@playwright/test'
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
 const CODE = process.env.DEMO_CODE
@@ -31,11 +32,11 @@ const qc = await ctx('iPhone 13')
 await qc.addInitScript((v) => { try { localStorage.setItem('demoVisit', JSON.stringify({ visit: v })) } catch { /* private mode */ } }, visit) // same copy, no new one
 const q = await qc.newPage()
 await q.goto(APP)
-await q.getByRole('link', { name: /Try the demo family/ }).click()
+await q.getByRole('link', { name: /I have a demo code/ }).click()
 await q.getByLabel('Demo code').fill(CODE.toLowerCase().replace('-', ' '))
 await q.getByRole('button', { name: 'Open as teen' }).click()
 await q.getByRole('heading', { name: "Jamie's garden" }).waitFor({ timeout: 30000 })
-ok(true, 'Start → Try the demo family → typed code (any case, with a space) → teen')
+ok(true, 'Start → I have a demo code → typed code (any case, with a space) → teen')
 await q.goto(`${APP}/demo`)
 await q.getByLabel('Demo code').fill('DEMO-NOPE99')
 await q.getByRole('button', { name: 'Open as parent' }).click()

@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/auth-js'
 import { supabase } from './supabase'
+import { deviceId } from './api'
+import { clearPhone } from './device'
 
 export type Role = 'parent' | 'teen' | 'owner' | null
 
@@ -19,6 +21,9 @@ export interface AuthState {
 }
 
 const AuthContext = createContext<AuthState | null>(null)
+
+let told = ''
+const sessionId = (part: string) => { try { return String(JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))).session_id ?? '') } catch { return '' } }
 
 async function describe(session: Session | null) {
   const meta = (session?.user.app_metadata ?? {}) as Record<string, unknown>
@@ -45,6 +50,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (d.role) {
       try { localStorage.setItem('lastSide', d.role) } catch { /* private mode */ }
     }
+    // Tells the server which phone this log-in is on (a random number), so a new one can be reported.
+    const id = session?.access_token.split('.')[1]
+    const sid = id ? sessionId(id) : ''
+    if (sid && sid !== told && (d.role === 'teen' || (d.role === 'parent' && d.aal === 'aal2'))) {
+      told = sid
+      void supabase.rpc('seen_device', { p_device: deviceId() }).then(() => {}, () => {})
+    }
   }
 
   useEffect(() => {
@@ -62,7 +74,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const signOut = async (to: string) => {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+    clearPhone()
     window.location.replace(to)
   }
 

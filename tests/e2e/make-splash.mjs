@@ -1,4 +1,5 @@
 // Makes the iPhone launch (splash) screens in public/splash from the app icon. Run: node tests/e2e/make-splash.mjs
+import './lib/guard.mjs'
 import { chromium } from '@playwright/test'
 import { readFileSync, writeFileSync } from 'node:fs'
 const svg = readFileSync(new URL('../../public/favicon.svg', import.meta.url), 'utf8')

@@ -1,7 +1,7 @@
 {
   "name": "teen-investing-app",
   "private": true,
-  "version": "0.10.0",
+  "version": "0.11.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,7 +17,7 @@
     "@supabase/auth-js": "^2.119.2",
     "@supabase/postgrest-js": "^2.119.2",
     "@supabase/realtime-js": "^2.119.2",
-    "preact": "^10.27.2",
+    "preact": "^10.29.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

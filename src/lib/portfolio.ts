@@ -2,7 +2,7 @@
 import { useMemo } from 'react'
 import { useInvest } from './investData'
 import { rpc, useCached } from './cache'
-import { cents } from './invest'
+import { cents, type Order } from './invest'
 import { sydDay } from './stats'
 import type { Range } from '../components/rd'
 
@@ -16,7 +16,10 @@ export function usePortfolio(teenId: string) {
   }, [inv.holdings, teenId])
 }
 
-const FROM: Record<Range, number | null> = { '1M': 1, '6M': 6, '1Y': 12, All: null }
+const FROM: Record<Range, number | null> = { '5D': 0, '1M': 1, '6M': 6, '1Y': 12, '5Y': 60, All: null }
+/** The day the teen's first order was bought: how far back their chart can go. */
+export const firstFill = (orders: Order[], teenId: string) => orders.reduce<string | null>((m, o) => (o.teen_id === teenId && o.filled_at && (!m || o.filled_at < m) ? o.filled_at : m), null)?.slice(0, 10) ?? null
+const daysAgo = (n: number) => sydDay(Date.now() - n * 864e5)
 function monthsAgo(n: number) {
   const d = new Date(`${sydDay()}T12:00:00Z`)
   d.setUTCMonth(d.getUTCMonth() - n)
@@ -29,7 +32,7 @@ export function usePortfolioHistory(teenId: string, range: Range) {
   const filledKey = inv.orders.filter((o) => o.teen_id === teenId && o.status === 'filled').length
   const n = FROM[range]
   return useCached<HistPoint[]>(teenId ? `ph:${teenId}:${range}:${sydDay()}:${filledKey}` : null, () =>
-    rpc<HistPoint[]>('portfolio_history', { p_teen: teenId, p_from: n ? monthsAgo(n) : null })
+    rpc<HistPoint[]>('portfolio_history', { p_teen: teenId, p_from: n == null ? null : n ? monthsAgo(n) : daysAgo(7) })
       .then((d) => (d ?? []).map((p) => ({ date: p.date, value: Number(p.value), put_in: Number(p.put_in) }))))
 }
 

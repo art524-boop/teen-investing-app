@@ -2,8 +2,10 @@
 // the live connection (realtime-js) loads on first use, after the first screen is drawn.
 // Storage and the rest of supabase-js aren't used, so they aren't downloaded at all.
 // It keeps supabase-js's storage key, so anyone already signed in stays signed in.
+import { offline, offlineWords } from './net'
 import { AuthClient } from '@supabase/auth-js'
 import { PostgrestClient } from '@supabase/postgrest-js'
+import { clearPhone } from './device'
 import type { RealtimeChannel, RealtimeClient } from '@supabase/realtime-js'
 
 export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string
@@ -38,6 +40,10 @@ const auth = new AuthClient({
   autoRefreshToken: true,
   detectSessionInUrl: true, // picks up the email-confirmation link
 })
+
+/** Where a server function answers. Always Sydney, next to the database, wherever the phone is. (In the address, not a
+ *  header: a header would need every function's permission first.) */
+export const functionUrl = (name: string) => `${URL_}/functions/v1/${name}?forceFunctionRegion=ap-southeast-2`
 
 // Stage 13 Part G: a short timeline of this page's requests (step name and time only, no ids or
 // data), sent with a "slow open" report so a rare slow start can be traced. Last 60 steps.
@@ -84,8 +90,33 @@ let nudgeTimer: number | undefined
 function nudgePush() {
   window.clearTimeout(nudgeTimer)
   nudgeTimer = window.setTimeout(() => {
-    void fetch(`${URL_}/functions/v1/push-dispatch`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: '{}' }).catch(() => {})
+    void fetch(functionUrl('push-dispatch'), { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: '{}' }).catch(() => {})
   }, 1500)
+}
+
+// A log-out someone chose here is expected. Any other end of the session (another phone logged this
+// one out, or the password changed) is explained at the log-in screen.
+let leaving = false, chosen = false
+const endSession = auth.signOut.bind(auth)
+auth.signOut = (o) => { chosen = true; return endSession(o) }
+auth.onAuthStateChange((event) => {
+  if (event === 'SIGNED_IN') { chosen = false; try { sessionStorage.removeItem('logged-out') } catch { /* private mode */ } }
+  if (event === 'SIGNED_OUT' && !chosen && /^\/(parent|teen|owner)(?!\/(login|join|signup|forgot|reset))/.test(window.location.pathname)) signedOutElsewhere()
+})
+function signedOutElsewhere() {
+  if (leaving) return
+  leaving = true
+  const teen = window.location.pathname.startsWith('/teen')
+  void sessionToken().then(async (t) => {
+    let role = teen ? 'teen' : ''
+    try { role = JSON.parse(atob((t ?? '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).app_metadata?.role ?? role } catch { /* no token left */ }
+    // First, so nothing stays behind if the page is reloaded or left half way.
+    const clear = () => { clearPhone(); try { sessionStorage.setItem('logged-out', '1') } catch { /* private mode */ } }
+    clear()
+    await auth.signOut({ scope: 'local' }).catch(() => {})
+    clear() // the reason has to outlast this too: the page may be reloaded before it reaches the login
+    window.location.replace(role === 'teen' ? '/teen/login?out=1' : '/parent/login?out=1')
+  })
 }
 
 /** Every database call carries the signed-in user's token (or the publishable key when signed out). */
@@ -98,10 +129,17 @@ const authFetch: typeof fetch = async (input, init) => {
     return fetch(input, { ...init, headers })
   }
   const name = stepName(input, init?.method ?? 'GET')
+  // Offline: answer at once. Nothing waits to be sent later.
+  if (offline() && (init?.method ?? 'GET') !== 'GET') return new Response(JSON.stringify({ message: offlineWords(name), hint: 'offline', code: 'offline' }), { status: 503, headers: { 'Content-Type': 'application/json' } })
   markStep(`${name} start`)
   let res: Response
   try { res = await send() } catch (e) { markStep(`${name} failed`); throw e }
   markStep(`${name} ${res.status}`)
+  // Logged out from another phone, or the password changed: start again at the log-in screen.
+  if (res.status === 401) {
+    const body = await res.clone().json().catch(() => null) as { hint?: string } | null
+    if (body?.hint === 'signed_out') signedOutElsewhere()
+  }
   if (res.status === 403) {
     const body = await res.clone().json().catch(() => null) as { hint?: string } | null
     if (body?.hint === 'totp_required') {

@@ -7,6 +7,7 @@
 //
 // Needs a confirmed parent with no authenticator yet (a fictional e2e-…@example.com test parent):
 //   APP_URL (default http://localhost:4173), E2E_PASSWORD, E2E_PARENT_C, PW_CHROMIUM (optional), SHOTS (optional)
+import './lib/guard.mjs'
 import { chromium, devices } from '@playwright/test'
 import { createHmac } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
@@ -89,7 +90,7 @@ try {
   check(await p.getByRole('button', { name: X }).count() === 0 && await p.getByRole('button', { name: 'Back to the tour' }).count() === 0, 'no tour on Add teen (it waits for Home)')
 
   // ---------------- back on Home, the tour starts
-  await p.getByRole('link', { name: '← Home' }).click()
+  await p.getByRole('link', { name: 'Home', exact: true }).click()
   const started = await seen(p.getByRole('button', { name: X }), 15000)
   check(started, 'the tour starts once the parent is back on Home')
   check(await seen(p.locator('.tour', { hasText: 'Step 1 of 7' })), 'it starts at step 1 (Add your teen)')

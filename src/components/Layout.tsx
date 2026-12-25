@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from '../lib/router'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
@@ -8,6 +8,24 @@ import { applyUpdate, useUpdateReady } from '../lib/pwa'
 import { useFamilyMaybe } from '../lib/familyData'
 import { demoTail } from '../lib/demo'
 import { APP_NAME } from '../lib/app'
+import { Notice } from './Notice'
+import { offlineLine } from '../lib/net'
+import { Logo } from '../art/Art'
+
+const EntrySide = lazy(() => import('./EntrySide'))
+/** Sign-in, sign-up and joining: the mark on top, and the garden beside the form on wide screens. */
+const ENTRY = /^\/(parent\/(signup|login|two-step|forgot|reset)|teen\/(join|login))$/
+const wideNow = () => typeof window !== 'undefined' && !!window.matchMedia?.('(min-width: 1000px)').matches
+function useWide() {
+  const [wide, setWide] = useState(wideNow)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1000px)')
+    const set = () => setWide(mq.matches)
+    mq.addEventListener('change', set)
+    return () => mq.removeEventListener('change', set)
+  }, [])
+  return wide
+}
 
 /** Every screen: the demo banner (demo family only), the content, and the feedback button. */
 export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen' | 'neutral'; title: string; tabs?: ReactNode; children: ReactNode }) {
@@ -15,12 +33,17 @@ export function Layout({ side, title, tabs, children }: { side: 'parent' | 'teen
   useEffect(() => {
     document.title = `${title} · ${APP_NAME}`
   }, [title])
+  const entry = ENTRY.test(useLocation().pathname) && side !== 'neutral'
+  const wide = useWide()
   return (
-    <div className={`app ${side === 'teen' ? 'teen' : ''} ${tabs ? 'has-tabs' : ''}`}>
+    <div className={`app ${side === 'teen' ? 'teen' : ''} ${tabs ? 'has-tabs' : ''}${entry ? ' entry' : ''}`}>
+      {entry && wide && <Suspense fallback={<div className="entry-side" />}><EntrySide side={side} /></Suspense>}
       <TopBanner />
+      <Notice />
       <OfflineBanner />
       <UpdateBanner />
       <main className="scr" ref={mainRef} id="main">
+        {entry && <div className="entry-brand"><Logo size={36} />{APP_NAME}</div>}
         {children}
         <footer className="scr-foot"><FeedbackButton screen={title} /></footer>
       </main>
@@ -49,7 +72,7 @@ export function useOnline() {
 export function OfflineBanner() {
   const online = useOnline()
   if (online) return null
-  return <div className="offline" role="status">You're offline — changes will sync when you're back.</div>
+  return <div className="offline" role="status">{offlineLine()}</div>
 }
 
 export function UpdateBanner() {

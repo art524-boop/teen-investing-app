@@ -4,6 +4,7 @@
 //
 // Run: npm run build && npx vite preview --port 4183, then
 //   DEMO_CODE=<code> [VISIT=<private copy>] APP=http://localhost:4183 node tests/e2e/fix-milestone-date.mjs
+import './lib/guard.mjs'
 import { chromium } from 'playwright'
 import { demoCopy, signedIn } from './lib/session.mjs'
 
@@ -29,7 +30,7 @@ try {
   for (const timezoneId of ['Australia/Sydney', 'Australia/Perth']) {
     for (const [what, at, want] of cases) {
       const ctx = await signedIn(b, parent, { viewport: { width: 390, height: 844 }, timezoneId })
-      await ctx.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+      await ctx.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
         try {
           const r = await route.fetch()
           const j = await r.json()

@@ -4,16 +4,18 @@
 // tip. The seed jar sits in the sheet's peek strip, so it never covers the garden. In landscape the
 // tabs and jar move to a rail on the left and the sheet becomes a side panel.
 // The parent's "Visit Jamie's garden" is the same garden, read-only, with garden notes.
+import { errorText } from '../../lib/api'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useOnline } from '../../components/Layout'
+import { offlineLine } from '../../lib/net'
 import { SlowStart } from '../../components/SlowStart'
 import { tourEvent } from '../../tour/store'
-import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { currentTopic, useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { rpc } from '../../lib/cache'
-import { money, countdown, sydDayTime } from '../../lib/invest'
-import { describeGarden, growthSteps, wxIconSVG, type GardenState } from '../../lib/garden'
+import { buying, money, countdown, sydDayTime } from '../../lib/invest'
+import { describeGarden, growthSteps, type GardenState } from '../../lib/garden'
 import { monthEnd, monthStart, useGarden } from '../../lib/gardenData'
 import { nextModule, plural, weekStats, weekTip } from '../../lib/stats'
 import { Avatar, Coin, Disclaimer, GardenPic, Icon, Sheet, TabBar, reducedMotion, useTitle, useUi } from '../../components/rd'
@@ -22,11 +24,17 @@ import { REACTIONS, sydneyTime, type GardenModel } from '../../garden/model'
 import type { Fence } from '../../garden/art'
 import { useGardenModel } from '../../garden/useGardenModel'
 import { useGardenEvents } from '../../garden/reactions'
+import { MovedList } from '../../components/Moved'
 import { useMe, useReady } from './common'
+import { SimpleHome } from './Simple'
+import { Pic } from '../../art/Art'
 import '../../garden/home.css'
 
+/** /teen: the garden, or the plainer home a 16 or 17-year-old chose. /teen/garden is always the garden. */
 export default function Garden() {
   const me = useMe()
+  const { pathname } = useLocation()
+  if (me?.simple_home && pathname === '/teen') return <SimpleHome teen={me} />
   return me ? <GardenHome teen={me} /> : <div className="th"><div className="th-loading" aria-busy="true"><SlowStart screen="garden" /></div></div>
 }
 
@@ -154,12 +162,12 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
       await rpc('save_garden', { p_name: p.name ?? null, p_fence: p.fence ?? null, p_layout: p.layout ?? null, p_sounds: null })
       if (p.name) tourEvent('garden-named')
       reload()
-    } catch (e) { setPatch({}); ui.say(e instanceof Error ? e.message : 'Could not save that. Try again.') }
+    } catch (e) { setPatch({}); ui.say(errorText(e)) }
   }, [reload, ui])
   const react = useCallback(async (noteId: string, emoji: string) => {
     const key = REACTIONS.find(([, e]) => e === emoji)?.[0]
     if (!key) return
-    try { await rpc('react_garden_note', { p_note: noteId, p_reaction: key }); reload() } catch (e) { ui.say(e instanceof Error ? e.message : 'Could not send that. Try again.') }
+    try { await rpc('react_garden_note', { p_note: noteId, p_reaction: key }); reload() } catch (e) { ui.say(errorText(e)) }
   }, [reload, ui])
   const makePostcard = async () => {
     setMenu(false)
@@ -169,15 +177,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
 
   const W = g.snap?.weather
   const weatherExtra = W && W.categories.length > 0 ? (
-    <ul className="rows">
-      {W.categories.map((c) => (
-        <li key={c.category} className="row-static">
-          <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: `<svg width="26" height="26" viewBox="0 0 32 32">${wxIconSVG(c.weather)}</svg>` }} />
-          <span className="grow"><b>{c.title}</b><span className="muted clamp2">{c.note}</span></span>
-          {c.pct != null && <span className={c.pct >= 0 ? 'up' : 'down'}>{`${c.pct >= 0 ? '+' : '−'}${Math.abs(c.pct).toFixed(1)}%`}</span>}
-        </li>
-      ))}
-    </ul>
+    <MovedList list={W.categories} />
   ) : null
 
   // Short words on narrow screens; screen readers always hear the full words.
@@ -186,7 +186,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
       <Link className="th-chip" to="/teen/tasks" id="chip-tasks"><Icon n="tasks" size={18} /><span>{ready ? `${plural(ready, 'task')} ready` : 'No tasks ready'}</span></Link>
       <Link className={`th-chip${brief ? ' brief' : ''}`} to={next ? `/teen/learn/m/${next.id}` : '/teen/learn'} id="chip-lesson">
         <Icon n="learn" size={18} />
-        <span>{next ? <>{brief ? <span className="sr-only">Next lesson: </span> : 'Next lesson: '}{next.title}</> : <>{brief ? <span className="sr-only">Lessons: </span> : 'Lessons: '}{brief ? 'All caught up' : 'all caught up'}</>}</span>
+        <span>{next ? <>{brief ? <>Next<span className="sr-only"> lesson</span>: </> : 'Next lesson: '}{next.title}</> : <>{brief ? <span className="sr-only">Lessons: </span> : 'Lessons: '}{brief ? 'All caught up' : 'all caught up'}</>}</span>
       </Link>
     </>
   )
@@ -214,7 +214,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
         <nav className="th-tr" aria-label="Garden shortcuts">
           {land && chips && <div className="th-chips in-row">{chips}</div>}
           {!readOnly && land && !panelFixed && <button type="button" className="th-btn" onClick={() => setSheetOpen(true)} aria-label="Your week, garden variety and money tip" aria-haspopup="dialog"><Icon n="list" size={22} /></button>}
-          {!readOnly && <button type="button" className="th-btn" id="garden-edit" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-label="Edit garden: arrange, postcard, rename"><span aria-hidden="true" className="pen">✎</span></button>}
+          {!readOnly && <button type="button" className="th-btn" id="garden-edit" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-label="Edit garden: arrange, postcard, rename"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-5L16.500 3.500a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L9 19z" /></svg><span aria-hidden="true" className="penw">Edit</span></button>}
           {readOnly
             ? <button type="button" className="th-btn" onClick={() => nav(-1)} aria-label="Close the garden"><Icon n="close" size={22} /></button>
             : <Link to="/teen/me" className="th-av" id="me-open" aria-label="Me: level, badges and settings"><Avatar avatar={teen.avatar ?? 'fox'} size={40} /></Link>}
@@ -246,9 +246,9 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
 
       <Sheet open={menu} onClose={() => setMenu(false)} title="Edit garden">
         <div className="th-menu">
-          <button type="button" className="b wide" onClick={() => { setMenu(false); setArrange(true) }}><span aria-hidden="true">🪴</span> Arrange decorations and fence</button>
-          <button type="button" className="b wide" onClick={() => void makePostcard()}><span aria-hidden="true">🖼️</span> Make a postcard</button>
-          <button type="button" className="b wide" onClick={() => { setMenu(false); setRename(true) }}><span aria-hidden="true">🪧</span> Rename the garden</button>
+          <button type="button" className="b wide" onClick={() => { setMenu(false); setArrange(true) }}>Arrange decorations and fence</button>
+          <button type="button" className="b wide" onClick={() => void makePostcard()}>Make a postcard</button>
+          <button type="button" className="b wide" onClick={() => { setMenu(false); setRename(true) }}>Rename the garden</button>
         </div>
       </Sheet>
       {model && <NameSheet open={rename} name={model.name} onClose={() => setRename(false)} onSave={(n) => { setRename(false); void save({ name: n }) }} />}
@@ -338,9 +338,8 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
   const [past, setPast] = useState(false)
   const now = Date.now() + inv.market.offset
   const open = inv.market.open ? !inv.market.closesAt || now < inv.market.closesAt : now >= inv.market.nextOpen
-  const waiting = inv.orders.filter((o) => o.teen_id === teen.id && o.status === 'waiting')
+  const waiting = inv.orders.filter((o) => o.teen_id === teen.id && buying(o))
   const waitSum = waiting.reduce((a, o) => a + Number(o.amount), 0)
-  const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const wk = weekStats(teen.id, { ledger: fam.ledger, submissions: fam.submissions, orders: inv.orders, progress: fam.progress })
   const topic = currentTopic(teen, fam.topics, fam.modules, fam.progress)
   const tip = weekTip(topic?.id)
@@ -352,10 +351,10 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
       {chips && <nav className="th-chips insheet" aria-label="Next steps">{chips}</nav>}
       {waiting.length > 0 && (() => {
         const head = waiting.length === 1
-          ? `${money(waitSum)} ${byCode[waiting[0].lines?.[0]?.etf_code ?? '']?.short_name ?? ''} on its way`.replace('  ', ' ')
+          ? `${money(waitSum)} on its way to your garden`
           : `${plural(waiting.length, 'order')} on their way · ${money(waitSum)}`
         const sub = open ? 'Buying now: the market is open' : `Ready to plant when the market opens ${sydDayTime(inv.market.nextOpen)} · in ${countdown(Math.max(0, inv.market.nextOpen - now))}`
-        const body = <><span className="seedico" aria-hidden="true">🌱</span><span className="grow"><b>{head}</b><span className="muted one">{sub}</span></span></>
+        const body = <><Pic n="seed" size={30} /><span className="grow"><b>{head}</b><span className="muted one">{sub}</span></span></>
         return readOnly ? <div className="waitbanner" id="waiting-banner">{body}</div> : <Link className="waitbanner" id="waiting-banner" to="/teen/money">{body}</Link>
       })()}
 
@@ -363,11 +362,11 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
         <div className="row"><h2 id="recap-h" className="h3">Your week</h2><span className="muted small">{wk.label}</span></div>
         <ul className="recap-list">
           {wk.credits > 0 && <li><Coin n={wk.credits} /><span>credits earned</span></li>}
-          {wk.tasks > 0 && <li><span className="seedico" aria-hidden="true">✅</span><span>{plural(wk.tasks, 'task')} approved</span></li>}
-          {wk.modules > 0 && <li><span className="seedico" aria-hidden="true">📘</span><span>{plural(wk.modules, 'lesson')} passed</span></li>}
-          {wk.invested > 0 && <li><span className="seedico" aria-hidden="true">🌳</span><span>{money(wk.invested)} invested</span></li>}
-          {wk.waitingCount > 0 && <li><span className="seedico" aria-hidden="true">🌱</span><span>{money(wk.waiting)} waiting for the market ({plural(wk.waitingCount, 'order')})</span></li>}
-          {!wk.credits && !wk.tasks && !wk.modules && !wk.invested && !wk.waitingCount && <li><span>A quiet week so far. Tasks and lessons show up here.</span></li>}
+          {wk.tasks > 0 && <li><Pic n="task" size={30} /><span>{plural(wk.tasks, 'task')} approved</span></li>}
+          {wk.modules > 0 && <li><Pic n="lesson" size={30} /><span>{plural(wk.modules, 'lesson')} passed</span></li>}
+          {wk.invested > 0 && <li><Pic n="tree" size={30} /><span>{money(wk.invested)} invested</span></li>}
+          {wk.waitingCount > 0 && <li><Pic n="seed" size={30} /><span>{money(wk.waiting)} waiting for the market ({plural(wk.waitingCount, 'order')})</span></li>}
+          {!wk.credits && !wk.tasks && !wk.modules && !wk.invested && !wk.waitingCount && <li><span>No tasks or lessons finished yet this week.</span></li>}
         </ul>
       </section>
 
@@ -379,7 +378,7 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
         {tipOpen && tipMod && !readOnly && <Link className="row-link" style={{ padding: '6px 0', minHeight: 44 }} to={`/teen/learn/m/${tipMod.id}`}><span className="grow"><b>Lesson: {tipMod.title}</b></span><Icon n="chev" size={18} /></Link>}
       </section>
 
-      {S && S.plants.length === 0 && (
+      {S && S.plants.length === 0 && !waiting.length && (
         <div className="card">
           <b>Your first plant arrives with your first milestone</b>
           <p className="muted" style={{ marginBottom: readOnly ? 0 : undefined }}>Earn {model.z} credits from tasks, shout-outs and lessons. When {fam.parentName} approves your milestone, it's invested and your first plant appears.</p>
@@ -402,15 +401,20 @@ function NotesSheet({ open, onClose, teen, notes, onChange }: { open: boolean; o
   const emoji = Object.fromEntries(REACTIONS.map(([k, e, w]) => [k, `${e} ${w}`]))
   const send = async () => {
     setBusy(true)
-    try { await rpc('post_garden_note', { p_teen: teen.id, p_body: text.trim() }); setText(''); onChange(); ui.say(`Note left on ${teen.nickname}'s garden sign`) } catch (e) { ui.say(e instanceof Error ? e.message : 'Could not send the note.') } finally { setBusy(false) }
+    try { await rpc('post_garden_note', { p_teen: teen.id, p_body: text.trim() }); setText(''); onChange(); ui.say(`Note left on ${teen.nickname}'s garden sign`) } catch (e) { ui.say(errorText(e)) } finally { setBusy(false) }
+  }
+  const fam = useFamily()
+  const dropGoal = async () => {
+    try { await rpc('remove_goal', { p_teen: teen.id }); await fam.reload(); ui.say('Taken down') } catch (e) { ui.say(errorText(e)) }
   }
   const del = async (id: string) => {
-    try { await rpc('delete_garden_note', { p_note: id }); onChange(); ui.say('Note removed') } catch (e) { ui.say(e instanceof Error ? e.message : 'Could not remove the note.') }
+    try { await rpc('delete_garden_note', { p_note: id }); onChange(); ui.say('Note removed') } catch (e) { ui.say(errorText(e)) }
   }
   const ok = text.trim().length >= 1 && text.trim().length <= 140
   return (
     <Sheet open={open} onClose={onClose} title="Garden notes">
-      <p className="muted">A short note appears on a wooden sign in {teen.nickname}'s garden. {teen.nickname} can react with an emoji.</p>
+      {teen.goal && <div className="row-static" id="teen-goal"><span className="grow"><b className="clamp2">“{teen.goal}”</b><span className="muted one">{teen.nickname}’s own words on the garden sign</span></span><button type="button" className="b sm" onClick={() => void dropGoal()} aria-label={`Take down “${teen.goal}”`}>Take down</button></div>}
+      <p className="muted">A short note appears on a wooden sign in {teen.nickname}'s garden. {teen.nickname} can react with an emoji. Notes only go one way, and you can remove them.</p>
       <label className="fld"><span>Your note ({140 - text.length} characters left)</span><textarea value={text} maxLength={140} rows={3} onChange={(e) => setText(e.target.value)} /></label>
       <button type="button" className="b pri wide" disabled={!ok || busy} onClick={() => void send()}>{busy ? 'Sending…' : 'Leave the note'}</button>
       {notes.length > 0 && <>
@@ -462,5 +466,5 @@ function PastSheet({ open, onClose, teen, now }: { open: boolean; onClose: () =>
 /** Stage 13 Part G: the full-screen garden has no top banner, so offline gets its own small notice. */
 function GardenOffline() {
   const online = useOnline()
-  return online ? null : <div className="rd-offline th-offline" role="status">You're offline. Your garden catches up when you're back.</div>
+  return online ? null : <div className="rd-offline th-offline" role="status">{offlineLine()}</div>
 }

@@ -1,13 +1,14 @@
 # Teen Investing App (working name) — project guide for Claude Code
 
-A gamified family investing app for Australian teens. A parent invests for their teen; the teen earns credits by doing tasks and passing learning modules, and credits unlock milestone investments. This repo is the **test app**: real logins and saved data, but **practice money only** (no broker, no real payments, no real ETF prices). Only the two founders test it for now.
+A family investing app for Australian teens. A parent invests for their teen; the teen earns credits by doing tasks and passing learning modules, and credits unlock milestone investments. It is built as the real product. Until there is a licence, payments, identity checks and orders run through stubs behind interfaces, and prices are examples. No real money moves.
 
-The design reference is `reference/prototype-v6.html` (a single-file prototype). Match its screens, wording, colours and behaviour. Its JavaScript engine (wallet, orders, market clock, milestones, steady plan, modules, garden) is the source of truth for the rules below.
+The first design is `reference/prototype-v6.html`. Where a later decision differs, the decision wins.
 
 ## Read first
-- `docs/decisions.md`: Yesh's product, engagement and security decisions. **They win over this file wherever the two differ** (for example, Stage 14 removes the "practice money" framing below).
+- `docs/decisions.md`: Yesh's product, engagement and security decisions. **They win over this file wherever the two differ.**
 - `docs/handoff.md`: where things stand, how we work, how to test.
-- Stage prompts live in `docs/stages/` (next: `docs/stages/stage-14.md`). Every stage, review and checker report goes in `docs/reports/`.
+- `docs/architecture.md`: the parts, the data map, the jobs, the provider contracts and the settings.
+- Stage prompts live in `docs/stages/` (now: `docs/stages/stage-15.md`). Every stage, review and checker report goes in `docs/reports/`.
 
 ## Stack
 - React + TypeScript + Vite, built as an installable web app (PWA: manifest, service worker, icons).
@@ -24,7 +25,8 @@ The design reference is `reference/prototype-v6.html` (a single-file prototype).
 - Secrets live in Supabase/Netlify environment variables. Nothing secret in the repo. Commit `.env.example`, never `.env`.
 - Ask before creating anything that costs money (paid plans, SMS providers, custom domains).
 - Accessibility: 44px tap targets, visible focus, labels on every input, reduced-motion support, works with a screen reader.
-- Every money screen says "Practice money". Wherever an ETF is named, show a short general-information note.
+- Never say "practice", "demo-only" or "pre-launch" to a real family. Until a licence is in place, public pages, sign-up and money screens carry "Example prices. No real money moves yet." (`licensed` in `app.config.json`). Wherever an ETF is named, show a short general-information note.
+- Test on the local copy (`scripts/local-stack/up.sh`), never on the live database.
 
 ## Autopilot
 Autopilot: on. The Non-negotiable fixer may merge code-only fixes that pass every gate, including the change auditor's Pass. The change auditor may revert only code-only autopilot merges. Stage work, database changes, settings, secrets, legal documents and spending still need Yesh. When real money starts, money and security fixes go back to needing Yesh's approval.
@@ -39,18 +41,19 @@ Autopilot: on. The Non-negotiable fixer may merge code-only fixes that pass ever
 - Parents have `app_metadata.role = 'parent'`. RLS policies use the role and `family_id` from the JWT.
 
 ## Key rules (from v6)
-1. Credits are points; 1 credit stands for $1 of the family's pledge. Earned from tasks, shout-outs and passed modules. **No cap** on credits.
+1. Credits are points; 1 credit stands for $1 of the milestone amount the parent chooses. Earned from tasks, shout-outs and passed modules. **No cap** on credits.
 2. "Not yet" never costs anything; the teen sees the reason and can retry.
-3. Milestones: the parent sets the amount (at least $100, **no upper limit**). Each level needs that many credits. On parent approval, that amount moves from the practice wallet into the milestone plan and the next learning topic unlocks.
-4. Steady plan: parent sets amount, frequency (weekly, fortnightly, monthly), ETF split, and an auto-invest amount (at least $100). Practice money is added on the due day at 9 am Sydney time and invested once the auto-invest amount is reached.
-5. Invest now: buy any listed ETF with free wallet cash. Minimum $50 per ETF (one setting). The parent adds practice money with one Add-money sheet (keypad, no presets); the practice wallet has **no limit**.
+3. Milestones: the parent sets the amount (at least $100, **no upper limit**). Each level needs that many credits. On parent approval, that amount moves from the cash account into the milestone plan and the next learning topic unlocks.
+4. Steady plan: parent sets amount, frequency (weekly, fortnightly, monthly), ETF split, and an auto-invest amount (at least $100). The deposit is collected on the due day at 9 am Sydney time and invested once the auto-invest amount is reached.
+5. Invest now: buy any listed ETF with free wallet cash. Minimum $50 per ETF (one setting). Money arrives by deposit with one Add-money sheet (keypad, no presets).
 6. Market hours: Mon–Fri 10:00–16:00 Sydney time. Inside: fill instantly at the current price. Outside: wait for the next open with a countdown. Waiting orders can be cancelled, except milestone orders. Weekends only (no public holidays yet).
-7. Prices: made-up, one per ETF per trading day, created by a scheduled server job using v6's `priceSource` logic. The app only reads prices from its own database.
+7. Prices: examples, one per ETF per trading day, created by a scheduled server job using v6's `priceSource` logic. The app only reads prices from its own database.
 8. Modules: 10 questions, pass at 8/10, 3 credits on the first pass only. Retakes reshuffle questions and answers.
 9. Teen view: teens always see everything about their own investments in dollars (read-only): value, money put in, growth, each fund, every order, wallet, steady plan and milestone amounts. The garden never shrinks. Weather updates monthly.
 10. Audit log: every approval and money action is recorded (who, what, when, how much). Never edited or deleted.
 
-## Data model (20 tables; create each in the stage that needs it)
+## Data model
+The current tables are in `docs/architecture.md`. The first 20 were:
 families, parents, teens, invites, tasks, task_submissions, task_ideas, shoutouts, credit_ledger, module_attempts, module_progress, milestones, plans, wallets, orders, order_lines, etfs, prices, audit_log, feedback.
 Field lists are in `docs/scope.md`. Holdings are calculated from order_lines. Module questions and the made-up ETF list are seeded from the v6 code.
 
@@ -62,10 +65,10 @@ Field lists are in `docs/scope.md`. Holdings are calculated from order_lines. Mo
 - Every task earns credits (no unpaid task type).
 
 ## Privacy
-- Teen data: nickname, age band (13–17), avatar, username, PIN only. No email, phone, date of birth, photos or location.
+- Teen data: nickname, age band (13–17), avatar, username, PIN. No email, phone, photos or location. The legal name and birth date a licensed account needs are entered by the parent and kept in a locked table.
 - Parent consent is ticked when a teen is added and saved with the date.
 - No ads, no third-party trackers or analytics, no chat, no public profiles.
-- A "Delete our family's data" button removes everything, including auth users.
+- A "Delete our family's data" button removes everything, including auth users. Only if the family ever had money in the app, its money records and the names, birth dates and address they belong to are kept in a locked table for the years the law asks (lawyer to confirm).
 
 ## Stages
 1. Logins and family setup
@@ -77,3 +80,5 @@ Field lists are in `docs/scope.md`. Holdings are calculated from order_lines. Mo
 7. Teens see their investments
 8–12. Polish, living garden, onboarding (see git history)
 13. Engagement, clarity and polish: order flow, garden animals, three ways explained, start screen, push, approve all, trusted tasks, weekly summary, parent PIN
+14. The real version: account opening, deposits and withdrawals, statements, legal documents, invite-only sign-up
+15. The complete app, in five parts (`docs/stages/stage-15.md`)

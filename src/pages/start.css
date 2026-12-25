@@ -165,13 +165,15 @@
 }
 /* Short phones: shorter pictures (their parts scaled to fit), cards only as tall as their words,
    and Back, dots and Next above the card, so none of it hides under the button bar. */
+@media (orientation: portrait) and (max-width: 699px) {
+  .st-deck { display: flex; flex-direction: column; }
+  .st-nav { order: -1; padding: 0 16px 2px; }
+}
 @media (orientation: portrait) and (max-width: 699px) and (max-height: 760px) {
   .s12 .st-brand { margin: 4px 0 2px; }
   .st-h { font-size: 21px; }
   .st-sub { margin: 2px 0 8px; font-size: 13.5px; }
   .st-slide { align-items: flex-start; padding-top: 2px; padding-bottom: 6px; }
-  .st-deck { display: flex; flex-direction: column; }
-  .st-nav { order: -1; padding: 0 16px 2px; }
   .st-scene, .st-scene-g { aspect-ratio: 360 / 132; flex: none; }
   .st-scene.st-scene-how { aspect-ratio: 360 / 150; }
   .st-jar-how { width: 14%; bottom: 4%; left: 6%; }
@@ -185,11 +187,19 @@
   .st-body h2 { font-size: 18px; }
   .st-body p { font-size: 14px; }
 }
+/* Taller phones: the first picture is a little lower, so its button stays above the bar with the example line showing. */
+@media (orientation: portrait) and (max-width: 699px) and (min-height: 761px) and (max-height: 880px) {
+  .st-scene.st-scene-how { aspect-ratio: 360 / 228; flex: none; }
+}
 /* Very short phones (320×568): the slogan and subtitle are read out but not shown, so the cards get the room. */
 @media (orientation: portrait) and (max-width: 699px) and (max-height: 620px) {
   .st-sub, .st-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
   .s12 .st-brand { margin: 2px 0 4px; }
-  .st-side { padding: 3px; margin-bottom: 4px; }
+  /* The example line sits beside the name, on two short lines. */
+  .st-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .st-top .st-brand { flex: none; width: auto; }
+  .s12 .ex-line { flex: 0 1 128px; margin: 0; font-size: 12px; line-height: 1.2; }
+  .st-side { flex: 0 0 100%; padding: 3px; margin-bottom: 4px; }
   .st-scene.st-scene-how { aspect-ratio: 360 / 118; }
   .st-steps { gap: 2px; }
   .st-steps li { line-height: 1.2; }
@@ -223,7 +233,9 @@
   .st-top { display: flex; align-items: center; flex-wrap: wrap; gap: 0 14px; margin: 4px 0 6px; }
   .s12 .st-brand { margin: 0; }
   .s12 .st-h { font-size: 18px; }
-  .s12 .st-sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+  /* The slogan is read out only too: the example line takes its place, on two short lines. */
+  .s12 .ex-line { max-width: 170px; margin: 0; font-size: 12.5px; line-height: 1.25; }
+  .s12 .st-top:has(.ex-line) .st-h, .s12 .st-sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
   .st-side { flex: 1 1 300px; max-width: 420px; margin: 0 0 0 auto; }
   .st-btns { position: sticky; bottom: 0; z-index: 5; margin: 8px -16px 0; padding: 6px 16px calc(6px + env(safe-area-inset-bottom)); gap: 8px;
     background: #fff; box-shadow: 0 -1px 0 var(--line), 0 -8px 16px -8px #0000001f; }
@@ -237,6 +249,8 @@
   .st-scene, .st-scene-g, .st-scene-ctl { flex: none; width: 46%; aspect-ratio: auto; min-height: 200px; }
   .st-body { flex: 1 1 0; min-width: 0; padding: 10px 14px; justify-content: center; }
   .st-btns { grid-template-columns: repeat(3, 1fr); }
+  /* The first card's button stays above the bar, also with a wide fallback font. */
+  [data-card=how] .st-body { justify-content: flex-start; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -249,3 +263,8 @@
 /* ---------- teens: the build-your-garden game (Stage 13b) loads in here; game.css has the rest */
 .st-game-wait { min-height: 320px; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; text-align: center; }
 .st-game-wait p { margin: 0; color: var(--muted); }
+
+/* The smallest phones: a wide fallback font must not push the counter out of its card. */
+@media (max-width: 340px) { .st-count { max-width: 100%; white-space: normal; font-size: 11px; padding: 1px 6px; } }
+.b.sample { background: #fff6dd; border-color: #c99400; color: #5a4100; }
+.b.sample:hover { background: #ffefc2; }

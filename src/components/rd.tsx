@@ -1,16 +1,22 @@
 // Stage 10: the shared parts of the redesigned screens (one job per screen, cards, full-screen
 // flows, sheets for long text, calm rewards). Every Stage 10 screen renders inside .rd-app.
+import { Notice } from './Notice'
+import { useUnread } from '../lib/alerts'
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from '../lib/router'
 import { useFamilyMaybe } from '../lib/familyData'
+import { guardButtons, offlineLine } from '../lib/net'
 import { useOnline } from './Layout'
 import { applyUpdate, useUpdateReady } from '../lib/pwa'
 import { avatarFor } from '../lib/avatars'
+import { Animal, Logo, Pic, type PicName } from '../art/Art'
 import { FLORA, gardenSVG, plantArt, type GardenState, type Weather } from '../lib/garden'
 import { demoTail } from '../lib/demo'
+import { retryFailed } from '../lib/cache'
 import { GENERAL_INFO, GLOSSARY, termsFor, type TermId } from '../lib/glossary'
 import './firsttip.css'
-import { APP_NAME } from '../lib/app'
+import { APP_NAME, showsMoney } from '../lib/app'
+import { ExampleLine } from './ExampleLine'
 
 /* ------------------------------------------------------------------ icons */
 
@@ -86,6 +92,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
     setToast(msg); setAnnounce(msg)
     clearTimeout(t.current); t.current = window.setTimeout(() => setToast(null), 3200)
   }, [])
+  useEffect(() => guardButtons(say), [say])
   const speak = useCallback((msg: string) => { setAnnounce(msg); buzz() }, [])
   // Several screens can hold rewards at once (the quiz, then its result): count the holds.
   const [holds, setHolds] = useState(0)
@@ -121,6 +128,7 @@ export function Banner() {
       {fam?.isDemo
         ? <div className="rd-banner" role="note" id="top-banner"><b>Demo family</b> · {demoTail()}</div>
         : null}
+      <Notice />
       <Offline />
     </>
   )
@@ -130,7 +138,7 @@ function Offline() {
   const ready = useUpdateReady()
   return (
     <>
-      {!online && <div className="rd-offline" role="status">You're offline — changes will sync when you're back.</div>}
+      {!online && <div className="rd-offline" role="status">{offlineLine()}</div>}
       {ready && <div className="rd-upd" role="status"><span>New version ready</span><button type="button" className="b sm" onClick={applyUpdate}>Update</button></div>}
     </>
   )
@@ -140,27 +148,69 @@ export function useTitle(title: string) {
   useEffect(() => { document.title = `${title} · ${APP_NAME}` }, [title])
 }
 
+/** Couldn't load: says so calmly with Try again, never an empty list or a zero that isn't true. */
+export function LoadProblem({ retry }: { retry: () => unknown }) {
+  const [busy, setBusy] = useState(false)
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+  const again = async () => { setBusy(true); retryFailed(); try { await retry() } finally { setBusy(false) } }
+  return (
+    <section className="card" id="load-problem" role="alert">
+      <h2 className="h3" style={{ marginTop: 0 }}>Couldn't load this screen</h2>
+      <p className="muted">{offline ? offlineLine() : "The server didn't answer."} Nothing has changed: the money and orders are as they were.</p>
+      <button type="button" className="b wide" disabled={busy} onClick={again}>{busy ? 'Trying again…' : 'Try again'}</button>
+    </section>
+  )
+}
+/** Grey rows while a list is on its way. */
+export function RowsLoading({ label = 'Loading…', rows = 3, id }: { label?: string; rows?: number; id?: string }) {
+  return (
+    <div aria-busy="true" id={id}>
+      <span className="sr-only" role="status">{label}</span>
+      {Array.from({ length: rows }, (_, k) => (
+        <div key={k} className="card skel-block" aria-hidden="true" style={{ marginBottom: 12 }}><span className="skel" style={{ width: '60%', height: 18 }} /><span className="skel" style={{ width: '80%' }} /></div>
+      ))}
+    </div>
+  )
+}
+/** The family's data never arrived: every screen says so instead of looking empty. */
+function useFamilyProblem() {
+  const fam = useFamilyMaybe()
+  return fam && !fam.loading && !!fam.error && !fam.loaded ? <LoadProblem retry={fam.reload} /> : null
+}
+
+let shownPath = ''
 export function Shell({ side, title, avatar, children, tabs = true, sub, badge }: {
   side: 'parent' | 'teen'; title: string; avatar?: ReactNode; children: ReactNode; tabs?: boolean; sub?: ReactNode
   /** Tab badges: parent Tasks (to approve), teen Tasks (to do). */
   badge?: number
 }) {
   useTitle(title)
+  const h = useRef<HTMLHeadingElement>(null)
+  const { pathname } = useLocation()
+  // A new tab reads out its title, as a full-screen step does. Not on the first screen of a visit.
+  useEffect(() => { if (shownPath && shownPath !== pathname && !document.querySelector('dialog[open], .reward')) h.current?.focus({ preventScroll: true }); shownPath = pathname }, [pathname])
+  const problem = useFamilyProblem()
   return (
     <div className={`rd-app ${side}`}>
       <Banner />
       <header className="rd-top">
         <div className="grow">
-          <h1>{title}</h1>
+          <h1 ref={h} tabIndex={-1}>{title}</h1>
           {sub && <div className="rd-sub">{sub}</div>}
         </div>
         {avatar}
       </header>
-      <main className="rd-main" id="main">{children}</main>
+      <main className="rd-main" id="main">{showsMoney(pathname) && <ExampleLine />}{problem ?? children}</main>
       {tabs && <TabBar side={side} badge={badge} />}
       <Toasts />
     </div>
   )
+}
+
+/** The bell in the top bar: opens the alerts, with a dot and a count when some are new. */
+export function Bell({ to }: { to: string }) {
+  const n = useUnread()
+  return <Link to={to} className="icon-btn bell" id="alerts-open" aria-label={n ? `Alerts, ${n} new` : 'Alerts'}><Icon n="bell" />{n > 0 && <span className="dot" aria-hidden="true" data-n={n > 9 ? '9+' : n} />}</Link>
 }
 
 const PARENT_TABS = [['/parent', 'Home', 'home'], ['/parent/tasks', 'Tasks', 'tasks'], ['/parent/invest', 'Invest', 'invest'], ['/parent/activity', 'Activity', 'activity']]
@@ -168,10 +218,12 @@ const TEEN_TABS = [['/teen', 'Garden', 'garden'], ['/teen/tasks', 'Tasks', 'task
 /** The tab bar. `glass`: see-through over the garden; `rail`: down the left side (landscape garden). */
 export function TabBar({ side, badge, variant }: { side: 'parent' | 'teen'; badge?: number; variant?: 'glass' | 'rail' }) {
   const { pathname } = useLocation()
-  const tabs = side === 'parent' ? PARENT_TABS : TEEN_TABS
-  const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || pathname.startsWith('/parent/teen-view') && to === '/parent' : pathname === to || pathname.startsWith(`${to}/`))
+  const plain = !!useFamilyMaybe()?.teens[0]?.simple_home && side === 'teen'
+  const tabs = side === 'parent' ? PARENT_TABS : plain ? TEEN_TABS.map((t) => (t[0] === '/teen' ? ['/teen', 'Home', 'home'] : t)) : TEEN_TABS
+  const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || (pathname === '/teen/garden' && to === '/teen') || (pathname.startsWith('/parent/teen-view') && to === '/parent') : (to === '/parent/invest' && pathname.startsWith('/parent/statements')) || pathname === to || pathname.startsWith(`${to}/`))
   return (
     <nav className={`rd-tabs ${variant ?? ''}`} aria-label="Main">
+      {!variant && <span className="rail-brand" aria-hidden="true"><Logo size={34} />{APP_NAME}</span>}
       {tabs.map(([to, label, icon]) => (
         <Link key={to} to={to} className={active(to) ? 'on' : undefined} aria-current={active(to) ? 'page' : undefined}>
           <span className="ic"><Icon n={icon} />{label === 'Tasks' && !!badge && <span className="dot" aria-hidden="true">{badge}</span>}</span>
@@ -193,15 +245,19 @@ export function useBack(fallback: string) {
 }
 
 /** Full-screen flow step: Back, a progress bar ("Step 2 of 3") and an optional close. No tabs. */
-export function Flow({ side, title, step, of, onBack, onClose, children, footer, unit = 'Step', noBack }: {
+export function Flow({ side, title, step, of, onBack, onClose, children, footer, unit = 'Step', noBack, wide }: {
   side: 'parent' | 'teen'; title: string; step?: number; of?: number; onBack: () => void; onClose?: () => void
   children: ReactNode; footer?: ReactNode; unit?: string; noBack?: boolean
+  /** Two panes from 1000 px (with <Cols> inside). */
+  wide?: boolean
 }) {
   useTitle(title)
+  const { pathname } = useLocation()
   const h = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { h.current?.focus() }, [title])
+  useEffect(() => { if (!document.querySelector('.reward')) h.current?.focus() }, [title])
+  const problem = useFamilyProblem()
   return (
-    <div className={`rd-app ${side} flow`}>
+    <div className={`rd-app ${side} flow${wide ? ' two-pane' : ''}`}>
       <Banner />
       <header className="rd-flowtop">
         {noBack ? <span style={{ width: 44 }} /> : <button type="button" className="icon-btn" onClick={onBack} aria-label="Back"><Icon n="back" /></button>}
@@ -217,12 +273,19 @@ export function Flow({ side, title, step, of, onBack, onClose, children, footer,
       </header>
       <main className="rd-main flowmain" id="main">
         <h1 className="flowh" tabIndex={-1} ref={h}>{title}</h1>
-        {children}
+        {showsMoney(pathname) && <ExampleLine />}
+        {problem ?? children}
       </main>
-      {footer && <div className="rd-footer">{footer}</div>}
+      {footer && !problem && <div className="rd-footer">{footer}</div>}
       <Toasts />
     </div>
   )
+}
+
+/** Two panes from 1000 px; one after the other on a phone (main first). */
+/** Two columns on a wide screen. `swap`: the side column is the wide one. */
+export function Cols({ children, side, swap, cash }: { children: ReactNode; side: ReactNode; swap?: boolean; cash?: boolean }) {
+  return <div className={`cols${swap ? ' swap' : ''}${cash ? ' cash' : ''}`}><div className="col-main">{children}</div><div className="col-side">{side}</div></div>
 }
 
 export function Toasts() {
@@ -322,7 +385,14 @@ export function Segments<T extends string>({ value, onChange, items, label }: { 
   return (
     <div className="rd-seg" role="tablist" aria-label={label} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       {items.map((it) => (
-        <button key={it.v} type="button" role="tab" aria-selected={value === it.v} onClick={() => onChange(it.v)}>
+        <button key={it.v} type="button" role="tab" aria-selected={value === it.v} tabIndex={value === it.v ? 0 : -1} onClick={() => onChange(it.v)}
+          onKeyDown={(e) => {
+            const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+            if (!d) return
+            e.preventDefault()
+            const i = (items.findIndex((x) => x.v === value) + d + items.length) % items.length
+            onChange(items[i].v); (e.currentTarget.parentElement?.children[i] as HTMLElement | undefined)?.focus()
+          }}>
           {it.label}{!!it.badge && <><span className="segdot" aria-hidden="true">{it.badge}</span><span className="sr-only">({it.badge} {it.word ?? 'waiting'})</span></>}
         </button>
       ))}
@@ -333,8 +403,10 @@ export function Segments<T extends string>({ value, onChange, items, label }: { 
 /** Short lists: show `n`, then "Show more" adds `step` at a time. */
 export function useMore<T>(list: T[], n = 5, step = n) {
   const [k, setK] = useState(n)
-  const more = list.length > k ? <button type="button" className="more-btn" onClick={() => setK(k + step)}>Show more <span className="muted">({list.length - k} more)</span></button> : null
-  return [list.slice(0, k), more] as const
+  // One more is shown at once: a button for a single line isn't worth the tap.
+  const all = list.length <= k + 1
+  const more = !all ? <button type="button" className="more-btn" onClick={() => setK(k + step)}>Show more <span className="muted">({list.length - k} more)</span></button> : null
+  return [all ? list : list.slice(0, k), more] as const
 }
 
 /** "General information, not advice": once, at the bottom of money screens and on order review. */
@@ -344,7 +416,7 @@ export function Disclaimer() {
 
 export function Avatar({ avatar, size = 40, onClick, label }: { avatar: string; size?: number; onClick?: () => void; label?: string }) {
   const a = avatarFor(avatar)
-  const inner = <span className="rd-av" style={{ width: size, height: size, fontSize: size * 0.55, background: a.bg }} aria-hidden={onClick ? true : undefined} role={onClick ? undefined : 'img'} aria-label={onClick ? undefined : a.label}><span aria-hidden="true">{a.emoji}</span></span>
+  const inner = <span className="rd-av" style={{ width: size, height: size, background: a.bg }} aria-hidden={onClick ? true : undefined} role={onClick ? undefined : 'img'} aria-label={onClick ? undefined : a.label}><Animal k={a.key} size="100%" /></span>
   return onClick ? <button type="button" className="av-btn" onClick={onClick} aria-label={label}>{inner}</button> : inner
 }
 
@@ -384,7 +456,8 @@ export function Spark({ values, up }: { values: number[]; up?: boolean }) {
   return <svg className="spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><path d={d} fill="none" stroke={isUp ? 'var(--up)' : 'var(--down)'} strokeWidth="2" strokeLinejoin="round" /></svg>
 }
 
-export function MixBar({ parts }: { parts: { cat: string; title: string; value: number }[] }) {
+export function MixBar({ parts: given }: { parts: { cat: string; title: string; value: number }[] }) {
+  const parts = [...given].sort((a, b) => b.value - a.value || a.title.localeCompare(b.title)) // biggest first, everywhere
   const total = parts.reduce((a, p) => a + p.value, 0) || 1
   const pc = (v: number) => Math.round((v / total) * 100)
   return (
@@ -399,10 +472,10 @@ export function MixBar({ parts }: { parts: { cat: string; title: string; value: 
   )
 }
 
-export function Empty({ icon, title, text, action, id }: { icon: string; title: string; text?: ReactNode; action?: ReactNode; id?: string }) {
+export function Empty({ icon, title, text, action, id }: { icon: PicName; title: string; text?: ReactNode; action?: ReactNode; id?: string }) {
   return (
     <div className="empty card" id={id}>
-      <span className="ei" aria-hidden="true">{icon}</span>
+      <span className="ei" aria-hidden="true"><Pic n={icon} size={72} /></span>
       <b>{title}</b>
       {text && <p className="muted">{text}</p>}
       {action}
@@ -440,18 +513,20 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
   const t0 = dms(data[0].date), t1 = Math.max(dms(data[data.length - 1].date), t0 + 86400000)
   const vals = data.flatMap((d) => series.map((s) => val(d, s.key)))
   const lo0 = Math.min(...vals), hi0 = Math.max(...vals)
-  const zeroBase = series.some((s) => s.step)
-  // Round axis numbers: lo, lo + step, lo + 2 steps, with step 1, 2, 2.5 or 5 × 10^k, covering every point.
-  const top0 = hi0 * 1.02, span = Math.max((zeroBase ? top0 : top0 - lo0) / 2, 0.5)
-  const mag = 10 ** Math.floor(Math.log10(span))
-  let step = 0, lo = 0
-  for (let k = 0; k < 12 && !step; k++) {
-    const m = [1, 2, 2.5, 5][k % 4] * mag * 10 ** Math.floor(k / 4)
+  const stepped = series.find((s) => s.step)
+  const zeroBase = !!stepped
+  // Round axis numbers: two to five equal steps of 1, 2, 2.5 or 5 × 10^k that cover every point and
+  // leave the least empty space above it. A chart of dollars put in starts at zero; a price doesn't have to.
+  const top0 = Math.max(hi0 * 1.02, lo0 + 0.5), room = zeroBase ? top0 : top0 - lo0
+  let best = { lo: 0, step: top0 / 2, n: 2 }
+  const mag = 10 ** Math.floor(Math.log10(room))
+  let gap = Infinity
+  for (const m of [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5].map((k) => k * mag)) {
     const l = zeroBase ? 0 : Math.floor(lo0 / m) * m
-    if (m >= span * 0.9 && l + 2 * m >= top0) { step = m; lo = l }
+    const n = Math.max(2, Math.ceil((top0 - l) / m - 1e-9))
+    if (n <= 5 && n * m < gap - 1e-9) { best = { lo: l, step: m, n }; gap = n * m }
   }
-  if (!step) { step = span; lo = 0 }
-  const hi = lo + 2 * step
+  const { lo } = best, hi = lo + best.n * best.step
   const x = (d: string) => L + ((dms(d) - t0) / (t1 - t0)) * (w - L - Rr)
   const y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B)
   // Ticks: the 1st of each month (or each week when the range is shorter than ~2 months), thinned evenly.
@@ -469,13 +544,13 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
   }
   const every = Math.max(1, Math.ceil(ticks.length / Math.max(1, Math.floor((w - L) / 56))))
   const shown = ticks.filter((_, i) => i % every === 0)
-  const fmtAx = (v: number) => `${unit}${v >= 1000 ? `${(v / 1000).toFixed(v % 1000 ? 1 : 0)}k` : Math.round(v * 100) / 100}`
+  const fmtAx = (v: number) => `${unit}${v >= 10000 ? `${Math.round(v / 100) / 10}k` : (Math.round(v * 100) / 100).toLocaleString('en-AU')}`
   return (
     <div className="tchart-wrap">
       <div className="tchart" ref={ref} style={{ height: H }}>
         <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} role="img" aria-label={summary}>
           <g fontSize="12" fill="#5b6b64" className="ax-y">
-            {[lo, (lo + hi) / 2, hi].map((v, k) => <g key={k}><line x1={L} x2={w - Rr} y1={y(v)} y2={y(v)} stroke="#e8eeea" /><text x={L - 6} y={y(v) + 4} textAnchor="end">{fmtAx(v)}</text></g>)}
+            {Array.from({ length: best.n + 1 }, (_, k) => lo + k * best.step).map((v, k) => <g key={k}><line x1={L} x2={w - Rr} y1={y(v)} y2={y(v)} stroke="#e8eeea" /><text x={L - 6} y={y(v) + 4} textAnchor="end">{fmtAx(v)}</text></g>)}
           </g>
           <g fontSize="12" fill="#5b6b64" className="ax-x">
             {shown.map((t) => <text key={t.d} x={Math.min(Math.max(x(t.d), L + 14), w - Rr - 16)} y={H - 5} textAnchor="middle">{t.t}</text>)}
@@ -483,7 +558,8 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
           {series.map((s) => {
             let p: string
             if (s.step) { p = `M${x(data[0].date)} ${y(val(data[0], s.key))}`; data.forEach((d, i) => { if (i) p += `H${x(d.date).toFixed(1)}V${y(val(d, s.key)).toFixed(1)}` }); p += `H${(w - Rr).toFixed(1)}` }
-            else p = data.map((d, i) => `${i ? 'L' : 'M'}${x(d.date).toFixed(1)} ${y(val(d, s.key)).toFixed(1)}`).join('')
+            // The day money went in, the value steps up with it. A slope there would look like growth.
+            else p = data.map((d, i) => `${i ? (stepped && val(d, stepped.key) !== val(data[i - 1], stepped.key) ? `H${x(d.date).toFixed(1)}V${y(val(d, s.key)).toFixed(1)}` : `L${x(d.date).toFixed(1)} ${y(val(d, s.key)).toFixed(1)}`) : `M${x(d.date).toFixed(1)} ${y(val(d, s.key)).toFixed(1)}`}`).join('')
             const last = data[data.length - 1]
             return (
               <g key={s.key}>
@@ -500,23 +576,50 @@ export function TimeChart({ data, series, summary, height = 170, unit = '$', leg
           {series.map((s) => <li key={s.key}><i className={s.dash ? 'dash' : ''} style={{ borderColor: s.colour, background: s.dash ? 'transparent' : s.colour }} />{s.label}</li>)}
         </ul>
       )}
+      <ChartTable data={data} series={series} unit={unit} />
     </div>
   )
 }
+/** The chart's numbers as a table: up to twelve dates spread over the range, always with the last. */
+function ChartTable({ data, series, unit }: { data: { date: string }[]; series: Series[]; unit: string }) {
+  const [open, setOpen] = useState(false)
+  const n = Math.min(12, data.length)
+  const rows = Array.from({ length: n }, (_, i) => data[n === 1 ? 0 : Math.round((i * (data.length - 1)) / (n - 1))])
+  const num = (v: unknown) => `${unit}${Number(v ?? 0).toLocaleString('en-AU', unit === '$' ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {})}`
+  return (
+    <details className="chart-table" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>Show as a table</summary>
+      {open && <table><thead><tr><th scope="col">Date</th>{series.map((s) => <th key={s.key} scope="col">{s.label}</th>)}</tr></thead>
+        <tbody>{rows.map((d) => <tr key={d.date}><td>{new Date(`${d.date}T00:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</td>{series.map((s) => <td key={s.key}>{num((d as unknown as Record<string, unknown>)[s.key])}</td>)}</tr>)}</tbody></table>}
+    </details>
+  )
+}
 
-/** The same chart ranges everywhere. */
-export const RANGES = ['1M', '6M', '1Y', 'All'] as const
+/** The same chart ranges everywhere. There is one price a trading day, so there is no 1D chart until
+ *  prices within the day exist: it would have nothing to draw. */
+export const RANGES = ['5D', '1M', '6M', '1Y', '5Y', 'All'] as const
 export type Range = typeof RANGES[number]
-export function RangeChips({ value, onChange }: { value: Range; onChange: (v: Range) => void }) {
-  const label: Record<Range, string> = { '1M': '1 month', '6M': '6 months', '1Y': '1 year', All: 'All time' }
+/** Shown only when the data goes back far enough to differ from the range before it. Undefined: not
+ *  known yet; null: there is no data, so there are no ranges. */
+export function rangesSince(since: string | undefined): Range[] {
+  if (!since) return [...RANGES].filter((r) => r !== '5Y')
+  const days = (Date.now() - dms(since)) / 864e5
+  const need: Record<Range, number> = { '5D': 0, '1M': 7, '6M': 30, '1Y': 183, '5Y': 1460, All: 0 }
+  return RANGES.filter((r) => days > need[r])
+}
+export function RangeChips({ value, onChange, since }: { value: Range; onChange: (v: Range) => void; since?: string | null }) {
+  const label: Record<Range, string> = { '5D': '5 trading days', '1M': '1 month', '6M': '6 months', '1Y': '1 year', '5Y': '5 years', All: 'All time' }
+  if (since === null) return null
+  const list = rangesSince(since)
+  const on = list.includes(value) ? value : 'All'
   return (
     <div className="range" role="group" aria-label="Chart range">
-      {RANGES.map((r) => <button key={r} type="button" aria-pressed={value === r} title={label[r]} onClick={() => onChange(r)}>{r}</button>)}
+      {list.map((r) => <button key={r} type="button" aria-pressed={on === r} title={label[r]} onClick={() => onChange(r)}>{r}</button>)}
     </div>
   )
 }
 /** Days back for a range ("1M" is the same rolling month the fund list uses). */
-export const rangeDays = (r: Range) => (r === '1M' ? 30 : r === '6M' ? 183 : r === '1Y' ? 365 : 1e5)
+export const rangeDays = (r: Range) => (r === '5D' ? 7 : r === '1M' ? 30 : r === '6M' ? 183 : r === '1Y' ? 365 : r === '5Y' ? 1826 : 1e5)
 export function sliceRange<T extends { date: string }>(d: T[], r: Range): T[] {
   if (!d.length) return d
   const end = dms(d[d.length - 1].date)
@@ -570,10 +673,16 @@ export function MovingRing({ from, to, max, level, size = 120 }: { from: number;
 export function RewardOverlay({ avatar, live }: { avatar?: string; live?: { credits: number; z: number; level: number } }) {
   const { reward: r, closeReward } = useUi()
   const btn = useRef<HTMLButtonElement>(null)
-  useEffect(() => { if (r) btn.current?.focus() }, [r])
+  // Focus stays on the card's one button while it is open, then goes back to where it was.
+  const came = useRef<HTMLElement | null>(null)
+  useEffect(() => {
+    if (r) { if (!came.current) came.current = document.activeElement as HTMLElement | null; btn.current?.focus(); return }
+    if (came.current?.isConnected) came.current.focus({ preventScroll: true })
+    came.current = null
+  }, [r])
   useEffect(() => {
     if (!r) return
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') closeReward() }
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') closeReward(); if (e.key === 'Tab') { e.preventDefault(); btn.current?.focus() } }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [r, closeReward])
@@ -606,7 +715,7 @@ function RewardArt({ r, avatar, live }: { r: Reward; avatar?: string; live?: { c
   }
   if (r.kind === 'order') return <SeedPlanting />
   if ((r.kind === 'filled' || r.kind === 'plant') && r.cat) return <div className="r-plant"><div className="grow-in"><PlantArt c={r.cat} st={r.kind === 'plant' ? 2 : 5} size={140} /></div>{r.kind === 'plant' && <span className="chip-new">New: {FLORA[r.cat]?.plant}</span>}</div>
-  if (r.kind === 'badge') return <div className="r-badge"><span className="badge-big" aria-hidden="true">{r.badge ?? '🏅'}</span></div>
-  if (r.kind === 'many') return <div className="r-badge"><span className="badge-big" aria-hidden="true">🎉</span></div>
-  return <div className="r-mile"><span className="lvl-big" aria-hidden="true">{avatar ? avatarFor(avatar).emoji : '⭐'}</span></div>
+  if (r.kind === 'badge') return <div className="r-badge"><span className="badge-big" aria-hidden="true"><Pic n={(r.badge as PicName) ?? 'level'} size={104} /></span></div>
+  if (r.kind === 'many') return <div className="r-badge"><span className="badge-big" aria-hidden="true"><Pic n="party" size={104} /></span></div>
+  return <div className="r-mile"><span className="lvl-big" aria-hidden="true">{avatar ? <Avatar avatar={avatar} size={108} /> : <Pic n="level" size={108} />}</span></div>
 }

@@ -12,12 +12,14 @@
 //
 // Needs a confirmed parent with no authenticator yet (see README.md):
 //   APP_URL (default http://localhost:4173), E2E_PASSWORD, E2E_PARENT_C, PW_CHROMIUM (optional), SHOTS (optional)
+import './lib/guard.mjs'
 import { chromium, devices } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { createHmac } from 'node:crypto'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { pauseTour } from './lib/tour.mjs'
 import { openAccount } from './lib/account.mjs'
+import { rightAnswer } from './lib/family.mjs'
 
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
 const PW = process.env.E2E_PASSWORD
@@ -27,11 +29,6 @@ const SYNC_MS = 6000
 if (!PW || !EMAIL) throw new Error('Set E2E_PASSWORD and E2E_PARENT_C')
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
 
-// v6 content: each question is [prompt, correct, wrong, wrong]
-const html = readFileSync(new URL('../../reference/prototype-v6.html', import.meta.url), 'utf8')
-const block = html.slice(html.indexOf('const LC=['), html.indexOf('Object.values(MODS).forEach(m=>{m.v=3'))
-const { MODS } = new Function(`${block}; return { LC, MODS }`)()
-const answerKey = (mod) => new Map(MODS[mod].qs.map(([q, right, wrong]) => [q, { right, wrong }]))
 
 function base32(s) {
   const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
@@ -168,7 +165,7 @@ try {
   check(tabs.length === 4 && ['Garden', 'Tasks', 'Learn', 'Money'].every((n, i) => tabs[i]?.replace(/^\d+\s*/, '').startsWith(n)), `teen tabs: ${tabs.join(' | ')}`)
   check(await seen(t.locator('.gl-jar', { hasText: /0 of 100\s*to Level 1/ })) && await seen(t.locator('#chip-tasks', { hasText: /tasks? ready/ })), 'garden home: seed jar "0 of 100 to Level 1", tasks-ready chip')
   await t.locator('#sheet-toggle').click()
-  check(await seen(t.locator('#money-tip')) && await seen(t.locator('#your-week', { hasText: 'A quiet week so far' })), 'garden sheet: money tip and an empty "Your week"')
+  check(await seen(t.locator('#money-tip')) && await seen(t.locator('#your-week', { hasText: 'No tasks or lessons finished yet' })), 'garden sheet: money tip and an empty "Your week"')
   await t.keyboard.press('Escape')
   await shot(t, 't02-garden')
   await axe(t, 'teen Garden')
@@ -274,12 +271,11 @@ try {
   await closeRewards()
   let coveredMidQuiz = 0
   await t.getByRole('button', { name: 'Skip to the quiz' }).click()
-  const key = answerKey('m1')
   for (let k = 0; k < 10; k++) {
     const h = t.locator('h1.flowh')
     await t.locator('.qopt').first().waitFor()
     const prompt = (await h.innerText()).trim()
-    const right = key.get(prompt)?.right
+    const right = rightAnswer('m1', prompt)
     if (!right) throw new Error(`Unknown question: ${prompt}`)
     await t.locator('.qopt').filter({ has: t.locator('.grow', { hasText: new RegExp(`^${right.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) }).click()
     await t.locator('#quiz-feedback').waitFor()
@@ -366,7 +362,7 @@ try {
   if (filledNow) check(true, 'market open: orders filled straight away (waiting banner not expected)')
   else {
     await synced(twoBanner.filter({ hasText: '2 orders on their way · $150.00' }), 'teen garden: "2 orders on their way · $150.00"')
-    check(/(Arrives|market opens) \w{3} 10:00\s?am · in /i.test(await text(twoBanner)), 'waiting banner: arrival day and countdown', await text(twoBanner))
+    check(await twoBanner.filter({ hasText: /(Arrives|market opens) \w{3}( \d{1,2} \w{3})? 10:00\s?am · in /i }).waitFor({ timeout: 10000 }).then(() => true, () => false), 'waiting banner: arrival day and countdown', await text(twoBanner))
   }
   await closeRewards()
   await shot(t, 't06-garden-waiting')
@@ -397,12 +393,13 @@ try {
 
   // ---------------- milestone: settings, reach 100 credits, approve
   await p.goto(`${APP}/parent/invest/milestones`)
-  await p.getByRole('button', { name: /Set up the milestone plan|Milestone settings/ }).click()
+  await p.getByRole('button', { name: /Set up the milestone plan|Change milestones/ }).click()
   await p.getByLabel(/Amount per level/).fill('100')
   await p.getByLabel('Family perk for the next level').fill('Movie night')
-  const firstFund = await p.locator('.splited select option').nth(1).getAttribute('value')
-  await p.locator('.splited select').selectOption(firstFund)
-  await p.locator('.splited').getByRole('button', { name: 'Add' }).click()
+  await p.locator('#split-add').click()
+  await p.getByRole('dialog', { name: 'Add a fund' }).locator('.rows .row-link').first().click()
+  const docs = p.locator('.ackbox input')
+  if (await docs.count()) await docs.check() // this fund's documents, the first time only
   await p.getByRole('button', { name: 'Save' }).click()
   check(await toast(p, 'Milestone plan saved'), 'milestone plan saved ($100, Movie night)')
   check(/Starting out · 18 of 100 to Level 1/.test(await text(p.locator('.ms-now'))), 'milestone screen: one level line', await text(p.locator('.ms-now')))
@@ -453,9 +450,10 @@ try {
   await tTab('Money')
   await t.locator('#money-total').waitFor()
   check(await t.getByText(/practice money/i).count() === 0, 'teen Money: no "practice money" wording')
-  check(await seen(t.getByText('Growth since start')), 'teen Money: "Growth since start"')
+  check(await seen(t.getByText(/(Up|Down) \$[\d.,]+ .*since start|Nothing invested yet/)), 'teen Money: up or down since start')
   const chips = (await t.getByRole('group', { name: /range/i }).getByRole('button').allInnerTexts().catch(() => [])).map((s) => s.trim())
-  check(chips.join(' ') === '1M 6M 1Y All', `chart ranges: ${chips.join(' · ')}`)
+  // Only ranges with data behind them: none before the first order, never 1D or 5Y without the prices.
+  check(chips.length === 0 || (chips[0] === '5D' && chips.at(-1) === 'All' && !chips.includes('1D') && !chips.includes('5Y')), `chart ranges: ${chips.join(' · ') || 'none yet'}`)
   await shot(t, 't08-money')
   await axe(t, 'teen Money')
   await tTab('Tasks')

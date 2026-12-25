@@ -9,6 +9,7 @@
 // Run: npm run build && npm run preview, then
 //   DEMO_CODE=<the demo code> [VISIT=<private copy token>] node tests/e2e/stage12-help.mjs
 // Uses a private demo copy (24 hours), never the shared demo family. Nothing is bought or changed.
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
@@ -25,7 +26,7 @@ const { session: teen } = await demoCopy('teen', { code, visit })
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
 const seen = (loc, timeout = 8000) => loc.first().waitFor({ timeout }).then(() => true, () => false)
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']
 const axe = async (page, what) => {
@@ -81,7 +82,7 @@ const covered = (page, id) => page.evaluate((id) => {
   // It now sits in the page at the top (nothing to cover) and its words point at the button.
   const inl = await page.locator('.ft[data-tip="invest"]').evaluate((el) => ({ inline: el.classList.contains('ft-inline'), pos: getComputedStyle(el).position }))
   check(inl.inline && ['static', 'relative'].includes(inl.pos), 'Invest tip sits in the page (not floating over rows)', JSON.stringify(inl))
-  check(/Tap Invest at the bottom/.test(box?.text ?? ''), `Invest tip names the Invest button: "${box?.text}"`)
+  check(/Tap Buy a fund to choose/.test(box?.text ?? ''), `Invest tip names the Invest button: "${box?.text}"`)
   const cov = await covered(page, 'invest')
   check(!!cov && cov.length === 0, 'Invest tip covers no button or row (the Milestones row is clear)', JSON.stringify(cov))
   check(await page.evaluate(() => !document.activeElement || document.activeElement === document.body || !document.activeElement.closest('.ft')), 'tip does not take focus')
@@ -121,8 +122,8 @@ const covered = (page, id) => page.evaluate((id) => {
   check(await tip(page, 'orders').count() === 0, 'Orders tip hides with "Got it"')
 
   // ------------------------------------------------------------------ 3. ⓘ: Words to know, See all words → full glossary
-  await page.getByRole('button', { name: 'About: When orders buy' }).click()
-  const sheet = page.getByRole('dialog', { name: 'When orders buy' })
+  await page.getByRole('button', { name: 'About: When orders go through' }).click()
+  const sheet = page.getByRole('dialog', { name: 'When orders go through' })
   check(await seen(sheet.getByRole('heading', { name: 'Words to know' })), 'Orders ⓘ sheet: "Words to know" under its own text')
   check(await seen(sheet.getByText('Market hours', { exact: true })), 'Orders ⓘ: shows "Market hours"')
   await page.goto(`${APP}/parent/invest/funds`)
@@ -174,8 +175,8 @@ const covered = (page, id) => page.evaluate((id) => {
   await page.waitForTimeout(1200)
   check(await page.locator('.ft[data-tip="learn"]').count() === 0, 'teen Learn tip stays hidden once dismissed')
   await page.goto(`${APP}/teen/money`)
-  await page.getByRole('button', { name: 'About: Where your money comes from' }).click()
-  check(await seen(page.getByRole('dialog', { name: 'Where your money comes from' }).getByRole('heading', { name: 'Words to know' })), 'teen Money ⓘ sheet: "Words to know"')
+  await page.getByRole('button', { name: 'About: How your money gets invested' }).click()
+  check(await seen(page.getByRole('dialog', { name: 'How your money gets invested' }).getByRole('heading', { name: 'Words to know' })), 'teen Money ⓘ sheet: "Words to know"')
   await ctx.close()
 }
 
@@ -213,11 +214,11 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [768, 1024], [844, 390
   await t.page.screenshot({ path: `${SHOTS}/empty-teen-activity-390.png` })
   await t.ctx.close()
   // Parent Orders with no orders: the empty state offers "Buy a fund".
-  const noOrders = async (page) => page.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+  const noOrders = async (page) => page.route(/\/rpc\/(orders_page|invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
     try {
       const r = await route.fetch(); const j = await r.json()
-      if (j) j.orders = []
-      await route.fulfill({ response: r, json: j })
+      if (j) { j.orders = []; if (j.rows) j.rows = [] }
+      await route.fulfill({ response: r, json: Array.isArray(j) ? [] : j })
     } catch { await route.continue().catch(() => {}) } // the page closed while it was on its way
   })
   const o = await open(parent, 390, 844, '/parent/invest/orders', { route: noOrders })
@@ -232,7 +233,7 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [768, 1024], [844, 390
 {
   // Hold the teen's numbers back for 3 s: grey placeholders show, never "No funds yet" or $0.00.
   const slow = async (page) => {
-    for (const fn of ['teen_investments', 'invest_snapshot']) {
+    for (const fn of ['teen_investments', 'family_investments', 'market_snapshot']) {
       await page.route(`**/rest/v1/rpc/${fn}`, async (route) => { await new Promise((r) => setTimeout(r, 3000)); await route.continue() })
     }
   }

@@ -13,6 +13,8 @@
 // when the screen is hidden or the garden is off screen; reduced motion shows a still scene.
 // Every tappable thing is a real <button> whose tap pad sits above all the artwork (scene.ts keeps
 // pads apart), so nothing can ever cover something you can tap.
+import { ExampleLine } from '../components/ExampleLine'
+import { Link } from '../lib/router'
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import * as A from './art'
@@ -196,6 +198,8 @@ let fxSeq = 0
 const STAGE_IS = ['a seedling', 'a sprout', 'young', 'mature', 'flourishing']
 const animalName = (id: string) => id === 'butterfly' ? 'Butterfly' : VISITORS.find((v) => v.id === id)?.name ?? M.CREATURES.find((c) => c.id === id)?.name ?? 'Visitor'
 /** "Your banksia is planted!" / "Your gum tree grew!" */
+/** Approved, but the order hasn't filled yet: nothing is planted until it does. */
+const APPROVED_WAITING = 'Your milestone is approved, planting when the market opens'
 const spotLine = (c: A.Cat, isNew: boolean) => `Your ${A.SPECIES[c].name.toLowerCase()} ${isNew ? 'is planted' : 'grew'}!`
 
 /* ------------------------------------------------------------------ rain, stars and fireflies: one canvas */
@@ -721,8 +725,8 @@ export function LiveGarden(props: GardenProps) {
           const lead = e.cats.find((c) => !d.plants.some((p) => p.category === c)) ?? e.cats[0]
           const lp = lead ? plantAt(target, lead) : null
           if (lead && lp) spotlight(lp, spotLine(lead, !d.plants.some((p) => p.category === lead)))
-          setToast(`Level ${target.level}!${e.bed ? ' A new garden bed opened.' : ''}`)
-          setSay(`Level ${target.level}! Your milestone was planted${names ? ` in ${names}` : ''}.${e.bed ? ' A new garden bed opened.' : ''}`)
+          setToast(`Level ${target.level}!${names ? '' : ` ${APPROVED_WAITING}.`}${e.bed ? ' A new garden bed opened.' : ''}`)
+          setSay(`Level ${target.level}! ${names ? `Your milestone was planted in ${names}` : APPROVED_WAITING}.${e.bed ? ' A new garden bed opened.' : ''}`)
           await sleep(2200)
         } else if (e.t === 'fill') {
           const p = plantAt({ ...d, plants: target.plants, level: target.level }, e.w.category)
@@ -807,7 +811,7 @@ export function LiveGarden(props: GardenProps) {
       const e = evs[evs.length - 1]
       flash(e.t === 'credits' ? `${plural(e.n, 'seed')} in the jar: ${model.credits} of ${model.z} to Level ${model.level + 1}.`
         : e.t === 'full' ? `Level ${model.level + 1} reached — waiting for ${model.parent}`
-        : e.t === 'approve' ? `Level ${model.level}! ${e.cats[0] ? spotLine(e.cats[0], !prev.plants.some((p) => p.category === e.cats[0])) : 'Your milestone was planted.'}` : e.t === 'fill' ? `${e.w.title} arrived. ${spotLine(e.w.category, !prev.plants.some((p) => p.category === e.w.category))}`
+        : e.t === 'approve' ? `Level ${model.level}! ${e.cats[0] ? spotLine(e.cats[0], !prev.plants.some((p) => p.category === e.cats[0])) : `${APPROVED_WAITING}.`}` : e.t === 'fill' ? `${e.w.title} arrived. ${spotLine(e.w.category, !prev.plants.some((p) => p.category === e.w.category))}`
         : e.t === 'water' ? `Steady plan day: ${money(model.steadyAmount)} added.` : e.t === 'topic' ? `Topic finished: ${M.TOPIC_NAMES[e.topic]}.`
         : e.t === 'lesson' ? 'Lesson passed — 3 seeds for your jar' : `New note from ${model.parent}`)
       return
@@ -1015,6 +1019,8 @@ export function LiveGarden(props: GardenProps) {
   // A mouse wheel turns the page sideways (the garden only scrolls sideways).
   const onWheel = (e: React.WheelEvent) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && scroller.current) scroller.current.scrollLeft += e.deltaY }
 
+  const goalSay = m.goal ? `. Growing towards: ${m.goal}` : ''
+  const goalLine = m.goal ? <small>Growing towards: {m.goal}</small> : null
   const bedEls = M.BEDS.map((b) => {
     const isOpen = m.level >= b.level
     const k = `bed-${b.id}`
@@ -1083,9 +1089,9 @@ export function LiveGarden(props: GardenProps) {
       <Ambient w={size.w} h={size.h} rain={m.weather === 'rain'} time={time} paused={paused} reduced={!!reduced} skyBottom={skyH} lawnTop={top + M.LAWN * s} />
       <div ref={labelsRef} className="gl-labels">
         {readOnly
-          ? <div className="gl-lbl gate" data-x={M.GATE[0]} data-y={GATE_LABEL_Y} role="img" aria-label={`Garden sign: ${m.name}`}><span>{m.name}</span></div>
-          : <button type="button" className="gl-lbl gate" data-x={M.GATE[0]} data-y={GATE_LABEL_Y} onClick={() => open({ k: 'name' })} aria-label={`Garden sign: ${m.name}. Rename your garden`}><span>{m.name}</span></button>}
-        {scene.locks.map(({ b }) => <div key={b.id} className="gl-lbl lock" data-x={b.x} data-y={b.y - 30} aria-hidden="true">Level {b.level}</div>)}
+          ? <div className="gl-lbl gate" data-x={M.GATE[0]} data-y={GATE_LABEL_Y} role="img" aria-label={`Garden sign: ${m.name}${goalSay}`}><span>{m.name}{goalLine}</span></div>
+          : <button type="button" className="gl-lbl gate" data-x={M.GATE[0]} data-y={GATE_LABEL_Y} onClick={() => open({ k: 'name' })} aria-label={`Garden sign: ${m.name}${goalSay}. Change your sign`}><span>{m.name}{goalLine}</span></button>}
+        {scene.locks.map(({ b }) => <div key={b.id} className="gl-lbl lock" data-x={b.x} data-y={b.y - 30} aria-hidden="true"><svg width="11" height="12" viewBox="0 0 11 12"><path d="M3 5V3.4a2.5 2.5 0 0 1 5 0V5" fill="none" stroke="currentColor" strokeWidth="1.6" /><rect x="1.2" y="5" width="8.6" height="6.4" rx="1.4" fill="currentColor" /></svg> New bed at Level {b.level}</div>)}
         {m.waiting.length > 0 && (
           <div className="gl-tag" data-x={M.TRAY[0]} data-y={M.TRAY[1] - 68} data-lean="0.6" aria-hidden="true">
             <b>{m.waiting.length === 1 ? m.waiting[0].title : `${m.waiting.length} orders`}</b>
@@ -1097,9 +1103,9 @@ export function LiveGarden(props: GardenProps) {
       <div className="gl-fx" aria-hidden="true">{fx.map((f) => <FxEl key={f.id} f={f} />)}</div>
 
       {/* floating: weather, pan arrows, toast (the host adds the rest) */}
-      <button type="button" className="gl-wx" style={{ left: ins.left + 10 }} onClick={() => open({ k: 'weather' })} aria-haspopup="dialog" aria-label={`Weather: ${M.WEATHER_WORDS[m.weather].name} so far in ${m.monthLabel}${m.weather === 'rain' ? ', rain is watering the garden' : ''}. What it means`}>
+      <button type="button" className="gl-wx" style={{ left: ins.left + 10 }} onClick={() => open({ k: 'weather' })} aria-haspopup="dialog" aria-label={`Weather: ${M.WEATHER_WORDS[m.weather].name} this month${m.weather === 'rain' ? ', rain is watering the garden' : ''}. What it means`}>
         <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true" dangerouslySetInnerHTML={{ __html: A.WX_ICON[m.weather] }} />
-        <span aria-hidden="true">{M.WEATHER_WORDS[m.weather].name}{props.compactWx ? '' : m.weather === 'rain' ? ' · watering' : ` so far in ${m.monthLabel}`}</span>
+        <span aria-hidden="true">{M.WEATHER_WORDS[m.weather].name}{props.compactWx ? '' : m.weather === 'rain' ? ' · watering' : ' this month'}</span>
       </button>
       {canPan && !arranging && <>
         <button type="button" className="gl-hud gl-pan l" style={{ left: ins.left + 8, top: ins.top + 4 }} onClick={() => panBy(-1)} aria-label="Look left"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" /></svg></button>
@@ -1126,15 +1132,18 @@ export function LiveGarden(props: GardenProps) {
               </div>
             </div>
             <p className="small muted">Plants grow with deposits and time held — never with price, so your garden never shrinks.</p>
+            {plantSel.held === false && <p className="note info" id="plant-not-held">This fund isn’t held any more. The plant stays, with everything it grew.</p>}
+            <ExampleLine />
             <ul className="rows ps-rows">
               <li className="row-static"><span className="grow">Planted</span><b>{fullDate(plantSel.since)}</b></li>
               {plantSel.value != null && <li className="row-static"><span className="grow">Value now</span><b>{money(plantSel.value)}</b></li>}
               {plantSel.putIn != null && <li className="row-static"><span className="grow">Money put in</span><b>{money(plantSel.putIn)}</b></li>}
             </ul>
             {plantSel.fed && <><h3 className="h3" style={{ marginTop: 14 }}>How it was fed</h3>
-              {plantSel.fedBy && <SourceSplit compact parts={plantSel.fedBy} id="plant-sources" title="Where this plant's money came from" />}
+              {plantSel.fedBy && <SourceSplit compact parts={plantSel.fedBy} id="plant-sources" title="How this plant's money was invested" />}
               <ul className="rows ps-rows ps-fed">{plantSel.fed.slice(0, 12).map((f, i) => <li key={i} className="row-static"><span className="grow">{f.label}<span className="muted small one">{fullDate(f.date)}</span></span><b>{money(f.amount)}</b></li>)}</ul>
-              {plantSel.fed.length > 12 && <p className="small muted" style={{ margin: '6px 0 0' }}>and {plural(plantSel.fed.length - 12, 'earlier deposit')}. Every order is in Money.</p>}</>}
+              {plantSel.fed.length > 12 && <p className="small muted" style={{ margin: '6px 0 0' }}>and {plural(plantSel.fed.length - 12, 'earlier deposit')}. Every order is in Money.</p>}
+              {plantSel.sold && <p className="small muted" id="plant-sold" style={{ margin: '6px 0 0' }}>{money(plantSel.sold)} of this fund was sold later, so less is held now. The plant keeps its size.</p>}</>}
             <div className="ps-actions">
               {plantSel.lesson && <button type="button" className="b wide" onClick={() => { setSheet(null); props.onLesson?.(plantSel.lesson!.id) }}>Learn about this fund</button>}
               {plantSel.etfs[0] && <button type="button" className="b pri wide" onClick={() => { setSheet(null); props.onFund?.(plantSel.etfs[0]) }}>See fund</button>}
@@ -1171,15 +1180,15 @@ export function LiveGarden(props: GardenProps) {
         {sheet?.k === 'jar' && <>
           <div className="jar-big"><Svg svg={A.jarSVG(m.pending ? 1 : pctNext, m.pending)} w={70} h={95} vb="0 0 70 95" /></div>
           <p className="center"><b>{m.pending ? `Level ${m.level + 1} reached` : `${m.credits} of ${m.z} seeds`}</b><br /><span className="muted">{m.pending ? `Waiting for ${m.parent} to approve` : `to Level ${m.level + 1}`}</span></p>
-          <p className="small muted">Every credit you earn from tasks, shout-outs and lessons is a seed. When the jar is full, {m.parent} approves your milestone and the jar plants {money(m.z)} in your garden. 1 credit stands for $1 of the family's pledge.</p>
+          <p className="small muted">Every credit you earn from tasks, shout-outs and lessons is a seed. When the jar is full, {m.parent} approves your milestone and the jar plants {money(m.z)} in your garden. 1 credit stands for $1 of the milestone amount your parent chooses.</p>
         </>}
       </GSheet>
-      <GSheet open={sheet?.k === 'weather'} title={`${M.WEATHER_WORDS[m.weather].name} so far in ${m.monthLabel}`} onClose={() => setSheet(null)}>
-        {sheet?.k === 'weather' && <><p className="muted">{m.weatherLine || M.WEATHER_WORDS[m.weather].line} The weather shows how markets moved this calendar month and changes once a month. Your plants keep growing either way — the garden never shrinks.</p>{props.weatherExtra}<p className="hint">Example market notes. General information, not advice.</p></>}
+      <GSheet open={sheet?.k === 'weather'} title={`${M.WEATHER_WORDS[m.weather].name} this month`} onClose={() => setSheet(null)}>
+        {sheet?.k === 'weather' && <><p className="muted">{m.weatherLine || M.WEATHER_WORDS[m.weather].line} The weather is set on the 1st from how markets moved in {m.monthLabel || 'the month before'}, then stays the same all month. Your plants keep growing either way — the garden never shrinks.</p>{props.weatherExtra}<p className="hint">Example market notes. General information, not advice.</p></>}
       </GSheet>
       <GSheet open={sheet?.k === 'tray'} title="Seedling tray" onClose={() => setSheet(null)}>
         {sheet?.k === 'tray' && <>
-          <p className="muted">Orders wait here until the market opens (Mon–Fri, 10 am–4 pm Sydney). When one is bought, its seedling is planted.</p>
+          <p className="muted">Orders wait here until the market opens (trading days, 10 am–4 pm Sydney time). When one is bought, its seedling is planted.</p>
           <ul className="rows ps-rows">{m.waiting.map((w) => <li key={w.id} className="row-static"><span className="grow"><b>{w.title}</b><span className="muted small one">{marketOpen ? 'Planting now: the market is open' : `Ready to plant when the market opens ${dayTime(w.opensAt)} · in ${countdown(w.opensAt - now)}`}</span></span><b>{money(w.amount)}</b></li>)}</ul>
         </>}
       </GSheet>
@@ -1221,6 +1230,7 @@ export function NameSheet({ open, name, onClose, onSave }: { open: boolean; name
     <GSheet open={open} title="Name your garden" onClose={onClose}>
       <label className="fld"><span>Garden name (shown on the gate)</span><input value={v} maxLength={24} onChange={(e) => setV(e.target.value)} /></label>
       <p className="hint">2 to 24 characters. Only your family sees it.</p>
+      <p style={{ margin: '0 0 10px' }}><Link to="/teen/me/garden-name">Add what you’re growing towards</Link></p>
       <button type="button" className="b pri wide" disabled={!ok} onClick={() => onSave(v.trim())}>Save name</button>
     </GSheet>
   )
@@ -1230,7 +1240,7 @@ export function NameSheet({ open, name, onClose, onSave }: { open: boolean; name
 export function DiversityCard({ m }: { m: M.GardenModel }) {
   const [open, setOpen] = useState(false)
   const n = m.plants.length
-  const line = n === 0 ? 'No plants yet — your first arrives with your first milestone' : n === 1 ? '1 kind of plant so far' : `${n} kinds of plant — ${n >= 4 ? 'bees love variety' : n >= 3 ? 'more variety, more visitors' : 'a good start'}`
+  const line = n === 0 ? m.waiting?.length ? 'Your first plant is on its way' : 'No plants yet. Your first comes with your first investment' : n === 1 ? '1 kind of plant so far' : `${n} kinds of plant — ${n >= 4 ? 'bees love variety' : n >= 3 ? 'more variety, more visitors' : 'a good start'}`
   return (
     <section className="card gl-div" aria-labelledby="div-h">
       <div className="row"><h2 id="div-h" className="h3" style={{ margin: 0 }}>Garden variety</h2><button type="button" className="info-btn" onClick={() => setOpen(true)} aria-label="About garden variety"><span aria-hidden="true">i</span></button></div>

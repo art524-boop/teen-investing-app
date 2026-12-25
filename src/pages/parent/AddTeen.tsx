@@ -53,7 +53,7 @@ export default function AddTeen() {
 
   return (
     <Layout side="parent" title="Add a teen">
-      <p><Link to="/parent">← Home</Link></p>
+      <p><Link className="backlink" to="/parent">Home</Link></p>
       <h1>Add a teen</h1>
       <p className="lead">Your teen gets a nickname, avatar, username and PIN. When you open their account you add their legal name and date of birth; your teen never sees those.</p>
       <form onSubmit={submit} noValidate data-tour="teen-form">

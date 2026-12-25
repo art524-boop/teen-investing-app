@@ -2,7 +2,8 @@
 // The server asks for it (hint "totp_required") before account-opening changes; the request is
 // sent again once the code is verified (see onTotpRequired in supabase.ts).
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { onTotpRequired, supabase } from './supabase'
+import { onTotpRequired } from './supabase'
+import { verifyCode } from './mfa'
 import { errorText } from './api'
 import { Sheet } from '../components/rd'
 import { PinInput } from '../components/ui'
@@ -27,16 +28,12 @@ function TotpSheet({ open, onDone }: { open: boolean; onDone: (ok: boolean) => v
     if (c.length !== 6 || busy) return
     setBusy(true); setErr('')
     try {
-      const { data, error } = await supabase.auth.mfa.listFactors()
-      if (error) throw error
-      const f = data?.totp.find((x) => x.status === 'verified')
-      if (!f) throw new Error('No authenticator app is set up for this account.')
-      const { error: ve } = await supabase.auth.mfa.challengeAndVerify({ factorId: f.id, code: c })
-      if (ve) throw ve
+      const wrong = await verifyCode(c)
+      if (wrong) { setCode(''); setErr(wrong); return }
       onDone(true)
     } catch (e) {
       setCode('')
-      setErr(/invalid|expired/i.test(errorText(e)) ? 'That code didn’t work. Codes change every 30 seconds: try the newest one.' : errorText(e))
+      setErr(errorText(e))
     } finally { setBusy(false) }
   }
   return (

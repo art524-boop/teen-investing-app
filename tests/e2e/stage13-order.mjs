@@ -6,6 +6,7 @@
 //
 // Run: npm run build && npx vite preview --port 4183, then
 //   DEMO_CODE=<code> [VISIT=<private copy>] APP=http://localhost:4183 [SHOTS=<folder>] node tests/e2e/stage13-order.mjs
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
@@ -40,8 +41,8 @@ async function open(session, path, opts = {}) {
   if (path) await page.goto(`${APP}${path}`)
   return { ctx, page }
 }
-/** Move the market's clock in the app (the invest_snapshot answer), as sceneTime does. */
-const marketRoute = (m) => async (ctx) => ctx.route('**/rest/v1/rpc/invest_snapshot', async (route) => {
+/** Move the market's clock in the app (the market answer), as sceneTime does. */
+const marketRoute = (m) => async (ctx) => ctx.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
   try { const r = await route.fetch(); const j = await r.json(); if (j?.market) Object.assign(j.market, m); await route.fulfill({ response: r, json: j }) } catch { await route.continue().catch(() => {}) }
 })
 
@@ -214,7 +215,7 @@ try {
   // ------------------------------------------------------------------ C2 + C3: steady plan and milestones explained; Show me saves nothing
   for (const [path, id, sentence, title, show] of [
     ['/parent/invest/steady', 'steady', /^Adds the same amount on a schedule and invests it automatically\.$/, 'How the steady plan works', 'Show me how it builds up'],
-    ['/parent/invest/milestones', 'milestones', new RegExp(`^Invests a set amount each time ${T.nickname} earns enough credits\\.$`), 'How milestones work', 'Show me a level'],
+    ['/parent/invest/milestones', 'milestones', new RegExp(`^Invests a set amount each time ${T.nickname} earns enough credits\\.$`), 'How milestones work', 'See how a level works'],
   ]) {
     const writes = []
     const { ctx, page } = await open(parent, path, { route: (c) => c.route(/rpc\/(save_|approve_|invest_now|request_deposit|cancel_)/, (r) => { writes.push(r.request().url()); return r.continue() }) })
@@ -242,7 +243,7 @@ try {
   // ------------------------------------------------------------------ G1: placeholders, nothing jumps
   {
     let hold = 5000
-    const { ctx, page } = await open(parent, null, { route: (c) => c.route('**/rest/v1/rpc/invest_snapshot', async (r) => { const res = await r.fetch().catch(() => null); await sleep(hold); if (res) await r.fulfill({ response: res }).catch(() => {}); else await r.continue().catch(() => {}) }) })
+    const { ctx, page } = await open(parent, null, { route: (c) => c.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, async (r) => { const res = await r.fetch().catch(() => null); await sleep(hold); if (res) await r.fulfill({ response: res }).catch(() => {}); else await r.continue().catch(() => {}) }) })
     await page.addInitScript(() => {
       window.__flash = []
       new MutationObserver(() => {
@@ -290,7 +291,7 @@ try {
   // "No steady plan" or an empty list, which would read as if something had been lost).
   {
     let fail = true
-    const { ctx, page } = await open(parent, null, { route: (c) => c.route('**/rest/v1/rpc/invest_snapshot', (r) => (fail ? r.fulfill({ status: 500, json: { code: '57014', message: 'canceling statement due to statement timeout' } }) : r.continue())) })
+    const { ctx, page } = await open(parent, null, { route: (c) => c.route(/\/rpc\/(invest_snapshot|market_snapshot|family_investments)$/, (r) => (fail ? r.fulfill({ status: 500, json: { code: '57014', message: 'canceling statement due to statement timeout' } }) : r.continue())) })
     for (const [path, wrong] of [['/parent/invest', /Add your teen first|\$0\.00/], ['/parent/invest/funds', /0 funds/], ['/parent/invest/etf/EX07', /Fund not found/], ['/parent/invest/orders', /No orders yet/], ['/parent/invest/steady', /No steady plan/], ['/parent/invest/milestones', /No milestone plan/]]) {
       await page.goto(`${APP}${path}`)
       const ok = await seen(page.locator('#load-problem'), 20000)
@@ -310,7 +311,7 @@ try {
     await card.waitFor({ timeout: 20000 })
     await sleep(800)
     const labels = await card.locator('li .grow').allInnerTexts()
-    check(labels[0] === 'Earned by you (milestones)' && labels[1] === 'Steady plan' && /^Extras from (?!your parent)\S/.test(labels[2]), `Money: split into ${labels.join(' · ')} (the parent's name, never "your parent" for a moment)`)
+    check(labels[0] === 'Invested at milestones' && labels[1] === 'Steady plan' && /^Extras from (?!your parent)\S/.test(labels[2]), `Money: split into ${labels.join(' · ')} (the parent's name, never "your parent" for a moment)`)
     const vals = await card.locator('li .num b').allInnerTexts()
     const sum = vals.reduce((a, v) => a + Number(v.replace(/[$,]/g, '')), 0)
     const total = Number((await page.locator('#money-total').innerText()).replace(/[$,]/g, ''))
@@ -329,7 +330,7 @@ try {
     const fl = await fed.locator('li .grow').allInnerTexts()
     check(JSON.stringify(fl) === JSON.stringify(labels), `plant sheet: the same three sources as Money (${fl.join(' · ')})`)
     const rows = await page.locator('dialog[open] .ps-fed li .grow').allInnerTexts()
-    check(rows.length > 0 && rows.every((r) => /^(Earned by you|Steady plan|Extra from )/.test(r)), `plant sheet: each deposit is labelled by source (${rows.map((r) => r.split('\n')[0]).join(', ')})`)
+    check(rows.length > 0 && rows.every((r) => /^(Invested at |Steady plan|Extra from )/.test(r)), `plant sheet: each deposit is labelled by source (${rows.map((r) => r.split('\n')[0]).join(', ')})`)
     await page.locator('dialog[open] h3').first().scrollIntoViewIfNeeded()
     await sleep(300)
     await page.screenshot({ path: `${SHOTS}/c5-plant-how-it-was-fed.png` })
@@ -408,9 +409,8 @@ try {
     await page.getByRole('button', { name: 'Review' }).click()
     check((await page.locator('#order-when').innerText({ timeout: 15000 })).startsWith('Buys '), 'slow network: the order flow still reaches a full review')
     await ctx.setOffline(true)
-    await page.getByRole('button', { name: /Confirm/ }).click()
-    const msg = await page.locator('#order-problem').innerText({ timeout: 15000 }).catch(() => '')
-    check(/couldn't reach the server/.test(msg), `offline: "Nothing was bought: the app couldn't reach the server…"`)
+    await page.getByRole('button', { name: /Confirm/ }).click({ force: true })
+    check(await seen(page.getByText('nothing was sent'), 15000), `offline: "You're offline, so nothing was sent."`)
     await ctx.setOffline(false)
     await ctx.close()
   }

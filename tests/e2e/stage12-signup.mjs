@@ -6,6 +6,7 @@
 //
 // Run: npm run build && npx vite preview --port 4181 --strictPort, then
 //   APP=http://localhost:4181 [SHOTS=<folder>] node tests/e2e/stage12-signup.mjs
+import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
@@ -16,7 +17,7 @@ fs.mkdirSync(SHOTS, { recursive: true })
 
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
-const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium' })
+const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined })
 const errors = []
 
 async function open(w, h, path, opts = {}) {
@@ -31,7 +32,7 @@ async function open(w, h, path, opts = {}) {
     await route.fulfill({ status: 204, body: '' })
   })
   // Stage 14: sign-up starts with an invite code; the check is answered here with a dummy ticket.
-  await page.route('**/functions/v1/signup-code', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ticket: 'test-ticket' }) }))
+  await page.route('**/functions/v1/signup-code*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ticket: 'test-ticket' }) }))
   await page.route(/\/auth\/v1\/signup|\/functions\/v1\/teen-join/, (route) => { blocked.push(route.request().url()); return route.abort() })
   page.on('pageerror', (e) => errors.push(`${w}×${h} ${path}: ${e.message}`))
   await page.goto(`${APP}${path}`)

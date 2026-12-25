@@ -88,7 +88,7 @@ export default function Demo() {
 
   return (
     <Layout side="neutral" title="Demo family">
-      <p><Link to="/">← Back</Link></p>
+      <p><Link className="backlink" to="/">Back</Link></p>
       <h1>Try the demo family</h1>
       <p className="lead">A parent (Alex) and a teen (Jamie) in their own demo family. You get a private copy for 24 hours, so nothing you try affects anyone else.</p>
       <form onSubmit={submit} noValidate>

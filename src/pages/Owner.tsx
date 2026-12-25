@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate } from '../lib/router'
+import OwnerMoney from './OwnerMoney'
+import { OwnerCases, OwnerDocuments, OwnerFamily, OwnerFigures, OwnerToday } from './OwnerCare'
 import { Layout } from '../components/Layout'
 import { Spinner } from '../components/ui'
 import { supabase } from '../lib/supabase'
@@ -76,10 +78,14 @@ function FunnelView({ f }: { f: Funnel }) {
   )
 }
 
+type OwnerTab = 'today' | 'messages' | 'find a family' | 'money' | 'families' | 'documents' | 'figures' | 'invite codes' | 'feedback' | 'usage' | 'onboarding' | 'errors'
+const GROUPS: [string, OwnerTab[]][] = [['Every day', ['today', 'messages', 'money']], ['Families', ['find a family', 'families', 'invite codes', 'documents']], ['How it’s going', ['figures', 'feedback', 'usage', 'onboarding', 'errors']]]
+
 /** Owner only (app_metadata.role = 'owner', set by SQL, with the authenticator): feedback, usage, errors. */
 export default function Owner() {
   const { loading, session, role, aal, signOut } = useAuth()
-  const [tab, setTab] = useState<'feedback' | 'usage' | 'onboarding' | 'errors' | 'families' | 'invite codes'>('feedback')
+  const [tab, setTab] = useState<OwnerTab>('today')
+  const [family, setFamily] = useState<string | null>(null)
   const [funnel, setFunnel] = useState<Funnel | null>(null)
   const [funnelErr, setFunnelErr] = useState('')
   const [fb, setFb] = useState<Fb[] | null>(null)
@@ -111,10 +117,13 @@ export default function Owner() {
   return (
     <Layout side="neutral" title="Owner">
       <div className="row"><h1>Owner</h1><button type="button" className="btn sm" onClick={() => signOut('/')}>Log out</button></div>
-      <p className="lead" style={{ marginTop: 0 }}>Feedback, usage numbers, app errors, families' account checks and sign-up invite codes. Counted in our own database; no third-party analytics. The demo family is left out of the numbers.</p>
-      <div className="seg" role="group" aria-label="Owner sections">
-        {(['feedback', 'usage', 'onboarding', 'errors', 'families', 'invite codes'] as const).map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
+      <div className="ownergrid">
+      <label className="field ownerpick"><span>Section</span><select aria-label="Section" value={tab} onChange={(e) => setTab(e.target.value as OwnerTab)}>{GROUPS.map(([g, list]) => <optgroup key={g} label={g}>{list.map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}</optgroup>)}</select></label>
+      <div className="ownernav" role="group" aria-label="Owner sections">
+        {GROUPS.map(([g, list]) => <div key={g}><span className="lbl">{g}</span>
+          {list.map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div>)}
       </div>
+      <div className="ownerpane">
       {error && <p className="err" role="alert">{error}</p>}
       {!fb && !error && <Spinner />}
 
@@ -160,6 +169,12 @@ export default function Owner() {
 
       {tab === 'families' && <OwnerFamilies />}
       {tab === 'invite codes' && <OwnerCodes />}
+      {tab === 'money' && <OwnerMoney />}
+      {tab === 'today' && <OwnerToday go={setTab} />}
+      {tab === 'messages' && <OwnerCases openFamily={(id) => { setFamily(id); setTab('find a family') }} />}
+      {tab === 'find a family' && <OwnerFamily start={family} key={family ?? ''} />}
+      {tab === 'documents' && <OwnerDocuments />}
+      {tab === 'figures' && <OwnerFigures />}
 
       {tab === 'errors' && errs && (
         <>
@@ -173,6 +188,9 @@ export default function Owner() {
           ))}
         </>
       )}
+      {['usage', 'figures', 'onboarding'].includes(tab) && <p className="fine">Numbers are counted in our own database, with the demo family left out.</p>}
+      </div>
+      </div>
     </Layout>
   )
 }
@@ -180,7 +198,7 @@ export default function Owner() {
 /* ------------------------------------------------------------------ Stage 14: families and invite codes */
 
 interface Fam { id: string; code: string; name: string; created_at: string; teens: number; details: boolean; missing: string[]; identity: string; identity_method: string | null; identity_at: string | null }
-const ID_TEXT: Record<string, string> = { not_started: 'Not started', pending: 'Pending', verified: 'Verified', needs_more_info: 'Needs more info', failed: 'Failed' }
+const ID_TEXT: Record<string, string> = { not_started: 'Not started', pending: 'Pending', review: 'Being reviewed', expired: 'Needs checking again', verified: 'Verified', needs_more_info: 'Needs more info', failed: 'Failed' }
 
 /** Real families (test and demo families left out) and their account-opening state. "Mark as
  *  verified (manual)" is recorded in the audit log with who and when. */
@@ -222,6 +240,40 @@ function OwnerFamilies() {
 
 interface Code { id: string; hint: string; max_uses: number; uses: number; expires_at: string; note: string | null; created_at: string; disabled_at: string | null; status: string }
 
+interface Asked { open: boolean; full_today: boolean; waiting: number; unconfirmed: number; list: { id: string; email: string; confirmed_at: string; answered_at: string | null }[] }
+
+/** Parents who asked for an invitation on the public page and confirmed their email. */
+function Invitations() {
+  const [d, setD] = useState<Asked | null>(null)
+  const [err, setErr] = useState('')
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc('owner_invitations')
+    if (error) setErr(errorText(error)); else setD(data as Asked)
+  }, [])
+  useEffect(() => { void load() }, [load])
+  const answered = async (id: string) => {
+    const { error } = await supabase.rpc('owner_invitation_answered', { p_id: id })
+    if (error) setErr(errorText(error)); else await load()
+  }
+  if (err) return <p className="err" role="alert">{err}</p>
+  if (!d) return null
+  const waiting = d.list.filter((x) => !x.answered_at)
+  return (
+    <div className="card" id="invitations">
+      <b>Requests for an invitation</b>
+      <p className="fine">{d.open ? `${d.waiting} waiting. ${d.unconfirmed} not confirmed by email yet.` : 'The public page isn’t taking requests. It needs your yes and an email sender.'}</p>
+      {d.full_today && <p className="err" role="status">500 emails to confirm went out in the last day, which is the limit. Someone may be misusing the page.</p>}
+      {waiting.map((x) => (
+        <div className="act" key={x.id}>
+          <b style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{x.email}</b>
+          <div className="lbl">Asked {fmtDate(x.confirmed_at)}</div>
+          <button type="button" className="btn sm" onClick={() => void answered(x.id)}>I’ve sent a code</button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** Sign-up invite codes: 8 characters, one family each by default, 30 days. A new code is shown
  *  once; only its last 2 characters are kept to tell codes apart. */
 function OwnerCodes() {
@@ -261,6 +313,7 @@ function OwnerCodes() {
         <button type="button" className="btn pri" disabled={busy} onClick={() => void create()}>{busy ? 'Making…' : 'Make a code'}</button>
         {made && <p className="okbox" role="status" id="new-code">Code: <b style={{ fontFamily: 'ui-monospace, monospace', fontSize: 20, letterSpacing: 2 }}>{made.code}</b><br />For {made.max_uses} {made.max_uses === 1 ? 'family' : 'families'}, until {fmtDate(made.expires_at)}. Copy it now: it isn't shown again.</p>}
       </div>
+      <Invitations />
       {error && <p className="err" role="alert">{error}</p>}
       {!list && !error && <Spinner />}
       {list?.length === 0 && <p className="fine">No codes yet.</p>}
