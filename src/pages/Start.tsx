@@ -1,5 +1,5 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ComponentType, type ReactNode, type Ref } from 'react'
-import { Link, Navigate } from '../lib/router'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ComponentType, type ReactNode, type Ref } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from '../lib/router'
 import { Banner, Icon, reducedMotion, useTitle } from '../components/rd'
 import { Spinner } from '../components/ui'
 import { lastSide, useAuth } from '../lib/auth'
@@ -12,7 +12,7 @@ import { APP_NAME } from '../lib/app'
 import { ExampleLine } from '../components/ExampleLine'
 import { Animal, Logo } from '../art/Art'
 
-/** The teens' game is only loaded once "For teens" is chosen. If it can't load (offline before
+/** The teens' game is only loaded once "I'm a teen" is chosen. If it can't load (offline before
  *  the app has been saved on this phone), a short note and "Try again" show instead. */
 type GameProps = { shown: boolean; onExit: () => void; onFinished: () => void }
 function gameLoader(retry: () => void) {
@@ -26,9 +26,11 @@ function gameLoader(retry: () => void) {
   })))
 }
 
-/** Start screen (Stage 13): a "For parents" / "For teens" switch, four interactive cards for parents
- *  and a one-minute "build your garden" game for teens (Stage 13b), then the parent / teen / demo buttons. Nothing is signed in or saved (only which side is shown,
- *  for this visit); it works offline. */
+/** Start screen: first "I'm a parent" / "I'm a teen" (or a demo code). Choosing opens the parent tour
+ *  (four interactive cards) or the teens' one-minute "build your garden" game straight away, with the
+ *  ways to join or log in always along the bottom. The choice lives in the address (/?for=parents or
+ *  /?for=teens), so the phone's Back button goes back to the choice and a link can open a side.
+ *  Nothing is signed in or saved; it works offline. */
 export default function Start() {
   const { loading, session, role, aal } = useAuth()
   useTitle('Welcome')
@@ -43,16 +45,10 @@ export default function Start() {
 /* ------------------------------------------------------------------ who the cards are for */
 
 type Side = 'parents' | 'teens'
-const SIDES: { v: Side; label: string }[] = [{ v: 'parents', label: 'Parent tour' }, { v: 'teens', label: 'Teen game' }]
-const SIDE_KEY = 'start-side'
-function readSide(): Side {
-  // A link can choose the side: ?for=parents (the teen game's "Ask my parent" link) or ?for=teens.
-  const q = new URLSearchParams(window.location.search).get('for')
-  if (q === 'parents' || q === 'teens') { saveSide(q); return q }
-  try { return sessionStorage.getItem(SIDE_KEY) === 'teens' ? 'teens' : 'parents' } catch { return 'parents' }
-}
-function saveSide(s: Side) {
-  try { sessionStorage.setItem(SIDE_KEY, s) } catch { /* private mode: remembered for this page view only */ }
+/** What each choice opens, and where to go from there. */
+const SIDES: Record<Side, { title: string; join: { to: string; label: string }; login: string }> = {
+  parents: { title: 'Parent tour', join: { to: '/parent/signup', label: 'Create account' }, login: '/parent/login' },
+  teens: { title: 'Teen game', join: { to: '/teen/join', label: 'Join with a code' }, login: '/teen/login' },
 }
 
 const DECKS = {
@@ -66,75 +62,35 @@ const DECKS = {
 type Key = (typeof DECKS)['parents'][number]['key']
 
 function StartScreen() {
-  const last = lastSide()
+  const { search } = useLocation()
+  const q = new URLSearchParams(search)
+  const chosen = q.get('for')
+  const side: Side | null = chosen === 'parents' || chosen === 'teens' ? chosen : null
   const counted = useRef(false)
-  const [side, setSide] = useState<Side>(readSide)
-  // A deck is only built once it has been shown (the teen cards wait for the switch).
-  const [built, setBuilt] = useState<Record<Side, boolean>>(() => ({ parents: side === 'parents', teens: side === 'teens' }))
-  const [say, setSay] = useState('')
   const allDone = useRef(false)
-  const tabs = useRef<Record<Side, HTMLButtonElement | null>>({ parents: null, teens: null })
-  const [tries, setTries] = useState(0)
-  const Game = useMemo(() => gameLoader(() => setTries((t) => t + 1)), [tries])
   useEffect(() => {
     if (counted.current) return
     counted.current = true
     track('start_viewed')
   }, [])
-  const choose = (s: Side, focus = false) => {
-    if (focus) tabs.current[s]?.focus()
-    if (s === side) return
-    setSide(s)
-    setBuilt((b) => (b[s] ? b : { ...b, [s]: true }))
-    saveSide(s)
-    setSay(s === 'parents' ? 'Showing the cards for parents. Card 1 of 4.' : 'Showing the garden game for teens. Step 1 of 6: Make it yours.')
-  }
-  // Tabs pattern: arrow keys move between the two tabs (and show them), Home and End too.
-  const onKey = (e: KeyboardEvent) => {
-    const to = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key) ? (side === 'parents' ? 'teens' : 'parents') : e.key === 'Home' ? 'parents' : e.key === 'End' ? 'teens' : null
-    if (!to) return
-    e.preventDefault()
-    choose(to, true)
-  }
   const finished = useCallback(() => {
     if (allDone.current) return
     allDone.current = true
     track('start_cards_done')
   }, [])
+  // After a choice (or Back), the new heading takes focus, so a screen reader starts there.
+  const heading = useRef<HTMLHeadingElement>(null)
+  const shownSide = useRef(side)
+  useEffect(() => {
+    if (shownSide.current === side) return
+    shownSide.current = side
+    heading.current?.focus({ preventScroll: true })
+  }, [side])
   return (
     <div className="rd-app start s12 s13">
       <header><Banner /></header>
       <main className="rd-main startmain" id="main">
-        {new URLSearchParams(window.location.search).get('deleted') === '1' && (
-          <p className="okbox" role="status">Your family's data has been deleted and you've been signed out.</p>
-        )}
-        <div className="st-top">
-          <div className="brand st-brand"><Logo size={34} />{APP_NAME}</div>
-          <h1 className="st-h">Earn. Learn. Invest. Grow.</h1>
-          <p className="st-sub">A family investing app for Australian teens.</p>
-          <ExampleLine />
-          <div className="st-side" role="tablist" aria-label="Show the cards" onKeyDown={onKey}>
-            {SIDES.map((s) => (
-              <button key={s.v} type="button" role="tab" id={`st-tab-${s.v}`} aria-controls={`st-panel-${s.v}`} aria-selected={side === s.v}
-                tabIndex={side === s.v ? 0 : -1} ref={(el) => { tabs.current[s.v] = el }} onClick={() => choose(s.v)}>
-                {s.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        {SIDES.map((s) => (
-          <div key={s.v} id={`st-panel-${s.v}`} role="tabpanel" aria-labelledby={`st-tab-${s.v}`} className="st-panel" hidden={side !== s.v}>
-            {built[s.v] && (s.v === 'parents'
-              ? <Story shown={side === s.v} say={setSay} onFinished={finished} />
-              : <Suspense fallback={<div className="st-game-wait"><Spinner /></div>}><Game shown={side === s.v} onExit={() => choose('parents', true)} onFinished={finished} /></Suspense>)}
-          </div>
-        ))}
-        <p className="sr-only st-say" aria-live="polite" aria-atomic="true">{say}</p>
-        <div className="start-btns st-btns" id="st-start">
-          <Link className="b pri wide" to="/parent/login">I'm a parent</Link>
-          <Link className="b wide teenbtn" to={last === 'teen' ? '/teen/login' : '/teen/join'}>I'm a teen</Link>
-          <Link className="b ghost wide st-demo" to="/demo"><span>I have a demo code</span><small>look around with an example family</small></Link>
-        </div>
+        {side ? <SideView key={side} side={side} heading={heading} onFinished={finished} /> : <Choose heading={heading} deleted={q.get('deleted') === '1'} />}
         <p className="start-links st-links">
           <Link to="/how-it-works">How it works</Link> · <Link to="/safety">Safety</Link> · <Link to="/cost">What it costs</Link> · <Link to="/about">About us</Link><br />
           <Link to="/legal/privacy">Privacy policy</Link> · <Link to="/legal/teen_guide">Teen guide</Link> · <Link to="/legal">Legal documents</Link> · <Link to="/accessibility">Accessibility</Link><br />
@@ -142,6 +98,62 @@ function StartScreen() {
         </p>
       </main>
     </div>
+  )
+}
+
+/** The first screen: who is here? */
+function Choose({ heading, deleted }: { heading: Ref<HTMLHeadingElement>; deleted: boolean }) {
+  const garden = useMemo(() => gardenSVG(24, new Set()), [])
+  return (
+    <>
+      <div className="st-top">
+        {deleted && <p className="okbox" role="status">Your family's data has been deleted and you've been signed out.</p>}
+        <div className="brand st-brand"><Logo size={34} />{APP_NAME}</div>
+        <h1 className="st-h" ref={heading} tabIndex={-1}>Earn. Learn. Invest. Grow.</h1>
+        <p className="st-sub">A family investing app for Australian teens.</p>
+        <ExampleLine />
+      </div>
+      <div className="st-hero st-scene st-scene-g" aria-hidden="true">
+        <Sky h={210} />
+        <svg className="st-sky st-art" viewBox="0 0 360 210" preserveAspectRatio="xMidYMax meet" focusable="false" dangerouslySetInnerHTML={{ __html: garden }} />
+      </div>
+      <div className="start-btns st-choose">
+        <Link className="b pri wide st-who" to="/?for=parents"><span>I'm a parent</span><small>take the tour</small></Link>
+        <Link className="b wide teenbtn st-who" to="/?for=teens"><span>I'm a teen</span><small>play the garden game</small></Link>
+        <Link className="b ghost wide st-demo" to="/demo"><span>I have a demo code</span><small>look around with an example family</small></Link>
+      </div>
+    </>
+  )
+}
+
+/** The parent tour or the teen game, with the ways to join or log in along the bottom. */
+function SideView({ side, heading, onFinished }: { side: Side; heading: Ref<HTMLHeadingElement>; onFinished: () => void }) {
+  const navigate = useNavigate()
+  const { title, join, login } = SIDES[side]
+  const [say, setSay] = useState('')
+  const [tries, setTries] = useState(0)
+  const Game = useMemo(() => gameLoader(() => setTries((t) => t + 1)), [tries])
+  // Someone who has logged in on this phone before gets "Log in" first.
+  const back = lastSide() === (side === 'parents' ? 'parent' : 'teen')
+  const links = [{ ...join, key: 'join' }, { to: login, label: 'Log in', key: 'login' }]
+  if (back) links.reverse()
+  return (
+    <>
+      <div className="st-top st-in">
+        <Link className="icon-btn st-in-back" to="/" aria-label="Back: choose parent or teen"><Icon n="back" /></Link>
+        <h1 className="st-in-h" ref={heading} tabIndex={-1}>{title}</h1>
+        <ExampleLine />
+      </div>
+      <div id={`st-panel-${side}`} className="st-panel">
+        {side === 'parents'
+          ? <Story shown say={setSay} onFinished={onFinished} />
+          : <Suspense fallback={<div className="st-game-wait"><Spinner /></div>}><Game shown onExit={() => navigate('/')} onFinished={onFinished} /></Suspense>}
+      </div>
+      <p className="sr-only st-say" aria-live="polite" aria-atomic="true">{say}</p>
+      <div className="start-btns st-btns" id="st-start">
+        {links.map((l, i) => <Link key={l.key} className={`b wide${i ? '' : ' pri'}`} to={l.to}>{l.label}</Link>)}
+      </div>
+    </>
   )
 }
 
@@ -569,7 +581,7 @@ function GrowCard({ done, onDone, forParents = false }: CardProps & { forParents
   const text = `Month ${month}: ` + PLANTS.map((p, i) => `${SPECIES[p.c].name.toLowerCase()} ${desc(i)}`).join(', ')
   const change = (m: number) => {
     setMonth(m)
-    if (m >= 24 && !done) onDone(forParents ? 'Two years on, in this example: every plant has grown. Choose how to start below.' : 'Two years on: every plant has grown. Choose how to start below.')
+    if (m >= 24 && !done) onDone(forParents ? 'Two years on, in this example: every plant has grown. Choose how to join below.' : 'Two years on: every plant has grown. Choose how to join below.')
   }
   const id = forParents ? 'st-months-p' : 'st-months'
   return (
