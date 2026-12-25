@@ -5,9 +5,9 @@ import { useAuth } from './auth'
 
 export interface Alert { id: number; kind: string; grp: 'security' | 'money' | 'family'; title: string; body: string; url: string; created_at: string; read_at: string | null }
 
-const state = { user: '', n: 0, at: 0 }
+const state = { user: '', n: 0, at: 0, misses: 0 }
 const listeners = new Set<(n: number) => void>()
-const tell = (n: number) => { state.n = n; for (const l of listeners) l(n) }
+const tell = (n: number) => { state.n = n; state.misses = 0; for (const l of listeners) l(n) }
 
 async function count(user: string) {
   if (state.user !== user) { state.user = user; state.at = 0; tell(0) }
@@ -15,7 +15,11 @@ async function count(user: string) {
   if (Date.now() - state.at < 45_000 || document.hidden || navigator.onLine === false) return
   state.at = Date.now()
   const { count: n, error } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null)
-  if (!error && state.user === user) tell(n ?? 0)
+  if (state.user !== user) return
+  if (!error) return tell(n ?? 0)
+  // A count that failed must not leave the bell quiet: ask again in a moment, three times at most in a row.
+  state.at = 0
+  if (listeners.size && ++state.misses <= 3) setTimeout(() => void count(user), 1500 * state.misses)
 }
 
 /** How many alerts haven't been read, for the bell. */

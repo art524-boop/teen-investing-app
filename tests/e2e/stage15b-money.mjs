@@ -87,9 +87,14 @@ if (st === 'waiting') {
 }
 
 /* ---------------------------------------------------------------- alerts */
+// The first count is refused on purpose: the bell must ask again by itself.
+let refused = 0
+await p.route(/rest\/v1\/notifications\?/, (r) => r.request().method() === 'HEAD' && !refused++ ? r.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' } }) : r.continue())
 await go(p, '/parent')
-await p.waitForSelector('#alerts-open .dot', { timeout: 5000 }).catch(() => {})
-check(await p.locator('#alerts-open .dot').count() === 1, 'the bell shows there are new alerts')
+await p.waitForSelector('#alerts-open .dot', { timeout: 15000 }).catch(() => {})
+await p.unroute(/rest\/v1\/notifications\?/)
+const logged = errs.findIndex((e) => /\b503\b/.test(e)); if (logged >= 0) errs.splice(logged, 1) // the browser logs the refusal
+check(await p.locator('#alerts-open .dot').count() === 1, 'the bell shows there are new alerts, after a first count that failed', `refused ${refused}`)
 await p.click('#alerts-open'); await p.waitForSelector('#alerts')
 check((await p.locator('#alerts').innerText()).includes('$60.17') || (await p.locator('#alerts').innerText()).includes('go through'), 'the order that didn’t go through is in the alerts')
 await p.getByRole('button', { name: 'Security' }).click(); await p.waitForTimeout(400)
