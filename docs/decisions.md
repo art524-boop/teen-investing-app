@@ -3,12 +3,13 @@
 From the handover of 19 Dec 2026. These decisions win over `CLAUDE.md` and older docs wherever they differ (for example, the "practice money" wording in `CLAUDE.md` is replaced by Stage 14).
 
 ## What the product is
-- Teen Invest is the real product, built exactly as it will run once licensed. No "practice", "demo-only" or "pre-launch" wording anywhere.
+- Teen Invest is the real product, built exactly as it will run once licensed. No "practice", "demo-only" or "pre-launch" wording anywhere. One exception until a licence is in place (Yesh, 25 Dec 2026): public pages, sign-up and every money screen carry the line "Example prices. No real money moves yet.", and no screen says that real money has moved. One switch turns it off: `licensed` in `app.config.json`.
 - Money shows in dollars. "Credits" means only what teens earn from tasks.
 - Until a licence (own AFSL or as an authorised representative), payments, identity checks and orders run through stub providers behind interfaces.
 - Sign-up is invite-only. The demo code stays private.
 - No tax file numbers are stored until a licensed partner handles them. Bank accounts: store only account name, BSB and last 3 digits.
 - A lawyer reviews before real families use the real-money flows.
+- Each teen's account is a real trust (Yesh, 25 Dec 2026): money added is a gift to the teen, withdrawals are only for the teen and say what they are for, and from 18 the teen takes the account over without a parent's yes. A lawyer approves the final words before real money.
 - Solo founder: Yesh.
 
 ## How investing works in the app

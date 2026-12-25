@@ -6,7 +6,7 @@ parents. The question for each row: is leaving as easy as joining, and does any 
 | Question | What the app does | Result |
 |---|---|---|
 | Is selling as easy as buying? | Buying: choose a fund, enter an amount, check, confirm. Selling: choose a fund, enter an amount, check, confirm. Both ask for the same PIN. Selling also shows the likely gain or loss, in neutral words | Even |
-| Is withdrawing as easy as adding? | Both start on the same screen, side by side. A withdrawal goes only to the family's one bank account and can wait after a security change. The reason and the end time are shown | Slower only for safety |
+| Is withdrawing as easy as adding? | Both start on the same screen, side by side. A withdrawal goes only to the family's one bank account, asks what it is for (the money is the teen's), and can wait after a security change. The reason and the end time are shown | One more question, and slower only for safety |
 | Is stopping a steady plan as easy as starting? | One tap to pause, no reason asked, no "are you sure you want to lose" screen | Easier |
 | Is cancelling a PayTo agreement easy? | On the Money screen, one tap and a confirmation | Yes |
 | Is closing as easy as opening? | Four steps in the app, seen from the start: sell, withdraw, save records, confirm. No phone call, no reason asked. Then seven days in which it can be stopped | Yes. The wait is for safety, and the page says so |
@@ -20,7 +20,7 @@ parents. The question for each row: is leaving as easy as joining, and does any 
 
 ## Rules this is measured against
 - ASIC's report on online trading providers (REP 778) and its advertising guide (RG 234). See `checklist.md`, rows 11 and 14.
-- Unfair trading practice rules, due 1 July 2027. Whether they reach financial services is still to be confirmed.
+- Unfair trading practice rules, due 1 July 2027. They don't cover financial services, which have their own rules. We follow them anyway, as good practice.
 
 ## Do again
 Before go-live, and after any stage that changes buying, selling, withdrawing or closing.

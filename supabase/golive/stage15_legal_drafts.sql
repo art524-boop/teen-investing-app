@@ -26,7 +26,7 @@ We collect what we need to open and run your family's investment account, and to
 ## About you (the parent)
 - Your name, email address, password (stored scrambled by our sign-in provider, never seen by us) and the authenticator app link used for two-step sign-in.
 - **For account opening:** your legal name, any other names you've used, date of birth, residential address, mobile number and tax residency.
-- **For the law on money laundering:** what the account is for, where the money comes from, and whether you hold an important public role. You choose from lists.
+- **For safety checks financial businesses make:** what the account is for, where the money comes from, and whether you hold an important public role. You choose from lists.
 - **Identity check:** the result (pending, verified, needs more information or failed) and when it happened.
 - **Bank account for PayTo and withdrawals:** the account name, BSB and the last 3 digits of the account number only. The full number never leaves your phone.
 - **Parent PIN and backup codes:** scrambled copies (hashes) only.
@@ -41,7 +41,7 @@ We collect what we need to open and run your family's investment account, and to
 - Your teen's app asks only for a nickname, age band, avatar, username and PIN. It doesn't ask your teen for an email address, phone number, photos or location.
 
 ## What your family does in the app
-Tasks and approvals, notes, shout-outs and task ideas, credits, quiz answers and scores, deposits, withdrawals, orders, holdings, milestones and plans, garden choices, and a log of every approval and money action (who, what, when and how much).
+Tasks and approvals, notes, shout-outs and task ideas, credits, quiz answers and scores, deposits, withdrawals and what each one is for, orders, holdings, milestones and plans, garden choices, and a log of every approval and money action (who, what, when and how much).
 
 ## When you write to us
 Help messages, complaints and feedback from you or your teen. We don't show you what your teen wrote, or your teen what you wrote. If you write without logging in, we keep the email address you give us so we can answer.
@@ -110,17 +110,25 @@ They are locked away from the app, used only if the law or a question about your
 ## Questions
 Write to us from Help. You don't need to be logged in.$t$),
 ('terms', 'Terms and conditions', 'The agreement between you and {{app_name}} for your teen''s account.',
-$t$Closing your account: money records, and who they belong to, are kept for 7 years if your family ever added money.
+$t$Your teen's account is a trust. Money you add is a gift to your teen, withdrawals are only for your teen, and you say what each one is for.
+From 18, your teen can take over the account without your approval.
+Closing your account: money records, and who they belong to, are kept for 7 years if your family ever added money.
 We may ask what the account is for and where the money comes from.
 Withdrawals wait for a while after a change of bank account or authenticator.$t$,
 $t$## Who can open an account
 You must be 18 or older, live in Australia, and be the parent or legal guardian of the teen. Your teen must be 13 to 17. You open the account as trustee for your teen: the account name is "[your name] ATF [your teen's name]".
 
+## Whose money it is
+Your teen's account is a trust. You are the trustee: you hold the account and make the decisions. Everything in it belongs to your teen.
+- **Money you add is a gift to your teen.** You can't take it back for yourself.
+- **You act for your teen's benefit.** You choose the funds, and you decide when to buy, sell or withdraw, for them.
+- **At 18 it is theirs to take over.** See "When your teen turns 18".
+
 ## Checking your identity
 We must verify your identity before money can move. You give us your legal name, date of birth, residential address, mobile number and tax residency, and tell us what the account is for and where the money comes from. Until the check is complete, deposits wait as "pending" and withdrawals are not available.
 
 ## Your cash account
-Each teen's account has a cash account. Money you add arrives there once it clears, and you can invest it or withdraw it.
+Each teen's account has a cash account. Money you add arrives there once it clears, and you can invest it, or withdraw it for your teen.
 
 ## Adding money
 - **PayTo:** you agree to us taking the amount from your nominated bank account. It usually clears within minutes.
@@ -128,6 +136,8 @@ Each teen's account has a cash account. Money you add arrives there once it clea
 - A deposit can be requested, pending, cleared or failed. A failed deposit moves no money.
 
 ## Withdrawals
+Money you withdraw must be used for your teen, like a school trip, a course, health costs or savings in their own name. Don't use it for things you'd have to pay for anyway, like food and housing. We ask what each withdrawal is for and keep your answer with the record.
+
 Withdrawals are paid only to your nominated bank account. We store its name, BSB and the last 3 digits of the account number. If a withdrawal fails, the money returns to the cash account. Withdrawals wait for a while after you change your bank account or replace a lost authenticator, and we may look at a large one before it is paid.
 
 ## Orders
@@ -146,10 +156,12 @@ Credits are points your teen earns for tasks and learning. They are not money an
 Your teen logs in with a username and PIN and can see their investments in dollars. They can't buy, sell, add money, withdraw or see your legal, tax or bank details.
 
 ## When your teen turns 18
-The account can move into your teen's own name. We will contact you before then.
+From their 18th birthday, your teen can move the account into their own name. They make their own login, we check their identity, and they accept these terms themselves. They don't need your approval. Nothing is sold.
+
+We tell you both before the birthday, and we tell you when they start. Once they start, money can't be withdrawn until the account has moved. Until your teen takes over, you stay the trustee.
 
 ## Closing your account
-You can close the account at any time from Account. The app takes you through selling and withdrawing first. "Delete our family's data" is for a family with no money left in the account.
+You can close the account at any time from Account. The app takes you through selling and withdrawing first. That money still belongs to your teen. "Delete our family's data" is for a family with no money left in the account.
 
 Both remove your family's information from the app. If your family ever added money, we keep the money records and who they belong to for 7 years, the time financial businesses are generally asked to keep records. Our privacy policy lists exactly what is kept.
 
@@ -164,8 +176,11 @@ $t$## What the app knows about you
 - The kind of phone you log in on, and when. Your parent can see this and log a phone out.
 - Messages you send us from Help. Your parent can't see what you wrote.
 
+## Whose money it is
+It's yours. Your parent looks after it until you're 18, and can only take money out for you. Money they add is a gift to you.
+
 ## What you see
-You can see every dollar in your account: what your funds are worth, what was put in, and every order. Only your parent can buy, add money or change plans.
+You can see every dollar in your account: what your funds are worth, what was put in, and every order. Only your parent can buy, sell, add money or change plans.
 
 ## What the app asks you for
 Only your nickname, age band, avatar, username and PIN. It doesn't ask for your email address, phone number, photos or location.
@@ -188,22 +203,23 @@ Your parent can delete your family's data. Your garden, tasks, credits, lessons,
 If money was ever added, some things stay locked away for 7 years, because that's how long financial businesses are generally asked to keep records: the money records, and the legal names and birth dates they belong to. Nobody can see them in the app, and then they are deleted too.
 
 ## At 18
-Your account can move into your own name. Ask your parent, or look in Me.$t$),
+From your 18th birthday you can move your account into your own name. You don't need your parent's approval. Look in Me, under "When I turn 18".$t$),
 ('fsg', 'Financial Services Guide', $t$Who we are, what we do, how we are paid and how to complain.$t$,
-$t$Complaints: we aren't a member of an outside complaints service yet, so the guide no longer sends you to one. You can now make a complaint from Help.$t$,
+$t$Complaints: we aren't a member of an outside complaints service yet, so the guide no longer sends you to one. You can now make a complaint from Help.
+We say plainly that we don't hold a licence yet, so prices are examples and no real money moves.$t$,
 $t$## About this guide
-This Financial Services Guide (FSG) explains who provides the financial services in {{app_name}}, what those services are, how we and others are paid, and what to do if you have a complaint. Please read it before you invest.
+This Financial Services Guide (FSG) explains who provides {{app_name}}, what the service will do once licensed, how we and others are paid, and what to do if you have a complaint. You don't need to accept it.
 
 ## Who provides the services
 {{app_name}} is a family investing app. A parent or legal guardian opens an account as trustee for their teen and invests in exchange-traded funds (ETFs) for them.
 
-**Licence:** [Licensee name, Australian financial services licence (AFSL) number and contact details to be inserted once licensing is in place.]
+**Licence:** We don't hold an Australian financial services licence yet. Until a licence is in place, prices in the app are examples and no real money moves. This guide describes how the service is planned to work. We'll replace it before real money is handled, with the name and contact details of the licence holder.
 
-## What we do
-- Arrange for you to buy units in the ETFs listed in the app, through our broker, for your teen's account.
-- Hold your cash and investments with a custodian, in the account name "[your name] ATF [your teen's name]".
-- Take deposits by PayTo or bank transfer, and pay withdrawals to your nominated bank account.
-- Give general information and education about investing. We never give personal advice.
+## What the service will do once licensed
+- It will arrange for you to buy units in the ETFs listed in the app, through a broker, for your teen's account.
+- It will hold your cash and investments with a custodian, in the account name "[your name] ATF [your teen's name]".
+- It will take deposits by PayTo or bank transfer, and pay withdrawals to your nominated bank account.
+- It will give general information and education about investing. It will never give personal advice.
 
 ## General advice only
 Anything we tell you is general information. It does not take into account your or your teen's objectives, financial situation or needs. Before you invest in a fund, read its Product Disclosure Statement (PDS) and Target Market Determination (TMD), which are linked on each fund's page.
@@ -224,7 +240,7 @@ Tell us first: choose "Make a complaint" in Help. You don't need to be logged in
 We're not yet a member of an outside complaints service. We'll name it here before real money is handled.
 
 ## Compensation arrangements
-[Details of the licensee's professional indemnity insurance to be inserted.]
+We'll describe the licence holder's insurance here before real money is handled.
 
 ## Your privacy
 Our privacy policy explains what personal information we collect and how we handle it.$t$);

@@ -1,7 +1,7 @@
 // own-name: a young adult (18 or over, by the birth date on file) makes their own login, so the
 // account their parent holds for them can move into their own name. Called by the teen's session.
 // They then confirm the email, set up an authenticator, check their identity and accept the
-// documents like any account holder. Nothing moves until all of that is done and the parent agrees.
+// documents like any account holder. Nothing moves until all of that is done and the parent is told.
 // Never logs emails, passwords or tokens.
 import { HttpError, ORIGINS, adminClient, json, serve } from '../_shared/common.ts'
 import { plainClient } from '../_shared/identity.ts'

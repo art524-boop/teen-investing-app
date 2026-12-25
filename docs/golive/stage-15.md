@@ -31,7 +31,9 @@ Database first, then server functions, then the app, then one small switch-on sc
 ### Step 2: the migrations
 Apply each file from `supabase/migrations/` as one transaction and record it under its own number. Run the check before the next one. If a check fails, stop there: the app that is live works at every row of this table.
 
-**066, 067, 068 and 069 are one row, and must never be applied one by one.** Between them the live app can't buy, take deposits or run steady plans. `node scripts/golive/together.mjs 066 067 068 069 --commit <the reviewed commit>` writes two statements. The first asks for the four files at that exact commit. Wait ten seconds, then run the second: it checks each file's fingerprint and applies all four in one transaction, or none. If it says a file hasn't arrived, nothing has changed: run both again.
+**066, 067, 068 and 069 are one row, and must never be applied one by one.** Between them the live app can't buy, take deposits or run steady plans. `node scripts/golive/together.mjs 066 067 068 069 --commit <the reviewed commit> --out <empty folder>` writes about a dozen short files. Run them in the order of their names. The first makes a locked holding table, the next ones carry the four migrations over in pieces, and the last checks each file's fingerprint and applies all four in one transaction, or none, then removes the holding table. A piece that arrives changed is refused: run it again. Nothing is fetched from GitHub, so this works with a private repository. Never put a GitHub token in SQL.
+
+A single long file (070, 071 or 072) can be carried over the same way, one number at a time.
 
 | Part | File | Check (each must return `t`) | To go back |
 |---|---|---|---|
@@ -85,8 +87,9 @@ On a private demo copy and one made-up test family only. Never a real family, ne
 1. Run `supabase/golive/stage15_legal_drafts.sql`. It publishes nothing. It puts the four drafts in Owner, Documents.
 2. Yesh reads each one there, changes anything the lawyer changed, and taps Publish:
    - **Privacy policy, teen guide and financial services guide:** leave "Starts on" empty, so they start today. They describe what the app already does.
+     The financial services guide can be read, but parents aren't asked to accept it until a licence is in place.
    - **Terms:** choose a day at least 14 days ahead, or what the lawyer says. The live terms promise to tell families before they change.
-3. Parents get an alert, read what changed, and accept the privacy policy and the guide before they next invest. The terms are asked for from their start day. Steady plans wait until each one is accepted.
+3. Parents get an alert, read what changed, and accept the privacy policy before they next invest. The terms are asked for from their start day. Steady plans wait until each one is accepted.
 
 A phone that still has 0.10.0 open can't buy until it loads the new version. Closing the app and opening it again does that.
 
@@ -95,6 +98,7 @@ To correct the wording later: a published version is never edited. Publish the n
 **If the old app has to come back after this step:** run `supabase/golive/stage15_legal_undo.sql` first, then publish the old Netlify deploy. It moves the start day of the new versions far ahead, so buying carries on. The line that starts them again is at the top of that file.
 
 ## Afterwards
+- When a licence is in place, and not before: set `licensed` to `true` in `app.config.json` and in `supabase/functions/_shared/licensed.ts`, fill in the marked company details in `Public.tsx` and `Money.tsx`, set `licensed` to 1 in `app_settings`, then publish the licence holder's financial services guide. The line "Example prices. No real money moves yet." goes away.
 - Leave **off** until an email sender is connected: requests for a new authenticator (`recovery_requests`). The warning email is what lets the real owner stop a thief. Until then the app says so, and offers a backup code, another logged-in phone, or Get help. To turn on: connect the sender, send one test email, then set `recovery_requests` to 1.
 - Leave **off** until Yesh decides: invitation requests (`invitations_open`), example distributions (`stub_distributions`), repeat identity checks (`identity_months`).
 - Look at Owner, Today the next two mornings.

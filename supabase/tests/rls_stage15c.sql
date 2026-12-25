@@ -119,8 +119,10 @@ begin
   r := r || pg_temp.res(s like '%paused until%recovery_hold%', 'withdrawals are paused after a recovery · ' || s);
   r := r || pg_temp.res(public.recovery_state() ->> 'hold_until' is not null and public.recovery_state() ->> 'status' = 'none', 'the pause has an end');
   perform pg_temp.as_admin(); update private.money_holds set until = now() - interval '1 minute' where family_id = fa;
-  perform pg_temp.as_user(cpa); s := pg_temp.says(format('select public.request_withdrawal(%L, 50, ''s15c-key-w2'')', ta));
+  perform pg_temp.as_user(cpa); s := pg_temp.says(format('select public.request_withdrawal(%L, 50, ''s15c-key-w2'', ''  school or study '')', ta));
   r := r || pg_temp.res(s = 'ran', 'afterwards money can go out again · ' || s);
+  r := r || pg_temp.res(exists (select 1 from public.withdrawals where teen_id = ta and purpose = 'school or study') and public.money_page(ta)::text like '%For school or study%', 'with what it is for, on the record and on the money screen');
+  r := r || pg_temp.res(pg_temp.refused(format('select public.request_withdrawal(%L, 5, ''s15c-key-wx'', ''x'')', ta)), 'an answer needs at least 2 letters');
   perform pg_temp.as_user(svc); perform public.svc_recovery_ask(pb); perform pg_temp.as_user(cpb);
   r := r || pg_temp.res(public.stop_recovery() ->> 'status' = 'none', 'the parent can stop a request they didn''t make');
 
@@ -177,6 +179,13 @@ begin
   perform pg_temp.as_user(own); perform public.owner_document_draft('privacy', 'Privacy', 'x', repeat('Later words. ', 20), 'A new section on emails.'); perform public.owner_document_publish('privacy', (now() at time zone 'Australia/Sydney')::date + 20);
   perform pg_temp.as_user(cpa); r := r || pg_temp.res(jsonb_array_length(public.docs_state() -> 'due') = 0 and jsonb_array_length(public.docs_state() -> 'coming') = 1, 'a later start date shows as coming up and blocks nothing');
   r := r || pg_temp.res(pg_temp.refused('select public.owner_documents()') and pg_temp.refused('select public.owner_document_draft(''terms'', ''a'', ''b'', repeat(''c'', 60), ''d'')'), 'parents can''t publish');
+  -- without a licence the guide is for reading: nobody is asked to accept it, old families or new
+  perform pg_temp.as_user(own); perform public.owner_document_draft('fsg', 'Guide', 'The guide', repeat('Guide words. ', 20), 'We say who holds the licence.'); perform public.owner_document_publish('fsg'); perform pg_temp.as_admin();
+  r := r || pg_temp.res(not exists (select 1 from private.docs_to_accept() where kind = 'fsg') and (select count(*) from private.docs_to_accept()) = 3, 'unlicensed: the guide is published and nobody has to accept it');
+  update public.app_settings set value = 1 where key = 'licensed'; perform pg_temp.as_user(own);
+  perform public.owner_document_draft('fsg', 'Guide', 'The guide', repeat('Guide words. ', 20), 'We name the licence holder.'); perform public.owner_document_publish('fsg'); perform pg_temp.as_admin();
+  r := r || pg_temp.res(exists (select 1 from private.docs_to_accept() where kind = 'fsg'), 'licensed: the next one is accepted again');
+  delete from public.legal_documents where kind = 'fsg' and version > 2; update public.app_settings set value = 0 where key = 'licensed';
 
   -- ------------------------------------------------------------------ help, complaints and requests
   perform pg_temp.as_user(cpa);
@@ -268,8 +277,11 @@ begin
   perform private.handover_tick(); r := r || pg_temp.res((select family_id from public.teens where id = ta) = fa, 'nothing moves while steps are left');
   cya := jsonb_build_object('sub', ya, 'role', 'authenticated', 'aal', 'aal2', 'session_id', gen_random_uuid(), 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fy), 'amr', cpa -> 'amr');
   perform pg_temp.as_user(cya); r := r || pg_temp.res(public.handover_state() ->> 'as' = 'new_owner' and (public.handover_state() -> 'steps' ->> 'identity') = 'false' and (select count(*) from public.teens) = 0, 'the new owner sees the steps left, and no money yet');
-  perform pg_temp.as_user(cpb); r := r || pg_temp.res(pg_temp.refused(format('select public.agree_handover(%L)', ta)), 'another parent can''t agree');
-  perform pg_temp.as_user(cpa); perform public.agree_handover(ta); perform pg_temp.as_admin();
+  perform pg_temp.as_user(cpa); s := pg_temp.says(format('select public.request_withdrawal(%L, 1, ''s15c-key-w9'', ''school'')', ta)); r := r || pg_temp.res(s like '%own name%[handover]', 'once it has started, the parent can''t take money out · ' || s);
+  s := pg_temp.says(format('select public.start_closing(%L)', ta)); r := r || pg_temp.res(s like '%[handover]', 'nor close the account · ' || s);
+  r := r || pg_temp.res(not (public.handover_state(ta) -> 'steps') ? 'parent' and to_regprocedure('public.agree_handover(uuid, boolean)') is null, 'there is no parent''s yes among the steps');
+  perform pg_temp.as_admin(); insert into public.money_freezes (family_id, reason) values (fa, 'owner'), (fb, 'parent');
+  update public.money_freezes set by_owner = true where family_id = fa;
   insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at) values (gen_random_uuid(), ya, 'x', 'totp', 'verified', now(), now());
   insert into public.identity_checks (parent_id, family_id, status, method, decided_at) values (ya, fy, 'verified', 'stub_auto', now());
   insert into public.document_acceptances (parent_id, family_id, document_id) select ya, fy, d.id from private.docs_to_accept() d;
@@ -281,11 +293,17 @@ begin
   update public.identity_checks set status = 'verified' where family_id = fy;
   insert into private.money_holds (family_id, until, why) values (fa, now() + interval '1 day', 'recovery') on conflict (family_id) do update set until = excluded.until;
   perform private.handover_tick(); r := r || pg_temp.res((select family_id from public.teens where id = ta) = fa, 'nor during the pause after a new authenticator'); delete from private.money_holds where family_id = fa;
+  perform private.handover_tick(); r := r || pg_temp.res((select family_id from public.teens where id = ta) = fa, 'nor while we have frozen the account ourselves');
+  update public.money_freezes set by_owner = false, reason = 'parent' where family_id = fa; delete from public.money_freezes where family_id = fb;
+  -- left half done by the parent: a withdrawal their freeze stopped, and a payment that never started
+  update public.withdrawals set status = 'requested', failed_at = null where id = (select id from public.withdrawals where teen_id = ta order by requested_at desc limit 1) returning amount into n;
+  update public.wallets set free_cash = free_cash - n where teen_id = ta;
+  insert into public.deposits (family_id, teen_id, method, source, amount, status, reference, provider, requested_by, idempotency_key, requested_at) values (fa, ta, 'bank_transfer', 'parent', 75, 'requested', 'TIOLD', 'stub', pa, 's15c-old-dep', now() - interval '2 days');
   insert into public.invites (teen_id, code, expires_at) values (ta, 'ZZZZ99', now() + interval '1 day');
   perform private.handover_tick();
   select string_agg(jsonb_build_object('s', status, 'steps', private.handover_steps(id), 'wait', private.handover_waits(teen_id))::text, '') into s from public.handovers where id = a;
   x := null;
-  r := r || pg_temp.res((select family_id from public.teens where id = ta) = fy, 'with every step done, the account moves · ' || s || coalesce(' · ' || x, ''));
+  r := r || pg_temp.res((select family_id from public.teens where id = ta) = fy, 'with every step done, the account moves, with no yes from the parent and their money-out freeze on · ' || s || coalesce(' · ' || x, ''));
   r := r || pg_temp.res((select value from private.value_at(ta, private.syd_today())) = v and (select free_cash + steady_cash from public.wallets where teen_id = ta) = v2 and not exists (select 1 from public.orders where teen_id = ta and kind = 'sell'), 'the same value and cash, and nothing was sold');
   perform pg_temp.as_user(cpa); r := r || pg_temp.res((select count(*) from public.teens where id = ta) = 0 and (select count(*) from public.orders where teen_id = ta) = 0 and (select count(*) from public.wallets where teen_id = ta) = 0 and public.shared_with_me() -> 0 -> 'value' = 'null', 'the parent no longer sees inside');
   perform pg_temp.as_user(cya); perform public.share_with_parent(true); perform pg_temp.as_user(cpa); r := r || pg_temp.res((public.shared_with_me() -> 0 ->> 'value')::numeric is not null, 'unless the young adult shares the total');

@@ -7,6 +7,7 @@ import { callFn, errorText } from '../../lib/api'
 import { track } from '../../lib/track'
 import { StepNames } from '../SignupSteps'
 import { APP_NAME } from '../../lib/app'
+import { ExampleLine } from '../../components/ExampleLine'
 import { Pic } from '../../art/Art'
 
 type Step = 1 | 2 | 3 | 4
@@ -138,6 +139,7 @@ export default function ParentSignUp() {
     <Flow side="parent" title={TITLES[step - 1]} step={step} of={4} onBack={() => (step > 1 ? go((step - 1) as Step) : leave())}
       footer={<button className="b pri wide" type="submit" form="signup-form" disabled={busy}>{nextLabel}</button>}>
       <StepNames names={NAMES} step={step} />
+      <ExampleLine />
       <div className="helphead"><Pic n={(['sprig', 'task', 'gift', 'tree'] as const)[step - 1]} size={56} />
       {step === 1 && <p className="su-lead">{APP_NAME} is invite-only. Enter the code from your invitation. No code? <Link to="/invitation">How to get one</Link></p>}
       {step === 2 && <p className="su-lead">Three quick steps. It takes about a minute.</p>}
@@ -182,7 +184,7 @@ export default function ParentSignUp() {
                 aria-invalid={errs.consent ? true : undefined} aria-describedby={`su-consent-why${errs.consent ? ' su-consent-err' : ''}`} />
               <span>I agree to the <Link to="/legal/privacy" target="_blank">privacy policy<span className="sr-only"> (opens in a new tab)</span></Link> (also: <Link to="/legal/teen_guide" target="_blank">teen guide<span className="sr-only"> (opens in a new tab)</span></Link>).</span>
             </label>
-            <p className="hint" id="su-consent-why">The privacy policy lists what we collect and why, including the details the law asks for when you open an account. No ads, no trackers.</p>
+            <p className="hint" id="su-consent-why">The privacy policy lists what we collect and why, including the details we’ll need to open an investment account. No ads, no trackers.</p>
             {errs.consent && <p className="err" id="su-consent-err" role="alert">{errs.consent}</p>}
           </>
         )}

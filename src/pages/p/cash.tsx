@@ -10,6 +10,8 @@ import { rpc, useCached } from '../../lib/cache'
 import { errorText } from '../../lib/api'
 import { cents, money, newKey, parseAmount, sydWhen } from '../../lib/invest'
 import { Icon, Sheet, useUi } from '../../components/rd'
+import { ExampleLine } from '../../components/ExampleLine'
+import { LICENSED } from '../../lib/app'
 import { Field } from '../../components/ui'
 import { useAmountCheck, useSafety } from './checks'
 import type { TeenLite } from '../../lib/familyData'
@@ -113,9 +115,10 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
     return () => clearInterval(t)
   }, [done, inv])
 
-  const title = done ? (done.status === 'cleared' ? 'Money added' : done.status === 'failed' ? 'Payment didn’t go through' : done.method === 'bank_transfer' ? 'Make the transfer' : 'Payment on its way') : 'Add money'
+  const title = done ? (done.status === 'cleared' ? 'Money added' : done.status === 'failed' ? 'Payment didn’t go through' : done.method === 'bank_transfer' ? (LICENSED ? 'Make the transfer' : 'How a transfer works') : LICENSED ? 'Payment on its way' : 'Example payment') : 'Add money'
   return (
     <Sheet open={open} onClose={onClose} title={title}>
+      <ExampleLine />
       {done ? (
         <div className="am-done" data-tour="money-done" id="deposit-result">
           {done.status === 'cleared' && (
@@ -127,24 +130,26 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
           <p className="am-big">{money(done.amount)}</p>
           <p className="center" id="deposit-status" aria-live="polite"><span className={`pill st-${done.status}`}>{DEP_STATUS[done.status]}</span> · {METHOD[done.method]}</p>
           {done.status === 'cleared' && <p className="center muted" style={{ marginTop: 0 }}>is in {teen.nickname}'s cash account.<br />Cash account now: <b>{money(cents(inv.wallets[teen.id]?.free_cash ?? free))}</b></p>}
+          {!LICENSED && done.status === 'cleared' && <p className="center hint" id="example-payment">Example payment recorded. No money has left your bank.</p>}
           {done.status === 'failed' && <p className="err" role="alert">{done.fail_reason ?? 'The bank declined this payment. Nothing was taken.'}</p>}
           {done.method === 'bank_transfer' && (done.status === 'requested' || done.status === 'pending') && (
             <>
-              <p className="muted" style={{ marginTop: 0 }}>Transfer {money(done.amount)} from your bank to:</p>
+              {LICENSED ? <p className="muted" style={{ marginTop: 0 }}>Transfer {money(done.amount)} from your bank to:</p>
+                : <p className="note warn" id="dont-transfer"><span><b>Please don’t send any money.</b> These are example details, to show how it will work.</span></p>}
               <div className="facts card" id="transfer-details">
                 <div className="wide"><span>Account name</span><b>{TRANSFER_TO.name}</b></div>
                 <div><span>BSB</span><b>{TRANSFER_TO.bsb}</b></div>
                 <div><span>Account number</span><b>{TRANSFER_TO.account}</b></div>
                 <div className="wide"><span>Reference (so we know it's for {teen.nickname})</span><b>{done.reference}</b></div>
               </div>
-              <p className="hint">It goes into {teen.nickname}'s cash account once it arrives, usually within a business day.</p>
+              {LICENSED && <p className="hint">It goes into {teen.nickname}'s cash account once it arrives, usually within a business day.</p>}
             </>
           )}
           {done.method === 'payto' && done.status === 'requested' && done.agreement?.status === 'awaiting' && (
-            <p className="note info" id="payto-approve"><span><b>Now approve it in your banking app.</b> The request is for a PayTo agreement of up to {money(Number(done.agreement.max_amount))} each time. The money moves as soon as you approve, and you only do this once.</span></p>
+            <p className="note info" id="payto-approve"><span><b>{LICENSED ? 'Now approve it in your banking app.' : 'Next, you’d approve it in your banking app.'}</b> The request is for a PayTo agreement of up to {money(Number(done.agreement.max_amount))} each time. {LICENSED ? 'The money moves as soon as you approve, and you only do this once.' : 'This is an example: no request reaches your bank and no money leaves it.'}</span></p>
           )}
           {done.method === 'payto' && done.status === 'pending' && (
-            <p className="hint center">{done.verified ? 'Your bank is sending it now. It usually clears within a minute.' : `This is held until the account is fully open (your identity check and ${teen.nickname}’s details), then it goes into the cash account.`}</p>
+            <p className="hint center">{done.verified ? (LICENSED ? 'Your bank is sending it now. It usually clears within a minute.' : 'This is an example payment. No money leaves your bank.') : `This is held until the account is fully open (your identity check and ${teen.nickname}’s details), then it goes into the cash account.`}</p>
           )}
           {done.status === 'cleared' && <button type="button" className="b pri wide" onClick={() => { onClose(); if (onInvest) onInvest(); else navigate('/parent/invest/funds') }}>Invest it now</button>}
           <button type="button" className={`b ${done.status === 'cleared' ? 'ghost' : 'pri'} wide`} onClick={onClose}>Done</button>
@@ -162,6 +167,7 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
           <p className="hint" style={{ marginTop: 0 }}>{method === 'payto'
             ? acct?.bank ? `From ${acct.bank.account_name} · BSB ${bsbText(acct.bank.bsb)} · ending ${acct.bank.account_last3}. The first time, you approve it in your banking app.` : 'Takes the money straight from your bank account. Add your bank account first.'
             : 'You transfer the money from your bank. We show you the details next.'}</p>
+          {!acct?.own_name && <p className="hint" id="gift-line">Money you add is a gift to {teen.nickname}. It’s theirs, and you look after it.</p>}
           <Keypad a={a} describedBy="addmoney-after addmoney-hint" onEnter={() => { if (ok) large.ask(a.n, () => void add()) }} />
           <p className="center am-after" id="addmoney-after" aria-live="polite">Cash account now {money(free)}</p>
           <p className={problem ? 'err' : 'hint'} id="addmoney-hint" role={problem ? 'alert' : undefined}>{problem || `It goes into ${teen.nickname}'s cash account, ready to invest.`}</p>
@@ -179,6 +185,8 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
 
 /* ------------------------------------------------------------------ Withdraw */
 
+const PURPOSES = ['School or study', 'Health', 'A trip or activity', 'Savings in their own name']
+
 export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; onClose: () => void; teen: TeenLite; onDone?: () => void }) {
   const inv = useInvest()
   const { say } = useUi()
@@ -191,9 +199,14 @@ export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; 
   const [done, setDone] = useState<Withdrawal | null>(null)
   const [key, setKey] = useState(newKey)
   const [bank, setBank] = useState(false)
+  const [why, setWhy] = useState('')
+  const [other, setOther] = useState('')
   const large = useAmountCheck()
-  useLayoutEffect(() => { if (open) { setKey(newKey()); setErr(''); a.reset(); setDone(null) } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
-  const ok = a.n > 0 && a.n <= free
+  useLayoutEffect(() => { if (open) { setKey(newKey()); setErr(''); a.reset(); setDone(null); setWhy(''); setOther('') } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The money belongs to the teen, so a parent says what it's for. A young adult's own account isn't asked.
+  const trust = !acct?.own_name
+  const purpose = why === 'other' ? other.trim() : why
+  const ok = a.n > 0 && a.n <= free && (!trust || purpose.length > 1)
   const problem = !a.typed ? '' : !(a.n > 0) ? 'Enter an amount in dollars.' : a.n > free ? `The cash account has ${money(free)} free to withdraw.` : ''
   const teenOpen = !!acct?.teens.find((t) => t.teen_id === teen.id)?.tfn_choice
   const { data: safety } = useSafety(open && !!acct && !acct.demo, open ? key : '')
@@ -203,7 +216,7 @@ export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; 
     if (!ok || busy || blocked) return
     if (!acct?.bank) { setBank(true); return }
     setBusy(true); setErr('')
-    const { data, error } = await supabase.rpc('request_withdrawal', { p_teen: teen.id, p_amount: a.n, p_idempotency_key: key })
+    const { data, error } = await supabase.rpc('request_withdrawal', { p_teen: teen.id, p_amount: a.n, p_idempotency_key: key, ...(trust ? { p_purpose: purpose } : {}) })
     setBusy(false)
     if (error) { if (error.hint === 'need_bank') setBank(true); setErr(errorText(error)); return }
     const r = data as Withdrawal
@@ -214,11 +227,12 @@ export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; 
   }
   return (
     <Sheet open={open} onClose={onClose} title={done ? 'Withdrawal requested' : 'Withdraw'}>
+      <ExampleLine />
       {done ? (
         <div className="am-done" id="withdraw-result">
           <p className="am-big">{money(done.amount)}</p>
           <p className="center"><span className={`pill st-${done.status}`}>{WD_STATUS[done.status]}</span></p>
-          <p className="center muted">To {done.account_name} · BSB {bsbText(done.bsb)} · ending {done.account_last3}. {done.hold ? 'We’re checking this one before it leaves, because it’s large and some of your details changed recently. It usually takes less than a business day.' : 'It usually arrives within 1–2 business days.'}</p>
+          <p className="center muted">To {done.account_name} · BSB {bsbText(done.bsb)} · ending {done.account_last3}. {done.hold ? 'We’re checking this one before it leaves, because it’s large and some of your details changed recently. It usually takes less than a business day.' : LICENSED ? 'It usually arrives within 1–2 business days.' : 'This is an example. No money is sent to your bank.'}</p>
           <button type="button" className="b pri wide" onClick={onClose}>Done</button>
         </div>
       ) : blocked ? (
@@ -232,6 +246,16 @@ export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; 
           <Keypad a={a} describedBy="withdraw-after withdraw-hint" onEnter={() => { if (ok) large.ask(a.n, () => void go()) }} />
           <p className="center am-after" id="withdraw-after" aria-live="polite">Free to withdraw: {money(free)}</p>
           <p className={problem ? 'err' : 'hint'} id="withdraw-hint" role={problem ? 'alert' : undefined}>{problem || (w?.settling_cash ? `Only free cash can be withdrawn. ${money(w.settling_cash)} from a sale is still settling.` : 'Only cash that isn’t invested can be withdrawn.')}</p>
+          {trust && acct?.bank && <>
+            <label className="fld" htmlFor="withdraw-why"><span>What is it for?</span></label>
+            <select id="withdraw-why" value={why} onChange={(e) => setWhy(e.target.value)}>
+              <option value="">Choose one</option>
+              {PURPOSES.map((p) => <option key={p} value={p.toLowerCase()}>{p}</option>)}
+              <option value="other">Something else for {teen.nickname}</option>
+            </select>
+            {why === 'other' && <Field label={`What will it pay for?`}>{({ id }) => <input id={id} value={other} maxLength={120} onChange={(e) => setOther(e.target.value)} />}</Field>}
+            <p className="hint" id="withdraw-trust">This money belongs to {teen.nickname}, so take it out only for them, not for things you’d pay for anyway, like food and housing. We keep your answer with the record.</p>
+          </>}
           {err && <p className="err" role="alert">{err}</p>}
           <button type="button" className="b pri wide" id="withdraw-go" data-net disabled={busy || (!ok && !!acct?.bank)} onClick={() => (acct?.bank ? large.ask(a.n, () => void go()) : setBank(true))}>{busy ? 'Sending…' : !acct?.bank ? 'Add your bank account' : ok ? `Withdraw ${money(a.n)}` : 'Withdraw'}</button>
         </>

@@ -77,7 +77,7 @@ export default function GetHelp() {
     <Flow side={side} title={title} onBack={back}>
       {kind === 'help' && <div className="helphead"><Pic n="help" size={56} /><p className="muted">You’re not on your own. We read every message and answer within 2 working days, urgent ones first.</p></div>}
       {kind === 'complaint' && <Complaints teen={teen} />}
-      {kind === 'privacy' && <p className="muted" style={{ marginTop: -6 }}>{teen ? 'You can ask to see what we know about you, fix it, or have it deleted. We answer within 30 days.' : 'You can ask to see, fix or delete personal information. We answer within 30 days. Records of money may have to be kept for some years by law.'}</p>}
+      {kind === 'privacy' && <p className="muted" style={{ marginTop: -6 }}>{teen ? 'You can ask to see what we know about you, fix it, or have it deleted. We answer within 30 days.' : 'You can ask to see, fix or delete personal information. We answer within 30 days. We keep money records for 7 years, the time financial businesses are generally asked to keep records.'}</p>}
       <form onSubmit={(e) => void send(e)} noValidate id="help-form">
         {list.length > 0 && <fieldset className="field" style={{ border: 0, padding: 0 }}>
           <legend className="lbl">{kind === 'privacy' ? 'What would you like?' : 'What is it about?'}</legend>

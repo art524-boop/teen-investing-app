@@ -33,6 +33,7 @@
 .rd-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 4px; }
 .rd-top h1 { font-size: 26px; line-height: 1.15; margin: 0; font-weight: 700; letter-spacing: -.01em; }
 .rd-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.ex-line { margin: 0 0 10px; font-size: 13px; line-height: 1.35; font-weight: 600; color: var(--muted); }
 .rd-main { flex: 1; padding: 10px 16px calc(env(safe-area-inset-bottom) + 96px); }
 .flow .rd-main { padding-bottom: calc(env(safe-area-inset-bottom) + 120px); }
 .sec { font-size: 15px; font-weight: 600; color: var(--muted); margin: 22px 0 8px; display: flex; align-items: center; gap: 6px; }

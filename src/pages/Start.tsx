@@ -9,6 +9,7 @@ import { AVATARS } from '../lib/avatars'
 import { CAN_SVG, POT_SVG, SPECIES, STAGE_NAMES, bedSVG, jarSVG, plantSVG, SEED_SVG, type Cat } from '../garden/art'
 import './start.css'
 import { APP_NAME } from '../lib/app'
+import { ExampleLine } from '../components/ExampleLine'
 import { Animal, Logo } from '../art/Art'
 
 /** The teens' game is only loaded once "For teens" is chosen. If it can't load (offline before
@@ -111,6 +112,7 @@ function StartScreen() {
           <div className="brand st-brand"><Logo size={34} />{APP_NAME}</div>
           <h1 className="st-h">Earn. Learn. Invest. Grow.</h1>
           <p className="st-sub">A family investing app for Australian teens.</p>
+          <ExampleLine />
           <div className="st-side" role="tablist" aria-label="Show the cards" onKeyDown={onKey}>
             {SIDES.map((s) => (
               <button key={s.v} type="button" role="tab" id={`st-tab-${s.v}`} aria-controls={`st-panel-${s.v}`} aria-selected={side === s.v}
@@ -324,7 +326,7 @@ const HOW_STEPS = [
   'Your teen ticks off a task.',
   'You approve it with one tap.',
   'Credits fill their jar. 1 credit = $1 of your pledge.',
-  'Milestones invest real dollars. Values can fall.',
+  'Milestones invest it. Values can fall.',
 ]
 const KANGAROO = AVATARS.find((a) => a.key === 'kangaroo') ?? AVATARS[0]
 
@@ -530,7 +532,7 @@ function ControlCard({ shown, done, onDone }: CardProps) {
         <ul className="st-chips st-never" aria-labelledby="st-parent">
           {FROM_PARENT.map((k) => <li key={k}>{k}</li>)}
         </ul>
-        <p className="st-fine" style={{ fontSize: 13, margin: "6px 0 0" }}>The law asks for these to open an investment account. Your teen never sees them. The privacy policy lists everything we collect.</p>
+        <p className="st-fine" style={{ fontSize: 13, margin: "6px 0 0" }}>We’ll need these to open an investment account. Your teen never sees them. The privacy policy lists everything we collect.</p>
       </Body>
     </div>
   )

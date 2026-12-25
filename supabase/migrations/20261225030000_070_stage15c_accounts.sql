@@ -8,6 +8,9 @@ insert into public.app_settings (key, value, note) values
   ('identity_tries_day', 5, 'Identity checks a parent can send in one day'),
   ('identity_months', 0, 'Months until an identity check needs doing again. 0 = never. The licensee decides')
 on conflict (key) do nothing;
+insert into public.app_settings (key, value, note) values
+  ('licensed', 0, '1 once a licence is in place, with "licensed" in app.config.json. While it is 0, a new financial services guide can be read but nobody is asked to accept it')
+on conflict (key) do nothing;
 
 -- ------------------------------------------------------------------ signed-in phones
 -- A phone that was signed out stops working at once, not when its pass runs out.
@@ -198,6 +201,9 @@ declare v_until timestamptz := (select until from private.money_holds where fami
 begin
   if v_until is not null then
     raise exception 'Withdrawals are paused until % because your authenticator was replaced. This keeps your money safe if it wasn''t you.', to_char(v_until at time zone 'Australia/Sydney', 'FMHH12:MI am on FMDD FMMonth') using hint = 'recovery_hold';
+  end if;
+  if exists (select 1 from public.handovers where teen_id = new.teen_id and status = 'started') then
+    raise exception 'This account is moving into the young adult''s own name, so money stays in it and moves with it.' using hint = 'handover';
   end if;
   return new;
 end $$;
@@ -517,6 +523,11 @@ insert into private.pin_guarded_calls (path) values ('/rpc/save_parent_details')
 alter table public.legal_documents
   add column changes text check (char_length(changes) <= 4000), -- "what changed", in plain words
   add column effective_on date; -- null = at once
+-- The newest version of each kind decides whether that kind is accepted.
+create or replace function private.docs_to_accept()
+returns setof public.legal_documents language sql stable set search_path = '' as $$
+  select * from (select distinct on (kind) * from public.legal_documents order by kind, version desc) d where d.needs_acceptance
+$$;
 create or replace function private.docs_due(p_family uuid)
 returns setof public.legal_documents language sql stable security definer set search_path = '' as $$
   select d.* from private.docs_to_accept() d
@@ -652,8 +663,6 @@ create table public.handovers (
   status      text not null default 'started' check (status in ('started', 'done', 'stopped')),
   share       boolean not null default false, -- the young adult lets their parent keep looking (value only)
   started_at  timestamptz not null default now(),
-  agreed_at   timestamptz,
-  agreed_by   uuid,
   done_at     timestamptz
 );
 create unique index handovers_open on public.handovers (teen_id) where status in ('started', 'done');
@@ -665,6 +674,17 @@ create policy handovers_people on public.handovers for select to authenticated u
   ((select private.is_teen()) and teen_id = (select auth.uid()))
   or ((select private.is_parent()) and (family_id = (select private.jwt_family_id()) or new_family = (select private.jwt_family_id()))));
 grant select on public.handovers to authenticated;
+-- An account can't be closed while the young adult is taking it over.
+create or replace function private.closure_waits()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.handovers where family_id = new.family_id and status = 'started' and (new.teen_id is null or teen_id = new.teen_id)) then
+    raise exception 'This account is moving into the young adult''s own name. You can close yours after that.' using hint = 'handover';
+  end if;
+  return new;
+end $$;
+revoke all on function private.closure_waits() from public, anon, authenticated;
+create trigger closures_wait before insert on public.closures for each row execute function private.closure_waits();
 grant select, insert, update, delete on public.handovers to service_role;
 
 create or replace function private.birthday_tick()
@@ -683,7 +703,7 @@ begin
     if not found then continue; end if;
     n := n + 1; v_name := t.nickname; v_when := to_char(t.day18, 'FMDD FMMonth');
     if v_today >= t.day18 then
-      perform private.push_parents(t.family_id, 'birthday', v_name || ' can now hold this account', 'Nothing changes until ' || v_name || ' sets up their own login and you agree. Nothing is sold.', null, '/parent/account/own-name');
+      perform private.push_parents(t.family_id, 'birthday', v_name || ' can now hold this account', 'It belongs to ' || v_name || '. It moves into their name once they set up their own login. Nothing is sold.', null, '/parent/account/own-name');
       perform private.push_enqueue(t.id, t.family_id, 'birthday', 'This account can move into your name', 'You''re 18, so you can set up your own login. Nothing is sold, and your garden stays.', null, '/teen/me/own-name');
     else
       perform private.push_parents(t.family_id, 'birthday', v_name || ' turns 18 on ' || v_when, 'From then, the account can move into ' || v_name || '''s own name. Tap to see how it works.', null, '/parent/account/own-name');
@@ -712,8 +732,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'authenticator', exists (select 1 from auth.mfa_factors m where m.user_id = h.new_parent and m.status = 'verified'),
     'identity', h.new_family is not null and private.family_verified(h.new_family) and private.handover_same_person(h.teen_id, h.new_family),
     'documents', h.new_family is not null and not exists (select 1 from private.docs_to_accept() d where not exists (select 1 from public.document_acceptances a where a.family_id = h.new_family and a.document_id = d.id)),
-    'bank', exists (select 1 from public.nominated_accounts n where n.family_id = h.new_family),
-    'parent', h.agreed_at is not null)
+    'bank', exists (select 1 from public.nominated_accounts n where n.family_id = h.new_family))
     from public.handovers h where h.id = p_id
 $$;
 create or replace function private.handover_waits(p_teen uuid)
@@ -766,7 +785,7 @@ begin
   if h.id is null then
     insert into public.handovers (teen_id, family_id) values (p_teen, v_family) returning id into v_id;
     insert into public.audit_log (family_id, actor, action, details) values (v_family, p_teen, 'own_name_started', jsonb_build_object('teen_id', p_teen));
-    perform private.push_parents(v_family, 'birthday', (select nickname from public.teens where id = p_teen) || ' started moving the account', 'It moves once they finish their set-up and you agree. Tap to look.', null, '/parent/account/own-name');
+    perform private.push_parents(v_family, 'birthday', (select nickname from public.teens where id = p_teen) || ' started moving the account', 'It moves into their own name once they finish their set-up. You don''t need to do anything.', null, '/parent/account/own-name');
   else v_id := h.id; end if;
   insert into private.demo_signup_allow (email) values (lower(p_email)) on conflict (email) do update set created_at = now(); -- no invite code needed
   return v_id;
@@ -794,7 +813,8 @@ begin
   select * into h from public.handovers where id = p_id and status = 'started' for update;
   if not found or h.new_family is null then return false; end if;
   if exists (select 1 from jsonb_each(private.handover_steps(p_id)) s where s.value <> 'true'::jsonb) or private.handover_waits(h.teen_id) then return false; end if;
-  if private.frozen(h.family_id) or exists (select 1 from private.money_holds where family_id in (h.family_id, h.new_family) and until > now()) then return false; end if;
+  -- The parent's own freeze is for money leaving the account. It doesn't hold this back, because the account is the teen's. Ours does.
+  if exists (select 1 from public.money_freezes where family_id = h.family_id and by_owner and lifted_at is null) or exists (select 1 from private.money_holds where family_id in (h.family_id, h.new_family) and until > now()) then return false; end if;
   perform 1 from public.wallets where teen_id = h.teen_id for update;
   select nickname into v_nick from public.teens where id = h.teen_id;
   -- The old bank arrangement ends: it was the parent's account.
@@ -833,12 +853,34 @@ begin
   perform private.push_parents(h.new_family, 'birthday', 'It''s yours', 'Your investments and history are now in your own name. Nothing was sold. Set a new PIN to open your garden.', null, '/parent/teens');
   return true;
 end $$;
+-- What a parent left half done can't hold the move back for good: a withdrawal their own freeze stopped goes back to the
+-- cash account, and a payment asked for more than a day ago that never started is dropped. No money moves. Only the
+-- built-in stand-in for a bank is stopped here; a real provider is asked and answers.
+create or replace function private.handover_unblock(p_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare h public.handovers; r record;
+begin
+  select * into h from public.handovers where id = p_id and status = 'started';
+  if not found or exists (select 1 from jsonb_each(private.handover_steps(p_id)) s where s.value <> 'true'::jsonb) then return; end if;
+  if exists (select 1 from public.money_freezes where family_id = h.family_id and by_owner and lifted_at is null) then return; end if;
+  if private.frozen(h.family_id) then
+    for r in select id from public.withdrawals where teen_id = h.teen_id and status in ('requested', 'pending') and provider = 'stub' and hold is null loop
+      perform private.finish_withdrawal(r.id, false, 'Stopped because the account is moving into the young adult''s own name. The money is back in the cash account.');
+    end loop;
+  end if;
+  for r in select id, amount from public.deposits where teen_id = h.teen_id and status = 'requested' and provider = 'stub' and bank_cleared_at is null and requested_at < now() - interval '1 day' loop
+    update public.deposits set status = 'failed', failed_at = now(), fail_reason = 'Stopped because the account is moving into the young adult''s own name. No money moved.' where id = r.id;
+    insert into public.audit_log (family_id, action, amount, details) values (h.family_id, 'deposit_failed', r.amount, jsonb_build_object('teen_id', h.teen_id, 'deposit_id', r.id, 'reason', 'own_name'));
+  end loop;
+end $$;
+revoke all on function private.handover_unblock(uuid) from public, anon, authenticated;
 create or replace function private.handover_tick()
 returns integer language plpgsql security definer set search_path = '' as $$
 declare h record; n integer := 0; v_err text;
 begin
-  for h in select id from public.handovers where status = 'started' and new_family is not null and agreed_at is not null and not private.job_item_resting('own_name', id::text) limit 50 loop
+  for h in select id from public.handovers where status = 'started' and new_family is not null and not private.job_item_resting('own_name', id::text) limit 50 loop
     begin
+      perform private.handover_unblock(h.id);
       if private.handover_finish(h.id) then n := n + 1; end if;
     exception when others then
       get stacked diagnostics v_err = message_text;
@@ -849,19 +891,6 @@ begin
 end $$;
 revoke all on function private.handover_finish(uuid), private.handover_tick() from public, anon, authenticated;
 
-create or replace function public.agree_handover(p_teen uuid, p_agree boolean default true)
-returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_family uuid := private.require_my_teen(p_teen);
-begin
-  perform private.require_authenticator();
-  update public.handovers set agreed_at = case when p_agree then now() end, agreed_by = case when p_agree then auth.uid() end where teen_id = p_teen and family_id = v_family and status = 'started';
-  if not found then raise exception 'Nothing is waiting for you here yet.'; end if;
-  perform private.audit(v_family, case when p_agree then 'own_name_agreed' else 'own_name_paused' end, null, jsonb_build_object('teen_id', p_teen));
-  if p_agree then
-    perform private.push_enqueue(p_teen, v_family, 'birthday', 'Your parent said yes', 'Your account moves as soon as your own set-up is finished.', null, '/teen/me/own-name');
-  end if;
-  return public.handover_state(p_teen);
-end $$;
 create or replace function public.share_with_parent(p_on boolean)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 begin
@@ -879,9 +908,8 @@ begin
             case when h.share then (select x.value from private.value_at(t.id, private.syd_today()) x) end)), '[]'::jsonb)
     from public.handovers h join public.teens t on t.id = h.teen_id where h.family_id = v_family and h.status = 'done');
 end $$;
-revoke all on function public.handover_state(uuid), public.agree_handover(uuid, boolean), public.share_with_parent(boolean), public.shared_with_me() from public, anon;
-grant execute on function public.handover_state(uuid), public.agree_handover(uuid, boolean), public.share_with_parent(boolean), public.shared_with_me() to authenticated;
-insert into private.pin_guarded_calls (path) values ('/rpc/agree_handover');
+revoke all on function public.handover_state(uuid), public.share_with_parent(boolean), public.shared_with_me() from public, anon;
+grant execute on function public.handover_state(uuid), public.share_with_parent(boolean), public.shared_with_me() to authenticated;
 
 create or replace function private.account_name(p_teen uuid)
 returns text language sql stable security definer set search_path = '' as $$

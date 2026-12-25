@@ -66,7 +66,7 @@ export default function Close() {
         <>
           <p>We’ll take you through it one step at a time. You can stop at any point.</p>
           <ol className="plain-steps">
-            <li>Sell what’s held and withdraw the money to your bank account.</li>
+            <li>Sell what’s held and withdraw the money for your teen, to your bank account.</li>
             <li>Save your statements and records.</li>
             <li>Confirm with your authenticator code.</li>
             <li>After {s.cooling_days} days, {what} closes and {teen ? `${teen.nickname} is` : 'everyone is'} signed out.</li>
@@ -80,7 +80,7 @@ export default function Close() {
       ) : s.status === 'cooling' ? (
         <>
           <div className="note warn" id="close-cooling" role="status"><Icon n="clock" size={20} /><span><b>{teen ? `${teen.nickname}’s account` : 'Your account'} closes on {fmtDate(s.closes_at!)}.</b> You can stop it any time before then.</span></div>
-          <p id="close-kept"><b>What we keep for {s.keep_years} years:</b> orders, deposits, withdrawals, statements and the documents you accepted. With them we keep who they belong to: legal names, birth dates, your home address, and the BSB and last 3 digits of your bank account. Financial records have to be kept. They sit in a locked place the app can’t read.</p>
+          <p id="close-kept"><b>What we keep for {s.keep_years} years:</b> orders, deposits, withdrawals, statements and the documents you accepted. With them we keep who they belong to: legal names, birth dates, your home address, and the BSB and last 3 digits of your bank account. That’s the time financial businesses are generally asked to keep records. They sit in a locked place the app can’t read.</p>
           <p><b>What we delete:</b> logins, email, mobile number, nicknames, tasks, notes, lessons and the garden.</p>
           <p><Link to="/parent/statements/download">Download your records</Link> before that day. You can’t get them from the app afterwards.</p>
           {err && <p className="err" role="alert">{err}</p>}

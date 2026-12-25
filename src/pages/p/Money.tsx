@@ -14,9 +14,10 @@ import { IDENTITY_TEXT, bsbText, setAccount, useAccount, type AccountState } fro
 import { makePdf, downloadPdf, type PdfLine } from '../../lib/pdf'
 import { BankSheet, DEP_STATUS, METHOD, WD_STATUS } from './cash'
 import { PShell, useTeen } from './common'
-import { APP_NAME } from '../../lib/app'
+import { APP_NAME, EXAMPLE_LINE, LICENSED } from '../../lib/app'
 import { sydDay } from '../../lib/stats'
 
+/** Filled in when "licensed" is switched on in app.config.json. */
 const ISSUER = '[Licensee name] (AFSL [number])'
 
 /* ------------------------------------------------------------------ investment account */
@@ -268,7 +269,7 @@ export function docLines(doc: DocData): { title: string; file: string; lines: Pd
   return { title: `Tax summary ${fy}`, file: `tax-summary-${t.fy}.pdf`, lines: L }
 }
 
-export const issuedBy = (doc: DocData) => `Issued by ${ISSUER}. Made ${longDate(doc.type === 'confirmation' ? doc.d.filled_at : doc.d.made_on)}. General information, not advice.`
+export const issuedBy = (doc: DocData) => `${LICENSED ? `Issued by ${ISSUER}.` : EXAMPLE_LINE} Made ${longDate(doc.type === 'confirmation' ? doc.d.filled_at : doc.d.made_on)}. General information, not advice.`
 
 export function StatementView({ type }: { type: DocData['type'] }) {
   const params = useParams()

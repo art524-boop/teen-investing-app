@@ -465,6 +465,8 @@ create index flags_open on private.flags (created_at) where reviewed_at is null;
 create index flags_family on private.flags (family_id);
 alter table private.flags enable row level security;
 alter table public.withdrawals add column hold text check (hold in ('check'));
+-- What the money is for. The account belongs to the teen, so money out is for them. Empty on older app versions.
+alter table public.withdrawals add column purpose text check (char_length(purpose) between 2 and 120);
 alter table public.deposits add column bank_cleared_at timestamptz; -- the bank has paid, but the account isn't fully open yet
 
 -- A code from the authenticator app in the last 5 minutes. The parent PIN alone isn't enough.
@@ -558,12 +560,14 @@ end $$;
 revoke all on function public.freeze_money_out(text), public.unfreeze_money_out(), public.money_safety() from public, anon;
 grant execute on function public.freeze_money_out(text), public.unfreeze_money_out(), public.money_safety() to authenticated;
 
-create or replace function public.request_withdrawal(p_teen uuid, p_amount numeric, p_idempotency_key text)
+-- One function with an extra optional answer, so an older app version still calls the same one.
+drop function public.request_withdrawal(uuid, numeric, text);
+create function public.request_withdrawal(p_teen uuid, p_amount numeric, p_idempotency_key text, p_purpose text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_family uuid := private.require_my_teen(p_teen);
   v_amt numeric := round(p_amount, 2);
-  na public.nominated_accounts; w public.wallets; x public.withdrawals; v_hold text;
+  na public.nominated_accounts; w public.wallets; x public.withdrawals; v_hold text; v_for text := nullif(btrim(p_purpose), '');
 begin
   if p_idempotency_key is null or char_length(p_idempotency_key) < 8 then raise exception 'Missing idempotency key.'; end if;
   perform 1 from public.wallets where teen_id = p_teen for update;
@@ -586,6 +590,7 @@ begin
     raise exception 'Your bank account changed, so withdrawals start again %. This keeps your money safe.', to_char(na.withdraw_from at time zone 'Australia/Sydney', 'FMDy FMDD Mon, FMHH12:MI am') using hint = 'bank_hold';
   end if;
   if v_amt is null or v_amt <= 0 then raise exception 'Enter an amount above $0.'; end if;
+  if char_length(v_for) not between 2 and 120 then raise exception 'Say what it''s for in 2 to 120 letters.'; end if;
   select * into w from public.wallets where teen_id = p_teen for update;
   if v_amt > w.free_cash then
     raise exception 'The cash account has % free to withdraw.', private.money(w.free_cash);
@@ -598,20 +603,22 @@ begin
     v_hold := 'check';
   end if;
   update public.wallets set free_cash = free_cash - v_amt, updated_at = now() where teen_id = p_teen returning * into w;
-  insert into public.withdrawals (family_id, teen_id, amount, status, account_name, bsb, account_last3, provider, provider_ref, requested_by, idempotency_key, hold)
+  insert into public.withdrawals (family_id, teen_id, amount, status, account_name, bsb, account_last3, provider, provider_ref, requested_by, idempotency_key, hold, purpose)
   values (v_family, p_teen, v_amt, 'requested', na.account_name, na.bsb, na.account_last3, private.provider('payments'),
-          case when private.provider('payments') = 'stub' then 'STUB-' || upper(left(md5(gen_random_uuid()::text), 10)) end, auth.uid(), 'wd:' || p_idempotency_key, v_hold)
+          case when private.provider('payments') = 'stub' then 'STUB-' || upper(left(md5(gen_random_uuid()::text), 10)) end, auth.uid(), 'wd:' || p_idempotency_key, v_hold, v_for)
   returning * into x;
   if v_hold is null then
     perform private.provider_call('payments', 'payment.pay_out', 'withdrawal:' || x.id, x.id, jsonb_build_object('amount', v_amt));
   else
     insert into private.flags (family_id, kind, subject_id, detail) values (v_family, 'new_phone_new_bank_large', x.id, jsonb_build_object('amount', v_amt));
   end if;
-  perform private.audit(v_family, 'withdrawal_requested', v_amt, jsonb_build_object('teen_id', p_teen, 'withdrawal_id', x.id, 'free_cash', w.free_cash));
+  perform private.audit(v_family, 'withdrawal_requested', v_amt, jsonb_strip_nulls(jsonb_build_object('teen_id', p_teen, 'withdrawal_id', x.id, 'free_cash', w.free_cash, 'purpose', v_for)));
   perform private.push_parents(v_family, 'withdrawal', 'Withdrawal requested', 'A withdrawal to your bank account was asked for. Wasn''t you? Freeze money out now.',
     private.money_cents(v_amt) || ' to the account ending ' || na.account_last3 || '. Wasn''t you? Freeze money out now.', '/parent/invest/money?s=safety');
   return to_jsonb(x) || jsonb_build_object('free_cash', w.free_cash);
 end $$;
+revoke all on function public.request_withdrawal(uuid, numeric, text, text) from public, anon;
+grant execute on function public.request_withdrawal(uuid, numeric, text, text) to authenticated;
 
 create or replace function private.finish_withdrawal(p_id uuid, p_paid boolean, p_reason text)
 returns void language plpgsql security definer set search_path = '' as $$

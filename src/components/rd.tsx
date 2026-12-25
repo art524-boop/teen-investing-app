@@ -15,7 +15,8 @@ import { demoTail } from '../lib/demo'
 import { retryFailed } from '../lib/cache'
 import { GENERAL_INFO, GLOSSARY, termsFor, type TermId } from '../lib/glossary'
 import './firsttip.css'
-import { APP_NAME } from '../lib/app'
+import { APP_NAME, showsMoney } from '../lib/app'
+import { ExampleLine } from './ExampleLine'
 
 /* ------------------------------------------------------------------ icons */
 
@@ -199,7 +200,7 @@ export function Shell({ side, title, avatar, children, tabs = true, sub, badge }
         </div>
         {avatar}
       </header>
-      <main className="rd-main" id="main">{problem ?? children}</main>
+      <main className="rd-main" id="main">{showsMoney(pathname) && <ExampleLine />}{problem ?? children}</main>
       {tabs && <TabBar side={side} badge={badge} />}
       <Toasts />
     </div>
@@ -251,6 +252,7 @@ export function Flow({ side, title, step, of, onBack, onClose, children, footer,
   wide?: boolean
 }) {
   useTitle(title)
+  const { pathname } = useLocation()
   const h = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (!document.querySelector('.reward')) h.current?.focus() }, [title])
   const problem = useFamilyProblem()
@@ -271,6 +273,7 @@ export function Flow({ side, title, step, of, onBack, onClose, children, footer,
       </header>
       <main className="rd-main flowmain" id="main">
         <h1 className="flowh" tabIndex={-1} ref={h}>{title}</h1>
+        {showsMoney(pathname) && <ExampleLine />}
         {problem ?? children}
       </main>
       {footer && !problem && <div className="rd-footer">{footer}</div>}

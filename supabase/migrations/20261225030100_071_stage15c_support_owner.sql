@@ -475,6 +475,8 @@ begin
   if p_fee_change and v_from < private.syd_today() + 30 then raise exception 'A fee change needs at least 30 days'' notice.'; end if;
   if v_from < private.syd_today() then raise exception 'Choose today or a later day.'; end if;
   select max(version) + 1, bool_or(needs_acceptance) into v_version, v_need from public.legal_documents where kind = p_kind;
+  -- The guide is a licensee's document: without a licence, parents can read it and aren't asked to accept it.
+  if p_kind = 'fsg' and coalesce(private.setting('licensed'), 0) = 0 then v_need := false; end if;
   insert into public.legal_documents (kind, version, title, summary, body, needs_acceptance, changes, effective_on) values (p_kind, coalesce(v_version, 1), d.title, d.summary, d.body, coalesce(v_need, true), d.changes, v_from);
   delete from private.legal_drafts where kind = p_kind;
   if coalesce(v_need, true) then
@@ -648,7 +650,7 @@ insert into private.action_words (action, words) values
   ('phones_logged_out', 'Phones logged out'), ('new_device', 'New phone or browser logged in'), ('backup_codes_made', 'New backup codes made'), ('recovery_asked', 'Asked to replace the authenticator'),
   ('recovery_stopped', 'Authenticator reset stopped'), ('recovery_approved', 'Authenticator reset approved'), ('recovery_refused', 'Authenticator reset refused'), ('authenticator_replaced', 'Authenticator replaced'),
   ('authenticator_added', 'Second authenticator added'), ('authenticator_removed', 'Authenticator removed'), ('password_changed', 'Password changed'), ('email_changed', 'Email changed'),
-  ('identity_reviewed', 'Identity check reviewed'), ('own_name_started', 'Moving the account into their own name'), ('own_name_agreed', 'Parent agreed to the move'), ('own_name_paused', 'Parent paused the move'),
+  ('identity_reviewed', 'Identity check reviewed'), ('own_name_started', 'Moving the account into their own name'),
   ('own_name_done', 'Account moved into their own name'), ('sharing_on', 'Sharing with parent turned on'), ('sharing_off', 'Sharing with parent turned off'), ('help_asked', 'Message sent to us'), ('support_looked', 'Our support team looked at your account')
 on conflict (action) do nothing;
 

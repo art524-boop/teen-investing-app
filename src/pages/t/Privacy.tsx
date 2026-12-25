@@ -39,12 +39,12 @@ export function MePrivacy() {
         {row('/help/ask?kind=privacy&about=question', 'Ask a question')}
         {row('/help/ask?kind=complaint', 'Tell us something isn’t right')}
       </ul>
-      <p className="hint">We have to keep some money records for a few years, because the law says so. More in the <Link to="/legal/teen_guide">teen guide</Link>.</p>
+      <p className="hint">We keep money records for 7 years, the time financial businesses are generally asked to keep records. More in the <Link to="/legal/teen_guide">teen guide</Link>.</p>
     </Flow>
   )
 }
 
-const MINE: [string, string][] = [['login', 'Your own login'], ['email', 'Email confirmed'], ['authenticator', 'Authenticator set up'], ['identity', 'Identity checked'], ['documents', 'Documents accepted'], ['bank', 'Bank account added'], ['parent', 'Your parent agrees']]
+const MINE: [string, string][] = [['login', 'Your own login'], ['email', 'Email confirmed'], ['authenticator', 'Authenticator set up'], ['identity', 'Identity checked'], ['documents', 'Documents accepted'], ['bank', 'Bank account added']]
 
 export function MeOwnName() {
   const back = useBack('/teen/me')
@@ -60,8 +60,8 @@ export function MeOwnName() {
       {!h && (error ? <LoadProblem retry={() => { void load() }} /> : <RowsLoading rows={3} label="Loading…" />)}
       {h && h.status === 'done' && <p id="own-done">Your investments are in your own name. Use your email login to add money, invest or withdraw. Your garden stays right here.</p>}
       {h && h.status !== 'done' && !started && !form && <>
-        <p>Right now your parent holds your investments for you. From your 18th birthday they can move into your own name, and they’re all yours.</p>
-        <ol className="plain-steps"><li>You make your own login, with your email.</li><li>You check who you are, and accept the documents yourself.</li><li>Your parent agrees, and your investments move across. Nothing is sold, and your garden stays.</li></ol>
+        <p>Your investments belong to you. Your parent looks after them until you’re 18. From your birthday you can move them into your own name.</p>
+        <ol className="plain-steps"><li>You make your own login, with your email.</li><li>You check who you are, and accept the documents yourself.</li><li>Your investments move across. You don’t need your parent’s approval. Nothing is sold, and your garden stays.</li></ol>
         <button type="button" className="b pri wide" id="own-name-start" disabled={!h.can_start} onClick={() => setForm(true)}>Start moving my account</button>
         <p className="hint center">{h.can_start ? 'It takes about 10 minutes. You’ll need your ID.' : h.day18 ? `This opens on ${longDate(h.day18)}, your 18th birthday. We’ll remind you and your parent.` : 'This opens on your 18th birthday. We’ll remind you and your parent.'}</p>
       </>}

@@ -12,7 +12,7 @@ const version = `${pkg.version} · ${process.env.COMMIT_REF?.slice(0, 7) ?? 'loc
 
 // The app's name, in one place (app.config.json): page title, manifest, push worker, and __APP_NAME__
 // for the app code (src/lib/app.ts).
-const app = JSON.parse(readFileSync(new URL('./app.config.json', import.meta.url), 'utf8')) as { name: string; site: string; listed: boolean }
+const app = JSON.parse(readFileSync(new URL('./app.config.json', import.meta.url), 'utf8')) as { name: string; site: string; listed: boolean; licensed: boolean }
 const pushSw = () => readFileSync(new URL('./src/sw/push-sw.js', import.meta.url), 'utf8').replaceAll('__APP_NAME__', app.name.replace(/'/g, "\\'"))
 const appName = (): Plugin => ({
   name: 'app-name',
@@ -37,7 +37,7 @@ const preact = {
 
 export default defineConfig(({ command }) => ({
   resolve: command === 'build' ? { alias: preact } : {},
-  define: { __APP_VERSION__: JSON.stringify(version), __APP_NAME__: JSON.stringify(app.name), __PREVIEW__: JSON.stringify(process.env.CONTEXT !== 'production') },
+  define: { __APP_VERSION__: JSON.stringify(version), __APP_NAME__: JSON.stringify(app.name), __LICENSED__: JSON.stringify(app.licensed), __PREVIEW__: JSON.stringify(process.env.CONTEXT !== 'production') },
   plugins: [
     react(),
     appName(),

@@ -2,7 +2,8 @@
 // for an invitation. Facts only: no return promises, no made-up reviews, numbers, partners or licence.
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from '../lib/router'
-import { APP_NAME } from '../lib/app'
+import { APP_NAME, LICENSED } from '../lib/app'
+import { ExampleLine } from '../components/ExampleLine'
 import { errorText } from '../lib/api'
 import { supabase } from '../lib/supabase'
 import { Layout } from '../components/Layout'
@@ -12,7 +13,8 @@ import { gardenSVG, type GardenState } from '../lib/garden'
 import './public.css'
 
 const PAGES: [string, string][] = [['/how-it-works', 'How it works'], ['/safety', 'Safety'], ['/cost', 'What it costs'], ['/about', 'About us'], ['/help', 'Help']]
-const LICENCE = '[Licensee name, Australian financial services licence (AFSL) number and contact details to be inserted once licensing is in place.]'
+// The company details are filled in when "licensed" is switched on in app.config.json. Until then families read plain words, not a blank.
+const LICENCE = !LICENSED ? `${APP_NAME} doesn’t hold an Australian financial services licence yet. Until a licence is in place, prices are examples and no real money moves.` : '[Licensee name, Australian financial services licence (AFSL) number and contact details to be inserted once licensing is in place.]'
 
 function Page({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
   const { pathname } = useLocation()
@@ -23,6 +25,7 @@ function Page({ title, lead, children }: { title: string; lead: string; children
         <nav className="pub-nav" aria-label="About the app">{PAGES.map(([to, t]) => <Link key={to} to={to} aria-current={pathname === to ? 'page' : undefined}>{t}</Link>)}</nav>
         <h1>{title}</h1>
         <p className="lead">{lead}</p>
+        <ExampleLine />
         {children}
         <p className="fine">General information only, not financial advice. Investments can go down as well as up. Past performance is not a reliable indicator of future performance.</p>
         <p className="fine"><Link to="/legal">Legal documents</Link> · <Link to="/legal/privacy">Privacy policy</Link> · <Link to="/accessibility">Accessibility</Link></p>
@@ -38,11 +41,11 @@ export function How() {
     <Page title="How it works" lead="You invest for your teen. They earn it, learn how it works, and watch it grow.">
       <svg className="pub-pic" viewBox="60 60 300 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
       <ol className="pub-steps">
-        <Step n={1} t="You open the account">It’s in your name, held for your teen. You choose the funds and you’re the only one who can move money.</Step>
+        <Step n={1} t="You open the account">It’s in your name, held in trust for your teen. Money you add is a gift to them. You choose the funds and you’re the only one who can move money.</Step>
         <Step n={2} t="Your teen earns credits">They do tasks you set and pass short lessons. One credit stands for $1 of what you’ve pledged.</Step>
         <Step n={3} t="A level is reached">You say yes, and the amount you chose is invested. Nothing is ever invested without you.</Step>
-        <Step n={4} t="Their garden grows">Each fund is a plant. It grows with money put in and time, never with prices, and it never shrinks. The real dollar value is always one tap away.</Step>
-        <Step n={5} t="At 18, it’s theirs">You both agree, and the account moves into their name with its history.</Step>
+        <Step n={4} t="Their garden grows">Each fund is a plant. It grows with money put in and time, never with prices, and it never shrinks. The dollar value is always one tap away.</Step>
+        <Step n={5} t="At 18, it’s theirs">From their 18th birthday they can move the account into their own name, with its history. They don’t need your approval.</Step>
       </ol>
       <h2>What makes it different</h2>
       <p>Your teen has their own login and sees every dollar, up or down. They can’t buy, sell or withdraw. There are no streaks, prizes or leaderboards.</p>
@@ -70,7 +73,7 @@ export function Safety() {
       <ul>
         <li>Parents log in with a password and a code from an app. You can add a PIN that’s asked before every money move, and we suggest you do.</li>
         <li>A teen’s login can look, learn and send you requests. It can’t move money, whatever happens to the phone.</li>
-        <li>Withdrawals go only to one bank account in the parent’s name. Changing it pauses withdrawals for a while.</li>
+        <li>Withdrawals go only to one bank account you nominate. Changing it pauses withdrawals for a while.</li>
         <li>Every approval and money action is written down and can’t be edited.</li>
       </ul>
       <h2>Who holds what</h2>
@@ -95,7 +98,7 @@ export function Cost() {
       <h2>The fund’s own fee</h2>
       <p>Every fund takes a small yearly fee from inside its price. You never get a bill for it. At 0.20% a year, $1,000 costs about $2 a year. The app shows the fee on every fund and before every order.</p>
       <h2>No fee for leaving</h2>
-      <p>Selling, withdrawing and closing the account are free. They’re done in the app, by the same person who opened it.</p>
+      <p>Selling, withdrawing for your teen and closing the account are free. They’re done in the app, by the same person who opened it.</p>
       <p>Want to see it? Your parent login has <b>Invest, Money in and out, Fees</b> with every fee in one list.</p>
     </Page>
   )
@@ -104,7 +107,7 @@ export function Cost() {
 export function About() {
   return (
     <Page title="About us" lead="A family investing app for Australian teens and their parents.">
-      <p>Most teens learn about investing from videos and friends. We think they should learn it from their own family, with real numbers and no pressure to trade.</p>
+      <p>Most teens learn about investing from videos and friends. We think they should learn it from their own family, with the numbers in front of them and no pressure to trade.</p>
       <h2>What we promise</h2>
       <ul>
         <li>Parents decide. Teens never choose funds or trade.</li>

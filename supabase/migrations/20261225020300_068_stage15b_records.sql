@@ -307,7 +307,7 @@ begin
                    from public.deposits d where d.teen_id = p_teen
                     and (coalesce(d.cleared_at, d.failed_at, d.requested_at) at time zone 'Australia/Sydney')::date between v_from and v_to),
     'withdrawals', (select coalesce(jsonb_agg(jsonb_build_object('date', (x.requested_at at time zone 'Australia/Sydney')::date,
-                    'amount', x.amount, 'status', x.status, 'to', x.account_name || ' · BSB ' || left(x.bsb, 3) || '-' || right(x.bsb, 3) || ' · ending ' || x.account_last3)
+                    'amount', x.amount, 'status', x.status, 'to', x.account_name || ' · BSB ' || left(x.bsb, 3) || '-' || right(x.bsb, 3) || ' · ending ' || x.account_last3 || coalesce(' · For ' || x.purpose, ''))
                     order by x.requested_at), '[]'::jsonb)
                    from public.withdrawals x where x.teen_id = p_teen
                     and (x.requested_at at time zone 'Australia/Sydney')::date between v_from and v_to),
@@ -420,7 +420,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       from public.deposits d, fam where d.family_id = fam.id
     union all
     select 'withdrawal', w.id, w.teen_id, w.requested_at, w.amount, w.status, null, null, null, w.fail_reason, w.paid_at,
-           w.account_name || ' · ending ' || w.account_last3, w.hold, null, null, null from public.withdrawals w, fam where w.family_id = fam.id
+           w.account_name || ' · ending ' || w.account_last3 || coalesce(' · For ' || w.purpose, ''), w.hold, null, null, null from public.withdrawals w, fam where w.family_id = fam.id
     union all
     select 'distribution', p.id, p.teen_id, p.paid_at, p.amount, 'paid', null, null, null, null, p.paid_at, null, null, p.etf_code, p.choice, null
       from public.distribution_payments p, fam where p.family_id = fam.id
@@ -517,7 +517,7 @@ begin
         from public.orders o join nm on nm.id = o.teen_id join public.order_lines l on l.order_id = o.id join public.etfs e on e.code = l.etf_code),
     'deposits', (select coalesce(jsonb_agg(jsonb_build_object('teen', nm.nickname, 'asked', d.requested_at, 'cleared', d.cleared_at, 'method', d.method, 'for', d.source, 'amount', d.amount, 'status', d.status, 'reference', d.reference) order by d.requested_at), '[]')
         from public.deposits d join nm on nm.id = d.teen_id),
-    'withdrawals', (select coalesce(jsonb_agg(jsonb_build_object('teen', nm.nickname, 'asked', w.requested_at, 'paid', w.paid_at, 'amount', w.amount, 'status', w.status, 'to', w.account_name, 'bsb', w.bsb, 'account_ending', w.account_last3) order by w.requested_at), '[]')
+    'withdrawals', (select coalesce(jsonb_agg(jsonb_build_object('teen', nm.nickname, 'asked', w.requested_at, 'paid', w.paid_at, 'amount', w.amount, 'status', w.status, 'to', w.account_name, 'bsb', w.bsb, 'account_ending', w.account_last3, 'for', w.purpose) order by w.requested_at), '[]')
         from public.withdrawals w join nm on nm.id = w.teen_id),
     'distributions', (select coalesce(jsonb_agg(jsonb_build_object('teen', nm.nickname, 'paid', p.paid_at, 'fund', p.etf_code, 'units', p.units, 'per_unit', p.per_unit, 'amount', p.amount, 'choice', p.choice) order by p.paid_at), '[]')
         from public.distribution_payments p join nm on nm.id = p.teen_id),

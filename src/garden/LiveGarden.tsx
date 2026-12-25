@@ -13,6 +13,7 @@
 // when the screen is hidden or the garden is off screen; reduced motion shows a still scene.
 // Every tappable thing is a real <button> whose tap pad sits above all the artwork (scene.ts keeps
 // pads apart), so nothing can ever cover something you can tap.
+import { ExampleLine } from '../components/ExampleLine'
 import { Link } from '../lib/router'
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -1132,6 +1133,7 @@ export function LiveGarden(props: GardenProps) {
             </div>
             <p className="small muted">Plants grow with deposits and time held — never with price, so your garden never shrinks.</p>
             {plantSel.held === false && <p className="note info" id="plant-not-held">This fund isn’t held any more. The plant stays, with everything it grew.</p>}
+            <ExampleLine />
             <ul className="rows ps-rows">
               <li className="row-static"><span className="grow">Planted</span><b>{fullDate(plantSel.since)}</b></li>
               {plantSel.value != null && <li className="row-static"><span className="grow">Value now</span><b>{money(plantSel.value)}</b></li>}

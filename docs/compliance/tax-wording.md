@@ -16,14 +16,15 @@ It also says: fund payments are listed by the day paid and may count for the yea
 or loss; and fund payments can include a capital gain even when nothing was sold.
 
 **"What does held in trust mean?"**
-> The account is in your name, for your teen. You look after it until they're 18. The name on it reads "[Your name] ATF [Teen's
+> The account is in your name, and what's in it belongs to your teen. Money you add is a gift to them. You look after it until
+> they're 18. The name on it reads "[Your name] ATF [Teen's
 > name]", which means "as trustee for".
 
 **Before a sale**
 > A sale can make a gain or a loss for tax. We show an estimate from what each parcel cost. It isn't tax advice.
 
 **When the account moves at 18**
-> Moving the account into your teen's name may or may not count as a sale for tax. Ask a registered tax agent before you agree.
+> Moving the account into your teen's name may or may not count as a sale for tax. A registered tax agent can explain it.
 
 ## Questions for the accountant
 1. Does moving the account at 18 trigger a capital gain when it was held on trust from the start?

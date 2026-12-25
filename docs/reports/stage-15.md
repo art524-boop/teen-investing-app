@@ -89,6 +89,15 @@ Also: parents with a steady plan and no bank account are told before a payment i
 3. **The database checks pass on a copy set up like the live one**, with no email service and the switches off.
 4. **Tax and complaints wording** was checked against the ATO, OAIC and ASIC pages and corrected: when fund payments count, what the gains figures include, whose tax file number is asked for, and how long records are kept. An accountant and a lawyer still need to approve it.
 
+### Before the third go-live review
+Yesh answered two questions on 25 December, and the wording check was finished.
+1. **"Example prices. No real money moves yet."** shows on public pages, sign-up and every money screen, and in emails. Screens that said real money had moved now say what happened, for example "Example payment recorded. No money has left your bank." The bank transfer screen asks people not to send any money. `licensed` in `app.config.json` turns it all off once a licence is in place.
+2. **Each teen's account is a real trust.** Adding money says it is a gift to the teen. A withdrawal asks what it is for and keeps the answer. From 18 the teen moves the account into their own name without the parent's yes; the parent is told and sees the steps. While that happens the parent can't withdraw or close the account, and the parent's own freeze, a stopped withdrawal or an unpaid deposit can't hold it back. Identity, authenticator and security checks stay. The terms, teen guide and help say the same.
+3. **No blanks for families.** Pages and statements no longer show "[Licensee name]". The Financial Services Guide draft says there is no licence yet, and nobody is asked to accept it until there is one.
+4. **Wording** about why details are asked for and how long records are kept was updated in the app and in the draft documents.
+
+A lawyer still needs to approve the trust wording before real money.
+
 ## 6. Choices made
 - Credits a lesson: the parent picks 3, 5 or 10, and 3 is the default.
 - Invitation requests, and example distributions, are built but switched off.

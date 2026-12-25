@@ -8,6 +8,7 @@ import { Flow, Icon, Sheet, useBack } from '../../components/rd'
 import { Field, Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
+import { LICENSED } from '../../lib/app'
 import { useFamily } from '../../lib/familyData'
 import { IDENTITY_TEXT, STATES, setAccount, useAccount, type AccountState, type ParentLegal } from '../../lib/account'
 import { DocBody, docById, useLegalDocs } from '../../lib/legal'
@@ -208,7 +209,7 @@ export default function OpenAccount() {
             items={[{ v: 'yes', label: 'Yes' }, { v: 'no', label: 'No' }]} />
           {resident && !p.tax_resident_au && <Text label="Which country are you a tax resident of?" value={p.other_tax_countries ?? ''} onChange={(v) => set('other_tax_countries', v)} auto="country-name" />}
           {resident && p.tax_resident_au && <Text label="Other countries you're a tax resident of (if any)" value={p.other_tax_countries ?? ''} onChange={(v) => set('other_tax_countries', v)} hint="Leave blank if only Australia." />}
-          <p className="hint">We ask this because the law requires us to report accounts held by tax residents of other countries.</p>
+          <p className="hint">Accounts held by tax residents of other countries may have to be reported, so we’ll need this to open an investment account.</p>
           <Choice legend="Have you, or has someone close to you, held an important public role?" value={p.public_role == null ? '' : p.public_role ? 'yes' : 'no'} onChange={(v) => set('public_role', v === 'yes')}
             items={[{ v: 'no', label: 'No' }, { v: 'yes', label: 'Yes', hint: 'That’s fine. We may ask a few more questions.' }]} />
           <p className="hint">For example a politician, senior judge, ambassador, or military leader, here or overseas. We ask everyone.</p>
@@ -343,7 +344,7 @@ function CheckStep({ acct, p, go, hasTeens }: { acct: AccountState; p: ParentLeg
         {acct.teens.map((t) => row(`Tax file number for ${t.nickname}'s account`, t.tfn_choice === 'provided' ? 'Will be provided' : t.tfn_choice === 'not_provided' ? 'Not provided (it’s optional)' : 'Not chosen yet', 'tfn'))}
         {row('Documents', acct.documents.every((d) => d.accepted_at) ? 'All accepted' : 'Not all accepted yet', 'documents')}
       </ul>
-      {acct.teens.some((t) => t.account_name) && <p className="hint">You hold the account in trust: it’s in your name, for your teen. Papers write this as “ATF”.</p>}
+      {acct.teens.some((t) => t.account_name) && <p className="hint">You hold the account in trust: it’s in your name, and what’s in it belongs to your teen. Money you add is a gift to them, and they can take the account over from 18. Papers write this as “ATF”.</p>}
       {!hasTeens && !acct.own_name && <p className="hint">Add a teen to open an account for them. You can do it after this.</p>}
     </>
   )
@@ -359,14 +360,14 @@ function Result({ acct, onDetails }: { acct: AccountState; onDetails: () => void
     setBusy(true); setErr('')
     try { await rpc('retry_identity', {}) } catch (e) { setErr(errorText(e)) } finally { setBusy(false) }
   }
-  const title = verified ? 'Your account is open' : st === 'expired' ? 'Please check your details again' : st === 'needs_more_info' ? 'We need one more thing' : st === 'failed' ? 'We couldn’t confirm who you are' : 'Thanks, we’re checking your details'
+  const title = verified ? LICENSED ? 'Your account is open' : 'Your account is set up' : st === 'expired' ? 'Please check your details again' : st === 'needs_more_info' ? 'We need one more thing' : st === 'failed' ? 'We couldn’t confirm who you are' : 'Thanks, we’re checking your details'
   const document = st === 'needs_more_info' && acct.identity_needs === 'document'
   return (
     <Flow side="parent" title={title} onBack={() => history.back()} noBack
       footer={<Link className={`b wide ${fix ? '' : 'pri'}`} to="/parent" id="open-done">{fix ? 'Later' : 'Done'}</Link>}>
       <div className="center" style={{ margin: '12px 0' }}><Icon n={verified ? 'check' : 'clock'} size={48} /></div>
       <p id="open-result">Identity check: <b>{IDENTITY_TEXT[st]}</b>.</p>
-      {verified && <p>You can now add money by PayTo or bank transfer, and withdraw to your bank account.</p>}
+      {verified && <p>{LICENSED ? 'You can now add money by PayTo or bank transfer, and withdraw to your bank account.' : 'Everything works as it will once we’re licensed. Until then, payments and prices are examples and no money leaves your bank.'}</p>}
       {st === 'pending' && <p>Most checks finish within a day. You can add money now; it's held as pending and goes into the cash account once your identity is confirmed.</p>}
       {st === 'review' && <p>A person is looking at your details. This can take a few days. There’s nothing you need to do, and we’ll tell you as soon as it’s done.</p>}
       {fix && <p className="okbox warnbox" id="open-reason">{acct.identity_reason ?? (st === 'expired' ? 'We check identities again from time to time. Make sure your name and address are still right.' : 'Some details didn’t match. Check they are exactly as on your ID.')}</p>}

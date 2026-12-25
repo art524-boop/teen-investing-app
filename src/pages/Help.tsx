@@ -6,10 +6,11 @@ import { resetTips } from '../components/FirstTip'
 import { resetFirstRun, startTour, useTour } from '../tour/store'
 
 const QA: [string, string][] = [
-  ['Where does the money go?', 'Into your teen’s account, held in your name as trustee for them (for example “Alex Smith ATF Jamie Smith”). You add money by PayTo or bank transfer, invest it in the funds you choose, and can withdraw to your nominated bank account.'],
+  ['Where does the money go?', 'Into your teen’s account, held in your name as trustee for them (for example “Alex Smith ATF Jamie Smith”). You add money by PayTo or bank transfer, invest it in the funds you choose, and can withdraw to your nominated bank account. Money you add is a gift to your teen, so withdrawals are only for them, and you say what each one is for.'],
   ['How does my teen earn credits?', 'By finishing tasks you approve, by shout-outs you reward, and by passing learning modules (3, 5 or 10 credits the first time they pass: you choose in Family settings).'],
   ['What happens at a milestone?', 'When your teen has as many credits as the milestone amount, you approve it. That amount is invested from the cash account in the milestone plan and the next learning topic unlocks.'],
-  ['How do I sell or take money out?', 'Open a fund you hold and tap Sell. You see the fee, the day the money arrives and a note about tax before you confirm. Sale money reaches the cash account 2 business days after the sale. To move cash to your bank, go to Invest, Money in and out, then Withdraw.'],
+  ['How do I sell or take money out?', 'Open a fund you hold and tap Sell. You see the fee, the day the money arrives and a note about tax before you confirm. Sale money reaches the cash account 2 business days after the sale. To move cash to your bank, go to Invest, Money in and out, then Withdraw. The money belongs to your teen, so you say what it’s for.'],
+  ['What happens when my teen turns 18?', 'The account is theirs. From their 18th birthday they can set up their own login and move it into their own name. They don’t need your approval, and we tell you when they start. Nothing is sold.'],
   ['What if the value falls?', 'Prices move every trading day and some years fall. A fund may not recover, and nobody covers the loss. You can see what moved under “Why it moved” in Holdings.'],
   ['Why is my order waiting?', 'Orders go through on trading days between 10 am and 4 pm Sydney time: weekdays that aren’t public holidays. Outside those hours they wait for the next open. You can cancel a waiting order (except milestone orders).'],
   ['I forgot my password.', 'On the parent log-in screen, tap “Forgot password?” and enter the email you signed up with. If it has an account, we email you a link (it works for 1 hour). Open it, choose a new password, then enter the 6-digit code from your authenticator app as usual: a new password always needs the code. Any other phone signed in to your account is logged out. No email? Check spam, and ask again after a minute.'],
@@ -45,6 +46,7 @@ export default function Help() {
         <li><Link className="row-link" to="/help/ask?about=not_me"><span className="grow"><b>I don’t recognise something</b></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/help/ask?kind=complaint"><span className="grow"><b>Make a complaint</b></span><Icon n="chev" size={18} /></Link></li>
       </ul>
+      {side === 'teen' && <div className="card soft" id="someone-to-talk-to"><b>Need someone to talk to?</b><p style={{ margin: '4px 0 0' }}>Kids Helpline is free, day and night, about anything: <a href="tel:1800551800">1800 55 1800</a>. In an emergency, call <a href="tel:000">000</a>.</p></div>}
       {me && (
         <div className="help-tour">
           {canResume && <button type="button" className="b pri wide" onClick={() => go(tour!.step, !!tour!.all)} id="resume-tour">Resume tour</button>}

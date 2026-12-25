@@ -151,9 +151,9 @@ const own18 = part('turning 18', async () => {
     insert into public.identity_checks (parent_id, family_id, status, method, decided_at) select id, family_id, 'verified', 'stub_auto', now() from public.parents where id = '${ya}' on conflict (family_id) do update set status = 'verified';
     insert into public.document_acceptances (parent_id, family_id, document_id) select p.id, p.family_id, d.id from public.parents p, private.docs_to_accept() d where p.id = '${ya}' on conflict do nothing;
     insert into public.nominated_accounts (family_id, account_name, bsb, account_last3) select family_id, 'Mia Test', '062000', '456' from public.parents where id = '${ya}'`)
-  const p = await open(await m.parentSession()); await go(p, '/parent/account/turning-18').catch(() => '')
-  if (!(await p.locator('#own-agree').count())) { await go(p, '/parent/account/investing'); await p.getByRole('link', { name: /turns? 18/ }).first().click(); await p.locator('#own-agree').waitFor() }
-  await p.click('#own-agree'); await p.getByText(/Thanks. You agreed/).first().waitFor()
+  const p = await open(await m.parentSession()); await go(p, '/parent/account/own-name'); await p.locator('#handover-steps').waitFor()
+  const told = await text(p)
+  check(/You don’t need to approve it/.test(told) && !/agree/i.test(told) && !(await p.getByRole('button', { name: /agree|pause/i }).count()), 'the parent sees it happening and isn’t asked for a yes', told)
   sql('select private.handover_tick()')
   const st = sql(`select h.status || ' waits=' || private.handover_waits('${mia}') || private.handover_steps(h.id)::text from public.handovers h where teen_id = '${mia}'`)
   check(st.startsWith('done'), 'with every step done, the account moves', `${st} (before: ${waiting})`)

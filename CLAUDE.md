@@ -25,7 +25,7 @@ The first design is `reference/prototype-v6.html`. Where a later decision differ
 - Secrets live in Supabase/Netlify environment variables. Nothing secret in the repo. Commit `.env.example`, never `.env`.
 - Ask before creating anything that costs money (paid plans, SMS providers, custom domains).
 - Accessibility: 44px tap targets, visible focus, labels on every input, reduced-motion support, works with a screen reader.
-- Never say "practice", "demo-only" or "pre-launch" to a real family. Wherever an ETF is named, show a short general-information note.
+- Never say "practice", "demo-only" or "pre-launch" to a real family. Until a licence is in place, public pages, sign-up and money screens carry "Example prices. No real money moves yet." (`licensed` in `app.config.json`). Wherever an ETF is named, show a short general-information note.
 - Test on the local copy (`scripts/local-stack/up.sh`), never on the live database.
 
 ## Autopilot
