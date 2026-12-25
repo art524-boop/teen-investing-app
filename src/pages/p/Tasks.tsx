@@ -457,7 +457,7 @@ export function AddTaskFlow() {
           <div className="lbl" id="cr-lbl">Credits</div>
           <div className="picks big" role="group" aria-labelledby="cr-lbl">{[5, 10, 15].map((c) => <button key={c} type="button" aria-pressed={t.credits === c} onClick={() => setT({ ...t, credits: c })}>{c}</button>)}</div>
           <label className="fld"><span>Other amount</span><input inputMode="numeric" value={String(t.credits || '')} onChange={(e) => setT({ ...t, credits: Number(e.target.value.replace(/\D/g, '')) || 0 })} /></label>
-          <p className="hint">1 credit stands for $1 of your pledge.</p>
+          <p className="hint">1 credit stands for $1 of the milestone amount you choose.</p>
           <div className="lbl" style={{ marginTop: 18 }}>Repeats</div>
           <Segments label="Repeats" value={t.repeats} onChange={(v) => setT({ ...t, repeats: v })} items={[{ v: 'none', label: 'One-off' }, { v: 'weekly', label: 'Every week' }]} />
         </>

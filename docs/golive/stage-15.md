@@ -19,7 +19,7 @@ Database first, then server functions, then the app, then one small switch-on sc
 | Step | What | Who | Time |
 |---|---|---|---|
 | 1 | Check the backup is from today | Claude, Yesh | 5 min |
-| 2 | Migrations 062 to 075, each with its check. 066 to 069 go in as one step | Yesh approves, Claude applies | 45 min |
+| 2 | Migrations 062 to 076, each with its check. 066 to 069 go in as one step | Yesh approves, Claude applies | 45 min |
 | 3 | Server functions | Claude | 10 min |
 | 4 | Merge PR 31 into `main`. Netlify publishes it | Yesh says so, Claude merges | 5 min |
 | 5 | `supabase/golive/stage15a_golive.sql` | Yesh approves | 2 min |
@@ -48,6 +48,7 @@ A single long file (070, 071 or 072) can be carried over the same way, one numbe
 | E | 073 front door | `select private.setting('invitations_open') = 0` | Leave it |
 | Rounds | 074 fair answers | `select count(*) = 1 from public.questions where id = 'm1-q02' and options[3] = 'A list of all the things you would like to buy this year'` | Leave it |
 | Rounds | 075 alerts | `select bool_and(late_after = interval '26 hours') from private.job_health where job in ('birthdays', 'identity')` | Leave it |
+| Wording | 076 blanks and Sydney | `select pg_get_functiondef('public.owner_document_publish(text, date, boolean)'::regprocedure) like '%FILL IN%' and pg_get_functiondef('private.push_kick()'::regprocedure) like '%ap-southeast-2%'` | `supabase/golive/stage15g_undo.sql` |
 
 "Leave it" means the change only adds things or replaces a function with one that 0.10.0 also works with. Taking it out would risk more than keeping it.
 
@@ -56,10 +57,12 @@ Things to know while it runs:
 - **066 to 069:** from this moment a steady plan collects only from a saved bank account. A parent whose plan is on without one is warned once. The warning is written now, but it reaches their phone only at step 5, and shows in the app from step 4. Count them first: `select count(distinct pl.family_id) from public.plans pl join public.families f on f.id = pl.family_id where pl.kind = 'steady' and pl.active and not f.is_demo and not exists (select 1 from public.nominated_accounts n where n.family_id = pl.family_id)`. If it isn't 0, tell those families yourself before you start.
 - **071:** if the second check says `f`, the sign-in service's own log can't be cleared when a family is deleted. Go on, but take the sentence "We remove what we hold when your family's data is deleted" out of the privacy draft first.
 - **070:** adds triggers on Supabase's own log-in tables. If the live database refuses them, stop there. A to B can stand alone without C, but the new app can't go out until C is in.
-- **After 075**, run every `supabase/tests/rls_*.sql` file read-only style (each rolls itself back). Expect no FAIL: they were run on a copy set up as live is at this moment, with no email service and the step 5 switches off.
+- **After 076**, run every `supabase/tests/rls_*.sql` file read-only style (each rolls itself back). Expect no FAIL: they were run on a copy set up as live is at this moment, with no email service and the step 5 switches off.
 
 ### Step 3: server functions
 Deploy every folder in `supabase/functions` except `_shared`: account-security, create-teen, delete-family, demo-login, email-dispatch, new-invite, own-name, parent-pin, parent-reset, provider-webhook, push-dispatch, reset-teen-pin, signup-code, teen-join, teen-login, visitor-help. Shared code changed, so all sixteen go, not only the new ones. Keep `verify_jwt` off, as in `supabase/config.jsonc`: each one checks its own caller.
+
+Then `node scripts/golive/regions.mjs https://<project>.supabase.co/functions/v1`: all sixteen must say `ap-southeast-2`. It asks a harmless question and changes nothing. Version 0.10.0 doesn't ask for Sydney, so a phone still on it uses the nearest server until it updates.
 
 Check: a wrong PIN on the demo copy says the PIN is wrong, and not "something went wrong". To go back, deploy the same folders from the commit `main` was on before, **except `demo-login`**: the old one can't read the codes the new one saves.
 
@@ -78,14 +81,18 @@ On a private demo copy and one made-up test family only. Never a real family, ne
 5. Open a statement. Value and cash match Home to the cent.
 6. Owner, Today: "Nothing. Everything ran on time."
 7. Home answers in under a second with the database warm. Database use stays under 50% for 15 minutes.
-8. `select count(*) from public.app_errors where created_at > now() - interval '1 hour'` stays at 0.
+8. **Every server function runs in Sydney.** Three checks, because three things start them:
+   - The app: `regions.mjs` from step 3 passes again, and in the browser's network list a teen log-in and a parent PIN each have `forceFunctionRegion` in the address and answer `x-sb-edge-region: ap-southeast-2`.
+   - The scheduled job: after a test alert, `select headers ->> 'x-fn-region' from net._http_response order by id desc limit 5` says `ap-southeast-2`.
+   - Provider messages: no provider is connected, so `regions.mjs` is the only check. When one is, give it the whole address from `docs/architecture.md`, and look at the answer to its first test message.
+9. `select count(*) from public.app_errors where created_at > now() - interval '1 hour'` stays at 0.
 
 **Stop and go back if:** any money figure disagrees, a parent or teen can't log in, one family can see another's data, or more than five app errors arrive in ten minutes. Go back in this order: Netlify deploy, then the undo script, then server functions. Leave the database.
 
 ### Step 7: legal wording
 **Only when every check in step 6 has passed, and on the same day.** Version 0.10.0 has no link for accepting a new version, so after this step going back needs one more script (below). Don't leave it for tomorrow.
-1. Run `supabase/golive/stage15_legal_drafts.sql`. It publishes nothing. It puts the three drafts in Owner, Documents.
-2. Yesh reads each one there, changes anything the lawyer changed, and taps Publish:
+1. Run `supabase/golive/stage15_legal_drafts.sql`. It publishes nothing. It puts the three drafts in Owner, Documents. If every function ran in Sydney (step 6), run `supabase/golive/stage15_legal_sydney.sql` too: it takes the "nearest server" sentence out of the privacy draft. If not, leave the sentence in.
+2. Yesh reads each one there, types the real details in place of every `[FILL IN`, changes anything the lawyer changed, and taps Publish. The server refuses to publish while a `[FILL IN` is left. Those details never go in the repository:
    - **Privacy policy and teen guide:** leave "Starts on" empty, so they start today. They describe what the app already does.
    - **Terms:** choose a day at least 30 days ahead, or what the lawyer says. The live terms promise to tell families before they change, and the new ones promise 30 days.
    - **Financial services guide:** not published. It belongs to a licence holder, so it stays out of the app, and nobody is asked to accept it, until a licence is in place.

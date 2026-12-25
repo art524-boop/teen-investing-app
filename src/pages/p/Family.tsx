@@ -60,7 +60,7 @@ export default function Family() {
       <div className="card">
         <div className="lbl" id="lc-lbl">Credits for each lesson</div>
         <div className="picks" role="group" aria-labelledby="lc-lbl" id="lesson-credits">{[3, 5, 10].map((n) => <button key={n} type="button" aria-pressed={lessonCredits === n} disabled={busy} onClick={() => void setCredits(n)}>{n}</button>)}</div>
-        <p className="hint">Given the first time a lesson is passed (8 out of 10). 1 credit stands for $1 of your pledge. A change counts for lessons passed from now on.</p>
+        <p className="hint">Given the first time a lesson is passed (8 out of 10). 1 credit stands for $1 of the milestone amount you choose. A change counts for lessons passed from now on.</p>
       </div>
       <div className="card">
         <label className="switch" style={{ alignItems: 'flex-start' }}>

@@ -122,8 +122,8 @@ const TEEN: Step[] = [
     ],
   },
   {
-    key: 'money', title: 'Where your money comes from', beats: [
-      { path: '/teen/money', on: /^\/teen\/money$/, target: '[data-tour="money-sources"]', text: (c) => `Your money comes from milestones you earn, the steady plan and extras from ${c.parent}.`, wait: 'next' },
+    key: 'money', title: 'How your money gets invested', beats: [
+      { path: '/teen/money', on: /^\/teen\/money$/, target: '[data-tour="money-sources"]', text: (c) => `Your money is invested at milestones, by the steady plan, and whenever ${c.parent} chooses.`, wait: 'next' },
     ],
   },
   {

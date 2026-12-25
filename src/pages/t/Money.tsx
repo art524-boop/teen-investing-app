@@ -115,7 +115,7 @@ export default function Money() {
 
       {waiting.length > 0 && <p className="hint" id="money-waiting">{plural(waiting.length, 'order')} on {waiting.length === 1 ? 'its' : 'their'} way · {money(waiting.reduce((a, o) => a + Number(o.amount), 0))} waiting for the market</p>}
 
-      <h2 className="sec">Your funds <Info title="Where your money comes from" terms={['credits', 'milestone', 'steady', 'etf']}><p>{fam.parentName} invests for you. Each milestone you reach adds money to your funds, and a steady plan can add more on a schedule.</p><p>You can always see every dollar here. Only {fam.parentName} can buy or change things.</p></Info></h2>
+      <h2 className="sec">Your funds <Info title="How your money gets invested" terms={['credits', 'milestone', 'steady', 'etf']}><p>{fam.parentName} invests for you. Each milestone you reach invests money that’s already in your account. It isn’t extra money. A steady plan can add money on a schedule.</p><p>You can always see every dollar here. Only {fam.parentName} can buy or change things.</p></Info></h2>
       {fundsLoading ? (
         <div className="plantcards" aria-busy="true" id="funds-loading">
           <span className="sr-only" role="status">Loading your funds…</span>

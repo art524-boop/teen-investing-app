@@ -190,6 +190,26 @@ begin
   -- the guide belongs to a licence holder: without a licence nobody is asked for it and it can't be published
   perform pg_temp.as_admin();
   r := r || pg_temp.res(not exists (select 1 from private.docs_to_accept() where kind = 'fsg') and (select count(*) from private.docs_to_accept()) = 3, 'unlicensed: nobody is asked to accept the guide');
+  -- a blank left for the owner to fill in stops Publish, wherever it is
+  perform pg_temp.as_user(own); select count(*) into n from public.legal_documents where kind = 'teen_guide';
+  perform public.owner_document_draft('teen_guide', 'Guide [FILL IN: name]', 'For teens', repeat('Words. ', 20), 'We say who runs the app.');
+  r := r || pg_temp.res(pg_temp.says('select public.owner_document_publish(''teen_guide'')') like '%[fill_in]', 'a blank in the title stops Publish');
+  perform public.owner_document_draft('teen_guide', 'Guide', 'For [FILL IN: name]', repeat('Words. ', 20), 'We say who runs the app.');
+  r := r || pg_temp.res(pg_temp.says('select public.owner_document_publish(''teen_guide'')') like '%[fill_in]', 'in the summary');
+  perform public.owner_document_draft('teen_guide', 'Guide', 'For teens', repeat('Words. ', 20), 'We say [FILL IN: name] runs the app.');
+  r := r || pg_temp.res(pg_temp.says('select public.owner_document_publish(''teen_guide'')') like '%[fill_in]', 'in what changed');
+  perform public.owner_document_draft('teen_guide', 'Guide', 'For teens', repeat('Words. ', 20) || 'Run by [fill in: name].', 'We say who runs the app.');
+  r := r || pg_temp.res(pg_temp.says('select public.owner_document_publish(''teen_guide'')') like '%[fill_in]' and (select count(*) from public.legal_documents where kind = 'teen_guide') = n, 'and in the text, in small letters too; nothing was published');
+  perform public.owner_document_draft('teen_guide', 'Guide', 'For teens', repeat('Words. ', 20) || 'Run by Example Pty Ltd. "[your name] ATF [your teen''s name]".', 'We say who runs the app.');
+  perform public.owner_document_publish('teen_guide');
+  r := r || pg_temp.res((select count(*) from public.legal_documents where kind = 'teen_guide') = n + 1, 'filled in, it publishes; other square brackets are fine');
+  -- the jobs ask for the Sydney copy of a server function
+  perform pg_temp.as_admin(); update private.app_config set value = 'http://region-test.invalid/f' where key = 'functions_url';
+  update private.providers set provider = 'region-test', live = true where kind = 'email';
+  insert into public.push_outbox (user_id, family_id, kind, title, body, url) values (pa, fa, 'terms', 'x', 'x', '/');
+  insert into private.email_outbox (user_id, family_id, kind, subject, body) values (pa, fa, 'support', 'x', 'x');
+  perform private.push_kick();
+  r := r || pg_temp.res((select count(*) = 2 and bool_and(url like '%?forceFunctionRegion=ap-southeast-2') from net.http_request_queue where url like 'http://region-test.invalid/%'), 'the jobs ask for Sydney · ' || (select coalesce(string_agg(distinct url, ', '), 'none') from net.http_request_queue where url like 'http://region-test.invalid/%'));
   perform pg_temp.as_user(own); perform public.owner_document_draft('fsg', 'Guide', 'The guide', repeat('Guide words. ', 20), 'We say who holds the licence.');
   r := r || pg_temp.res(pg_temp.refused('select public.owner_document_publish(''fsg'')'), 'unlicensed: the guide can be drafted, not published'); perform pg_temp.as_admin();
   update public.app_settings set value = 1 where key = 'licensed'; perform pg_temp.as_user(own);
@@ -331,6 +351,24 @@ begin
   perform pg_temp.as_user(cya); perform public.share_with_parent(true); perform pg_temp.as_user(cpa); r := r || pg_temp.res((public.shared_with_me() -> 0 ->> 'value')::numeric is not null, 'unless the young adult shares the total');
   perform pg_temp.as_user(cya); r := r || pg_temp.res((select count(*) from public.teens) = 1 and (select count(*) from public.audit_log where details ->> 'teen_id' = ta::text) > 1, 'the new owner has the account and its history');
   perform pg_temp.as_admin(); r := r || pg_temp.res((select raw_app_meta_data ->> 'family_id' from auth.users where id = ta) = fy::text and exists (select 1 from private.kept_records) and not exists (select 1 from public.invites where teen_id = ta) and (select encrypted_password from auth.users where id = ta) = '', 'the garden login follows, its old PIN and invites end, and the trustee years are kept on record');
+
+  -- what the privacy policy promises (25 December 2026)
+  perform pg_temp.as_user(jsonb_build_object('sub', tb, 'role', 'authenticated', 'aal', 'aal1', 'app_metadata', jsonb_build_object('role', 'teen', 'family_id', fb)));
+  perform public.ask_for_help('privacy', 'delete', 'Please delete my SECRETWORD information');
+  perform pg_temp.as_user(cpb);
+  r := r || pg_temp.res(not exists (select 1 from public.support_cases where kind = 'privacy') and not exists (select 1 from public.support_messages where body like '%SECRETWORD%') and public.my_cases()::text not like '%SECRETWORD%'
+    and not exists (select 1 from public.audit_log where details::text like '%SECRETWORD%'), 'a teen''s own deletion request: the parent can''t see it');
+  perform pg_temp.as_admin(); d0 := private.syd_today(); perform pg_temp.as_user(own);
+  r := r || pg_temp.res(exists (select 1 from jsonb_array_elements(public.owner_cases() -> 'cases') e where e::text like '%SECRETWORD%' and e ->> 'who' = 'teen' and (e ->> 'due_on')::date = d0 + 30), 'and it reaches the owner''s queue, due in 30 days');
+  perform pg_temp.as_admin(); select id into c from public.teens where family_id = fa limit 1;
+  update public.wallets set free_cash = 0, steady_cash = 0 where teen_id = c;
+  insert into public.orders (family_id, teen_id, kind, amount, status, placed_at, idempotency_key) values (fa, c, 'now', 50, 'waiting', now(), 's15g-only-order') returning id into o;
+  perform pg_temp.as_user(svc);
+  r := r || pg_temp.res(pg_temp.says(format('select public.svc_delete_family(%L)', fa)) like '%[money_left]', '"delete everything" is refused with only an open order left');
+  perform pg_temp.as_admin(); delete from public.orders where id = o;
+  update private.kept_records set keep_until = private.syd_today(); perform private.closing_tick(); n := (select count(*) from private.kept_records);
+  update private.kept_records set keep_until = private.syd_today() - 1; perform private.closing_tick();
+  r := r || pg_temp.res(n > 0 and not exists (select 1 from private.kept_records), 'kept records are there on their last day and gone the day after');
 
   -- an answered message nobody closed goes a year after our answer; one still waiting for us never does
   perform pg_temp.as_admin();

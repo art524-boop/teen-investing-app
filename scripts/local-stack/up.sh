@@ -61,7 +61,7 @@ if ! docker image inspect "$IMG" --format '{{json .Config.Env}}' | grep -q NPM_C
   docker build -q -t "$IMG" "$S15_HOME/img" >/dev/null
 fi
 if [ -f "$S15_HOME/serve.pid" ]; then kill "$(cat "$S15_HOME/serve.pid")" 2>/dev/null || true; sleep 1; fi
-docker ps -a --format '{{.Names}}' | grep '^supabase_edge_runtime_' | xargs -r docker rm -f >/dev/null
+{ docker ps -a --format '{{.Names}}' | grep '^supabase_edge_runtime_' || true; } | xargs -r docker rm -f >/dev/null
 nohup npx supabase functions serve --env-file "$S15_HOME/fn.env" >"$S15_HOME/functions.log" 2>&1 &
 echo $! >"$S15_HOME/serve.pid"
 

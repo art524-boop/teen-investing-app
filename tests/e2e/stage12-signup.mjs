@@ -32,7 +32,7 @@ async function open(w, h, path, opts = {}) {
     await route.fulfill({ status: 204, body: '' })
   })
   // Stage 14: sign-up starts with an invite code; the check is answered here with a dummy ticket.
-  await page.route('**/functions/v1/signup-code', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ticket: 'test-ticket' }) }))
+  await page.route('**/functions/v1/signup-code*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ticket: 'test-ticket' }) }))
   await page.route(/\/auth\/v1\/signup|\/functions\/v1\/teen-join/, (route) => { blocked.push(route.request().url()); return route.abort() })
   page.on('pageerror', (e) => errors.push(`${w}×${h} ${path}: ${e.message}`))
   await page.goto(`${APP}${path}`)

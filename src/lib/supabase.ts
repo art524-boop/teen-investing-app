@@ -41,6 +41,10 @@ const auth = new AuthClient({
   detectSessionInUrl: true, // picks up the email-confirmation link
 })
 
+/** Where a server function answers. Always Sydney, next to the database, wherever the phone is. (In the address, not a
+ *  header: a header would need every function's permission first.) */
+export const functionUrl = (name: string) => `${URL_}/functions/v1/${name}?forceFunctionRegion=ap-southeast-2`
+
 // Stage 13 Part G: a short timeline of this page's requests (step name and time only, no ids or
 // data), sent with a "slow open" report so a rare slow start can be traced. Last 60 steps.
 const timeline: { t: number; e: string }[] = []
@@ -86,7 +90,7 @@ let nudgeTimer: number | undefined
 function nudgePush() {
   window.clearTimeout(nudgeTimer)
   nudgeTimer = window.setTimeout(() => {
-    void fetch(`${URL_}/functions/v1/push-dispatch`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: '{}' }).catch(() => {})
+    void fetch(functionUrl('push-dispatch'), { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: '{}' }).catch(() => {})
   }, 1500)
 }
 

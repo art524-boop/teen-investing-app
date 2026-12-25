@@ -79,7 +79,7 @@ export function useGardenModel(teen: TeenLite | undefined) {
       const amount = o.lines.filter((l) => cat[l.etf_code] === category).reduce((a, l) => a + Number(l.amount), 0)
       if (!amount) return []
       // Stage 13: the same words as the Money tab's split by source.
-      const label = o.kind === 'milestone' ? `Earned by you${o.milestone_level ? ` · Level ${o.milestone_level}` : ''}` : o.kind === 'steady' ? 'Steady plan' : o.kind === 'reinvest' ? 'Paid by your funds and reinvested' : `Extra from ${fam.parentName || 'your parent'}`
+      const label = o.kind === 'milestone' ? `Invested at ${o.milestone_level ? `Level ${o.milestone_level}` : 'a milestone'}` : o.kind === 'steady' ? 'Steady plan' : o.kind === 'reinvest' ? 'Paid by your funds and reinvested' : `Extra from ${fam.parentName || 'your parent'}`
       return [{ label, amount: Math.round(amount * 100) / 100, date: SYD_DATE.format(new Date(o.filled_at!)) }]
     })
     const plants: GPlant[] = S.plants.map((p) => {

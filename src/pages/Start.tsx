@@ -325,7 +325,7 @@ const Status = ({ done, children }: { done: boolean; children: ReactNode }) => <
 const HOW_STEPS = [
   'Your teen ticks off a task.',
   'You approve it with one tap.',
-  'Credits fill their jar. 1 credit = $1 of your pledge.',
+  'Credits fill their jar. 1 credit = $1 of the milestone amount you choose.',
   'Milestones invest it. Values can fall.',
 ]
 const KANGAROO = AVATARS.find((a) => a.key === 'kangaroo') ?? AVATARS[0]

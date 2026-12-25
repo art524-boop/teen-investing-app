@@ -148,7 +148,7 @@ const layout = (page) => page.evaluate(() => {
       check(want >= 0 && txt.includes(`${names[want]} · ${want + 1} of 5`), `plant sheet stage follows the rule (${pl ? `${pl.deposits} deposits, server steps ${pl.stage}` : 'plant not found'} → ${names[want] ?? '?'}): "${(txt.match(/Growth stage (\w+ · \d of 5)/) ?? [])[1] ?? ''}"`)
       const fed = d.locator('.ps-fed li')
       const rows = await fed.allInnerTexts()
-      check(/How it was fed/.test(txt) && rows.length >= 1 && rows.every((r) => /(Milestone|Earned by you|Steady plan|Invest now|Extra from \S)[\s\S]*\d{1,2} \w+ \d{4}[\s\S]*\$[\d,]+\.\d\d/.test(r)) && (!pl || rows.length >= Math.min(pl.deposits, 12)),
+      check(/How it was fed/.test(txt) && rows.length >= 1 && rows.every((r) => /(Milestone|Invested at |Steady plan|Invest now|Extra from \S)[\s\S]*\d{1,2} \w+ \d{4}[\s\S]*\$[\d,]+\.\d\d/.test(r)) && (!pl || rows.length >= Math.min(pl.deposits, 12)),
         `plant sheet: "How it was fed" lists ${rows.length} deposit(s) with how, when and how much ("${(rows[0] ?? '').replace(/\s+/g, ' ')}")`)
     }
     if (k === 'note') {

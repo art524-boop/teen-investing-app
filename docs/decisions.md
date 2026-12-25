@@ -17,6 +17,7 @@ From the handover of 19 Dec 2026. These decisions win over `CLAUDE.md` and older
 - The parent chooses the funds. Teens don't pick funds (switching works against compounding).
 - Every task earns credits. No unpaid "family jobs".
 - No milestone match (parents can already invest any time).
+- A milestone decides **when** money already in the teen's account is invested. It isn't extra money and must never sound like it (Yesh, 25 Dec 2026). Say "the milestone amount you choose" to a parent and "the milestone amount your parent chooses" to a teen, never "pledge".
 - The three ways to invest stay where they are; they're explained in place and in the tours. No promotional cards, no "buy for birthdays" wording.
 
 ## Engagement rules (permanent)

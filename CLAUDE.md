@@ -41,7 +41,7 @@ Autopilot: on. The Non-negotiable fixer may merge code-only fixes that pass ever
 - Parents have `app_metadata.role = 'parent'`. RLS policies use the role and `family_id` from the JWT.
 
 ## Key rules (from v6)
-1. Credits are points; 1 credit stands for $1 of the family's pledge. Earned from tasks, shout-outs and passed modules. **No cap** on credits.
+1. Credits are points; 1 credit stands for $1 of the milestone amount the parent chooses. Earned from tasks, shout-outs and passed modules. **No cap** on credits.
 2. "Not yet" never costs anything; the teen sees the reason and can retry.
 3. Milestones: the parent sets the amount (at least $100, **no upper limit**). Each level needs that many credits. On parent approval, that amount moves from the cash account into the milestone plan and the next learning topic unlocks.
 4. Steady plan: parent sets amount, frequency (weekly, fortnightly, monthly), ETF split, and an auto-invest amount (at least $100). The deposit is collected on the due day at 9 am Sydney time and invested once the auto-invest amount is reached.

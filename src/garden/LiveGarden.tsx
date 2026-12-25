@@ -1140,7 +1140,7 @@ export function LiveGarden(props: GardenProps) {
               {plantSel.putIn != null && <li className="row-static"><span className="grow">Money put in</span><b>{money(plantSel.putIn)}</b></li>}
             </ul>
             {plantSel.fed && <><h3 className="h3" style={{ marginTop: 14 }}>How it was fed</h3>
-              {plantSel.fedBy && <SourceSplit compact parts={plantSel.fedBy} id="plant-sources" title="Where this plant's money came from" />}
+              {plantSel.fedBy && <SourceSplit compact parts={plantSel.fedBy} id="plant-sources" title="How this plant's money was invested" />}
               <ul className="rows ps-rows ps-fed">{plantSel.fed.slice(0, 12).map((f, i) => <li key={i} className="row-static"><span className="grow">{f.label}<span className="muted small one">{fullDate(f.date)}</span></span><b>{money(f.amount)}</b></li>)}</ul>
               {plantSel.fed.length > 12 && <p className="small muted" style={{ margin: '6px 0 0' }}>and {plural(plantSel.fed.length - 12, 'earlier deposit')}. Every order is in Money.</p>}
               {plantSel.sold && <p className="small muted" id="plant-sold" style={{ margin: '6px 0 0' }}>{money(plantSel.sold)} of this fund was sold later, so less is held now. The plant keeps its size.</p>}</>}
@@ -1180,7 +1180,7 @@ export function LiveGarden(props: GardenProps) {
         {sheet?.k === 'jar' && <>
           <div className="jar-big"><Svg svg={A.jarSVG(m.pending ? 1 : pctNext, m.pending)} w={70} h={95} vb="0 0 70 95" /></div>
           <p className="center"><b>{m.pending ? `Level ${m.level + 1} reached` : `${m.credits} of ${m.z} seeds`}</b><br /><span className="muted">{m.pending ? `Waiting for ${m.parent} to approve` : `to Level ${m.level + 1}`}</span></p>
-          <p className="small muted">Every credit you earn from tasks, shout-outs and lessons is a seed. When the jar is full, {m.parent} approves your milestone and the jar plants {money(m.z)} in your garden. 1 credit stands for $1 of the family's pledge.</p>
+          <p className="small muted">Every credit you earn from tasks, shout-outs and lessons is a seed. When the jar is full, {m.parent} approves your milestone and the jar plants {money(m.z)} in your garden. 1 credit stands for $1 of the milestone amount your parent chooses.</p>
         </>}
       </GSheet>
       <GSheet open={sheet?.k === 'weather'} title={`${M.WEATHER_WORDS[m.weather].name} this month`} onClose={() => setSheet(null)}>

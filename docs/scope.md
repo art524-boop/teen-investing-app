@@ -50,7 +50,7 @@ The test app turns Prototype v6 into a real, installable app with logins and sav
 | Public holiday calendar | Weekends only |
 
 ## Key rules
-1. Credits are points: 1 credit = $1 of the family's pledge. Earned from tasks, shout-outs and passed modules. No cap.
+1. Credits are points: 1 credit = $1 of the milestone amount the parent chooses. Earned from tasks, shout-outs and passed modules. No cap.
 2. "Not yet" never costs anything; the teen sees the reason and can retry.
 3. Milestones: parent sets the amount (at least $100, no upper limit). Each level needs that many credits. On approval, that amount moves from the practice wallet into the milestone plan and the next learning topic unlocks.
 4. Steady plan: amount, frequency (weekly, fortnightly, monthly), ETF split, auto-invest amount (at least $100). Practice money added on the due day at 9 am Sydney time; invested once the auto-invest amount is reached.

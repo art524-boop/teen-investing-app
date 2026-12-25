@@ -55,11 +55,11 @@ export function useTeenInvestments(teenId: string) {
   return { data: data ?? null, error }
 }
 
-/** "Added at your Level 2 milestone" / "From your steady plan" / "Your parent invested". */
+/** "Invested at your Level 2 milestone" / "From your steady plan" / "Your parent invested". */
 export function sourceText(sources: FundSource[]) {
   const out: string[] = []
   const lv = sources.filter((s) => s.kind === 'milestone' && s.level != null).map((s) => s.level as number).sort((a, b) => a - b)
-  if (lv.length) out.push(`Added at your Level ${lv.length > 1 ? `${lv.slice(0, -1).join(', ')} and ${lv[lv.length - 1]}` : lv[0]} milestone${lv.length > 1 ? 's' : ''}`)
+  if (lv.length) out.push(`Invested at your Level ${lv.length > 1 ? `${lv.slice(0, -1).join(', ')} and ${lv[lv.length - 1]}` : lv[0]} milestone${lv.length > 1 ? 's' : ''}`)
   if (sources.some((s) => s.kind === 'steady')) out.push('From your steady plan')
   if (sources.some((s) => s.kind === 'now')) out.push('Your parent invested')
   return out.join(' · ')

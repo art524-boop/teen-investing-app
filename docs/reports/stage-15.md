@@ -50,10 +50,10 @@ The full set ran again after the last changes, on the local copy. Two suites wer
 
 | Group | Result |
 |---|---|
-| Browser, 38 suites | 1,914 checks pass. One suite missed two in the full run (its test email was still in the queue) and passed all 20 on its own |
-| Database, 21 suites | 1,008 checks pass, none fail, on a freshly built database |
+| Browser, 38 suites | 1,926 checks pass. Two suites stopped in the full run. One still expected the old address of the invite-code function, and its test was corrected. The other missed one card on a busy machine and passed all 73 twice after that |
+| Database, 21 suites | 1,018 checks pass, none fail, on a freshly built database |
 | Unit | 35 pass |
-| Lint, types, size | Pass. First open is 101 KB zipped, limit 120 |
+| Lint, types, size | Pass. First open is 102 KB zipped, limit 120 |
 | The live version (0.10.0) on the new database | 12 browser suites pass. See the proof section of the [go-live plan](../golive/stage-15.md) |
 
 ### After the first go-live review
@@ -95,6 +95,16 @@ Yesh asked for changes to the draft documents. They are still drafts for legal r
 5. **The move at 18 can't be put off.** The reviewer found that a parent could change the teen's birth date or legal name and stop it. Both are now locked once the account is set up or used, at 18, and once the move has started. A real mistake goes through Help: the owner chooses "Fix their details", the parent types the right ones, and the young adult is told.
 6. The example-prices line also shows on the parent's Activity screen, and the go-live plan says no invitation codes go to real families yet.
 
+### After the third go-live review
+Yesh corrected the three drafts and said yes to four changes (25 December). Nothing is published.
+1. **The drafts** in `supabase/golive/stage15_legal_drafts.sql` are Yesh's text, word for word, with each `[FILL IN` left for Yesh to type in Owner, Documents.
+2. **No "pledge" any more.** Parents read "the milestone amount you choose", teens "the milestone amount your parent chooses". `docs/words.md` says the same.
+3. **Publish is refused** by the server while a title, summary, "What changed" or text still has "[FILL IN". Owner, Documents says so too. Migration 076, undo `supabase/golive/stage15g_undo.sql`.
+4. **Every server function is asked to run in Sydney,** including the ones the scheduled job starts and the address a provider will be given. Each answer says where it ran. It can only be proven on the live service, so it is a live check (`scripts/golive/regions.mjs`). The privacy draft keeps its "nearest server" sentence until all sixteen pass.
+5. **Milestones aren't extra money.** It is in `docs/decisions.md`. Words changed on: the glossary, the first-run cards, How it works, and the teen's Money, Levels and perks, Simple view, plant sheet, level message and tour. "Earned by you (milestones)" is now "Invested at milestones".
+6. **The data map** now follows the code on what is kept after closing.
+7. Four new checks prove what the policy promises about a teen's deletion request, an open order, and the last day of kept records.
+
 ## 6. Choices made
 - Credits a lesson: the parent picks 3, 5 or 10, and 3 is the default.
 - Invitation requests, and example distributions, are built but switched off.
@@ -103,6 +113,7 @@ Yesh asked for changes to the draft documents. They are still drafts for legal r
 - Two optional features were **not built**: passkeys (S14) and dark mode (Q8).
 
 ## 7. What wasn't checked
+- The region each server function runs in: only the live service can show it.
 - Nothing was tried on the live site. Previews on pull requests talk to the live database, so new screens fail on them until go-live. That is expected.
 - No real phone, real push alert or real 4G.
 - The load test (5,000 made-up families, no failed job) ran on a bigger machine than the live database has.

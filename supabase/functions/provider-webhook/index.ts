@@ -1,14 +1,15 @@
-// Where a payments, identity, broker or price provider reports back: /provider-webhook?kind=payments
+// Where a payments, identity, broker or price provider reports back: /provider-webhook?kind=payments&forceFunctionRegion=ap-southeast-2
+// The last part keeps it in Sydney: without it, it runs on the server nearest the provider. Give every provider the whole address.
 //
 // Nothing here trusts the caller: each message must carry a signature made with that provider's
 // secret in the last five minutes, and the database refuses events for any kind that isn't switched
 // on. A message sent twice is applied once (its id). With no provider connected there are no
 // secrets, so every message is refused.
 // Never log the body, the signature or a secret.
-import { adminClient } from '../_shared/common.ts'
+import { REGION, adminClient } from '../_shared/common.ts'
 import { KINDS, readEvent, signatureOk, type Kind } from '../_shared/webhook.ts'
 
-const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...REGION } })
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return reply(405, { error: 'method' })

@@ -67,7 +67,7 @@ test('money split by source adds up to the total', () => {
   ]
   const px = { EX07: 84, EX21: 89.5, EX15: 23.11 }
   const parts = splitBySource(orders, 't', (c) => px[c], 'Alex')
-  assert.deepEqual(parts.map((p) => p.label), ['Earned by you (milestones)', 'Steady plan', 'Extras from Alex'])
+  assert.deepEqual(parts.map((p) => p.label), ['Invested at milestones', 'Steady plan', 'Extras from Alex'])
   assert.deepEqual(parts.map((p) => p.putIn), [100, 100, 200])
   assert.equal(parts[2].value, 207.99)
   const total = Math.round((0.6 * 84 + 0.55 * 89.5 + 1.2 * 84 + 9 * 23.11) * 100) / 100 + 0.01

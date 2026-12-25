@@ -95,7 +95,7 @@ replaces the stub's body; the app and the tables stay as they are.
 harmless. An adapter reads its waiting rows and sends that key with the request.
 
 **Coming back.** The provider (or a thin adapter in front of it) posts to the Edge Function
-`provider-webhook?kind=<kind>` with the header `x-webhook-signature: t=<seconds>,v1=<hex>`, where the hex
+`provider-webhook?kind=<kind>&forceFunctionRegion=ap-southeast-2` with the header `x-webhook-signature: t=<seconds>,v1=<hex>`, where the hex
 is HMAC-SHA256 of `<seconds>.<body>` made with that provider's secret. Older than five minutes: refused.
 The body is always the same shape, and an `id` seen before is answered but not applied again:
 

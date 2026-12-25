@@ -1,4 +1,4 @@
-// Stage 13 (Part C5): where a teen's money came from — "Earned by you (milestones)",
+// Stage 13 (Part C5): how a teen's money was invested: "Invested at milestones",
 // "Steady plan" and "Extras from <parent>" (Invest now). Worked out from the teen's
 // units still held (units × the latest price for value, what they cost for money put in). The server
 // works out which units are left after a sale, so the parts add up to the total.
@@ -11,7 +11,7 @@ export const SOURCE_ORDER: SourceKind[] = ['milestone', 'steady', 'now', 'reinve
 export const SOURCE_COLOUR: Record<SourceKind, string> = { milestone: '#c99400', steady: '#2a8fa8', now: '#7b5cc4', reinvest: '#5f7a96' }
 
 export function sourceLabel(kind: SourceKind, parent: string) {
-  return kind === 'milestone' ? 'Earned by you (milestones)' : kind === 'steady' ? 'Steady plan' : kind === 'reinvest' ? 'Paid by your funds and reinvested' : `Extras from ${parent || 'your parent'}`
+  return kind === 'milestone' ? 'Invested at milestones' : kind === 'steady' ? 'Steady plan' : kind === 'reinvest' ? 'Paid by your funds and reinvested' : `Extras from ${parent || 'your parent'}`
 }
 
 const c2 = (n: number) => Math.round(n * 100) / 100

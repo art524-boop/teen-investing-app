@@ -16,12 +16,15 @@ export const ORIGINS: OriginRules = {
   extra: Deno.env.get('APP_ORIGINS'),
   local: /^http:\/\/(kong|localhost|127\.0\.0\.1|host\.docker\.internal|supabase_kong[\w-]*)(:|\/|$)/.test(SUPABASE_URL),
 }
+/** Where this copy is running. Every answer says so, so a check can prove it is Sydney (scripts/golive/regions.mjs). */
+export const REGION = { 'x-fn-region': Deno.env.get('SB_REGION') ?? 'local' }
 function corsHeaders(origin: string | null): Record<string, string> {
   return {
     'Access-Control-Allow-Origin': origin && originAllowed(origin, ORIGINS) ? origin : ORIGINS.site,
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-device-id',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
+    ...REGION,
   }
 }
 

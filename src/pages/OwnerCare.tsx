@@ -224,7 +224,9 @@ export function OwnerDocuments() {
   useEffect(() => { const s = draft ?? latest; if (s) setD({ title: s.title, summary: s.summary, body: s.body, changes: draft?.changes ?? '' }); setSure(false) }, [kind, draft?.saved_at, latest?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const diff = useMemo(() => (latest && d.body !== latest.body ? lineDiff(latest.body, d.body).filter((l) => l.t !== ' ' && l.s.trim()) : []), [latest, d.body])
   if (!data) return error ? <Err text={error} /> : <Spinner />
-  const holes = (d.body.match(/\[[^\]]{3,}\]/g) ?? []).length
+  const holes = ([d.title, d.summary, d.changes, d.body].join('\n').match(/\[[^\]]{3,}\]/g) ?? []).length
+  // The server refuses these too (owner_document_publish); here Publish says so before it's tapped.
+  const unfilled = draft ? [draft.title, draft.summary, draft.changes, draft.body].join('\n').split(/\[fill in/i).length - 1 : 0
   return (
     <div id="owner-documents">
       <Err text={error} />
@@ -245,7 +247,8 @@ export function OwnerDocuments() {
         <p className="fine">Parents are told, and new investing waits until they accept it. A fee change needs 30 days’ notice.</p>
         <div className="row gap"><label className="fld"><span>Starts on (empty for today)</span><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
           <label className="fld"><span>Changes a fee</span><input type="checkbox" checked={fee} onChange={(e) => setFee(e.target.checked)} /></label></div>
-        {sure ? <button type="button" className="btn pri" id="doc-publish-yes" disabled={busy} onClick={() => void run('owner_document_publish', { p_kind: kind, p_effective_on: from || null, p_fee_change: fee }, true)}>Yes, publish to every family</button>
+        {unfilled > 0 ? <p className="warn" id="doc-unfilled">This draft can’t be published yet: {unfilled === 1 ? 'one blank is' : `${unfilled} blanks are`} still marked [FILL IN. Type the real details in, then save the draft.</p>
+          : sure ? <button type="button" className="btn pri" id="doc-publish-yes" disabled={busy} onClick={() => void run('owner_document_publish', { p_kind: kind, p_effective_on: from || null, p_fee_change: fee }, true)}>Yes, publish to every family</button>
           : <button type="button" className="btn" id="doc-publish" onClick={() => setSure(true)}>Publish this draft</button>}
       </div>}
     </div>

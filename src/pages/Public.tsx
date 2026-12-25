@@ -38,12 +38,12 @@ const Step = ({ n, t, children }: { n: number; t: string; children: ReactNode })
 export function How() {
   const svg = useMemo(() => gardenSVG({ plants: [['gl', 9], ['au', 7], ['di', 6], ['pr', 7]].map(([category, stage]) => ({ category, title: '', stage, deposits: 4, since: '2026-01-05', etfs: [] })), features: [1, 2, 3, 4], badges: { mile: 'x', six: 'x' } } as unknown as GardenState, 'sun', 0.7, new Set(), 'pub', { big: true }), [])
   return (
-    <Page title="How it works" lead="You invest for your teen. They earn it, learn how it works, and watch it grow.">
+    <Page title="How it works" lead="You invest for your teen. They earn credits, learn how it works, and watch it grow.">
       <svg className="pub-pic" viewBox="60 60 300 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
       <ol className="pub-steps">
         <Step n={1} t="You open the account">It’s in your name, held in trust for your teen. Money you add is a gift to them. You choose the funds and you’re the only one who can move money.</Step>
-        <Step n={2} t="Your teen earns credits">They do tasks you set and pass short lessons. One credit stands for $1 of what you’ve pledged.</Step>
-        <Step n={3} t="A level is reached">You say yes, and the amount you chose is invested. Nothing is ever invested without you.</Step>
+        <Step n={2} t="Your teen earns credits">They do tasks you set and pass short lessons. One credit stands for $1 of the milestone amount you choose.</Step>
+        <Step n={3} t="A level is reached">You say yes, and the amount you chose is invested from the cash account. It isn’t extra money: the level decides when it’s invested. Nothing is ever invested without you.</Step>
         <Step n={4} t="Their garden grows">Each fund is a plant. It grows with money put in and time, never with prices, and it never shrinks. The dollar value is always one tap away.</Step>
         <Step n={5} t="At 18, it’s theirs">From their 18th birthday they can move the account into their own name, with its history. They don’t need your approval.</Step>
       </ol>

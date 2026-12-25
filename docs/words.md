@@ -4,8 +4,8 @@ Plain Australian English, about grade 7. One name for one thing, everywhere. No 
 
 | Say | Not | Meaning |
 |---|---|---|
-| Credits | Points, coins, rewards | What a teen earns. 1 credit stands for $1 of the family's pledge |
-| Level, milestone | Tier | The credits a teen needs before the parent invests the pledged amount |
+| Credits | Points, coins, rewards | What a teen earns. 1 credit stands for $1 of the milestone amount the parent chooses. To a parent: "the milestone amount you choose". To a teen: "the milestone amount your parent chooses". Never "pledge" |
+| Level, milestone | Tier | The credits a teen needs before the parent invests the milestone amount. It decides when money already in the account is invested. Never make it sound like extra money |
 | Cash account | Wallet, balance | Money added and not invested yet |
 | Money added, Withdraw | Deposit, top-up | Money in and out |
 | Fund | Product, security, ticker | An example ETF. Say "ETF" once where it helps |

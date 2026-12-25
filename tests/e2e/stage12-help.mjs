@@ -175,8 +175,8 @@ const covered = (page, id) => page.evaluate((id) => {
   await page.waitForTimeout(1200)
   check(await page.locator('.ft[data-tip="learn"]').count() === 0, 'teen Learn tip stays hidden once dismissed')
   await page.goto(`${APP}/teen/money`)
-  await page.getByRole('button', { name: 'About: Where your money comes from' }).click()
-  check(await seen(page.getByRole('dialog', { name: 'Where your money comes from' }).getByRole('heading', { name: 'Words to know' })), 'teen Money ⓘ sheet: "Words to know"')
+  await page.getByRole('button', { name: 'About: How your money gets invested' }).click()
+  check(await seen(page.getByRole('dialog', { name: 'How your money gets invested' }).getByRole('heading', { name: 'Words to know' })), 'teen Money ⓘ sheet: "Words to know"')
   await ctx.close()
 }
 

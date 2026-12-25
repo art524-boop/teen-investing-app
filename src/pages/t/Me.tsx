@@ -172,7 +172,7 @@ export function MeLevels() {
           <li className="lock"><span className="tl-dot" aria-hidden="true" /><span><b>Level {st.done.length + 2}</b><span className="muted">After that · {st.z} more credits</span></span></li>
         </ol>
       </section>
-      <p className="hint">Each level invests {money(st.z)} of {fam.parentName}'s pledge for you.</p>
+      <p className="hint">Each level invests {money(st.z)}, the milestone amount your parent chooses. It comes from the cash account: a level decides when that money is invested. It isn’t extra money.</p>
     </Flow>
   )
 }

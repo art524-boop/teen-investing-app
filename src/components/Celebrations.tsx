@@ -86,7 +86,7 @@ export function Celebrations() {
       }
     }
     for (const ms of inv.milestones) {
-      add(`mile:${ms.id}`, ms.reached_at, { kind: 'milestone', title: `Level ${ms.level} reached!`, sub: `${fam.parentName} will approve it, then ${money(Number(ms.amount))} is invested for you.` },
+      add(`mile:${ms.id}`, ms.reached_at, { kind: 'milestone', title: `Level ${ms.level} reached!`, sub: `${fam.parentName} will approve it, then ${money(Number(ms.amount))} from the cash account is invested.` },
         `${name(ms.teen_id)} reached Level ${ms.level}`, true)
       if (ms.approved_at) {
         const topic = fam.topics.find((t) => t.unlock_level === ms.level)

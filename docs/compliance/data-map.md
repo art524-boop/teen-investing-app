@@ -12,8 +12,9 @@ Everything is stored in the database's Sydney region. "Server only" means no pho
 | Parent PIN, backup codes | Quick unlock; getting back in | Nobody. Only a scrambled copy is kept | Nowhere | When replaced, or with the family |
 | Teen's nickname, age, avatar, username | The teen's own space | The teen, their parent | Nowhere | With the family |
 | Teen's PIN | Logging in | Nobody. Only a scrambled copy is kept | Nowhere | When replaced, or with the family |
-| Parent's legal name, other names, birth date, address, mobile, tax countries, public role | We'll need this to open an investment account | The parent. The owner sees results, not details | The identity checker, once there is one | 7 years after closing |
-| Teen's legal name and birth date | The account is held for them | The parent | The broker, once there is one | 7 years after closing |
+| Parent's legal name, birth date, address | We'll need this to open an investment account | The parent. The owner sees results, not details | The identity checker, once there is one | 7 years after closing, if money was ever added. Otherwise with the family |
+| Parent's other names, mobile, tax countries, public role | The same | The same | The same | With the family |
+| Teen's legal name and birth date | The account is held for them | The parent | The broker, once there is one | 7 years after closing, if money was ever added. Otherwise with the family |
 | What the account is for, where the money comes from | Safety checks financial businesses make | The parent | The licensee, once there is one | With the family |
 | Email of someone asking for an invitation | Sending an invite code. Switched off for now | The owner | The email sender | Not confirmed in 7 days, after a year, or at once with the link in the email |
 | Tax file number | Not collected. Only the choice "given", "later" or "not provided" | The parent | Nowhere | With the family |
@@ -39,7 +40,7 @@ Everything is stored in the database's Sydney region. "Server only" means no pho
 A parent can delete everything from Account, Privacy. Money is closed first, then the logins and family records go.
 If the family ever added money, its money records move to a locked table: orders, deposits, withdrawals, statements, documents
 accepted, and who they belong to (legal names, birth dates, home address, BSB and last 3 digits of the bank account).
-No nickname, email, mobile, tasks or lessons. The number of years is a setting (`keep_records_years`, now 7). Jobs delete the rest on time by themselves.
+No nickname, email, mobile, other names, tax countries, public role, account purpose, source of money, tasks or lessons. The number of years is a setting (`keep_records_years`, now 7). Jobs delete the rest on time by themselves.
 
 ## Companies involved
 | Company | What for |
