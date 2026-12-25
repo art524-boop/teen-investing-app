@@ -1,4 +1,4 @@
-// Start screen, "For teens" (Stage 13b): a 60-second "build your garden" game in six steps.
+// Start screen, after "I'm a teen" (Stage 13b): a 60-second "build your garden" game in six steps.
 // Every step is a tap, swipe or drag, and every drag or swipe has a tap (and keyboard) way too.
 // Under 10 words of our own text per screen. Progress dots at the top; Back and Skip always there.
 // Reduced motion: still pictures, nothing flies. Sounds only after a tap (the audio is made on the
@@ -456,11 +456,11 @@ export default function Game({ shown, onExit, onFinished }: { shown: boolean; on
         </div>
 
         <div className="gm-foot">
-          <button type="button" className="b sm gm-back" onClick={back} aria-label={step === 0 ? 'Back to Parent tour' : 'Back'}><Icon n="back" size={20} /><span className="gm-back-t">Back</span></button>
+          <button type="button" className="b sm gm-back" onClick={back} aria-label={step === 0 ? 'Back to the start' : 'Back'}><Icon n="back" size={20} /><span className="gm-back-t">Back</span></button>
           {key === 'finish'
             ? <button type="button" className="b pri gm-main gm-share" onClick={() => void share()}>Ask my parent to set it up</button>
             : <button type="button" className={`b pri gm-main${done ? ' go' : ''}`} disabled={!done} onClick={next}>Next</button>}
-          <button type="button" className="b sm ghost gm-skip" onClick={skip} aria-label={key === 'finish' ? 'Skip to the start buttons' : 'Skip this step'}>Skip</button>
+          <button type="button" className="b sm ghost gm-skip" onClick={skip} aria-label={key === 'finish' ? 'Skip to join or log in' : 'Skip this step'}>Skip</button>
         </div>
       </div>
       <p className="sr-only" aria-live="polite" aria-atomic="true">{say}</p>

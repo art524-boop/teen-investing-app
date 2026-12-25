@@ -57,9 +57,10 @@ try {
   // ---------------- parent phone
   await p.goto(APP)
   check(await p.locator('#top-banner').count() === 0, 'start screen: no banner for a real visitor (demo family only)')
-  check(await seen(p.getByRole('group', { name: /Card 1 of 4/ })) && await seen(p.getByRole('link', { name: /I'm a teen/ })), 'start screen: the 4 story cards (Stage 12), parent and teen buttons')
+  check(await seen(p.getByRole('link', { name: /I'm a parent/ })) && await seen(p.getByRole('link', { name: /I'm a teen/ })), 'start screen: choose parent or teen')
   await shot(p, '01-start')
   await p.getByRole('link', { name: /I'm a parent/ }).click()
+  await p.locator('#st-start').getByRole('link', { name: 'Log in' }).click() // the parent tour opens first
   await p.getByLabel('Email').fill(EMAIL)
   await p.getByLabel('Password').fill(PW)
   await p.getByRole('button', { name: 'Log in' }).click()
@@ -90,6 +91,7 @@ try {
   await p.getByRole('button', { name: 'Account menu' }).click()
   await p.getByRole('button', { name: 'Log out' }).click()
   await p.getByRole('link', { name: /I'm a parent/ }).click()
+  await p.locator('#st-start').getByRole('link', { name: 'Log in' }).click() // the parent tour opens first
   await p.getByLabel('Email').fill(EMAIL)
   await p.getByLabel('Password').fill(PW)
   await p.getByRole('button', { name: 'Log in' }).click()
@@ -135,6 +137,7 @@ try {
   // ---------------- teen phone
   await t.goto(APP)
   await t.getByRole('link', { name: /I'm a teen/ }).click()
+  await t.getByRole('link', { name: 'Join with a code' }).click() // the teen game opens first
   await t.getByRole('textbox', { name: 'Invite code' }).fill(code.toLowerCase())
   await shot(t, '06-teen-code')
   await t.getByRole('button', { name: 'Next' }).click()

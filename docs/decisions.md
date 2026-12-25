@@ -4,6 +4,7 @@ From the handover of 19 Dec 2026. These decisions win over `CLAUDE.md` and older
 
 ## What the product is
 - Teen Invest is the real product, built exactly as it will run once licensed. No "practice", "demo-only" or "pre-launch" wording anywhere. One exception until a licence is in place (Yesh, 25 Dec 2026): public pages, sign-up and every money screen carry the line "Example prices. No real money moves yet.", and no screen says that real money has moved. One switch turns it off: `licensed` in `app.config.json`.
+- The first screen asks "I'm a parent" or "I'm a teen". Choosing opens the parent tour or the teen game straight away, before any sign-up or log-in (Yesh, 26 Dec 2026). Joining and logging in stay one tap away on that screen.
 - Money shows in dollars. "Credits" means only what teens earn from tasks.
 - Until a licence (own AFSL or as an authorised representative), payments, identity checks and orders run through stub providers behind interfaces.
 - Sign-up is invite-only. The demo code stays private.

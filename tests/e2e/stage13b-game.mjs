@@ -45,10 +45,10 @@ async function open(w, h, opts = {}) {
   await page.route('**/rest/v1/rpc/track_onboarding', async (r) => { try { events.push(r.request().postDataJSON()) } catch { /* */ } await r.fulfill({ status: 204, body: '' }) })
   page.on('pageerror', (e) => errors.push(`${w}×${h}: ${e.message}`))
   await page.goto(`${APP}/${opts.query ?? ''}`)
-  await page.locator('[data-card="how"], .gm').first().waitFor({ timeout: 20000 })
+  await page.locator('[data-card="how"], .gm, .st-choose').first().waitFor({ timeout: 20000 })
   return { ctx, page, events, requests }
 }
-const teens = async (page) => { await page.getByRole('tab', { name: 'Teen game' }).click(); await page.locator('.gm').waitFor({ timeout: 10000 }) }
+const teens = async (page) => { await page.getByRole('link', { name: "I'm a teen" }).click(); await page.locator('.gm').waitFor({ timeout: 10000 }) }
 const onStep = (page, key, timeout = 3000) => page.waitForFunction((k) => document.querySelector('.gm')?.getAttribute('data-step') === k, key, { timeout }).then(() => true, () => false)
 const btn = (page, name) => page.locator('.gm').getByRole('button', { name, exact: true })
 const next = (page) => btn(page, 'Next').click()
@@ -87,11 +87,10 @@ async function common(page, i, what) {
 {
   const t0 = Date.now()
   const { ctx, page, events, requests } = await open(390, 844, { dsf: 2 })
-  check(await page.locator('.gm').count() === 0 && !requests.some((r) => /\/Game-[\w-]+\.js/.test(r.url)), 'lazy: the game is not loaded until "Teen game" is chosen')
+  check(await page.locator('.gm').count() === 0 && !requests.some((r) => /\/Game-[\w-]+\.js/.test(r.url)), 'lazy: the game is not loaded until "I\'m a teen" is chosen')
   await teens(page)
-  check(requests.some((r) => /\/Game-[\w-]+\.js/.test(r.url)), 'the game loads when "Teen game" is chosen')
+  check(requests.some((r) => /\/Game-[\w-]+\.js/.test(r.url)), 'the game loads when "I\'m a teen" is chosen')
   check(await page.locator('#st-panel-teens .st-deck, #st-panel-teens [data-card]').count() === 0, 'the old "Teen game" cards are gone')
-  check(/Showing the garden game for teens/.test(await page.locator('.st-say').textContent() ?? ''), 'the switch is announced')
   check((await page.locator('.gm').getAttribute('aria-label'))?.includes('game'), 'the game is a labelled region')
   check(await page.evaluate(() => window.__rec.audio) === 0, 'no sound before a tap (no audio made yet)')
 
@@ -211,7 +210,7 @@ async function common(page, i, what) {
 // ------------------------------------------------------------------ 2. drag, swipe and keyboard; the wrong answer
 {
   const { ctx, page } = await open(390, 844, { dsf: 2, query: '?for=teens' })
-  check(await page.getByRole('tab', { name: 'Teen game' }).getAttribute('aria-selected') === 'true', 'a "?for=teens" link opens the teen side')
+  check(await page.getByRole('heading', { level: 1, name: 'Teen game' }).isVisible(), 'a "?for=teens" link opens the teen side')
   check(await page.getByLabel('First name').inputValue() === '', 'a new phone starts with no name')
   await page.getByRole('radio', { name: 'Owl' }).click()
   await page.getByLabel('First name').fill('Mia')
@@ -261,11 +260,11 @@ async function common(page, i, what) {
   await ctx.close()
 }
 
-// ------------------------------------------------------------------ 3. keyboard: the swipe card, Back to parents, Skip all the way
+// ------------------------------------------------------------------ 3. keyboard: the swipe card, Back to the choice, Skip all the way
 {
   const { ctx, page } = await open(390, 844, { query: '?for=teens' })
   await page.locator('.gm-back').click()
-  check(await page.getByRole('tab', { name: 'Parent tour' }).getAttribute('aria-selected') === 'true' && await page.locator('.gm-back').isHidden(), 'step 1: Back → "Parent tour"')
+  check(await page.locator('.st-choose').waitFor({ timeout: 3000 }).then(() => true, () => false) && await page.locator('.gm').count() === 0, 'step 1: Back → the parent or teen choice')
   await teens(page)
   await page.locator('.gm-skip').click()
   check(await onStep(page, 'earn'), 'Skip on step 1 → Earn')
@@ -283,7 +282,7 @@ async function common(page, i, what) {
   await page.locator('.gm-skip').click()
   check(await onStep(page, 'finish') && await page.locator('.gm-vis').count() === 4 && await page.getByRole('heading', { name: 'Your garden is ready' }).isVisible(), 'Skip on Grow → finish: the full garden; no name → "Your garden is ready"')
   await page.locator('.gm-skip').click()
-  check(await page.evaluate(() => document.activeElement?.textContent?.trim()) === "I'm a parent", 'Skip on the finish → the start buttons')
+  check(await page.evaluate(() => document.activeElement?.textContent?.trim()) === 'Join with a code', 'Skip on the finish → the join and log-in buttons')
   for (const k of ['grow', 'plant', 'learn', 'earn', 'yours']) { await page.locator('.gm-back').click(); check(await onStep(page, k), `Back → ${k}`) }
   // Tab order reaches every control; focus is visible.
   await page.locator('.gm-skip').click(); await page.locator('.gm-back').click() // to Earn and back
@@ -300,7 +299,7 @@ async function common(page, i, what) {
   await nos.ctx.close()
   // The shared link opens the parents' side.
   const par = await open(390, 844, { query: '?for=parents' })
-  check(await par.page.getByRole('tab', { name: 'Parent tour' }).getAttribute('aria-selected') === 'true' && await par.page.locator('[data-card="how"]').count() === 1, 'the shared link ("?for=parents") opens the parent view')
+  check(await par.page.getByRole('heading', { level: 1, name: 'Parent tour' }).isVisible() && await par.page.locator('[data-card="how"]').count() === 1, 'the shared link ("?for=parents") opens the parent view')
   await par.ctx.close()
 }
 
@@ -334,7 +333,7 @@ async function common(page, i, what) {
 for (const [w, h] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1024, 768], [568, 320]]) {
   const { ctx, page } = await open(w, h, { query: '?for=teens' })
   const sticky = (w < 700 && h > w) || (w > h && h <= 520)
-  // Very short screens (568×320) scroll: the game's buttons and dots each come into view above the start buttons.
+  // Very short screens (568×320) scroll: the game's buttons and dots each come into view above the bottom buttons.
   const tiny = h < 380
   const bad = []
   const measure = () => page.evaluate(() => {
@@ -362,15 +361,15 @@ for (const [w, h] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1024, 76
     if (r.over > 0 || !r.foot || !r.dots || r.clip) bad.push(`step ${i + 1}: ${JSON.stringify(r)}`)
     if (i < 5) await page.locator('.gm-skip').click()
   }
-  check(bad.length === 0, `${w}×${h}: every step fits: no sideways scroll, dots and Back/Next/Skip on screen${tiny ? ' above the start buttons (scrolling)' : sticky ? ' above the start buttons without scrolling' : ''}`, bad.join('; '))
+  check(bad.length === 0, `${w}×${h}: every step fits: no sideways scroll, dots and Back/Next/Skip on screen${tiny ? ' above the bottom buttons (scrolling)' : sticky ? ' above the bottom buttons without scrolling' : ''}`, bad.join('; '))
   const vis = []
-  for (const name of ["I'm a parent", "I'm a teen", /I have a demo code/]) {
+  for (const name of ['Join with a code', 'Log in']) {
     const l = page.getByRole('link', { name })
     if (!sticky) await l.scrollIntoViewIfNeeded()
     const x = await l.boundingBox()
     vis.push(!!x && x.y >= 0 && x.y + x.height <= h + 0.5)
   }
-  check(vis.every(Boolean), `${w}×${h}: the start buttons stay on screen`, vis.join())
+  check(vis.every(Boolean), `${w}×${h}: the bottom buttons stay on screen`, vis.join())
   const sm = await small(page)
   check(sm.length === 0, `${w}×${h}: 44 px tap targets`, sm.join('; '))
   await ctx.close()

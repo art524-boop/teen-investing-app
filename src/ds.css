@@ -218,15 +218,16 @@ a.row-link.card:hover { background: #fbfdfb; }
 /* ---------- start page, wide: what it is on the left, the working story on the right */
 @media (min-width: 1000px) {
   .rd-app.start.s12 { max-width: none; background: linear-gradient(120deg, #eef8f0, var(--page-teen) 70%); }
-  .s12 .startmain { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 40px; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 0 64px; align-content: center; }
+  .s12 .startmain { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 40px; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; gap: 0 64px; align-content: center; }
   .s12 .startmain > * { grid-column: 1; }
-  .s12 .startmain > .st-panel { grid-column: 2; grid-row: 1 / -1; align-self: center; }
+  .s12 .startmain > :is(.st-panel, .st-hero) { grid-column: 2; grid-row: 1 / -1; align-self: center; }
   .s12 .st-top { align-self: end; }
   .s12 .st-brand { margin-bottom: 40px; font-size: 20px; }
   .s12 .st-h { font-size: 52px; line-height: 1.05; letter-spacing: -.03em; }
   .s12 .st-sub { font-size: 20px; margin: 16px 0 28px; }
   .s12 .st-btns { margin-top: 20px; grid-template-columns: 1fr 1fr; }
-  .s12 .st-btns .st-demo { grid-column: 1 / -1; }
+  .s12 .st-in-h { font-size: 40px; letter-spacing: -.02em; }
+  .s12 .st-hero.st-scene { width: 100%; margin: 0; }
   .s12 .st-links { text-align: left; }
 }
 

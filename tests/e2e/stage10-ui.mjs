@@ -148,6 +148,7 @@ try {
   // ---------------- teen joins; Stage 12: the guided tour starts on the garden (no intro cards)
   await t.goto(APP)
   await t.getByRole('link', { name: /I'm a teen/ }).click()
+  await t.getByRole('link', { name: 'Join with a code' }).click()
   await t.getByRole('textbox', { name: 'Invite code' }).fill(code)
   await t.getByRole('button', { name: 'Next' }).click()
   await t.getByRole('textbox', { name: 'Username' }).fill(`mia_${stamp}`)

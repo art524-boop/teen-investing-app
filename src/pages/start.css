@@ -1,4 +1,4 @@
-/* Start screen: a "For parents" / "For teens" switch, four interactive cards for each, then the buttons.
+/* Start screen: choose parent or teen, then the parent tour (four interactive cards) or the teen game.
    Garden colours from rd.css / styles.css. Phone first; 44 px tap targets; reduced motion = still pictures. */
 
 .rd-app.s12 { background: linear-gradient(#eef8f0, var(--teen-bg) 260px); }
@@ -8,12 +8,17 @@
 .st-h { font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; margin: 0; color: var(--stage); }
 .st-sub { font-size: 14.5px; color: var(--muted); margin: 4px 0 10px; line-height: 1.4; }
 
-/* ---------- the For parents / For teens switch (tabs) */
-.st-side { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #f6eed6; border-radius: 14px; padding: 4px; margin: 0 0 8px; }
-.st-side button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: #5a4a2a; cursor: pointer; padding: 4px 8px; }
-.st-side button:hover { background: #fffdf5a0; }
-.st-side button[aria-selected=true] { background: #fff; color: var(--stage); box-shadow: 0 1px 3px #0002; }
-.st-panel[hidden] { display: none; }
+/* ---------- the first choice: parent or teen */
+.st-hero.st-scene { flex: none; border-radius: 24px; border: 1px solid var(--teen-line); margin: 4px 0 14px; }
+.st-who { flex-direction: column; gap: 0; line-height: 1.25; min-height: 64px; font-size: 18px; }
+.st-who small { font-size: 13.5px; font-weight: 400; }
+
+/* ---------- after the choice: Back, the name of what opened, the example line */
+.st-in { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 4px 0; }
+.st-in-back { flex: none; color: var(--stage); }
+.st-in-h { flex: 1; margin: 0; font-size: 21px; line-height: 1.2; font-weight: 700; color: var(--stage); }
+.st-in .ex-line { flex: 1 0 100%; margin: 0 0 4px; }
+.st-h:focus, .st-in-h:focus { outline: none; } /* focused by the app for screen readers, not a control */
 
 /* ---------- carousel */
 .st-deck { position: relative; margin: 0 -16px; }
@@ -153,13 +158,12 @@
 .st-demo small { font-size: 12px; font-weight: 400; color: var(--muted); }
 .s12 .st-links { margin-top: 10px; font-size: 12.5px; }
 
-/* ---------- phones held upright: the three buttons stay on screen (a bar along the bottom that
-   sits in place once the page is scrolled to it). Parent and teen side by side, the demo below. */
+/* ---------- phones held upright: the join and log-in buttons stay on screen (a bar along the bottom that
+   sits in place once the page is scrolled to it). Side by side. */
 @media (orientation: portrait) and (max-width: 699px) {
   .st-btns { position: sticky; bottom: 0; z-index: 5; margin: 10px -16px 0; padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
     background: #fff; box-shadow: 0 -1px 0 var(--line), 0 -8px 16px -8px #0000001f; grid-template-columns: 1fr 1fr; gap: 8px; }
   .st-btns .b { min-height: 46px; padding-left: 8px; padding-right: 8px; }
-  .st-btns .st-demo { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0 6px; min-height: 44px; }
   .s12 .startmain { padding-bottom: 0; }
   .s12 .st-links { padding-bottom: 12px; }
 }
@@ -199,7 +203,9 @@
   .st-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
   .st-top .st-brand { flex: none; width: auto; }
   .s12 .ex-line { flex: 0 1 128px; margin: 0; font-size: 12px; line-height: 1.2; }
-  .st-side { flex: 0 0 100%; padding: 3px; margin-bottom: 4px; }
+  .s12 .st-in .ex-line { flex: 1 0 100%; }
+  .st-hero.st-scene { margin: 2px 0 8px; }
+  .st-who { min-height: 56px; }
   .st-scene.st-scene-how { aspect-ratio: 360 / 118; }
   .st-steps { gap: 2px; }
   .st-steps li { line-height: 1.2; }
@@ -213,6 +219,7 @@
 
 /* ---------- small phones */
 @media (max-width: 350px) {
+  .st-btns .b { font-size: 14.5px; padding-left: 4px; padding-right: 4px; }
   .st-h { font-size: 21px; }
   .st-sub { font-size: 13.5px; }
   .st-body { padding: 10px 12px 12px; }
@@ -226,7 +233,7 @@
   .st-body h2 { font-size: 22px; }
 }
 
-/* ---------- landscape phones: scene beside the words; the three buttons in a row along the bottom */
+/* ---------- landscape phones: scene beside the words; the buttons in a row along the bottom */
 @media (orientation: landscape) and (max-height: 520px) {
   .rd-app.s12 { max-width: 860px; }
   /* Name and slogan on one line, the subtitle read out only, so a whole card fits above the buttons. */
@@ -236,19 +243,20 @@
   /* The slogan is read out only too: the example line takes its place, on two short lines. */
   .s12 .ex-line { max-width: 170px; margin: 0; font-size: 12.5px; line-height: 1.25; }
   .s12 .st-top:has(.ex-line) .st-h, .s12 .st-sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
-  .st-side { flex: 1 1 300px; max-width: 420px; margin: 0 0 0 auto; }
+  .st-in .ex-line { margin-left: auto; flex: 0 1 170px; }
+  .st-hero.st-scene { display: none; }
+  .st-choose { grid-template-columns: 1fr 1fr; }
+  .st-choose .st-demo { grid-column: 1 / -1; }
   .st-btns { position: sticky; bottom: 0; z-index: 5; margin: 8px -16px 0; padding: 6px 16px calc(6px + env(safe-area-inset-bottom)); gap: 8px;
     background: #fff; box-shadow: 0 -1px 0 var(--line), 0 -8px 16px -8px #0000001f; }
   .st-btns .b { min-height: 44px; }
-  .st-btns .st-demo { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0 6px; }
-  .st-btns .st-demo span { white-space: nowrap; font-size: 14px; }
   .s12 .startmain { padding-bottom: 0; }
   .s12 .st-links { padding-bottom: 12px; }
   .st-profile { flex-direction: column; text-align: center; width: 70%; }
   .st-card { flex-direction: row; }
   .st-scene, .st-scene-g, .st-scene-ctl { flex: none; width: 46%; aspect-ratio: auto; min-height: 200px; }
   .st-body { flex: 1 1 0; min-width: 0; padding: 10px 14px; justify-content: center; }
-  .st-btns { grid-template-columns: repeat(3, 1fr); }
+  .st-btns { grid-template-columns: 1fr 1fr; }
   /* The first card's button stays above the bar, also with a wide fallback font. */
   [data-card=how] .st-body { justify-content: flex-start; }
 }
