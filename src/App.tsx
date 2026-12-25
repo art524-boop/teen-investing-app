@@ -1,8 +1,7 @@
-import { Suspense, lazy, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useRef, type ComponentType, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useParams } from './lib/router'
 import { onScreenChange } from './lib/pwa'
 import { AuthProvider, useAuth } from './lib/auth'
-import { clearLeftBehind } from './lib/device'
 import { FamilyDataProvider } from './lib/familyData'
 import { InvestProvider } from './lib/investData'
 import { Celebrations } from './components/Celebrations'
@@ -121,18 +120,11 @@ function ParamRedirect({ to }: { to: string }) {
   return <Navigate to={to.replace(/:(\w+)/g, (_, k: string) => encodeURIComponent(params[k] ?? ''))} replace />
 }
 
-/** Nobody is logged in: clear what a half-finished log-out left, then the log-in screen. */
-function ToLogIn({ to }: { to: string }) {
-  useState(clearLeftBehind)
-  return <Navigate to={to} replace />
-}
-
 /** Parent pages need a parent login AND the authenticator code for this session. */
 function RequireParent({ children }: { children: ReactNode }) {
   const { loading, session, role, aal } = useAuth()
   if (loading) return <Spinner />
-  if (!session) return <ToLogIn to="/parent/login" />
-  if (role !== 'parent') return <Navigate to="/parent/login" replace />
+  if (!session || role !== 'parent') return <Navigate to="/parent/login" replace />
   if (aal !== 'aal2') return <Navigate to="/parent/two-step" replace />
   return <>{children}</>
 }
@@ -140,8 +132,7 @@ function RequireParent({ children }: { children: ReactNode }) {
 function RequireTeen({ children }: { children: ReactNode }) {
   const { loading, session, role } = useAuth()
   if (loading) return <Spinner />
-  if (!session) return <ToLogIn to="/teen/login" />
-  if (role !== 'teen') return <Navigate to="/teen/login" replace />
+  if (!session || role !== 'teen') return <Navigate to="/teen/login" replace />
   return <>{children}</>
 }
 

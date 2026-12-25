@@ -82,7 +82,8 @@ Yesh answered two questions on 25 December, and the wording check was finished.
 ### After the third go-live review
 1. **Adding a second authenticator now sticks.** Before, the app said it was added and then removed it. The test now reads the database and reloads the page.
 2. **A new authenticator is always announced** to the parent, also when it replaces the only one.
-3. **A phone logged out from another one** is cleared fully and says why, even if the page is reloaded half way.
+3. **A phone logged out from another one** is cleared fully and says why.
+4. **Opening the app with no signal**, or while our server is down, never logs anyone out. A new browser test covers it for parents and teens.
 
 ### During the third go-live review
 Yesh asked for changes to the draft documents. They are still drafts for legal review.

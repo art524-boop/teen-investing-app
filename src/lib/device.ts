@@ -12,16 +12,6 @@ export function clearPhone(everything = false) {
   }
 }
 
-/** Nobody is logged in here, but a family's data is: the page was closed or reloaded half way through being logged out
- *  from another phone. Finish it. (A log-out someone chose has already cleared everything.) */
-export function clearLeftBehind() {
-  try {
-    if (localStorage.getItem('last-data') === null) return
-    clearPhone()
-    sessionStorage.setItem('logged-out', '1')
-  } catch { /* private mode */ }
-}
-
 /** Was this phone logged out from somewhere else? Remembered until someone logs in or this tab closes. */
 export const loggedOutElsewhere = () => {
   try { return /[?&]out=1\b/.test(window.location.search) || sessionStorage.getItem('logged-out') === '1' } catch { return false }

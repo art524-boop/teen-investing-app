@@ -176,6 +176,32 @@ const own18 = part('turning 18', async () => {
   const old = await go(p, '/parent'); check(!/\bMia\b/.test(old) && /Leo/.test(old), 'the parent keeps the other teen and no longer sees this one', old)
 })
 
+/* ------------------------------------------------------------------ opened with no signal */
+const noSignal = part('no signal', async () => {
+  const g = await makeFamily({ parent: 'Bea', domain: DOMAIN })
+  const back = `${new URL(process.env.VITE_SUPABASE_URL ?? 'http://127.0.0.1:54321').origin}/**`
+  const cases = [['parent', 'with no signal', (r) => r.abort()], ['teen', 'with no signal', (r) => r.abort()], ['parent', 'during a server outage', (r) => r.fulfill({ status: 503, body: '{}' })], ['teen', 'during a server outage', (r) => r.fulfill({ status: 503, body: '{}' })]]
+  for (const c of cases) c.push(await (c[0] === 'teen' ? g.teenSession() : g.parentSession())) // one at a time
+  await Promise.all(cases.map(async ([who, what, down, session]) => {
+    const p = await openOnce(session)
+    p.removeAllListeners('console') // the failed requests are the point here
+    await go(p, `/${who}`)
+    // The app was closed long enough for its hour-long pass to run out.
+    await p.goto(`${APP}/icons/pwa-192.png`)
+    await p.evaluate(() => { const k = Object.keys(localStorage).find((x) => x.endsWith('-auth-token')); const v = JSON.parse(localStorage.getItem(k)); v.expires_at = Math.floor(Date.now() / 1000) - 60; localStorage.setItem(k, JSON.stringify(v)) })
+    await p.route(back, down)
+    await p.goto(`${APP}/${who}`)
+    const gaveUp = await p.waitForURL(/\/login/, { timeout: 60000 }).then(() => true, () => false)
+    await p.waitForTimeout(1000)
+    const kept = await p.evaluate(() => Object.keys(localStorage).some((x) => x.endsWith('-auth-token')))
+    await p.unroute(back)
+    await p.goto(`${APP}/${who}`)
+    const home = await seen(p.locator('nav a, nav button'), 20000)
+    check(kept && home && !/login/.test(p.url()), `${who}: opening the app ${what} doesn't log them out`, `gave up ${gaveUp}, login kept ${kept}, ${p.url()}`)
+    await p.context().close()
+  }))
+})
+
 /* ------------------------------------------------------------------ no authenticator, no codes, no password */
 await part('lost everything but the email', async () => {
   const g = await makeFamily({ parent: 'Bo', domain: DOMAIN }); await g.parentSession()
@@ -246,7 +272,7 @@ await part('notice', async () => {
   check((await go(p, '/parent/documents')).includes('We explain withdrawals more clearly.'), 'and what changed comes first')
 })
 
-await Promise.all([backup, own18])
+await Promise.all([backup, own18, noSignal])
 check(errs.length === 0, 'no console errors, stuck loading or sideways scrolling', [...new Set(errs)].join(' | '))
 await b.close()
 console.log(bad ? `${bad} FAILED` : 'All checks pass')
