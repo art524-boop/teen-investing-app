@@ -71,7 +71,7 @@ The full set ran again after the last changes, on the local copy. Two suites wer
 |---|---|
 | Browser, 38 suites | 1,922 checks pass, none fail |
 | Database, 21 suites | 998 checks pass, none fail, on a freshly built database |
-| Unit | 33 pass |
+| Unit | 35 pass |
 | Lint, types, size | Pass. First open is 101 KB zipped, limit 120 |
 | The live version (0.10.0) on the new database | 12 browser suites pass. See the proof section of the [go-live plan](../golive/stage-15.md) |
 
