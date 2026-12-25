@@ -50,8 +50,8 @@ The full set ran again after the last changes, on the local copy. Two suites wer
 
 | Group | Result |
 |---|---|
-| Browser, 38 suites | 1,922 checks pass, none fail |
-| Database, 21 suites | 998 checks pass, none fail, on a freshly built database |
+| Browser, 38 suites | 1,914 checks pass. One suite missed two in the full run (its test email was still in the queue) and passed all 20 on its own |
+| Database, 21 suites | 1,008 checks pass, none fail, on a freshly built database |
 | Unit | 35 pass |
 | Lint, types, size | Pass. First open is 101 KB zipped, limit 120 |
 | The live version (0.10.0) on the new database | 12 browser suites pass. See the proof section of the [go-live plan](../golive/stage-15.md) |
@@ -78,6 +78,11 @@ Yesh answered two questions on 25 December, and the wording check was finished.
 4. **Wording** about why details are asked for and how long records are kept was updated in the app and in the draft documents.
 
 5. **Going live works with a private repository.** The four database changes that must go together are now carried over in checked pieces instead of being read from GitHub. A changed or missing piece was refused in testing, and nothing was applied.
+
+### After the third go-live review
+1. **Adding a second authenticator now sticks.** Before, the app said it was added and then removed it. The test now reads the database and reloads the page.
+2. **A new authenticator is always announced** to the parent, also when it replaces the only one.
+3. **A phone logged out from another one** is cleared fully and says why, even if the page is reloaded half way.
 
 ### During the third go-live review
 Yesh asked for changes to the draft documents. They are still drafts for legal review.

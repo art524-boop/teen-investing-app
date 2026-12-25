@@ -1,6 +1,6 @@
 // Account, Security: password, email, authenticators, backup codes and signed-in phones. Every
 // change asks for the current password and a fresh code, and ends in an alert.
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from '../../lib/router'
 import { Cols, Flow, Icon, LoadProblem, RowsLoading, Sheet, useBack, useUi } from '../../components/rd'
 import { Field } from '../../components/ui'
@@ -222,6 +222,7 @@ function CodesSheet({ open, have, email, onClose }: { open: boolean; have: boole
 function AddSheet({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
   const me = usePerson(open)
   const [asked, setAsked] = useState(false) // password and code checked
+  const unfinished = useRef<string | null>(null) // removed again if the sheet is closed before its code is checked
   const [f, setF] = useState<{ id: string; qr: string; secret: string } | null>(null)
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
@@ -232,7 +233,9 @@ function AddSheet({ open, onClose, onDone }: { open: boolean; onClose: () => voi
     let live = true
     void supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Authenticator ${new Date().toISOString()}`, issuer: APP_NAME }).then(({ data, error: e }) => {
       if (!live) return
-      if (e || !data) setError(errorText(e)); else setF({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret })
+      if (e || !data) return setError(errorText(e))
+      unfinished.current = data.id
+      setF({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret })
     })
     return () => { live = false }
   }, [open, asked])
@@ -244,9 +247,14 @@ function AddSheet({ open, onClose, onDone }: { open: boolean; onClose: () => voi
     const { error: x } = await supabase.auth.mfa.challengeAndVerify({ factorId: f.id, code })
     setBusy(false)
     if (x) { setCode(''); return setError('That code didn’t match. Use the newest one from the second phone.') }
+    unfinished.current = null // it's theirs now: the sheet's own closing must not remove it
     onDone()
   }
-  const close = () => { if (f) void supabase.auth.mfa.unenroll({ factorId: f.id }); onClose() }
+  const close = () => {
+    if (unfinished.current) void supabase.auth.mfa.unenroll({ factorId: unfinished.current })
+    unfinished.current = null
+    onClose()
+  }
   return (
     <Sheet open={open} onClose={close} title="Add a second authenticator">
       <p style={{ marginTop: 0 }}>{asked ? 'On another phone or tablet, open an authenticator app and scan this. Either one can log you in.' : 'First, check it’s you. Then you scan a code on the second phone or tablet.'}</p>

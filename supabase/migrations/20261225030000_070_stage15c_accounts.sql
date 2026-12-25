@@ -72,6 +72,10 @@ alter table private.session_notes enable row level security;
 create table private.known_factors (factor_id uuid primary key references auth.mfa_factors(id) on delete cascade, user_id uuid not null);
 alter table private.known_factors enable row level security;
 insert into private.known_factors (factor_id, user_id) select id, user_id from auth.mfa_factors where status = 'verified';
+-- Who has had one before. Setting up the very first is no news; any later one is, even if the old one is gone.
+create table private.had_factor (user_id uuid primary key references auth.users(id) on delete cascade);
+alter table private.had_factor enable row level security;
+insert into private.had_factor (user_id) select distinct user_id from private.known_factors;
 
 -- The app says which phone it is after logging in. Sessions that never say are treated as new phones.
 create or replace function public.seen_device(p_device text)
@@ -114,12 +118,18 @@ begin
     n := n + 1;
   end loop;
   for s in with fresh as (insert into private.known_factors (factor_id, user_id) select f.id, f.user_id from auth.mfa_factors f where f.status = 'verified' on conflict do nothing returning factor_id, user_id)
-           select x.factor_id, x.user_id, p.family_id from fresh x join public.parents p on p.id = x.user_id join public.families f on f.id = p.family_id and not f.is_demo
-            where (select count(*) from auth.mfa_factors m where m.user_id = x.user_id and m.status = 'verified') > 1 loop
-    perform private.push_enqueue(s.user_id, s.family_id, 'signin', 'A second authenticator was added', 'If this wasn''t you, tap to remove it and change your password.', null, '/parent/account/security');
+           select x.factor_id, x.user_id, p.family_id, (select count(*) from auth.mfa_factors m where m.user_id = x.user_id and m.status = 'verified') > 1 as more from fresh x join public.parents p on p.id = x.user_id join public.families f on f.id = p.family_id and not f.is_demo
+            where exists (select 1 from private.had_factor h where h.user_id = x.user_id)
+               or (select count(*) from auth.mfa_factors m where m.user_id = x.user_id and m.status = 'verified') > 1 loop
+    if s.more then
+      perform private.push_enqueue(s.user_id, s.family_id, 'signin', 'A second authenticator was added', 'If this wasn''t you, tap to remove it and change your password.', null, '/parent/account/security');
+    else
+      perform private.push_enqueue(s.user_id, s.family_id, 'signin', 'A new authenticator was set up', 'It replaced your old one. If this wasn''t you, contact us from Help straight away.', null, '/help');
+    end if;
     insert into public.audit_log (family_id, actor, action, details) values (s.family_id, s.user_id, 'authenticator_added', '{}');
     n := n + 1;
   end loop;
+  insert into private.had_factor (user_id) select distinct user_id from private.known_factors on conflict do nothing;
   return n;
 end $$;
 revoke all on function private.signin_tick() from public, anon, authenticated;

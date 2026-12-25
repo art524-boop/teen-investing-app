@@ -107,10 +107,10 @@ function signedOutElsewhere() {
     let role = teen ? 'teen' : ''
     try { role = JSON.parse(atob((t ?? '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).app_metadata?.role ?? role } catch { /* no token left */ }
     // First, so nothing stays behind if the page is reloaded or left half way.
-    clearPhone()
-    try { sessionStorage.setItem('logged-out', '1') } catch { /* private mode */ }
+    const clear = () => { clearPhone(); try { sessionStorage.setItem('logged-out', '1') } catch { /* private mode */ } }
+    clear()
     await auth.signOut({ scope: 'local' }).catch(() => {})
-    clearPhone()
+    clear() // the reason has to outlast this too: the page may be reloaded before it reaches the login
     window.location.replace(role === 'teen' ? '/teen/login?out=1' : '/parent/login?out=1')
   })
 }

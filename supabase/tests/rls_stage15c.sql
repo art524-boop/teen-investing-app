@@ -137,6 +137,14 @@ begin
   perform pg_temp.as_user(cpb); r := r || pg_temp.res(pg_temp.refused(format('select public.svc_factor_allow(%L)', pb)), 'and can''t allow itself to');
   perform pg_temp.as_user(svc); perform public.svc_factor_allow(pb); perform pg_temp.as_admin();
   r := r || pg_temp.res(pg_temp.says(format('update auth.mfa_factors set status = ''verified'' where id = %L', own_id)) = 'ran', 'after the password and a code, it can be added');
+  perform private.signin_tick();
+  r := r || pg_temp.res(exists (select 1 from public.notifications where user_id = pb and title = 'A second authenticator was added'), 'the parent is told about a second authenticator');
+  delete from auth.mfa_factors where user_id = pb;
+  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at) values (gen_random_uuid(), pb, 'swapped', 'totp', 'verified', now(), now());
+  perform private.signin_tick();
+  r := r || pg_temp.res((select count(*) from public.notifications where user_id = pb and title = 'A new authenticator was set up') = 1, 'and when the only one was swapped for another');
+  perform private.signin_tick();
+  r := r || pg_temp.res((select count(*) from public.notifications where user_id = pb and title = 'A new authenticator was set up') = 1, 'once');
 
   -- ------------------------------------------------------------------ identity
   perform pg_temp.as_user(cpa);
