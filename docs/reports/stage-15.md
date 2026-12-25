@@ -17,7 +17,7 @@ It is ready to show an investor from a local copy or the recordings. Payments, i
 | What | Where | Why |
 |---|---|---|
 | Say "go live", and choose the backup | This project. Supabase Pro is listed at US$25 a month | The free plan has no automatic backups. A backup comes before 12 database changes |
-| **Approve the new privacy policy, terms and teen guide** | Drafts in `supabase/golive/stage15_legal_drafts.sql`; questions for a lawyer in `docs/compliance/privacy-draft.md` | The live ones say deleting removes everything. After this release money records are kept for 7 years. Going live waits for this |
+| **Approve the new privacy policy, terms, teen guide and financial services guide** | Drafts in `supabase/golive/stage15_legal_drafts.sql`; questions for a lawyer in `docs/compliance/privacy-draft.md` | The live ones say deleting removes everything. After this release money records are kept for 7 years. Going live waits for this |
 | Approve each database change | The approval prompt, one step at a time | Only Yesh may change the live database |
 | Password minimum 10, secure password change, an email sender | Supabase, Authentication settings | The first two are switches. Emails to real families need a sender. Until there is one, a parent who loses their authenticator and has no backup code has to write to you, and you can't replace it safely |
 | A second Supabase project | Supabase dashboard | Previews need a database that isn't the live one before anyone can click through them. Both free projects are in use, so this may cost money |
@@ -87,6 +87,7 @@ Also: parents with a steady plan and no bank account are told before a payment i
 1. **Wording and clean-up now match.** Answered help messages go after a year even if nobody closed them. Deleting a family also removes provider records and the sign-in log. The privacy draft covers log-in IP addresses, visitors' complaints and our staff log. A test searches every table for anything left behind.
 2. **Live checks come before the legal documents**, and a tested undo script covers going back afterwards. The terms start at least 14 days later.
 3. **The database checks pass on a copy set up like the live one**, with no email service and the switches off.
+4. **Tax and complaints wording** was checked against the ATO, OAIC and ASIC pages and corrected: when fund payments count, what the gains figures include, whose tax file number is asked for, and how long records are kept. An accountant and a lawyer still need to approve it.
 
 ## 6. Choices made
 - Credits a lesson: the parent picks 3, 5 or 10, and 3 is the default.

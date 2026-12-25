@@ -173,7 +173,7 @@ if (PIN_ON) {
   check(await seen(p.getByRole('heading', { name: 'Enter your PIN' }), 10000), '"Lock parent side" shows the lock screen')
   await shot(p, 'pin-4-lock')
   await p.getByLabel('Parent PIN (6 digits)').pressSequentially('604913')
-  check(await seen(p.getByText('4 tries left'), 10000), 'a wrong PIN says how many tries are left')
+  check(await seen(p.getByText('4 tries left'), 10000), 'a wrong PIN says how many tries are left', (await p.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300))
   await shot(p, 'pin-5-wrong')
   await p.getByLabel('Parent PIN (6 digits)').pressSequentially(PIN)
   check(await seen(p.getByRole('link', { name: 'Parent PIN' }), 15000), 'the right PIN opens the parent side again')

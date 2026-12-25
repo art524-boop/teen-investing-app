@@ -144,7 +144,7 @@ function FundPayments({ teenId, choice }: { teenId: string; choice: 'cash' | 're
           <button key={c} type="button" role="radio" aria-checked={choice === c} className={`choice ${choice === c ? 'on' : ''}`} disabled={busy} onClick={() => void pick(c)}><b>{t}</b><span className="muted">{h}</span></button>
         ))}
       </div>
-      <p className="hint">Either way it counts for tax in the year it’s paid, and it’s in the tax summary.</p>
+      <p className="hint">Either way it counts for tax, even if it buys more of the fund. It counts in the financial year it relates to, which can be the year before it’s paid. The fund’s own tax statement shows which year.</p>
     </Sheet>
   </>
 }

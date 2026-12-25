@@ -10,6 +10,7 @@ can be closed once this is approved.
 |---|---|
 | Privacy policy | What is kept after deleting, and for how long. New details: account purpose, source of money, other names, public role, logged-in phones, help messages, invitation emails. Decisions made by a program (checklist, rule 16). Seeing and correcting information. Complaints. Companies overseas, with countries |
 | Terms | Closing and deleting. The extra account questions. Waits on withdrawals |
+| Financial services guide | Complaints: from Help, and no outside service is named until we belong to one |
 | Teen guide | What stays after deleting. Phones and help messages. Where it is kept. How to ask or complain |
 
 The text follows what the code does: `private.keep_records` (069), `private.forget_records` and `private.housekeeping` (071, 073), and
@@ -23,4 +24,4 @@ The text follows what the code does: `private.keep_records` (069), `private.forg
 5. Contact is "write to us from Help", which works without logging in. Must an email or postal address be there too?
 6. Are holding a withdrawal and pausing log-ins "significant" enough to describe? They are listed to be open.
 7. A visitor's complaint keeps the email address they gave, for 7 years. Our staff log keeps a short family code and the reason for looking, with no end date. Are both right?
-8. The financial services guide still has blanks: licensee, contact, AFCA number, insurance.
+8. The financial services guide still has blanks: licensee and insurance. Its complaints section names an outside service once there is one.

@@ -55,7 +55,8 @@ export default function DeleteFamily() {
         tasks, notes, credits, learning progress, the garden, the activity log, invite codes and any feedback you sent. Every phone signed in to your family is signed out.
       </div>
       <p>Money still in the account? <Link to="/parent/account/close">Close your account</Link> instead: it takes you through selling and withdrawing first.</p>
-      <p className="fine">If you ever added money, we keep these in a locked place for 7 years, because financial records have to be kept: orders, deposits, withdrawals, statements and the documents you accepted, with your legal names, birth dates, home address, and the BSB and last 3 digits of your bank account. Then they are deleted. If you never did, we keep only an anonymous note: a random number, the date and how many teens there were.</p>
+      <p className="fine">If you ever added money, we keep these in a locked place for 7 years, the time financial businesses are generally asked to keep records: orders, deposits, withdrawals, payments from funds, statements, the log of money actions and the documents you accepted, with your legal names, birth dates, home address, and the name, BSB and last 3 digits of your bank account. Then they are deleted.</p>
+      <p className="fine">If you never did, we keep a note with a random number, the date and how many teens there were. Complaints, and our staff log if one of us opened your family to help, are kept too. <Link to="/legal/privacy">Our privacy policy has the details.</Link></p>
       <form onSubmit={submit} noValidate>
         <Field label="Your password">
           {({ id }) => <input id={id} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}

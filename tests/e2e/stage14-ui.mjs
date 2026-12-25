@@ -161,7 +161,7 @@ check(await seen(p.getByText('Alex Smith ATF Jamie Smith')), 'the account name s
 await shot(p, 'open-4-teen')
 await p.getByRole('button', { name: 'Continue' }).click()
 check(await seen(p.getByRole('heading', { name: 'Tax file number' }), 15000), 'step 5: tax file number')
-check(await seen(p.getByText("We don't store the number itself")), 'TFN: says only the choice is stored')
+check(await seen(p.getByText("We only save whether you plan to give one")), 'TFN: says only the choice is saved')
 await p.getByLabel('Don’t provide a TFN').check()
 await shot(p, 'open-5-tfn')
 await p.getByRole('button', { name: 'Continue' }).click()

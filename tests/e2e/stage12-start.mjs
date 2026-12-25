@@ -145,7 +145,7 @@ const axe = async (page, what) => {
   check(collect.join() === 'Nickname,Age band,Avatar,Username', `Control: what we collect: ${collect.join(', ')}`)
   // Stage 14: no "never collect" list; it says what the parent adds to open the account instead.
   const fromParent = (await C.getByRole('list', { name: 'What you add when you open their account' }).locator('li').allTextContents()).map((t) => t.trim())
-  check(fromParent.join() === 'Legal name,Date of birth,Tax file number: given or not', `Control: what the parent adds: ${fromParent.join(', ')}`)
+  check(fromParent.join() === 'Legal name,Date of birth,Tax file number: plan to give one or not', `Control: what the parent adds: ${fromParent.join(', ')}`)
   check(await C.getByText(/never collect/i).count() === 0, 'Control: no "never collect" claim')
 
   // Watch it grow: the month slider, labelled as an example, with the general-information note.

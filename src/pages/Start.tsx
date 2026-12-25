@@ -501,7 +501,7 @@ function WaysCard({ shown, done, onDone, say }: CardProps) {
 /* ------------------------------------------------------------------ P3. You stay in control */
 
 const COLLECT = ['Nickname', 'Age band', 'Avatar', 'Username']
-const FROM_PARENT = ['Legal name', 'Date of birth', 'Tax file number: given or not']
+const FROM_PARENT = ['Legal name', 'Date of birth', 'Tax file number: plan to give one or not']
 
 function ControlCard({ shown, done, onDone }: CardProps) {
   // Reading it is the whole card: it counts as done once shown (quietly).

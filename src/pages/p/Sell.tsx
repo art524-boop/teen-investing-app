@@ -141,7 +141,7 @@ export function Sell() {
           <div><dt>Price used</dt><dd>{sydDate(q!.price_date)}</dd></div>
         </dl>
       </section>
-      <div className="row gap"><p className="hint" style={{ margin: 0 }}>About {money(cost)} was put in for these units. Selling can count for tax, and it’s in the yearly tax summary.</p><Info title="Selling and tax"><p>A sale for more than you paid is a capital gain. A sale for less is a capital loss. Units bought first are counted as sold first.</p><p>The tax summary lists every sale with what was paid and what was received. A registered tax agent can say what it means for your family.</p></Info></div>
+      <div className="row gap"><p className="hint" style={{ margin: 0 }}>About {money(cost)} was put in for these units. Selling can count for tax, and it’s in the yearly tax summary.</p><Info title="Selling and tax"><p>A sale for more than you paid is a capital gain. A sale for less is a capital loss. Units bought first are counted as sold first. The rules for working out tax on gains change on 1 July 2027.</p><p>The tax summary lists every sale with what was paid and what was received. A registered tax agent can say what it means for your family.</p></Info></div>
       {note.trim() && <p className="muted">Note for {teen!.nickname}: “{note.trim()}”</p>}
       {err && <p className="err" role="alert">{err}</p>}
       <Disclaimer />

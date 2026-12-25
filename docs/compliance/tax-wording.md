@@ -9,9 +9,11 @@ tax file number. Without one, tax can be withheld from some income at the highes
 
 ## Words to approve
 **On the tax summary**
-> This summary lists what happened in the account this financial year. It doesn't say who should declare it. That depends on who
-> put the money in, who can use it, and who decides. The ATO's page on children's share investments explains the test. If you're
-> not sure, ask a registered tax agent.
+> This summary doesn't say who should declare this income. That depends on who put the money in, who makes the decisions and who
+> gets the benefit. The ATO's page on children's share investments explains it. If you're not sure, ask a registered tax agent.
+
+It also says: fund payments are listed by the day paid and may count for the year before; fees are already counted in each gain
+or loss; and fund payments can include a capital gain even when nothing was sold.
 
 **"What does held in trust mean?"**
 > The account is in your name, for your teen. You look after it until they're 18. The name on it reads "[Your name] ATF [Teen's
@@ -29,3 +31,5 @@ tax file number. Without one, tax can be withheld from some income at the highes
 3. The summary shows gains before any discount and says so. Should it say more about the discount for assets held over 12 months?
 4. How should fund distributions with different parts be shown, once a real broker supplies them?
 5. Do the reports a licensed provider sends the ATO match this summary's totals and dates?
+6. Whose tax file number belongs on an account held "ATF": the trust's, the parent's or the teen's? The app says it will tell the parent before it asks.
+7. Tax on gains changes on 1 July 2027 ([ATO](https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/capital-gains-tax-reform)). What must the 2027-28 summary show?

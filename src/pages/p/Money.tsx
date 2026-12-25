@@ -51,7 +51,7 @@ export function InvestingAccount() {
       <h2>Accounts</h2>
       <ul className="rows card">
         {acct.teens.map((t) => row(t.nickname, t.account_name ?? 'Details not added yet', <Link className="b sm ghost" to="/parent/open?step=teens" aria-label={`Change ${t.nickname}'s details`}>Change</Link>, `acct-${t.teen_id}`))}
-        {acct.teens.map((t) => row(`${t.nickname}'s tax file number`, t.tfn_choice === 'provided' ? 'Will be provided' : t.tfn_choice === 'not_provided' ? 'Not provided' : 'Not chosen yet',
+        {acct.teens.map((t) => row(`Tax file number for ${t.nickname}'s account`, t.tfn_choice === 'provided' ? 'Will be provided' : t.tfn_choice === 'not_provided' ? 'Not provided' : 'Not chosen yet',
           <button type="button" className="b sm ghost" onClick={() => setTfnFor(t.teen_id)} aria-label={`Change ${t.nickname}'s TFN choice`}>Change</button>))}
         {!acct.teens.length && row('Accounts', 'Add a teen to open an account for them.', <Link className="b sm ghost" to="/parent/add-teen">Add</Link>)}
       </ul>
@@ -90,8 +90,8 @@ function TfnSheet({ acct, teenId, onClose }: { acct: AccountState; teenId: strin
     setAccount(data as AccountState); onClose()
   }
   return (
-    <Sheet open={!!t} onClose={onClose} title={t ? `${t.nickname}'s tax file number` : 'Tax file number'}>
-      <p className="muted" style={{ marginTop: 0 }}>We don't store the number, only whether one has been provided.</p>
+    <Sheet open={!!t} onClose={onClose} title={t ? `Tax file number for ${t.nickname}'s account` : 'Tax file number'}>
+      <p className="muted" style={{ marginTop: 0 }}>Whose number it is depends on how the account is held. We'll tell you which one before we ask for it. We don't ask for the number yet. We only save whether you plan to give one.</p>
       {err && <p className="err" role="alert">{err}</p>}
       <button type="button" className="b pri wide" disabled={busy} onClick={() => void pick('provided')}>I’ll provide it</button>
       <button type="button" className="b wide" style={{ marginTop: 8 }} disabled={busy} onClick={() => void pick('not_provided')}>Don’t provide a TFN</button>
@@ -235,10 +235,11 @@ export function docLines(doc: DocData): { title: string; file: string; lines: Pd
   kv('Payments from funds (distributions)', money(n(t.distributions_total)))
   if (t.distributions.length) distLines(t.distributions)
   else L.push({ text: 'No distributions were paid in this period.', muted: true })
+  L.push({ text: 'Listed by the day they were paid. Some may count for the year before. Use the fund’s own tax statement for a tax return.', muted: true })
   sec('Capital gains')
   if (!t.sales.length) {
     kv('Units sold', 'None')
-    L.push({ text: 'No units were sold, so there are no capital gains or losses to report.', muted: true })
+    L.push({ text: 'No units were sold in this account this year. Payments from funds can still include a capital gain. The fund’s own tax statement shows it.', muted: true })
   } else {
     t.sales.forEach((x) => {
       L.push({ text: `${x.etf_code} · ${x.name} · ${unitsFull(n(x.units))} units, bought ${longDate(x.bought_on)}, sold ${longDate(x.sold_on)}`, right: money(n(x.proceeds)) })
@@ -251,17 +252,18 @@ export function docLines(doc: DocData): { title: string; file: string; lines: Pd
       kv('Losses', money(n(t.gains.losses)))
       kv('Gains less losses, before any discount', `${n(t.gains.net) < 0 ? '−' : ''}${money(Math.abs(n(t.gains.net)))}`, true)
     }
-    L.push({ text: 'Units bought first are counted as sold first. No discount has been taken off. Fees are listed separately and aren’t part of these figures.', muted: true })
+    L.push({ text: 'Units bought first are counted as sold first. Buying and selling fees are already counted in each gain or loss. No discount has been taken off.', muted: true })
   }
   sec('Money in and out')
   kv('Money added', money(n(t.deposits_total) + n(t.older_money)))
   kv('Money withdrawn', money(n(t.withdrawals_total)))
   kv('Fees paid', money(n(t.fees)))
-  sec('Units bought (your cost base)')
+  sec('Units bought (before fees)')
   if (!t.purchases.length) L.push({ text: 'None this year.', muted: true })
   t.purchases.forEach((p) => L.push({ text: `${p.etf_code} · ${p.name} · ${unitsFull(n(p.units))} units`, right: money(n(p.amount)) }))
   sec(`Investments held on ${longDate(t.complete ? t.to : t.made_on)}`)
   holdings(t.holdings)
+  L.push({ text: 'This summary doesn’t say who should declare this income. That depends on who put the money in, who makes the decisions and who gets the benefit. The ATO’s page on children’s share investments explains it. If you’re not sure, ask a registered tax agent.', size: 9, muted: true, gap: 12 })
   L.push({ text: 'This summary is general information to help with a tax return. It isn’t tax advice. A registered tax agent can help with your situation.', size: 9, muted: true, gap: 12 })
   return { title: `Tax summary ${fy}`, file: `tax-summary-${t.fy}.pdf`, lines: L }
 }

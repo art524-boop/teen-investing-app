@@ -10,7 +10,7 @@ Security items are named by ID only. The words for what they fix are published a
 3. **Supabase settings** (Authentication): shortest password 10, secure password change on. Needs no code.
 4. **Function setting** `APP_ORIGINS`: only if the nightly checks open the app from a local address. Leave it unset otherwise.
 5. `TEEN_PIN_SECRET` and `PARENT_PIN_SECRET` stay exactly as they are. Nobody reads, prints or changes them.
-6. **Legal wording.** Yesh has read the three drafts in `supabase/golive/stage15_legal_drafts.sql` (privacy policy, terms, teen guide), had a lawyer look, and said yes. The live versions say that deleting removes everything, which stops being true at 069. **Without this yes, don't start.**
+6. **Legal wording.** Yesh has read the four drafts in `supabase/golive/stage15_legal_drafts.sql` (privacy policy, terms, teen guide, financial services guide), had a lawyer look, and said yes. The live versions say that deleting removes everything, which stops being true at 069. **Without this yes, don't start.**
 7. PR 31 is up to date with `main`, every check is green, and the last change to it has been reviewed.
 
 ## Order on the day
@@ -82,11 +82,11 @@ On a private demo copy and one made-up test family only. Never a real family, ne
 
 ### Step 7: legal wording
 **Only when every check in step 6 has passed, and on the same day.** Version 0.10.0 has no link for accepting a new version, so after this step going back needs one more script (below). Until this step the live policy is out of date, so don't leave it for tomorrow.
-1. Run `supabase/golive/stage15_legal_drafts.sql`. It publishes nothing. It puts the three drafts in Owner, Documents.
+1. Run `supabase/golive/stage15_legal_drafts.sql`. It publishes nothing. It puts the four drafts in Owner, Documents.
 2. Yesh reads each one there, changes anything the lawyer changed, and taps Publish:
-   - **Privacy policy and teen guide:** leave "Starts on" empty, so they start today. They describe what the app already does.
+   - **Privacy policy, teen guide and financial services guide:** leave "Starts on" empty, so they start today. They describe what the app already does.
    - **Terms:** choose a day at least 14 days ahead, or what the lawyer says. The live terms promise to tell families before they change.
-3. Parents get an alert, read what changed, and accept the privacy policy before they next invest. The terms are asked for from their start day. Steady plans wait until each one is accepted.
+3. Parents get an alert, read what changed, and accept the privacy policy and the guide before they next invest. The terms are asked for from their start day. Steady plans wait until each one is accepted.
 
 A phone that still has 0.10.0 open can't buy until it loads the new version. Closing the app and opening it again does that.
 

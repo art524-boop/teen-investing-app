@@ -237,9 +237,9 @@ export default function OpenAccount() {
       })}
       {step === 'tfn' && (
         <>
-          <p className="muted">A tax file number (TFN) isn't required. Without a TFN or an exemption, tax may be taken at the highest rate from some income, such as fund distributions. We don't store the number itself, only whether one has been provided.</p>
+          <p className="muted">A tax file number (TFN) isn't required. Without a TFN or an exemption, tax may be taken at the highest rate from some income, such as fund distributions. Whose number it is depends on how the account is held. We'll tell you which one before we ask for it. We don't ask for the number yet. We only save whether you plan to give one.</p>
           {kids.map((t) => (
-            <Choice key={t.id} legend={`${t.nickname}'s tax file number`} value={tfn[t.id] ?? ''} onChange={(v) => setTfn((x) => ({ ...x, [t.id]: v as 'provided' | 'not_provided' }))}
+            <Choice key={t.id} legend={`Tax file number for ${t.nickname}'s account`} value={tfn[t.id] ?? ''} onChange={(v) => setTfn((x) => ({ ...x, [t.id]: v as 'provided' | 'not_provided' }))}
               items={[
                 { v: 'provided', label: 'I’ll provide it', hint: 'We record that a TFN will be provided for this account.' },
                 { v: 'not_provided', label: 'Don’t provide a TFN', hint: 'You can change this later in Account details.' },
@@ -340,7 +340,7 @@ function CheckStep({ acct, p, go, hasTeens }: { acct: AccountState; p: ParentLeg
         {row('What the account is for', PURPOSES[p.account_purpose ?? ''] ?? 'Not chosen yet', 'tax')}
         {row('Where the money comes from', SOURCES[p.money_from ?? ''] ?? 'Not chosen yet', 'tax')}
         {acct.teens.map((t) => row(`Account for ${t.nickname}`, t.account_name?.replace(' ATF ', ', in trust for ') ?? 'Not added yet', 'teens'))}
-        {acct.teens.map((t) => row(`${t.nickname}'s tax file number`, t.tfn_choice === 'provided' ? 'Will be provided' : t.tfn_choice === 'not_provided' ? 'Not provided (it’s optional)' : 'Not chosen yet', 'tfn'))}
+        {acct.teens.map((t) => row(`Tax file number for ${t.nickname}'s account`, t.tfn_choice === 'provided' ? 'Will be provided' : t.tfn_choice === 'not_provided' ? 'Not provided (it’s optional)' : 'Not chosen yet', 'tfn'))}
         {row('Documents', acct.documents.every((d) => d.accepted_at) ? 'All accepted' : 'Not all accepted yet', 'documents')}
       </ul>
       {acct.teens.some((t) => t.account_name) && <p className="hint">You hold the account in trust: it’s in your name, for your teen. Papers write this as “ATF”.</p>}

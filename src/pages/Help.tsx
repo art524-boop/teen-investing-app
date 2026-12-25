@@ -17,7 +17,7 @@ const QA: [string, string][] = [
   ['My teen forgot their username.', 'Account → Family settings → Your teens shows each teen\'s username, next to Reset PIN and New invite code.'],
   ['I lost my authenticator app.', 'Log in with your email and password, then tap “Lost your authenticator?”. A backup code works straight away. Without one, that screen shows what else can get you in. We can’t always replace a lost authenticator, so save your backup codes now, in Account → Security.'],
   ['I lost a phone.', 'On another phone or computer, log in and open Account → Security. Tap “Log out” next to the lost phone. It stops working straight away. For a teen’s phone, do the same under their name, then give them a new PIN. If your authenticator was on it, use a backup code to log in.'],
-  ['How do I delete everything?', 'Account → Family settings → Delete our family\'s data. You\'ll need your password and an authenticator code. If you ever added money, the money records and who they belong to are locked away for 7 years, because financial records have to be kept.'],
+  ['How do I delete everything?', 'Account → Family settings → Delete our family\'s data. You\'ll need your password and an authenticator code. If you ever added money, the money records and who they belong to are locked away for 7 years, the time financial businesses are generally asked to keep records.'],
 ]
 
 const ANCHOR: Record<string, string> = { 'I forgot my password.': 'forgot-password', 'I lost a phone.': 'lost-phone', 'I lost my authenticator app.': 'lost-authenticator' }

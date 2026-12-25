@@ -1,7 +1,7 @@
 -- DRAFT. NEEDS LEGAL REVIEW. Publishes nothing.
--- Puts new wording for the privacy policy, the terms and the teen guide into Owner, Documents as drafts. No family can
+-- Puts new wording for the privacy policy, the terms, the teen guide and the financial services guide into Owner, Documents as drafts. No family can
 -- see a draft. Yesh reads them there, changes what the lawyer wants changed, and taps Publish. Parents then read what
--- changed and accept the new privacy policy and terms before they next invest.
+-- changed and accept the new versions (all but the teen guide) before they next invest.
 -- Run it after migration 071, after the new app is live AND after the live checks pass: version 0.10.0 has no link to
 -- accept a new version. If 0.10.0 ever has to come back later, run stage15_legal_undo.sql.
 -- It stops if a draft is already there, so it can never write over Yesh's own edits.
@@ -9,9 +9,10 @@
 begin;
 do $$ begin
   if to_regclass('private.legal_drafts') is null then raise exception 'Apply migration 071 first.'; end if;
-  if exists (select 1 from private.legal_drafts where kind in ('privacy', 'terms', 'teen_guide')) then raise exception 'There are drafts in Owner, Documents already. Publish or clear them first.'; end if;
+  if exists (select 1 from private.legal_drafts where kind in ('privacy', 'terms', 'teen_guide', 'fsg')) then raise exception 'There are drafts in Owner, Documents already. Publish or clear them first.'; end if;
   if (select max(version) from public.legal_documents where kind = 'privacy') <> 3 or (select max(version) from public.legal_documents where kind = 'terms') <> 2
-     or (select max(version) from public.legal_documents where kind = 'teen_guide') <> 2 then raise exception 'The live documents are not the versions this was written from.'; end if;
+     or (select max(version) from public.legal_documents where kind = 'teen_guide') <> 2
+     or (select max(version) from public.legal_documents where kind = 'fsg') <> 2 then raise exception 'The live documents are not the versions this was written from.'; end if;
 end $$;
 
 insert into private.legal_drafts (kind, title, summary, changes, body) values
@@ -35,7 +36,7 @@ We collect what we need to open and run your family's investment account, and to
 ## About your teen
 - In the app your teen has a nickname, age band (13 to 17), avatar, username and PIN (turned into a scrambled password on our server).
 - **For the account (entered by you, never shown to your teen):** your teen's legal name, date of birth and your relationship to them.
-- **Tax file number:** we do not store tax file numbers. We only record whether you chose to provide one.
+- **Tax file number:** we do not store tax file numbers. We only record whether you plan to provide one.
 - **Phones your teen has logged in on**, in the same way as yours. You can see these and log them out.
 - Your teen's app asks only for a nickname, age band, avatar, username and PIN. It doesn't ask your teen for an email address, phone number, photos or location.
 
@@ -90,14 +91,14 @@ If you think we've mishandled your or your teen's information, tell us from Help
 - We'll confirm we've received it within 1 business day.
 - We'll answer in writing within 30 days, saying what we found and what we'll do.
 
-If you're not happy with our answer, or 30 days have passed, you can complain to the Office of the Australian Information Commissioner at oaic.gov.au or on 1300 363 992.
+If you're not happy with our answer, or 30 days have passed, you can complain to the Office of the Australian Information Commissioner at oaic.gov.au or on 1300 363 992. It usually needs to be within 12 months of what happened.
 
 ## Deleting your data, and what we keep
 In Account, "Delete our family's data" removes your logins, your teens' logins and your family's information from the app, and signs out every phone. Closing your account does the same after the money is paid out. When a teen takes over their account at 18, it leaves your family in the same way.
 
 **If your family never added money,** we keep a note that a family was deleted: a random number, the date and how many teens there were. If one of us ever opened your family to help you, our own staff log keeps that it happened and why, under a short code instead of your name.
 
-**If your family ever added money,** we also keep these for 7 years, because financial records have to be kept:
+**If your family ever added money,** we also keep these for 7 years, the time financial businesses are generally asked to keep records:
 - orders, deposits, withdrawals, payments from funds, statements, and the log of money actions
 - which documents you accepted, and when
 - who the records belong to: your and your teens' legal names and dates of birth, your home address, and the name, BSB and last 3 digits of your bank account.
@@ -150,7 +151,7 @@ The account can move into your teen's own name. We will contact you before then.
 ## Closing your account
 You can close the account at any time from Account. The app takes you through selling and withdrawing first. "Delete our family's data" is for a family with no money left in the account.
 
-Both remove your family's information from the app. If your family ever added money, we keep the money records and who they belong to for 7 years, because financial records have to be kept. Our privacy policy lists exactly what is kept.
+Both remove your family's information from the app. If your family ever added money, we keep the money records and who they belong to for 7 years, the time financial businesses are generally asked to keep records. Our privacy policy lists exactly what is kept.
 
 ## Changes to these terms
 We will tell you before we change these terms. You will be asked to accept the new version before you next invest.$t$),
@@ -184,8 +185,47 @@ You can see most of it in the app. To get a copy, fix something that's wrong or 
 ## Deleting
 Your parent can delete your family's data. Your garden, tasks, credits, lessons, nickname and login all go.
 
-If money was ever added, the law on financial records means some things stay locked away for 7 years: the money records, and the legal names and birth dates they belong to. Nobody can see them in the app, and then they are deleted too.
+If money was ever added, some things stay locked away for 7 years, because that's how long financial businesses are generally asked to keep records: the money records, and the legal names and birth dates they belong to. Nobody can see them in the app, and then they are deleted too.
 
 ## At 18
-Your account can move into your own name. Ask your parent, or look in Me.$t$);
+Your account can move into your own name. Ask your parent, or look in Me.$t$),
+('fsg', 'Financial Services Guide', $t$Who we are, what we do, how we are paid and how to complain.$t$,
+$t$Complaints: we aren't a member of an outside complaints service yet, so the guide no longer sends you to one. You can now make a complaint from Help.$t$,
+$t$## About this guide
+This Financial Services Guide (FSG) explains who provides the financial services in {{app_name}}, what those services are, how we and others are paid, and what to do if you have a complaint. Please read it before you invest.
+
+## Who provides the services
+{{app_name}} is a family investing app. A parent or legal guardian opens an account as trustee for their teen and invests in exchange-traded funds (ETFs) for them.
+
+**Licence:** [Licensee name, Australian financial services licence (AFSL) number and contact details to be inserted once licensing is in place.]
+
+## What we do
+- Arrange for you to buy units in the ETFs listed in the app, through our broker, for your teen's account.
+- Hold your cash and investments with a custodian, in the account name "[your name] ATF [your teen's name]".
+- Take deposits by PayTo or bank transfer, and pay withdrawals to your nominated bank account.
+- Give general information and education about investing. We never give personal advice.
+
+## General advice only
+Anything we tell you is general information. It does not take into account your or your teen's objectives, financial situation or needs. Before you invest in a fund, read its Product Disclosure Statement (PDS) and Target Market Determination (TMD), which are linked on each fund's page.
+
+## Documents you will receive
+- A PDS and TMD for each fund.
+- A trade confirmation for each order that buys.
+- A monthly statement and an annual tax summary for each teen's account.
+
+## How we are paid
+- **Brokerage fee:** charged on each order you place. It is shown before you confirm and on the trade confirmation. It is currently $0.
+- **Fund fees:** each fund's manager charges a management fee inside the fund, shown on the fund page and in its PDS. We do not receive any part of it.
+- We do not pay or receive commissions for recommending a fund.
+
+## Complaints
+Tell us first: choose "Make a complaint" in Help. You don't need to be logged in. We will acknowledge your complaint within 1 business day and aim to resolve it within 30 days.
+
+We're not yet a member of an outside complaints service. We'll name it here before real money is handled.
+
+## Compensation arrangements
+[Details of the licensee's professional indemnity insurance to be inserted.]
+
+## Your privacy
+Our privacy policy explains what personal information we collect and how we handle it.$t$);
 commit;
