@@ -45,6 +45,7 @@ declare
   prev int; cur int; mo date; t0 timestamptz; ms numeric;
 begin
   begin
+    update public.app_settings set value = 1 where key = 'garden_2027'; -- the badge below; off on the live copy until the go-live's switch-on step
     perform pg_temp.as_admin();
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
     values (pa, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 's5-a-' || pa || '@example.com', '',

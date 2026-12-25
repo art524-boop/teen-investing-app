@@ -23,8 +23,8 @@ Database first, then server functions, then the app, then one small switch-on sc
 | 3 | Server functions | Claude | 10 min |
 | 4 | Merge PR 31 into `main`. Netlify publishes it | Yesh says so, Claude merges | 5 min |
 | 5 | `supabase/golive/stage15a_golive.sql` | Yesh approves | 2 min |
-| 6 | Legal wording: run the drafts script, then Yesh taps Publish on each | Yesh | 5 min |
-| 7 | Live checks below | Claude | 30 min |
+| 6 | Live checks. Stop here if any fails | Claude | 30 min |
+| 7 | Legal wording: run the drafts script, then Yesh taps Publish on each. Same day | Yesh | 10 min |
 
 **Never run `supabase db push`.** Nine older files have other version numbers on the live database, so it would try to run them again.
 
@@ -41,7 +41,7 @@ Apply each file from `supabase/migrations/` as one transaction and record it und
 | B | 065 notices and providers | `select to_regclass('public.notifications') is not null` | Leave it |
 | B | **066 to 069 together: market and orders, payments, records, closing and owner** | All four: `select to_regclass('private.parcels') is not null`, `select to_regclass('public.payto_agreements') is not null`, `select private.setting('recon_stuck_days') = 3`, `select private.setting('close_cooling_days') = 7` | Leave it |
 | C | 070 accounts | `select private.setting('recovery_wait_hours') = 72` | Leave it |
-| C | 071 support and owner | `select to_regclass('public.support_cases') is not null` | Leave it |
+| C | 071 support and owner | `select to_regclass('public.support_cases') is not null` and `select has_table_privilege('postgres', 'auth.audit_log_entries', 'delete')` | Leave it |
 | D | 072 learning | `select count(*) = 300 from public.questions` | Leave it |
 | E | 073 front door | `select private.setting('invitations_open') = 0` | Leave it |
 | Rounds | 074 fair answers | `select count(*) = 1 from public.questions where id = 'm1-q02' and options[3] = 'A list of all the things you would like to buy this year'` | Leave it |
@@ -51,9 +51,10 @@ Apply each file from `supabase/migrations/` as one transaction and record it und
 
 Things to know while it runs:
 - **062:** no phone alert is sent from here until step 5. They wait, then go out.
-- **066 to 069:** from this moment a steady plan collects only from a saved bank account. A parent whose plan is on without one gets an alert straight away, before any payment is missed. Count them first: `select count(distinct pl.family_id) from public.plans pl join public.families f on f.id = pl.family_id where pl.kind = 'steady' and pl.active and not f.is_demo and not exists (select 1 from public.nominated_accounts n where n.family_id = pl.family_id)`. If it isn't 0, tell those families yourself too: phone alerts wait until step 5.
+- **066 to 069:** from this moment a steady plan collects only from a saved bank account. A parent whose plan is on without one is warned once. The warning is written now, but it reaches their phone only at step 5, and shows in the app from step 4. Count them first: `select count(distinct pl.family_id) from public.plans pl join public.families f on f.id = pl.family_id where pl.kind = 'steady' and pl.active and not f.is_demo and not exists (select 1 from public.nominated_accounts n where n.family_id = pl.family_id)`. If it isn't 0, tell those families yourself before you start.
+- **071:** if the second check says `f`, the sign-in service's own log can't be cleared when a family is deleted. Go on, but take the sentence "We remove what we hold when your family's data is deleted" out of the privacy draft first.
 - **070:** adds triggers on Supabase's own log-in tables. If the live database refuses them, stop there. A to B can stand alone without C, but the new app can't go out until C is in.
-- **After 075**, run every `supabase/tests/rls_*.sql` file read-only style (each rolls itself back). Expect no FAIL.
+- **After 075**, run every `supabase/tests/rls_*.sql` file read-only style (each rolls itself back). Expect no FAIL: they were run on a copy set up as live is at this moment, with no email service and the step 5 switches off.
 
 ### Step 3: server functions
 Deploy every folder in `supabase/functions` except `_shared`: account-security, create-teen, delete-family, demo-login, email-dispatch, new-invite, own-name, parent-pin, parent-reset, provider-webhook, push-dispatch, reset-teen-pin, signup-code, teen-join, teen-login, visitor-help. Shared code changed, so all sixteen go, not only the new ones. Keep `verify_jwt` off, as in `supabase/config.jsonc`: each one checks its own caller.
@@ -66,14 +67,7 @@ Squash-merge PR 31. Check that the Netlify deploy is published and that Me and H
 ### Step 5: switch on
 Run `supabase/golive/stage15a_golive.sql`. Check: `select private.setting('garden_2027') = 1`, and that one test alert reaches a phone. To go back, run `stage15a_golive_undo.sql`.
 
-### Step 6: legal wording
-Only after the new app is live: version 0.10.0 has no screen for accepting a new version, so its families would be stopped from investing.
-1. Run `supabase/golive/stage15_legal_drafts.sql`. It publishes nothing. It puts the three drafts in Owner, Documents.
-2. Yesh reads each one there, changes anything the lawyer changed, and taps Publish. Parents get an alert, read what changed, and accept the privacy policy and terms before they next invest. Steady plans wait until they do.
-
-To go back: a published version is never edited. Publish the corrected wording as the next version.
-
-## Live checks
+### Step 6: live checks
 On a private demo copy and one made-up test family only. Never a real family, never the shared demo.
 1. Start page, How it works, Safety, Cost, Help: open, no errors in the console.
 2. Parent logs in with the authenticator, sets a PIN, adds a task, approves it.
@@ -85,6 +79,20 @@ On a private demo copy and one made-up test family only. Never a real family, ne
 8. `select count(*) from public.app_errors where created_at > now() - interval '1 hour'` stays at 0.
 
 **Stop and go back if:** any money figure disagrees, a parent or teen can't log in, one family can see another's data, or more than five app errors arrive in ten minutes. Go back in this order: Netlify deploy, then the undo script, then server functions. Leave the database.
+
+### Step 7: legal wording
+**Only when every check in step 6 has passed, and on the same day.** Version 0.10.0 has no link for accepting a new version, so after this step going back needs one more script (below). Until this step the live policy is out of date, so don't leave it for tomorrow.
+1. Run `supabase/golive/stage15_legal_drafts.sql`. It publishes nothing. It puts the three drafts in Owner, Documents.
+2. Yesh reads each one there, changes anything the lawyer changed, and taps Publish:
+   - **Privacy policy and teen guide:** leave "Starts on" empty, so they start today. They describe what the app already does.
+   - **Terms:** choose a day at least 14 days ahead, or what the lawyer says. The live terms promise to tell families before they change.
+3. Parents get an alert, read what changed, and accept the privacy policy before they next invest. The terms are asked for from their start day. Steady plans wait until each one is accepted.
+
+A phone that still has 0.10.0 open can't buy until it loads the new version. Closing the app and opening it again does that.
+
+To correct the wording later: a published version is never edited. Publish the next version.
+
+**If the old app has to come back after this step:** run `supabase/golive/stage15_legal_undo.sql` first, then publish the old Netlify deploy. It moves the start day of the new versions far ahead, so buying carries on. The line that starts them again is at the top of that file.
 
 ## Afterwards
 - Leave **off** until an email sender is connected: requests for a new authenticator (`recovery_requests`). The warning email is what lets the real owner stop a thief. Until then the app says so, and offers a backup code, another logged-in phone, or Get help. To turn on: connect the sender, send one test email, then set `recovery_requests` to 1.

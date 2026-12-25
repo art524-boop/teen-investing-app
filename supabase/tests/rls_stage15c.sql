@@ -82,13 +82,13 @@ begin
   perform public.svc_backup_code_use(pa, 'z'); perform public.svc_backup_code_use(pa, 'z'); perform public.svc_backup_code_use(pa, 'z'); perform public.svc_backup_code_use(pa, 'z');
   r := r || pg_temp.res(public.svc_backup_code_use(pa, 'h5') = 'limited', 'wrong codes run out');
   -- Off, or without an email sender: nothing can be asked, and the parent's screen knows.
-  perform pg_temp.as_admin(); update public.app_settings set value = 0 where key = 'recovery_requests'; update private.providers set provider = 'mailpit', live = true where kind = 'email'; perform pg_temp.as_user(svc);
+  perform pg_temp.as_admin(); update public.app_settings set value = 0 where key = 'recovery_requests'; update private.providers set provider = 'mailpit', live = true, keys_ready = true where kind = 'email'; perform pg_temp.as_user(svc);
   r := r || pg_temp.res(public.svc_recovery_ask(pa) = 'closed', 'a new authenticator can''t be asked for while that is switched off');
   perform pg_temp.as_admin(); update public.app_settings set value = 1 where key = 'recovery_requests'; update private.providers set provider = 'stub', live = false where kind = 'email'; perform pg_temp.as_user(svc);
   s := public.svc_recovery_ask(pa); perform pg_temp.as_user(cpa || '{"aal":"aal1"}');
   r := r || pg_temp.res(s = 'closed' and not (public.recovery_state() ->> 'can_ask')::boolean and public.recovery_state() ->> 'status' = 'none', 'nor without an email sender to warn the real owner');
   perform pg_temp.as_user(anon); r := r || pg_temp.res(pg_temp.refused('select private.recovery_open()'), 'the switch is not readable from outside');
-  perform pg_temp.as_admin(); update private.providers set provider = 'mailpit', live = true where kind = 'email';
+  perform pg_temp.as_admin(); update private.providers set provider = 'mailpit', live = true, keys_ready = true where kind = 'email';
   perform pg_temp.as_user(cpa || '{"aal":"aal1"}'); r := r || pg_temp.res((public.recovery_state() ->> 'can_ask')::boolean, 'with both, it can'); perform pg_temp.as_user(svc);
   r := r || pg_temp.res(public.svc_recovery_ask(pa) = 'asked' and public.svc_recovery_ask(pa) = 'asked' and not public.svc_recovery_ready(pa), 'asking for a new authenticator changes nothing yet');
   perform pg_temp.as_admin();
@@ -291,6 +291,17 @@ begin
   perform pg_temp.as_user(cya); perform public.share_with_parent(true); perform pg_temp.as_user(cpa); r := r || pg_temp.res((public.shared_with_me() -> 0 ->> 'value')::numeric is not null, 'unless the young adult shares the total');
   perform pg_temp.as_user(cya); r := r || pg_temp.res((select count(*) from public.teens) = 1 and (select count(*) from public.audit_log where details ->> 'teen_id' = ta::text) > 1, 'the new owner has the account and its history');
   perform pg_temp.as_admin(); r := r || pg_temp.res((select raw_app_meta_data ->> 'family_id' from auth.users where id = ta) = fy::text and exists (select 1 from private.kept_records) and not exists (select 1 from public.invites where teen_id = ta) and (select encrypted_password from auth.users where id = ta) = '', 'the garden login follows, its old PIN and invites end, and the trustee years are kept on record');
+
+  -- an answered message nobody closed goes a year after our answer; one still waiting for us never does
+  perform pg_temp.as_admin();
+  insert into public.support_cases (id, ref, kind, category, who, status, due_on, created_at) values
+    (md5('o1')::uuid, 'TI-O1', 'help', 'other', 'visitor', 'answered', current_date, now() - interval '3 years'), (md5('o2')::uuid, 'TI-O2', 'help', 'other', 'visitor', 'answered', current_date, now() - interval '3 years'),
+    (md5('o3')::uuid, 'TI-O3', 'help', 'other', 'visitor', 'open', current_date, now() - interval '3 years'), (md5('o4')::uuid, 'TI-O4', 'complaint', 'other', 'visitor', 'answered', current_date, now() - interval '9 years'),
+    (md5('o5')::uuid, 'TI-O5', 'complaint', 'other', 'visitor', 'answered', current_date, now() - interval '9 years');
+  insert into public.support_messages (case_id, body, from_us, at) values (md5('o1')::uuid, 'x', true, now() - interval '2 years'), (md5('o2')::uuid, 'x', true, now() - interval '2 months'), (md5('o4')::uuid, 'x', true, now() - interval '8 years'), (md5('o5')::uuid, 'x', true, now() - interval '6 years');
+  insert into private.provider_events (kind, event_id, type, subject_id, received_at) values ('payments', 'TI-late', 'payout.paid', gen_random_uuid(), now() - interval '100 days');
+  perform private.housekeeping();
+  r := r || pg_temp.res((select string_agg(ref, ',' order by ref) from public.support_cases where ref like 'TI-O_') = 'TI-O2,TI-O3,TI-O5' and not exists (select 1 from private.provider_events where event_id = 'TI-late'), 'help messages go a year after our answer and complaints after 7, closed or not; an open one stays');
 
   -- deleting a family takes its help messages; a complaint stays for its years, with nobody's id on it
   perform pg_temp.as_admin(); delete from public.support_cases where family_id = fb;

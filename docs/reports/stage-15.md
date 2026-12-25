@@ -65,7 +65,7 @@ After round 6, a last walk through the app as six different people found 3 serio
 The screens were not scored again after those fixes.
 
 ## 5. Tests
-The full set ran once more after the review fixes, on the local copy.
+The full set ran again after the second review's fixes, on the local copy.
 
 | Group | Result |
 |---|---|
@@ -82,6 +82,11 @@ The review found three things that had to change first. All three are fixed on t
 3. **Lost authenticator.** A parent who missed the week to finish can ask again. Requests are switched off until an email sender is connected, and the screen says so.
 
 Also: parents with a steady plan and no bank account are told before a payment is missed, and deleting a family now removes its help messages.
+
+### After the second go-live review
+1. **Wording and clean-up now match.** Answered help messages go after a year even if nobody closed them. Deleting a family also removes provider records and the sign-in log. The privacy draft covers log-in IP addresses, visitors' complaints and our staff log. A test searches every table for anything left behind.
+2. **Live checks come before the legal documents**, and a tested undo script covers going back afterwards. The terms start at least 14 days later.
+3. **The database checks pass on a copy set up like the live one**, with no email service and the switches off.
 
 ## 6. Choices made
 - Credits a lesson: the parent picks 3, 5 or 10, and 3 is the default.

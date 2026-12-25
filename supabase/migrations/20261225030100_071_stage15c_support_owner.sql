@@ -6,7 +6,7 @@ insert into public.app_settings (key, value, note) values
   ('complaint_ack_days', 1, 'Working days to acknowledge a complaint. NEEDS LEGAL REVIEW'),
   ('complaint_days', 30, 'Days to answer a complaint. NEEDS LEGAL REVIEW'),
   ('privacy_days', 30, 'Days to answer a request about personal data. NEEDS LEGAL REVIEW'),
-  ('keep_cases_years', 7, 'Years a closed complaint is kept. Help messages go after one year. NEEDS LEGAL REVIEW'),
+  ('keep_cases_years', 7, 'Years a complaint is kept after it is closed or last answered. Help messages go after one year. NEEDS LEGAL REVIEW'),
   ('small_group', 5, 'Business figures below this number are hidden')
 on conflict (key) do nothing;
 
@@ -50,18 +50,37 @@ create policy support_messages_own on public.support_messages for select to auth
   exists (select 1 from public.support_cases c where c.id = case_id and c.user_id = (select auth.uid())));
 grant select on public.support_messages to authenticated;
 grant select, insert, update, delete on public.support_messages to service_role;
--- Deleting a family or a teen takes their help messages too. Complaints stay, without the person's id, for the
--- years a complaint has to be kept (keep_cases_years).
-create or replace function private.forget_cases()
+-- Deleting a family or a teen also takes what doesn't hang off the family by itself: their help messages, what was
+-- sent to and heard from payment, identity and broker providers, and the sign-in service's log of them. Complaints stay,
+-- without the person's id, for the years a complaint has to be kept (keep_cases_years).
+create or replace function private.forget_records()
 returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_users uuid[]; v_items uuid[]; v_demo boolean;
 begin
-  if tg_table_name = 'families' then delete from public.support_cases where family_id = old.id and kind <> 'complaint';
-  else delete from public.support_cases where user_id = old.id and kind <> 'complaint'; end if;
+  if tg_table_name = 'families' then
+    v_demo := old.is_demo;
+    select array_agg(id) into v_users from (select id from public.parents where family_id = old.id union select id from public.teens where family_id = old.id) u;
+    select array_agg(id) into v_items from (select id from public.deposits where family_id = old.id union all select id from public.withdrawals where family_id = old.id
+      union all select id from public.orders where family_id = old.id union all select id from public.payto_agreements where family_id = old.id) x;
+    delete from public.support_cases where family_id = old.id and kind <> 'complaint';
+  else
+    v_users := array[old.id];
+    select is_demo into v_demo from public.families where id = old.family_id;
+    select array_agg(id) into v_items from (select id from public.deposits where teen_id = old.id union all select id from public.withdrawals where teen_id = old.id
+      union all select id from public.orders where teen_id = old.id union all select id from public.payto_agreements where teen_id = old.id) x;
+  end if;
+  delete from public.support_cases where user_id = any (v_users) and kind <> 'complaint';
+  delete from private.provider_calls where subject_id = any (v_items || v_users);
+  delete from private.provider_events where subject_id = any (v_items || v_users);
+  -- The sign-in service's own log. A demo copy is skipped: it holds nobody, and there are many of them.
+  if v_users is not null and not coalesce(v_demo, false) and has_table_privilege('auth.audit_log_entries', 'delete') then
+    delete from auth.audit_log_entries l where l.payload ->> 'actor_id' = any (v_users::text[]) or l.payload -> 'traits' ->> 'user_id' = any (v_users::text[]);
+  end if;
   return old;
 end $$;
-revoke all on function private.forget_cases() from public, anon, authenticated;
-create trigger families_forget_cases before delete on public.families for each row execute function private.forget_cases();
-create trigger teens_forget_cases before delete on public.teens for each row execute function private.forget_cases();
+revoke all on function private.forget_records() from public, anon, authenticated;
+create trigger families_forget_records before delete on public.families for each row execute function private.forget_records();
+create trigger teens_forget_records before delete on public.teens for each row execute function private.forget_records();
 
 create or replace function private.working_days(p_from date, p_days integer)
 returns date language plpgsql stable security definer set search_path = '' as $$
@@ -579,7 +598,14 @@ begin
   delete from private.known_devices where last_at < now() - interval '1 year';
   delete from private.email_problems where at < now() - interval '1 year';
   delete from private.money_holds where until < now() - interval '30 days';
-  delete from public.support_cases where status = 'closed' and closed_at < now() - case when kind = 'complaint' then make_interval(years => greatest(coalesce(private.setting('keep_cases_years'), 7), 1)::integer) else interval '1 year' end;
+  -- Counted from the day it was closed, or from our last answer if nobody closed it. One still waiting for us stays.
+  delete from public.support_cases c where c.status <> 'open'
+     and coalesce(c.closed_at, (select max(m.at) from public.support_messages m where m.case_id = c.id and m.from_us), c.created_at)
+         < now() - case when c.kind = 'complaint' then make_interval(years => greatest(coalesce(private.setting('keep_cases_years'), 7), 1)::integer) else interval '1 year' end;
+  -- A provider's late answer about something that has since been deleted.
+  delete from private.provider_events e where e.subject_id is not null and e.received_at < now() - interval '90 days'
+     and not exists (select 1 from public.orders where id = e.subject_id) and not exists (select 1 from public.deposits where id = e.subject_id) and not exists (select 1 from public.withdrawals where id = e.subject_id)
+     and not exists (select 1 from public.payto_agreements where id = e.subject_id) and not exists (select 1 from public.parents where id = e.subject_id);
 end $$;
 
 -- Identity checks that need doing again (off while identity_months is 0).

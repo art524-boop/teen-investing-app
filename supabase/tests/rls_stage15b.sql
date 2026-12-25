@@ -38,8 +38,19 @@ create or replace function pg_temp.value_at(t uuid, d date) returns table (value
 
 create or replace function pg_temp.syd_today() returns date language sql security definer as $$ select private.syd_today() $$;
 
+-- Every table that still holds any of these ids, in any column.
+create or replace function pg_temp.names_left(p_ids text[]) returns text language plpgsql as $$
+declare t record; n boolean; o text := '';
+begin
+  for t in select nspname, relname from pg_class c join pg_namespace ns on ns.oid = c.relnamespace where c.relkind in ('r', 'p') and nspname in ('public', 'private', 'auth') and relname <> 'kept_records' order by 1, 2 loop
+    execute format('select exists (select 1 from %I.%I x, unnest($1) i where strpos(x::text, i) > 0)', t.nspname, t.relname) into n using p_ids;
+    if n then o := o || t.relname || ' '; end if;
+  end loop;
+  return coalesce(nullif(o, ''), 'none');
+end $$;
 create or replace function pg_temp.run_stage15b() returns setof text language plpgsql as $$
 declare
+  gone text[];
   r text[] := '{}'; n int; m int; j jsonb; q jsonb; s text; x text; v numeric; y numeric; d0 date; d1 date; d2 date; sd date;
   pa uuid := gen_random_uuid(); pb uuid := gen_random_uuid(); ta uuid := gen_random_uuid(); tb uuid := gen_random_uuid(); t2 uuid := gen_random_uuid(); fa uuid; fb uuid; o uuid; o2 uuid; a uuid; w public.wallets; w0 public.wallets;
   cpa jsonb; cpb jsonb; cta jsonb; cold jsonb; anon jsonb := '{"role":"anon"}'; svc jsonb := '{"role":"service_role"}'; own jsonb;
@@ -401,7 +412,14 @@ begin
   select data into j from private.kept_records order by keep_until desc limit 1;
   r := r || pg_temp.res((select count(*) from private.kept_records) = n + 1 and jsonb_array_length(j -> 'orders') > 5 and j::text not like '%Mia%' and j::text not like '%s15b_a1%' and j::text not like '%school trip%', 'money records are kept until ' || (select max(keep_until) from private.kept_records) || ', without nickname, username or notes');
   perform pg_temp.as_user(svc); r := r || pg_temp.res(pg_temp.refused('select 1 from private.kept_records'), 'kept records can''t be read by the app');
-  perform public.svc_delete_family(fa); perform pg_temp.as_admin();
+  perform pg_temp.as_admin();
+  select array_agg(i::text) into gone from (select fa i union select id from public.parents where family_id = fa union select id from public.teens where family_id = fa union select id from public.deposits where family_id = fa
+     union select id from public.withdrawals where family_id = fa union select id from public.orders where family_id = fa union select id from public.payto_agreements where family_id = fa) z;
+  perform private.provider_call('identity', 'identity.check', 'identity:s15b-gone', pa); insert into private.provider_events (kind, event_id, type, subject_id) values ('identity', 's15b-gone', 'identity.verified', pa);
+  insert into auth.audit_log_entries (id, payload, created_at, ip_address) values (gen_random_uuid(), json_build_object('actor_id', pa, 'action', 'login'), now(), '203.0.113.9');
+  r := r || pg_temp.res(pg_temp.names_left(gone) like '%provider_calls%' and pg_temp.names_left(gone) like '%audit_log_entries%', 'before deleting, provider records and the sign-in log name the family (so the next check means something)');
+  perform pg_temp.as_user(svc); perform public.svc_delete_family(fa); perform pg_temp.as_admin();
+  r := r || pg_temp.res(pg_temp.names_left(gone) = 'none', 'after deleting, no table holds the family''s, a person''s or a payment''s id, except money records kept by law · ' || pg_temp.names_left(gone));
   r := r || pg_temp.res(not exists (select 1 from public.families where id = fa) and not exists (select 1 from public.notifications where family_id = fa) and not exists (select 1 from private.email_outbox where family_id = fa), 'a family with nothing left can be deleted, alerts and queued emails too');
   perform pg_temp.as_user(anon);
   r := r || pg_temp.res(pg_temp.refused('select 1 from public.notifications') and pg_temp.refused('select 1 from public.statements') and pg_temp.refused('select public.fees_now()') and pg_temp.refused('select public.money_safety()'), 'signed out: nothing');

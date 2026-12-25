@@ -2,7 +2,8 @@
 -- Puts new wording for the privacy policy, the terms and the teen guide into Owner, Documents as drafts. No family can
 -- see a draft. Yesh reads them there, changes what the lawyer wants changed, and taps Publish. Parents then read what
 -- changed and accept the new privacy policy and terms before they next invest.
--- Run it after migration 071 AND after the new app is live: version 0.10.0 has no screen to accept a new version.
+-- Run it after migration 071, after the new app is live AND after the live checks pass: version 0.10.0 has no link to
+-- accept a new version. If 0.10.0 ever has to come back later, run stage15_legal_undo.sql.
 -- It stops if a draft is already there, so it can never write over Yesh's own edits.
 -- Replaces the draft in pull request 26 (its sections are included here).
 begin;
@@ -52,6 +53,8 @@ If you or your teen turn on notifications, we keep the phone's push address. Not
 ## Records that keep the app safe
 App errors (with emails, ids and long numbers blanked out), and records of wrong invite codes, PINs or demo codes from a device or network, used to block guessing for 15 minutes and deleted after 24 hours. App errors are deleted after 90 days.
 
+When you or your teen log in, our sign-in service keeps the IP address, the kind of phone and browser, and the time, to spot someone else using your account. We remove what we hold when your family's data is deleted. The companies listed below also keep request records of their own, including IP addresses, for security, for as long as their own rules say.
+
 ## Where it's stored, and who handles it overseas
 Your family's records are stored in Sydney, Australia, by Supabase. Some information is handled outside Australia by these companies, only to run the service:
 - **Netlify** delivers the app to your phone. It is based in the **United States**, and it and its providers keep request and security records there, including IP addresses. Some requests pass through its servers in other countries, near the person using the app.
@@ -92,7 +95,7 @@ If you're not happy with our answer, or 30 days have passed, you can complain to
 ## Deleting your data, and what we keep
 In Account, "Delete our family's data" removes your logins, your teens' logins and your family's information from the app, and signs out every phone. Closing your account does the same after the money is paid out. When a teen takes over their account at 18, it leaves your family in the same way.
 
-**If your family never added money,** we keep only an anonymous note that a family was deleted: a random number, the date and how many teens there were.
+**If your family never added money,** we keep a note that a family was deleted: a random number, the date and how many teens there were. If one of us ever opened your family to help you, our own staff log keeps that it happened and why, under a short code instead of your name.
 
 **If your family ever added money,** we also keep these for 7 years, because financial records have to be kept:
 - orders, deposits, withdrawals, payments from funds, statements, and the log of money actions
@@ -101,7 +104,7 @@ In Account, "Delete our family's data" removes your logins, your teens' logins a
 
 They are locked away from the app, used only if the law or a question about your account needs them, and deleted after 7 years. We don't keep your email, mobile, nicknames, tasks, credits, lessons or garden.
 
-**If you ever made a complaint,** we keep what was written, without your login or family attached, for 7 years after it is closed. Other help messages go when your family's data is deleted, or a year after we've answered.
+**If you ever made a complaint,** we keep what was written for 7 years after it is closed, or after our last answer. When your family's data is deleted, your login and family are taken off it. If you complained without logging in, the email address you gave us stays with it. Other help messages go when your family's data is deleted, or a year after our last answer. If you wrote without logging in, that is a year after our last answer too.
 
 ## Questions
 Write to us from Help. You don't need to be logged in.$t$),
