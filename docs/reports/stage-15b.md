@@ -4,12 +4,7 @@ Status: built and tested on a local copy with made-up data. Not live. Pull reque
 Security items are named by ID only until their fix is live.
 
 ## Needs Yesh
-- **An accountant** to check the tax summary's method (first bought is first sold, cost includes the buy fee) and its words.
-- **A lawyer** to confirm how many years money records are kept after a family leaves (set to 7) and the closing words.
-- **A choice:** should the example funds pay example distributions on the live app? It is off until you say so.
-- Families who joined before this version will be asked for a bank account before their steady plan can collect again,
-  and need opening-balance records. That touches real families' data, so it waits for you.
-- A real bank, broker and price source are still stand-ins behind the same doors as before.
+Kept in the project's own files, not here, because this repository is public.
 
 ## What changed
 | Area | IDs |

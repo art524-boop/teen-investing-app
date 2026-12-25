@@ -14,26 +14,7 @@ It is ready to show an investor from a local copy or the recordings. Payments, i
 **One goal was missed.** The screens score 3.89 out of 5, up from 2.9. The goal was 4.2. Claude gave the scores from pictures, not real parents or teens.
 
 ## 2. Needs Yesh
-| What | Where | Why |
-|---|---|---|
-| Say "go live", and choose the backup | This project. Supabase Pro is listed at US$25 a month | The free plan has no automatic backups. A backup comes before 12 database changes |
-| **Approve the new privacy policy, terms, teen guide and financial services guide** | Drafts in `supabase/golive/stage15_legal_drafts.sql`; questions for a lawyer in `docs/compliance/privacy-draft.md` | The live ones say deleting removes everything. After this release money records are kept for 7 years. Going live waits for this |
-| Approve each database change | The approval prompt, one step at a time | Only Yesh may change the live database |
-| Password minimum 10, secure password change, an email sender | Supabase, Authentication settings | The first two are switches. Emails to real families need a sender. Until there is one, a parent who loses their authenticator and has no backup code has to write to you, and you can't replace it safely |
-| A second Supabase project | Supabase dashboard | Previews need a database that isn't the live one before anyone can click through them. Both free projects are in use, so this may cost money |
-| A rule protecting `main` | GitHub, Settings, Rules | Stops a change going live without its checks |
-| Final name, web address, help and complaints email | Tell this project | They sit in one settings file, and in the legal drafts |
-| Collect parents' emails before the licence? | Yes or no | The page is built and switched off |
-| What records are kept after a family closes, and for how long (now 7 years) | A lawyer | Screens tell families this list |
-| Complaint, help and privacy wording and time limits | A lawyer | Drafts only |
-| Tax summary wording and method, and tax at the handover at 18 | An accountant | Drafts only |
-| Opening balances for families from before Stage 14 | Yes or no | Their old money has no deposit record, so Money and Tax look empty for it |
-| Two real phones for half an hour | List in `docs/coverage.md` | Installing and alerts on iPhone can't be proved here |
-| Pay example distributions on the live app? | Yes or no | Built and off. They'd make the money story fuller, but they are made up |
-| An outside security test | Before real money | Ours is not independent |
-| Licence details, company name and contact on Safety, About and the financial services guide | Blanks in brackets on those pages | Nothing was made up to fill them |
-| Must every parent set a PIN before money moves? | Yes or no | Today it is offered, not required |
-| May a teen open more than the first topic before Level 1? | Yes or no | A keen teen runs out of lessons early |
+Kept in the project's own files, not here, because this repository is public.
 
 ## 3. Parts
 | Part | Link |
@@ -77,7 +58,7 @@ The full set ran again after the last changes, on the local copy. Two suites wer
 
 ### After the first go-live review
 The review found three things that had to change first. All three are fixed on this branch:
-1. **Legal wording.** The live documents say deleting removes everything. New drafts say what is kept, list the details collected since, and take in pull request 26. They wait for Yesh and a lawyer.
+1. **Legal wording.** New drafts match what this release does and take in pull request 26. They wait for Yesh and a lawyer.
 2. **Database changes 066 to 069** go in as one step, all or nothing. The plan now says where it is safe to stop.
 3. **Lost authenticator.** A parent who missed the week to finish can ask again. Requests are switched off until an email sender is connected, and the screen says so.
 
@@ -87,7 +68,7 @@ Also: parents with a steady plan and no bank account are told before a payment i
 1. **Wording and clean-up now match.** Answered help messages go after a year even if nobody closed them. Deleting a family also removes provider records and the sign-in log. The privacy draft covers log-in IP addresses, visitors' complaints and our staff log. A test searches every table for anything left behind.
 2. **Live checks come before the legal documents**, and a tested undo script covers going back afterwards. The terms start at least 14 days later.
 3. **The database checks pass on a copy set up like the live one**, with no email service and the switches off.
-4. **Tax and complaints wording** was checked against the ATO, OAIC and ASIC pages and corrected: when fund payments count, what the gains figures include, whose tax file number is asked for, and how long records are kept. An accountant and a lawyer still need to approve it.
+4. **Tax and complaints wording** was checked against the ATO, OAIC and ASIC pages and corrected: when fund payments count, what the gains figures include, whose tax file number is asked for, and how long records are kept.
 
 ### Before the third go-live review
 Yesh answered two questions on 25 December, and the wording check was finished.
@@ -98,7 +79,7 @@ Yesh answered two questions on 25 December, and the wording check was finished.
 
 5. **Going live works with a private repository.** The four database changes that must go together are now carried over in checked pieces instead of being read from GitHub. A changed or missing piece was refused in testing, and nothing was applied.
 
-The app that is live now (0.10.0) passed its tests on the new database again. A lawyer still needs to approve the trust wording before real money.
+The app that is live now (0.10.0) passed its tests on the new database again.
 
 ## 6. Choices made
 - Credits a lesson: the parent picks 3, 5 or 10, and 3 is the default.

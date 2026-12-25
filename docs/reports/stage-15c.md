@@ -4,14 +4,7 @@ Status: built and tested on a local copy with made-up data. Not live. Pull reque
 Security items are named by ID only until their fix is live.
 
 ## Needs Yesh
-- **An email sender and an address** (a domain costs money). Until there is one, emails wait and replacing a lost
-  authenticator can't be approved: the parent has to be warned first.
-- **An address for help and complaints**, and a yes to the times shown: 2 working days for help, 1 working day to confirm a
-  complaint, 30 days to answer.
-- **A lawyer** for: those times, the data map, the breach plan, the privacy assessment, how long records are kept, and who
-  decides about a teen's information at each age. All are drafts.
-- **The licensee** for the real legal documents. The publishing screen is ready, so final text needs no code.
-- **An accountant** for what moving an account at 18 means for tax. The app says to ask a tax agent.
+Kept in the project's own files, not here, because this repository is public.
 
 ## What changed
 | Area | IDs |

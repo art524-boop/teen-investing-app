@@ -1,7 +1,7 @@
 # Data map
 
 Every kind of personal information the app holds: why, who can see it, where it goes, and when it goes.
-Kept with the code so a change to one is a change to both. **Needs legal review** before real money.
+Kept with the code so a change to one is a change to both.
 
 Everything is stored in the database's Sydney region. "Server only" means no phone can read it, not even the parent's.
 
@@ -12,15 +12,16 @@ Everything is stored in the database's Sydney region. "Server only" means no pho
 | Parent PIN, backup codes | Quick unlock; getting back in | Nobody. Only a scrambled copy is kept | Nowhere | When replaced, or with the family |
 | Teen's nickname, age, avatar, username | The teen's own space | The teen, their parent | Nowhere | With the family |
 | Teen's PIN | Logging in | Nobody. Only a scrambled copy is kept | Nowhere | When replaced, or with the family |
-| Parent's legal name, other names, birth date, address, mobile, tax countries, public role | The law asks who holds an account | The parent. The owner sees results, not details | The identity checker, once there is one | Years set by law after closing |
-| Teen's legal name and birth date | The account is held for them | The parent | The broker, once there is one | Years set by law after closing |
-| What the account is for, where the money comes from | The money laundering law asks | The parent | The licensee, once there is one | With the family |
+| Parent's legal name, other names, birth date, address, mobile, tax countries, public role | We'll need this to open an investment account | The parent. The owner sees results, not details | The identity checker, once there is one | 7 years after closing |
+| Teen's legal name and birth date | The account is held for them | The parent | The broker, once there is one | 7 years after closing |
+| What the account is for, where the money comes from | Safety checks financial businesses make | The parent | The licensee, once there is one | With the family |
 | Email of someone asking for an invitation | Sending an invite code. Switched off for now | The owner | The email sender | Not confirmed in 7 days, after a year, or at once with the link in the email |
 | Tax file number | Not collected. Only the choice "given", "later" or "not provided" | The parent | Nowhere | With the family |
-| Bank account name, BSB, last 3 digits | Paying money out | The parent | The payment provider holds the full number | Years set by law after closing |
+| Bank account name, BSB, last 3 digits | Paying money out | The parent | The payment provider holds the full number | 7 years after closing |
+| What a withdrawal is for | The money belongs to the teen | The parent | Nowhere | With the money record |
 | Tasks, notes, ideas, shout-outs, credits | What the app is for | The family | Nowhere | With the family |
 | Lesson attempts and scores | Showing progress | The family | Nowhere | With the family |
-| Orders, payments, statements, tax parcels | Money records | The family; the owner by reference | The broker and payment provider, once there are ones | Years set by law after closing |
+| Orders, payments, statements, tax parcels | Money records | The family; the owner by reference | The broker and payment provider, once there are ones | 7 years after closing |
 | History of actions | Showing who did what | The parent | Nowhere | With the family, except money records |
 | Signed-in phones: type and browser, last used | Spotting someone else | The parent | Nowhere | When logged out; a phone not seen for a year is forgotten |
 | Help messages | Answering | The person who wrote, the owner | The email sender, if they weren't logged in | With the family, or a year after they are closed or last answered. Complaints: 7 years, without login or family once the family is deleted; a visitor's email stays with theirs |
@@ -36,15 +37,14 @@ Everything is stored in the database's Sydney region. "Server only" means no pho
 
 ## Deleting
 A parent can delete everything from Account, Privacy. Money is closed first, then the logins and family records go.
-What the law makes a business keep moves to a locked table: orders, deposits, withdrawals, statements, documents
+If the family ever added money, its money records move to a locked table: orders, deposits, withdrawals, statements, documents
 accepted, and who they belong to (legal names, birth dates, home address, BSB and last 3 digits of the bank account).
-No nickname, email, mobile, tasks or lessons. Exactly what must be kept is a question for the lawyer. The number of years
-is a setting (`keep_records_years`, now 7) and the lawyer must confirm it. Jobs delete the rest on time by themselves.
+No nickname, email, mobile, tasks or lessons. The number of years is a setting (`keep_records_years`, now 7). Jobs delete the rest on time by themselves.
 
 ## Companies involved
-| Company | What for | Agreement |
-|---|---|---|
-| Supabase | Database and sign-in, Sydney | To be listed and checked by the lawyer |
-| Netlify | Serves the app's files. Holds no family data | To be listed and checked by the lawyer |
-| Phone makers' push services | Deliver alerts | Their standard terms |
-| Identity, payment, broker, price and email providers | Not chosen yet | None yet |
+| Company | What for |
+|---|---|
+| Supabase | Database and sign-in, Sydney |
+| Netlify | Serves the app's files. Holds no family data |
+| Phone makers' push services | Deliver alerts |
+| Identity, payment, broker, price and email providers | Not chosen yet |

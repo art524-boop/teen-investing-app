@@ -7,10 +7,10 @@ Security items are named by ID only. The words for what they fix are published a
 ## Before the day
 1. **Backup.** The Free plan has none. Either move the Supabase organisation to Pro (listed at US$25 a month) and wait for the first daily backup, or let Claude take a full copy with `pg_dump` into a folder only Yesh can open. Go on only when a copy exists **and** has been restored once on the local test copy (`scripts/local-stack/up.sh`, then `pg_restore`).
 2. **Freeze other work.** Pause the nightly fixer. No other pull request may be open into `main`.
-3. **Supabase settings** (Authentication): shortest password 10, secure password change on. Needs no code.
+3. **Supabase settings** (Authentication): shortest password 10. **Leave "Secure password change" off for now.** With it on, version 0.10.0 can't change a password on a phone that logged in more than a day ago, because it would need an emailed code.
 4. **Function setting** `APP_ORIGINS`: only if the nightly checks open the app from a local address. Leave it unset otherwise.
 5. `TEEN_PIN_SECRET` and `PARENT_PIN_SECRET` stay exactly as they are. Nobody reads, prints or changes them.
-6. **Legal wording.** Yesh has read the four drafts in `supabase/golive/stage15_legal_drafts.sql` (privacy policy, terms, teen guide, financial services guide), had a lawyer look, and said yes. The live versions say that deleting removes everything, which stops being true at 069. **Without this yes, don't start.**
+6. **Legal wording.** Yesh has read the four drafts in `supabase/golive/stage15_legal_drafts.sql` (privacy policy, terms, teen guide, financial services guide), had a lawyer look, and said yes. They describe this release, so they go out with it. **Without this yes, don't start.**
 7. PR 31 is up to date with `main`, every check is green, and the last change to it has been reviewed.
 
 ## Order on the day
@@ -83,7 +83,7 @@ On a private demo copy and one made-up test family only. Never a real family, ne
 **Stop and go back if:** any money figure disagrees, a parent or teen can't log in, one family can see another's data, or more than five app errors arrive in ten minutes. Go back in this order: Netlify deploy, then the undo script, then server functions. Leave the database.
 
 ### Step 7: legal wording
-**Only when every check in step 6 has passed, and on the same day.** Version 0.10.0 has no link for accepting a new version, so after this step going back needs one more script (below). Until this step the live policy is out of date, so don't leave it for tomorrow.
+**Only when every check in step 6 has passed, and on the same day.** Version 0.10.0 has no link for accepting a new version, so after this step going back needs one more script (below). Don't leave it for tomorrow.
 1. Run `supabase/golive/stage15_legal_drafts.sql`. It publishes nothing. It puts the four drafts in Owner, Documents.
 2. Yesh reads each one there, changes anything the lawyer changed, and taps Publish:
    - **Privacy policy, teen guide and financial services guide:** leave "Starts on" empty, so they start today. They describe what the app already does.
@@ -100,6 +100,7 @@ To correct the wording later: a published version is never edited. Publish the n
 ## Afterwards
 - When a licence is in place, and not before: set `licensed` to `true` in `app.config.json` and in `supabase/functions/_shared/licensed.ts`, fill in the marked company details in `Public.tsx` and `Money.tsx`, set `licensed` to 1 in `app_settings`, then publish the licence holder's financial services guide. The line "Example prices. No real money moves yet." goes away.
 - Leave **off** until an email sender is connected: requests for a new authenticator (`recovery_requests`). The warning email is what lets the real owner stop a thief. Until then the app says so, and offers a backup code, another logged-in phone, or Get help. To turn on: connect the sender, send one test email, then set `recovery_requests` to 1.
+- Turn on "Secure password change" (Supabase, Authentication) once the new app has been live for a week and an email sender is connected. The new app works with it on: a parent whose log-in is older than a day can still change the password, and is then asked to log in again on every phone.
 - Leave **off** until Yesh decides: invitation requests (`invitations_open`), example distributions (`stub_distributions`), repeat identity checks (`identity_months`).
 - Look at Owner, Today the next two mornings.
 - Turn the nightly fixer on again. Its checks need a fresh private copy and the local test copy.

@@ -3,10 +3,7 @@
 Status: built and tested on a local copy with made-up data. Not live. Security items are named by ID only.
 
 ## Needs Yesh
-- **Collect parents' emails before the licence?** The page is built and switched off. It also needs an email sender.
-- **Read the drafts with a lawyer:** `docs/compliance/privacy-draft.md`, `childrens-code.md`, `dark-patterns.md`.
-- **Read the tax drafts with an accountant:** `docs/compliance/tax-wording.md`, with five questions.
-- **The blanks:** licence details, contact email, final name and address. Nothing was made up to fill them.
+Kept in the project's own files, not here, because this repository is public.
 
 ## What changed
 | Area | IDs |
