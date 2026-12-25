@@ -134,6 +134,10 @@ const backup = part('lost authenticator with a backup code', async () => {
 /* ------------------------------------------------------------------ turning 18 */
 const own18 = part('turning 18', async () => {
   const m = await moneyFamily(), mia = m.teens[0].id
+  const par = await open(await m.parentSession()); await go(par, '/parent/open')
+  await par.getByRole('button', { name: /^Change account for/i }).first().click()
+  check(await seen(par.locator(`#locked-${mia}`)) && !(await par.getByLabel('Date of birth').first().isEditable()), 'the parent sees the teen’s name and birth date are locked, and how to fix a mistake', await text(par))
+  await par.screenshot({ path: '/tmp/locked.png', fullPage: true })
   sql(`update public.teen_legal set date_of_birth = (private.syd_today() - interval '18 years')::date where teen_id = '${mia}'; select private.birthday_tick();
     update public.withdrawals set status = 'paid', paid_at = now() where teen_id = '${mia}' and status in ('requested', 'pending'); update public.settlements set settled_at = now() where teen_id = '${mia}' and settled_at is null`)
   const waiting = sql(`select private.handover_waits('${mia}')`)
@@ -234,7 +238,7 @@ await part('notice', async () => {
   const h = await makeFamily({ parent: 'Di' }), p = await open(await h.parentSession())
   const doc = JSON.parse(sql(`select to_jsonb(d) from public.legal_documents d where kind = 'terms' order by version desc limit 1`))
   await p.route(/rpc\/docs_state(\?|$)/, (r) => r.request().method() === 'OPTIONS' ? r.continue() : r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, json: { due: [{ ...doc, changes: 'We explain withdrawals more clearly.' }], coming: [], accepted: [] } }))
-  check(/We’ve updated/i.test(await go(p, '/parent')), 'Home says our documents have changed')
+  await go(p, '/parent'); check(await seen(p.locator('#docs-note')), 'Home says our documents have changed')
   check((await go(p, '/parent/documents')).includes('We explain withdrawals more clearly.'), 'and what changed comes first')
 })
 

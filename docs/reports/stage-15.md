@@ -66,7 +66,7 @@ Also: parents with a steady plan and no bank account are told before a payment i
 
 ### After the second go-live review
 1. **Wording and clean-up now match.** Answered help messages go after a year even if nobody closed them. Deleting a family also removes provider records and the sign-in log. The privacy draft covers log-in IP addresses, visitors' complaints and our staff log. A test searches every table for anything left behind.
-2. **Live checks come before the legal documents**, and a tested undo script covers going back afterwards. The terms start at least 14 days later.
+2. **Live checks come before the legal documents**, and a tested undo script covers going back afterwards. The terms start later (now at least 30 days).
 3. **The database checks pass on a copy set up like the live one**, with no email service and the switches off.
 4. **Tax and complaints wording** was checked against the ATO, OAIC and ASIC pages and corrected: when fund payments count, what the gains figures include, whose tax file number is asked for, and how long records are kept.
 
@@ -79,7 +79,15 @@ Yesh answered two questions on 25 December, and the wording check was finished.
 
 5. **Going live works with a private repository.** The four database changes that must go together are now carried over in checked pieces instead of being read from GitHub. A changed or missing piece was refused in testing, and nothing was applied.
 
-The app that is live now (0.10.0) passed its tests on the new database again.
+### During the third go-live review
+Yesh asked for changes to the draft documents. They are still drafts for legal review.
+1. **Terms:** PayTo agreements, tax file numbers, what happens if a parent dies, can't make decisions or separates, pausing and closing, what we're responsible for, documents sent electronically, complaints with a link, and which law applies. Changes need 30 days' notice, and closing costs nothing. The new terms start at least 30 days after they are published.
+2. **Privacy policy:** why each kind of information is asked for and what happens without it, and a corrected list of overseas companies.
+3. **Notifications** are encrypted before they leave us, so the policy and teen guide now say the companies that deliver them can't read them.
+4. **The Financial Services Guide** is out of the app until a licence is in place. It isn't listed, asked for or published.
+
+5. **The move at 18 can't be put off.** The reviewer found that a parent could change the teen's birth date or legal name and stop it. Both are now locked once the account is set up or used, at 18, and once the move has started. A real mistake goes through Help: the owner chooses "Fix their details", the parent types the right ones, and the young adult is told.
+6. The example-prices line also shows on the parent's Activity screen, and the go-live plan says no invitation codes go to real families yet.
 
 ## 6. Choices made
 - Credits a lesson: the parent picks 3, 5 or 10, and 3 is the default.

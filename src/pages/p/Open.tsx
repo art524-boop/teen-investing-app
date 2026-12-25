@@ -49,7 +49,9 @@ export default function OpenAccount() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   // Someone 18 or over looks after their own details, so only the under-18s have a step here.
-  const kids = useMemo(() => (acct?.own_name ? [] : fam.teens.filter((t) => t.age_band < 18)), [fam.teens, acct?.own_name])
+  // We asked for a correction: a teen who is already 18 can be put right too.
+  const fixing = acct?.identity_needs === 'details'
+  const kids = useMemo(() => (acct?.own_name ? [] : fam.teens.filter((t) => t.age_band < 18 || fixing)), [fam.teens, acct?.own_name, fixing])
   const answered = (x: ParentLegal) => !!x.account_purpose && !!x.money_from
   const [resident, setResident] = useState(false) // has the tax question been answered, now or before?
   const steps = useMemo<Step[]>(() => (kids.length ? ['you', 'address', 'tax', 'teens', 'tfn', 'documents', 'check'] : ['you', 'address', 'tax', 'documents', 'check']), [kids.length])
@@ -124,6 +126,7 @@ export default function OpenAccount() {
         if (!f?.first.trim() || !f.last.trim()) return `Enter ${t.nickname}'s first and last name as they appear on their ID.`
         if (!f.dob) return `Enter ${t.nickname}'s date of birth.`
         const age = yearsOn(f.dob)
+        if (acct.teens.some((x) => x.teen_id === t.id && x.date_of_birth === f.dob) || fixing) { if (!f.rel) return `Choose how you are related to ${t.nickname}.`; continue }
         if (!(age >= 13 && age <= 17)) return `${t.nickname} needs to be 13 to 17 for this account.`
         if (!f.rel) return `Choose how you are related to ${t.nickname}.`
       }
@@ -221,15 +224,17 @@ export default function OpenAccount() {
       {step === 'teens' && kids.map((t) => {
         const f = teens[t.id] ?? { first: '', last: '', dob: '', rel: '' }
         const setT = (patch: Partial<TeenForm>) => setTeens((x) => ({ ...x, [t.id]: { ...f, ...patch } }))
+        const locked = !!acct.teens.find((x) => x.teen_id === t.id)?.locked
         const preview = fullName(p.legal_first_name, p.legal_last_name) && fullName(f.first, f.last)
           ? `${fullName(p.legal_first_name, p.legal_last_name)} ATF ${fullName(f.first, f.last)}` : ''
         return (
           <section key={t.id} className="card" aria-labelledby={`teen-${t.id}`}>
             <h2 id={`teen-${t.id}`} style={{ marginTop: 0 }}>{t.nickname}</h2>
             <p className="muted" style={{ marginTop: 0 }}>{t.nickname} keeps logging in with their username and PIN. They never see these details.</p>
-            <Text label="Legal first name" value={f.first} onChange={(v) => setT({ first: v })} />
-            <Text label="Legal last name" value={f.last} onChange={(v) => setT({ last: v })} />
-            <Text label="Date of birth" type="date" value={f.dob} onChange={(v) => setT({ dob: v })} />
+            <Text label="Legal first name" value={f.first} onChange={(v) => setT({ first: v })} locked={locked} />
+            <Text label="Legal last name" value={f.last} onChange={(v) => setT({ last: v })} locked={locked} />
+            <Text label="Date of birth" type="date" value={f.dob} onChange={(v) => setT({ dob: v })} locked={locked} />
+            {locked && <p className="hint" id={`locked-${t.id}`}>The name and birth date are locked, because they decide when {t.nickname} can take over the account. Something wrong? <Link to="/help/ask?kind=privacy&about=correct">Ask us to fix it</Link></p>}
             <Choice legend={`You are ${t.nickname}'s`} value={f.rel} onChange={(v) => setT({ rel: v as TeenForm['rel'] })}
               items={[{ v: 'parent', label: 'Parent' }, { v: 'legal_guardian', label: 'Legal guardian' }]} />
             {preview && <p className="okbox" id={`acctname-${t.id}`}>Account name: <b>{preview}</b><br /><span className="muted">“ATF” means “as trustee for”: you hold the account for {t.nickname}.</span></p>}
@@ -256,14 +261,14 @@ export default function OpenAccount() {
 
 /* ------------------------------------------------------------------ parts */
 
-function Text({ label, value, onChange, type = 'text', auto = 'off', hint, inputMode }: {
-  label: string; value: string; onChange: (v: string) => void; type?: string; auto?: string; hint?: string; inputMode?: 'numeric' | 'text' | 'tel'
+function Text({ label, value, onChange, type = 'text', auto = 'off', hint, inputMode, locked }: {
+  label: string; value: string; onChange: (v: string) => void; type?: string; auto?: string; hint?: string; inputMode?: 'numeric' | 'text' | 'tel'; locked?: boolean
 }) {
   return (
     <Field label={label} hint={hint}>
       {({ id, describedBy }) => (
         <input id={id} type={type} value={value} autoComplete={auto} inputMode={inputMode} maxLength={type === 'date' ? undefined : 100}
-          aria-describedby={describedBy} onChange={(e) => onChange(e.target.value)} />
+          aria-describedby={describedBy} readOnly={locked} onChange={(e) => onChange(e.target.value)} />
       )}
     </Field>
   )

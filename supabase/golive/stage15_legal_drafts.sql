@@ -1,5 +1,5 @@
 -- DRAFT. NEEDS LEGAL REVIEW. Publishes nothing.
--- Puts new wording for the privacy policy, the terms, the teen guide and the financial services guide into Owner, Documents as drafts. No family can
+-- Puts new wording for the privacy policy, the terms and the teen guide into Owner, Documents as drafts. No family can
 -- see a draft. Yesh reads them there, changes what the lawyer wants changed, and taps Publish. Parents then read what
 -- changed and accept the new versions (all but the teen guide) before they next invest.
 -- Run it after migration 071, after the new app is live AND after the live checks pass: version 0.10.0 has no link to
@@ -9,17 +9,18 @@
 begin;
 do $$ begin
   if to_regclass('private.legal_drafts') is null then raise exception 'Apply migration 071 first.'; end if;
-  if exists (select 1 from private.legal_drafts where kind in ('privacy', 'terms', 'teen_guide', 'fsg')) then raise exception 'There are drafts in Owner, Documents already. Publish or clear them first.'; end if;
+  if exists (select 1 from private.legal_drafts where kind in ('privacy', 'terms', 'teen_guide')) then raise exception 'There are drafts in Owner, Documents already. Publish or clear them first.'; end if;
   if (select max(version) from public.legal_documents where kind = 'privacy') <> 3 or (select max(version) from public.legal_documents where kind = 'terms') <> 2
-     or (select max(version) from public.legal_documents where kind = 'teen_guide') <> 2
-     or (select max(version) from public.legal_documents where kind = 'fsg') <> 2 then raise exception 'The live documents are not the versions this was written from.'; end if;
+     or (select max(version) from public.legal_documents where kind = 'teen_guide') <> 2 then raise exception 'The live documents are not the versions this was written from.'; end if;
 end $$;
 
 insert into private.legal_drafts (kind, title, summary, changes, body) values
 ('privacy', 'Privacy policy', 'What we collect, why, who can see it, how to see, correct or delete it, and how to complain.',
 $t$We now say exactly what we keep after an account is deleted, and for how long. If your family ever added money, money records and who they belong to are kept for 7 years.
 We list the new details we ask for: what the account is for, where the money comes from, other names, and whether you hold an important public role. We also list phones you've logged in on and messages you send us.
-We explain how to see or correct your information, how to complain, which decisions a program makes, and which companies overseas handle information.$t$,
+We say why we ask for each kind of information, and what happens if you don't give it.
+We explain how to see or correct your information, how to complain, which decisions a program makes, and which companies overseas handle information.
+We correct what we said about notifications: the companies that deliver them can't read them.$t$,
 $t$## Summary
 We collect what we need to open and run your family's investment account, and to keep it secure. We never sell your information, show ads or use third-party trackers.
 
@@ -49,18 +50,34 @@ Help messages, complaints and feedback from you or your teen. We don't show you 
 If you ask for an invitation, we keep your email address until you ask us to remove it, or for one year. If you don't confirm it, we delete it after 7 days.
 
 ## Notifications
-If you or your teen turn on notifications, we keep the phone's push address. Notifications are delivered through Apple, Google or Mozilla's push services, which see the message we send. We also keep a weekly summary for parents.
+If you or your teen turn on notifications, we keep the phone's push address. Apple, Google, Mozilla or Microsoft delivers it, depending on the phone and browser. Each message is scrambled (encrypted) before it leaves us, so they can't read it. They can see that a message was sent, when, roughly how long it was and which phone it was for. We also keep a weekly summary for parents.
 
 ## Records that keep the app safe
 App errors (with emails, ids and long numbers blanked out), and records of wrong invite codes, PINs or demo codes from a device or network, used to block guessing for 15 minutes and deleted after 24 hours. App errors are deleted after 90 days.
 
 When you or your teen log in, our sign-in service keeps the IP address, the kind of phone and browser, and the time, to spot someone else using your account. We remove what we hold when your family's data is deleted. The companies listed below also keep request records of their own, including IP addresses, for security, for as long as their own rules say.
 
+## Why we ask, and what happens if you don't tell us
+- **Your name, email, password and authenticator:** to log you in, keep other people out and reach you. Without them you can't have an account.
+- **Your legal name, other names, date of birth, address, mobile and tax residency:** to check who you are and open the investment account. Without them we can't open it, so you can't add money or invest. Tasks, lessons and credits still work.
+- **What the account is for, where the money comes from, and public roles:** safety checks that financial businesses make to stop crime. Without them we can't open the investment account.
+- **Your teen's nickname, age band, avatar, username and PIN:** to run their space, suit it to their age and log them in. Without them we can't add your teen.
+- **Your teen's legal name, date of birth, and your relationship to them:** to open the account in trust for them and let them take it over at 18. Without them we can't open it.
+- **Whether you'll give a tax file number:** you must choose an answer, but giving a number is up to you. Without one, tax may be taken from some payments. The terms explain this.
+- **Your bank account:** for PayTo and withdrawals. Without it you can still add money by bank transfer, but you can't use PayTo, a steady plan or withdraw.
+- **What a withdrawal is for:** to have a record that the money was used for your teen. Without it the app doesn't send the withdrawal.
+- **What your family does in the app:** to run it and keep correct records. Notes, ideas and shout-outs are up to you.
+- **Phones, log-in records and app errors:** to spot someone else and fix faults. They are kept automatically, and the app can't run safely without them.
+- **Messages you send us:** to answer you. If you write without logging in and leave no email address, we can't reply.
+- **Notifications:** only if you turn them on. Everything else works without them.
+
 ## Where it's stored, and who handles it overseas
 Your family's records are stored in Sydney, Australia, by Supabase. Some information is handled outside Australia by these companies, only to run the service:
-- **Netlify** delivers the app to your phone. It is based in the **United States**, and it and its providers keep request and security records there, including IP addresses. Some requests pass through its servers in other countries, near the person using the app.
-- **Supabase** runs our database and sign-in. Your records stay in Sydney, but it is based in the **United States** and its staff there can reach them for support and security. It also uses support staff in **Singapore**. Emails from its sign-in service, such as password resets, are sent from the **United States**.
-- **Apple, Google or Mozilla** deliver notifications, only if you or your teen turn them on. They receive the text of each one. These services are run from the **United States**.
+- **Netlify** delivers the app to your phone. It is based in the **United States**, and it and its providers keep request and security records there, including IP addresses. Some requests pass through servers in other countries, near the person using the app. It doesn't hold your family's records.
+- **Supabase** runs our database and sign-in. Your records and their backups stay in Sydney. It has companies in the **United States** and **Singapore**, and support staff around the world who can reach records only when support or security needs it. It keeps its service logs, which can include IP addresses, in the **European Union**. Emails from its sign-in service, such as password resets, are sent from the **United States**.
+- **Apple, Google, Mozilla or Microsoft** delivers notifications, only if you or your teen turn them on. They are based in the **United States**. They can't read the messages.
+
+Netlify and Supabase use other companies to run their own services, nearly all in the United States. Each publishes its list, at netlify.com/legal/subprocessors and supabase.com/legal/subprocessors.
 
 We'll update this list before we add a company or a country.
 
@@ -114,7 +131,9 @@ $t$Your teen's account is a trust. Money you add is a gift to your teen, withdra
 From 18, your teen can take over the account without your approval.
 Closing your account: money records, and who they belong to, are kept for 7 years if your family ever added money.
 We may ask what the account is for and where the money comes from.
-Withdrawals wait for a while after a change of bank account or authenticator.$t$,
+Withdrawals wait for a while after a change of bank account or authenticator.
+We added: how PayTo agreements work, tax file numbers, what happens if a parent dies, can't make decisions or separates, when we can pause or close an account, what we're responsible for, getting documents electronically, complaints, and which law applies.
+We'll give at least 30 days' notice of changes to these terms, and you can close your account at no cost if you don't agree.$t$,
 $t$## Who can open an account
 You must be 18 or older, live in Australia, and be the parent or legal guardian of the teen. Your teen must be 13 to 17. You open the account as trustee for your teen: the account name is "[your name] ATF [your teen's name]".
 
@@ -131,9 +150,18 @@ We must verify your identity before money can move. You give us your legal name,
 Each teen's account has a cash account. Money you add arrives there once it clears, and you can invest it, or withdraw it for your teen.
 
 ## Adding money
-- **PayTo:** you agree to us taking the amount from your nominated bank account. It usually clears within minutes.
+- **PayTo:** we take the amount from your nominated bank account, under an agreement you approve. It usually clears within minutes.
 - **Bank transfer:** you send money using the account details and reference shown in the app. It clears once it arrives.
 - A deposit can be requested, pending, cleared or failed. A failed deposit moves no money.
+
+## Your PayTo agreement
+- The first time you use PayTo, or turn on a steady plan, we send an agreement to your bank. Nothing is taken until you approve it in your own banking app.
+- It shows who is asking, the most that can be taken and how often. We never take more than that.
+- We take only what you ask for: an amount you add in the app, or a steady plan deposit on its due day.
+- You can see, pause or cancel it at any time, in Money or in your banking app. That stops new deposits and pauses a steady plan. It doesn't sell anything or close the account.
+- To raise the limit or take money more often, we need your approval again.
+- If there isn't enough in your bank account, the deposit fails. Your bank may charge you its own fee.
+- If you think a payment was wrong, tell us from Help or tell your bank. If it was our mistake, we'll put it right.
 
 ## Withdrawals
 Money you withdraw must be used for your teen, like a school trip, a course, health costs or savings in their own name. Don't use it for things you'd have to pay for anyway, like food and housing. We ask what each withdrawal is for and keep your answer with the record.
@@ -149,6 +177,11 @@ Withdrawals are paid only to your nominated bank account. We store its name, BSB
 ## Fees
 The brokerage fee is shown before you confirm an order and on its confirmation. It is currently $0. Fund managers charge fees inside their funds, shown in each PDS. We will tell you at least 30 days before any fee goes up.
 
+## Tax file numbers
+Giving a tax file number (TFN) is your choice. We don't store it. Once we're licensed, if the broker has no TFN or exemption for the account, it may have to take tax out of payments from the funds (distributions) at the top tax rate plus the Medicare levy. Tax taken this way can usually be claimed back in a tax return.
+
+Some rules are different for children under 16, and they may not cover an account held in trust. Before real money is handled, we'll say whose number the account needs.
+
 ## Credits and milestones
 Credits are points your teen earns for tasks and learning. They are not money and can't be withdrawn. A credit stands for $1 of your own pledge: when your teen reaches a milestone and you approve it, that amount is invested from the cash account. You decide every amount.
 
@@ -158,17 +191,63 @@ Your teen logs in with a username and PIN and can see their investments in dolla
 ## When your teen turns 18
 From their 18th birthday, your teen can move the account into their own name. They make their own login, we check their identity, and they accept these terms themselves. They don't need your approval. Nothing is sold.
 
+Your teen's legal name and date of birth decide when this can happen. Once the account is set up you can't change them yourself. If one is wrong, ask us from Help and we'll fix it with you.
+
 We tell you both before the birthday, and we tell you when they start. Once they start, money can't be withdrawn until the account has moved. Until your teen takes over, you stay the trustee.
 
+## If something happens to you
+If you die or can't make decisions for yourself, the money still belongs to your teen. When we're told, we pause withdrawals, and other parts of the account if that's needed to protect it. We ask for proof, such as a death certificate or a court order. We then work with the person the law allows to take over as trustee. If your teen is 18 by then, they can take over the account themselves.
+
+If your teen dies, tell us from Help. What's in the account belongs to their estate. We pause it and explain what is needed.
+
+## If parents separate or disagree
+The parent or guardian who opened the account stays its trustee, and must still act only for the teen. If another parent or guardian gives us good reason to believe there is a dispute about the account, we may pause withdrawals while it is sorted out. We follow court orders. We can't decide family disputes.
+
+## When we can pause or close an account
+We may pause an account, or part of it, if we reasonably believe it is needed to:
+- protect you or your teen
+- stop fraud, or fix a wrong payment
+- check your identity
+- follow the law or a court order.
+
+We pause only as much, and for as long, as we need to. We'll tell you why, unless the law stops us, and you can ask a person to look at it again.
+
+We may close an account if you seriously break these terms and don't fix it after we ask, if the law requires it, or if we stop running the service. We'll give you at least 30 days' notice and help you move or withdraw the money for your teen, unless the law requires us to act sooner. What's in the account stays your teen's.
+
 ## Closing your account
-You can close the account at any time from Account. The app takes you through selling and withdrawing first. That money still belongs to your teen. "Delete our family's data" is for a family with no money left in the account.
+You can close the account at any time from Account, at no cost. The app takes you through selling and withdrawing first. That money still belongs to your teen. "Delete our family's data" is for a family with no money left in the account.
 
 Both remove your family's information from the app. If your family ever added money, we keep the money records and who they belong to for 7 years, the time financial businesses are generally asked to keep records. Our privacy policy lists exactly what is kept.
 
+## What we're responsible for
+We must provide the service with due care and skill. If you or your teen lose money because we broke these terms, were careless or broke the law, we're responsible for that loss.
+
+We aren't responsible for:
+- investments going down in value, when we did what you asked
+- a loss caused by something outside our reasonable control, if we took reasonable steps to prevent it and put it right
+- the part of a loss that you caused, for example by sharing your password or PIN.
+
+Consumer law, including the Australian Consumer Law and the ASIC Act, gives you rights that can't be taken away. Nothing in these terms excludes, limits or changes them.
+
+## Getting documents electronically
+You agree that we can give you documents and notices electronically: in the app, by email or by notification. This includes these terms, order confirmations, statements and notices of changes. Please keep your email address up to date. You can download your statements and records at any time.
+
+You can change your mind or ask for a paper copy, from Help. We'll post you anything the law says you can have on paper.
+
 ## Changes to these terms
-We will tell you before we change these terms. You will be asked to accept the new version before you next invest.$t$),
+We may change these terms to follow the law, fix a mistake, keep the app secure, or change how the service works. We'll tell you in the app at least 30 days before a change starts, and say what is changing. We'll give less notice only if the law or your security needs it.
+
+If you don't agree, you can stop using the service or close your account at no cost. You will be asked to accept the new version before you next invest. You can still withdraw for your teen without accepting it. A change never takes away what your teen already owns.
+
+## Complaints
+If something isn't right, tell us first: [make a complaint](/help/ask?kind=complaint). You don't need to be logged in. We'll confirm we've received it within 1 business day and answer in writing within 30 days. It's free.
+
+We're not yet a member of an outside complaints service. We'll name it here before real money is handled.
+
+## Which law applies
+These terms follow Australian law, including the law of the state or territory where you live. You can use the courts there. If a court finds that one part of these terms can't be used, the rest still applies.$t$),
 ('teen_guide', 'Teen privacy guide', 'A short guide for teens about what the app keeps.',
-$t$We say what stays after your family's data is deleted, where your information is kept, and how to ask about it.$t$,
+$t$We say what stays after your family's data is deleted, where your information is kept, and how to ask about it. We also say why we need your information, and that the companies that deliver notifications can't read them.$t$,
 $t$## What the app knows about you
 - Your nickname, age band, avatar, username and PIN. Your PIN is scrambled, so nobody can read it.
 - What you do in the app: tasks, notes, credits, quizzes and your garden.
@@ -185,14 +264,17 @@ You can see every dollar in your account: what your funds are worth, what was pu
 ## What the app asks you for
 Only your nickname, age band, avatar, username and PIN. It doesn't ask for your email address, phone number, photos or location.
 
+## Why we need it
+Your nickname, age band, avatar, username and PIN run your space and log you in. Without them you can't have one. Your legal name and date of birth are for opening your investment account. Notes, ideas and notifications are up to you.
+
 ## Notifications
-If you turn them on, messages go through your phone's notification service (Apple, Google or Mozilla).
+You choose whether to turn them on. Apple, Google, Mozilla or Microsoft delivers them, depending on your phone and browser. The messages are scrambled, so those companies can't read them. They can see that a message was sent, and when.
 
 ## Who can see your stuff
 You and your parent, except messages you send us from Help: only we read those. Other families can't see anything. We only look if we need to fix something or keep someone safe.
 
 ## Where it's kept
-In Sydney, Australia. Some companies that help run the app, like Netlify and Supabase, and your phone's notification service if you turn it on, are based in the United States, so some information goes there too.
+In Sydney, Australia. Some companies that help run the app work from other countries, mostly the United States, so some information goes there too. The privacy policy lists them.
 
 ## Seeing it, fixing it or complaining
 You can see most of it in the app. To get a copy, fix something that's wrong or complain, write to us from Help, or ask your parent. We'll answer within 30 days. If you're still not happy, you can contact the Office of the Australian Information Commissioner at oaic.gov.au.
@@ -203,45 +285,5 @@ Your parent can delete your family's data. Your garden, tasks, credits, lessons,
 If money was ever added, some things stay locked away for 7 years, because that's how long financial businesses are generally asked to keep records: the money records, and the legal names and birth dates they belong to. Nobody can see them in the app, and then they are deleted too.
 
 ## At 18
-From your 18th birthday you can move your account into your own name. You don't need your parent's approval. Look in Me, under "When I turn 18".$t$),
-('fsg', 'Financial Services Guide', $t$Who we are, what we do, how we are paid and how to complain.$t$,
-$t$Complaints: we aren't a member of an outside complaints service yet, so the guide no longer sends you to one. You can now make a complaint from Help.
-We say plainly that we don't hold a licence yet, so prices are examples and no real money moves.$t$,
-$t$## About this guide
-This Financial Services Guide (FSG) explains who provides {{app_name}}, what the service will do once licensed, how we and others are paid, and what to do if you have a complaint. You don't need to accept it.
-
-## Who provides the services
-{{app_name}} is a family investing app. A parent or legal guardian opens an account as trustee for their teen and invests in exchange-traded funds (ETFs) for them.
-
-**Licence:** We don't hold an Australian financial services licence yet. Until a licence is in place, prices in the app are examples and no real money moves. This guide describes how the service is planned to work. We'll replace it before real money is handled, with the name and contact details of the licence holder.
-
-## What the service will do once licensed
-- It will arrange for you to buy units in the ETFs listed in the app, through a broker, for your teen's account.
-- It will hold your cash and investments with a custodian, in the account name "[your name] ATF [your teen's name]".
-- It will take deposits by PayTo or bank transfer, and pay withdrawals to your nominated bank account.
-- It will give general information and education about investing. It will never give personal advice.
-
-## General advice only
-Anything we tell you is general information. It does not take into account your or your teen's objectives, financial situation or needs. Before you invest in a fund, read its Product Disclosure Statement (PDS) and Target Market Determination (TMD), which are linked on each fund's page.
-
-## Documents you will receive
-- A PDS and TMD for each fund.
-- A trade confirmation for each order that buys.
-- A monthly statement and an annual tax summary for each teen's account.
-
-## How we are paid
-- **Brokerage fee:** charged on each order you place. It is shown before you confirm and on the trade confirmation. It is currently $0.
-- **Fund fees:** each fund's manager charges a management fee inside the fund, shown on the fund page and in its PDS. We do not receive any part of it.
-- We do not pay or receive commissions for recommending a fund.
-
-## Complaints
-Tell us first: choose "Make a complaint" in Help. You don't need to be logged in. We will acknowledge your complaint within 1 business day and aim to resolve it within 30 days.
-
-We're not yet a member of an outside complaints service. We'll name it here before real money is handled.
-
-## Compensation arrangements
-We'll describe the licence holder's insurance here before real money is handled.
-
-## Your privacy
-Our privacy policy explains what personal information we collect and how we handle it.$t$);
+From your 18th birthday you can move your account into your own name. You don't need your parent's approval. Look in Me, under "When I turn 18".$t$);
 commit;

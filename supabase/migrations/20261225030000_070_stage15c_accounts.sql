@@ -9,7 +9,7 @@ insert into public.app_settings (key, value, note) values
   ('identity_months', 0, 'Months until an identity check needs doing again. 0 = never. The licensee decides')
 on conflict (key) do nothing;
 insert into public.app_settings (key, value, note) values
-  ('licensed', 0, '1 once a licence is in place, with "licensed" in app.config.json. While it is 0, a new financial services guide can be read but nobody is asked to accept it')
+  ('licensed', 0, '1 once a licence is in place, with "licensed" in app.config.json. While it is 0, the financial services guide stays out of the app and can''t be published')
 on conflict (key) do nothing;
 
 -- ------------------------------------------------------------------ signed-in phones
@@ -523,10 +523,12 @@ insert into private.pin_guarded_calls (path) values ('/rpc/save_parent_details')
 alter table public.legal_documents
   add column changes text check (char_length(changes) <= 4000), -- "what changed", in plain words
   add column effective_on date; -- null = at once
--- The newest version of each kind decides whether that kind is accepted.
+-- The newest version of each kind decides whether that kind is accepted. The financial services guide is a licensee's
+-- document, so nobody is asked for it until a licence is in place.
 create or replace function private.docs_to_accept()
 returns setof public.legal_documents language sql stable set search_path = '' as $$
-  select * from (select distinct on (kind) * from public.legal_documents order by kind, version desc) d where d.needs_acceptance
+  select * from (select distinct on (kind) * from public.legal_documents order by kind, version desc) d
+   where d.needs_acceptance and (d.kind <> 'fsg' or coalesce(private.setting('licensed'), 0) = 1)
 $$;
 create or replace function private.docs_due(p_family uuid)
 returns setof public.legal_documents language sql stable security definer set search_path = '' as $$
@@ -722,6 +724,63 @@ returns boolean language sql stable security definer set search_path = '' as $$
       and lower(btrim(p.legal_first_name)) = lower(btrim(t.legal_first_name)) and lower(btrim(p.legal_last_name)) = lower(btrim(t.legal_last_name)))
 $$;
 revoke all on function private.handover_same_person(uuid, uuid) from public, anon, authenticated;
+
+-- The teen's legal name and birth date decide when the account can move, and to whom. So a parent can't change them alone
+-- once the account is set up or used, once the teen is 18, or once the move has started. A real mistake goes through Help:
+-- we look, choose "Fix their details" for the family, and the parent types the right ones.
+create or replace function private.teen_details_locked(p_teen uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.teen_legal l left join public.identity_checks i on i.family_id = l.family_id
+    where l.teen_id = p_teen
+      and not coalesce(i.status = 'needs_more_info' and i.needs = 'details' and i.method = 'owner_manual', false)
+      and (private.age_on(l.date_of_birth, private.syd_today()) >= 18
+        or coalesce(i.status in ('pending', 'review', 'verified', 'expired'), false)
+        or exists (select 1 from public.orders o where o.teen_id = p_teen) or exists (select 1 from public.deposits d where d.teen_id = p_teen)
+        or exists (select 1 from public.handovers h where h.teen_id = p_teen and h.status in ('started', 'done'))))
+$$;
+revoke all on function private.teen_details_locked(uuid) from public, anon, authenticated;
+create or replace function public.save_teen_legal(p_teen uuid, p jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_family uuid := private.require_my_teen(p_teen);
+  v_first text := private.clean_text(p ->> 'legal_first_name', 60);
+  v_last text := private.clean_text(p ->> 'legal_last_name', 60);
+  v_dob date;
+  v_rel text := p ->> 'relationship';
+  v_age integer;
+  old public.teen_legal;
+  v_known boolean;
+  v_changed boolean;
+begin
+  perform private.require_recent_auth();
+  begin v_dob := (p ->> 'date_of_birth')::date; exception when others then v_dob := null; end;
+  if v_first is null or v_last is null then raise exception 'Enter your teen''s first and last name as they appear on their ID.'; end if;
+  if v_dob is null then raise exception 'Enter your teen''s date of birth.'; end if;
+  select * into old from public.teen_legal where teen_id = p_teen for update;
+  v_known := found;
+  v_changed := v_known and (v_first, v_last, v_dob) is distinct from (old.legal_first_name, old.legal_last_name, old.date_of_birth);
+  if v_changed and private.teen_details_locked(p_teen) then
+    raise exception 'Your teen''s name and birth date can''t be changed here any more. If something is wrong, ask us from Help and we''ll fix it with you.' using hint = 'teen_locked';
+  end if;
+  v_age := private.age_on(v_dob, private.syd_today());
+  -- Someone already 18 stays as they are, and a mistake we agreed to fix can be put right after the birthday too.
+  if v_age >= 18 and not (v_known and private.age_on(old.date_of_birth, private.syd_today()) >= 18) and not (v_changed and exists (
+      select 1 from public.identity_checks i where i.family_id = v_family and i.status = 'needs_more_info' and i.needs = 'details' and i.method = 'owner_manual')) then
+    raise exception 'This account is for a teen under 18. At 18 they can open an account in their own name.';
+  end if;
+  if v_age < 13 then raise exception 'Teen accounts are for ages 13 to 17.'; end if;
+  if v_age > 25 then raise exception 'Check your teen''s date of birth.'; end if;
+  if v_rel is null or v_rel not in ('parent', 'legal_guardian') then raise exception 'Choose how you are related to your teen.'; end if;
+  insert into public.teen_legal as tl (teen_id, family_id, legal_first_name, legal_last_name, date_of_birth, relationship, updated_at)
+  values (p_teen, v_family, v_first, v_last, v_dob, v_rel, now())
+  on conflict (teen_id) do update set legal_first_name = excluded.legal_first_name, legal_last_name = excluded.legal_last_name,
+    date_of_birth = excluded.date_of_birth, relationship = excluded.relationship, updated_at = now();
+  perform private.audit(v_family, 'account_details_saved', null, jsonb_build_object('part', 'teen', 'teen_id', p_teen));
+  if v_changed then
+    perform private.push_enqueue(p_teen, v_family, 'birthday', 'Your account details were changed', 'Your parent changed your legal name or birth date. If you didn''t expect it, ask us from Help.', null, '/teen/me/own-name');
+  end if;
+  return public.account_state();
+end $$;
 
 -- What is done and what is left, for all three people who can look.
 create or replace function private.handover_steps(p_id uuid)
@@ -959,7 +1018,7 @@ begin
         'other_names', pl.other_names, 'public_role', pl.public_role) end,
     'teens', (select coalesce(jsonb_agg(jsonb_build_object(
         'teen_id', t.id, 'nickname', t.nickname, 'legal_first_name', l.legal_first_name, 'legal_last_name', l.legal_last_name,
-        'date_of_birth', l.date_of_birth, 'relationship', l.relationship, 'tfn_choice', l.tfn_choice,
+        'date_of_birth', l.date_of_birth, 'relationship', l.relationship, 'tfn_choice', l.tfn_choice, 'locked', private.teen_details_locked(t.id),
         'account_name', private.account_name(t.id),
         'reference', 'TI' || private.family_code(v_family) || upper(left(md5(t.id::text), 3))) order by t.created_at), '[]'::jsonb)
        from public.teens t left join public.teen_legal l on l.teen_id = t.id where t.family_id = v_family),

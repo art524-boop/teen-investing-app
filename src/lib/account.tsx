@@ -17,6 +17,7 @@ export interface ParentLegal {
 export interface TeenAccount {
   teen_id: string; nickname: string; legal_first_name: string | null; legal_last_name: string | null; date_of_birth: string | null
   relationship: 'parent' | 'legal_guardian' | null; tfn_choice: 'provided' | 'not_provided' | null; account_name: string | null; reference: string
+  locked?: boolean // the legal name and birth date can't be changed by the parent alone
 }
 export interface LegalDocLite { id: string; kind: string; version: number; title: string; summary: string; accepted_at: string | null }
 export interface AccountState {

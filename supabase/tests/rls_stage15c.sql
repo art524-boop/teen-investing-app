@@ -179,12 +179,14 @@ begin
   perform pg_temp.as_user(own); perform public.owner_document_draft('privacy', 'Privacy', 'x', repeat('Later words. ', 20), 'A new section on emails.'); perform public.owner_document_publish('privacy', (now() at time zone 'Australia/Sydney')::date + 20);
   perform pg_temp.as_user(cpa); r := r || pg_temp.res(jsonb_array_length(public.docs_state() -> 'due') = 0 and jsonb_array_length(public.docs_state() -> 'coming') = 1, 'a later start date shows as coming up and blocks nothing');
   r := r || pg_temp.res(pg_temp.refused('select public.owner_documents()') and pg_temp.refused('select public.owner_document_draft(''terms'', ''a'', ''b'', repeat(''c'', 60), ''d'')'), 'parents can''t publish');
-  -- without a licence the guide is for reading: nobody is asked to accept it, old families or new
-  perform pg_temp.as_user(own); perform public.owner_document_draft('fsg', 'Guide', 'The guide', repeat('Guide words. ', 20), 'We say who holds the licence.'); perform public.owner_document_publish('fsg'); perform pg_temp.as_admin();
-  r := r || pg_temp.res(not exists (select 1 from private.docs_to_accept() where kind = 'fsg') and (select count(*) from private.docs_to_accept()) = 3, 'unlicensed: the guide is published and nobody has to accept it');
+  -- the guide belongs to a licence holder: without a licence nobody is asked for it and it can't be published
+  perform pg_temp.as_admin();
+  r := r || pg_temp.res(not exists (select 1 from private.docs_to_accept() where kind = 'fsg') and (select count(*) from private.docs_to_accept()) = 3, 'unlicensed: nobody is asked to accept the guide');
+  perform pg_temp.as_user(own); perform public.owner_document_draft('fsg', 'Guide', 'The guide', repeat('Guide words. ', 20), 'We say who holds the licence.');
+  r := r || pg_temp.res(pg_temp.refused('select public.owner_document_publish(''fsg'')'), 'unlicensed: the guide can be drafted, not published'); perform pg_temp.as_admin();
   update public.app_settings set value = 1 where key = 'licensed'; perform pg_temp.as_user(own);
   perform public.owner_document_draft('fsg', 'Guide', 'The guide', repeat('Guide words. ', 20), 'We name the licence holder.'); perform public.owner_document_publish('fsg'); perform pg_temp.as_admin();
-  r := r || pg_temp.res(exists (select 1 from private.docs_to_accept() where kind = 'fsg'), 'licensed: the next one is accepted again');
+  r := r || pg_temp.res(exists (select 1 from private.docs_to_accept() where kind = 'fsg'), 'licensed: the guide is published and has to be accepted');
   delete from public.legal_documents where kind = 'fsg' and version > 2; update public.app_settings set value = 0 where key = 'licensed';
 
   -- ------------------------------------------------------------------ help, complaints and requests
@@ -256,9 +258,20 @@ begin
   r := r || pg_temp.res(exists (select 1 from public.notifications where user_id = pa and kind = 'birthday') and exists (select 1 from public.notifications where user_id = ta and kind = 'birthday'), 'both are told ahead of the birthday');
   select count(*) into n from public.notifications where kind = 'birthday' and user_id in (pa, ta); perform private.birthday_tick();
   r := r || pg_temp.res(n = (select count(*) from public.notifications where kind = 'birthday' and user_id in (pa, ta)), 'once per step');
+  -- the parent can't put the day off, before it or after it
+  update public.identity_checks set status = 'verified', needs = null, method = 'stub_auto' where family_id = fa; perform pg_temp.as_user(cpa);
+  s := pg_temp.says(format('select public.save_teen_legal(%L, %L)', ta, (select jsonb_build_object('legal_first_name', legal_first_name, 'legal_last_name', legal_last_name, 'date_of_birth', date_of_birth, 'relationship', 'parent') from public.teen_legal where teen_id = ta) || '{"date_of_birth":"2011-01-01"}'::jsonb)); r := r || pg_temp.res(s like '%[teen_locked]', 'before 18: the parent can''t move the birth date once the account is set up · ' || s);
+  s := pg_temp.says(format('select public.save_teen_legal(%L, %L)', ta, (select jsonb_build_object('legal_first_name', legal_first_name, 'legal_last_name', legal_last_name, 'date_of_birth', date_of_birth, 'relationship', 'parent') from public.teen_legal where teen_id = ta) || '{}'::jsonb)); r := r || pg_temp.res(s = 'ran' and (select bool_and((el ->> 'locked')::boolean) from jsonb_array_elements(public.account_state() -> 'teens') el where el ->> 'teen_id' = ta::text), 'saving the same details again is fine, and the screen knows they are locked · ' || s);
   perform pg_temp.as_user(svc); s := pg_temp.says(format('select public.svc_handover_begin(%L, ''mia@example.com'')', ta)); r := r || pg_temp.res(s like '%18th birthday%', 'not before the day · ' || s);
   perform pg_temp.as_admin(); update public.teen_legal set date_of_birth = (private.syd_today() - interval '18 years')::date where teen_id = ta; perform private.birthday_tick();
   r := r || pg_temp.res((select age_band from public.teens where id = ta) = 18, 'the age follows the birth date');
+  update public.identity_checks set status = 'failed', method = 'stub_auto' where family_id = fa; perform pg_temp.as_user(cpa);
+  r := r || pg_temp.res(pg_temp.says(format('select public.save_teen_legal(%L, %L)', ta, (select jsonb_build_object('legal_first_name', legal_first_name, 'legal_last_name', legal_last_name, 'date_of_birth', date_of_birth, 'relationship', 'parent') from public.teen_legal where teen_id = ta) || '{"date_of_birth":"2011-01-01"}'::jsonb)) like '%[teen_locked]' and pg_temp.says(format('select public.save_teen_legal(%L, %L)', ta, (select jsonb_build_object('legal_first_name', legal_first_name, 'legal_last_name', legal_last_name, 'date_of_birth', date_of_birth, 'relationship', 'parent') from public.teen_legal where teen_id = ta) || '{"legal_last_name":"Other"}'::jsonb)) like '%[teen_locked]', 'after 18: neither the birth date nor the name, whatever the identity check says');
+  perform pg_temp.as_admin(); update public.identity_checks set status = 'needs_more_info', needs = 'details' where family_id = fa; perform pg_temp.as_user(cpa);
+  r := r || pg_temp.res(pg_temp.says(format('select public.save_teen_legal(%L, %L)', ta, (select jsonb_build_object('legal_first_name', legal_first_name, 'legal_last_name', legal_last_name, 'date_of_birth', date_of_birth, 'relationship', 'parent') from public.teen_legal where teen_id = ta) || '{"date_of_birth":"2011-01-01"}'::jsonb)) like '%[teen_locked]', 'a check that asks for details doesn''t unlock them by itself');
+  perform pg_temp.as_user(own); perform public.owner_identity(fa, 'needs_more_info', 'The birth date you gave has a mistake.', 'details'); perform pg_temp.as_user(cpa);
+  s := pg_temp.says(format('select public.save_teen_legal(%L, %L)', ta, jsonb_build_object('legal_first_name', 'Mia', 'legal_last_name', 'Test', 'date_of_birth', ((now() at time zone 'Australia/Sydney')::date - interval '18 years 2 days')::date, 'relationship', 'parent')));
+  perform pg_temp.as_admin(); r := r || pg_temp.res(s = 'ran' and (select date_of_birth from public.teen_legal where teen_id = ta) = (private.syd_today() - interval '18 years 2 days')::date and exists (select 1 from public.notifications where user_id = ta and title = 'Your account details were changed'), 'a mistake we agreed to fix can be put right after 18, and the young adult is told · ' || s);
   update public.identity_checks set status = 'verified' where family_id = fa;
   update public.orders set status = 'cancelled' where teen_id = ta and status not in ('filled', 'cancelled');
   update public.withdrawals set status = 'failed' where teen_id = ta and status in ('requested', 'pending');
@@ -278,6 +291,7 @@ begin
   cya := jsonb_build_object('sub', ya, 'role', 'authenticated', 'aal', 'aal2', 'session_id', gen_random_uuid(), 'app_metadata', jsonb_build_object('role', 'parent', 'family_id', fy), 'amr', cpa -> 'amr');
   perform pg_temp.as_user(cya); r := r || pg_temp.res(public.handover_state() ->> 'as' = 'new_owner' and (public.handover_state() -> 'steps' ->> 'identity') = 'false' and (select count(*) from public.teens) = 0, 'the new owner sees the steps left, and no money yet');
   perform pg_temp.as_user(cpa); s := pg_temp.says(format('select public.request_withdrawal(%L, 1, ''s15c-key-w9'', ''school'')', ta)); r := r || pg_temp.res(s like '%own name%[handover]', 'once it has started, the parent can''t take money out · ' || s);
+  r := r || pg_temp.res(pg_temp.says(format('select public.save_teen_legal(%L, %L)', ta, (select jsonb_build_object('legal_first_name', legal_first_name, 'legal_last_name', legal_last_name, 'date_of_birth', date_of_birth, 'relationship', 'parent') from public.teen_legal where teen_id = ta) || '{"legal_first_name":"Other"}'::jsonb)) like '%[teen_locked]', 'nor change the name it has to match');
   s := pg_temp.says(format('select public.start_closing(%L)', ta)); r := r || pg_temp.res(s like '%[handover]', 'nor close the account · ' || s);
   r := r || pg_temp.res(not (public.handover_state(ta) -> 'steps') ? 'parent' and to_regprocedure('public.agree_handover(uuid, boolean)') is null, 'there is no parent''s yes among the steps');
   perform pg_temp.as_admin(); insert into public.money_freezes (family_id, reason) values (fa, 'owner'), (fb, 'parent');

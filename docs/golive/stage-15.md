@@ -10,7 +10,7 @@ Security items are named by ID only. The words for what they fix are published a
 3. **Supabase settings** (Authentication): shortest password 10. **Leave "Secure password change" off for now.** With it on, version 0.10.0 can't change a password on a phone that logged in more than a day ago, because it would need an emailed code.
 4. **Function setting** `APP_ORIGINS`: only if the nightly checks open the app from a local address. Leave it unset otherwise.
 5. `TEEN_PIN_SECRET` and `PARENT_PIN_SECRET` stay exactly as they are. Nobody reads, prints or changes them.
-6. **Legal wording.** Yesh has read the four drafts in `supabase/golive/stage15_legal_drafts.sql` (privacy policy, terms, teen guide, financial services guide), had a lawyer look, and said yes. They describe this release, so they go out with it. **Without this yes, don't start.**
+6. **Legal wording.** Yesh has read the three drafts in `supabase/golive/stage15_legal_drafts.sql` (privacy policy, terms, teen guide), had a lawyer look, and said yes. They describe this release, so they go out with it. **Without this yes, don't start.**
 7. PR 31 is up to date with `main`, every check is green, and the last change to it has been reviewed.
 
 ## Order on the day
@@ -84,11 +84,11 @@ On a private demo copy and one made-up test family only. Never a real family, ne
 
 ### Step 7: legal wording
 **Only when every check in step 6 has passed, and on the same day.** Version 0.10.0 has no link for accepting a new version, so after this step going back needs one more script (below). Don't leave it for tomorrow.
-1. Run `supabase/golive/stage15_legal_drafts.sql`. It publishes nothing. It puts the four drafts in Owner, Documents.
+1. Run `supabase/golive/stage15_legal_drafts.sql`. It publishes nothing. It puts the three drafts in Owner, Documents.
 2. Yesh reads each one there, changes anything the lawyer changed, and taps Publish:
-   - **Privacy policy, teen guide and financial services guide:** leave "Starts on" empty, so they start today. They describe what the app already does.
-     The financial services guide can be read, but parents aren't asked to accept it until a licence is in place.
-   - **Terms:** choose a day at least 14 days ahead, or what the lawyer says. The live terms promise to tell families before they change.
+   - **Privacy policy and teen guide:** leave "Starts on" empty, so they start today. They describe what the app already does.
+   - **Terms:** choose a day at least 30 days ahead, or what the lawyer says. The live terms promise to tell families before they change, and the new ones promise 30 days.
+   - **Financial services guide:** not published. It belongs to a licence holder, so it stays out of the app, and nobody is asked to accept it, until a licence is in place.
 3. Parents get an alert, read what changed, and accept the privacy policy before they next invest. The terms are asked for from their start day. Steady plans wait until each one is accepted.
 
 A phone that still has 0.10.0 open can't buy until it loads the new version. Closing the app and opening it again does that.
@@ -98,7 +98,8 @@ To correct the wording later: a published version is never edited. Publish the n
 **If the old app has to come back after this step:** run `supabase/golive/stage15_legal_undo.sql` first, then publish the old Netlify deploy. It moves the start day of the new versions far ahead, so buying carries on. The line that starts them again is at the top of that file.
 
 ## Afterwards
-- When a licence is in place, and not before: set `licensed` to `true` in `app.config.json` and in `supabase/functions/_shared/licensed.ts`, fill in the marked company details in `Public.tsx` and `Money.tsx`, set `licensed` to 1 in `app_settings`, then publish the licence holder's financial services guide. The line "Example prices. No real money moves yet." goes away.
+- **Don't send invitation codes to real families yet.** That waits for a later release, where account details are asked for only when a partner needs them.
+- When a licence is in place, and not before: set `licensed` to `true` in `app.config.json` and in `supabase/functions/_shared/licensed.ts`, fill in the marked company details in `Public.tsx` and `Money.tsx`, set `licensed` to 1 in `app_settings`, then, in the same sitting, publish the licence holder's financial services guide (until then the old version 2 would be shown again). The line "Example prices. No real money moves yet." goes away.
 - Leave **off** until an email sender is connected: requests for a new authenticator (`recovery_requests`). The warning email is what lets the real owner stop a thief. Until then the app says so, and offers a backup code, another logged-in phone, or Get help. To turn on: connect the sender, send one test email, then set `recovery_requests` to 1.
 - Turn on "Secure password change" (Supabase, Authentication) once the new app has been live for a week and an email sender is connected. The new app works with it on: a parent whose log-in is older than a day can still change the password, and is then asked to log in again on every phone.
 - Leave **off** until Yesh decides: invitation requests (`invitations_open`), example distributions (`stub_distributions`), repeat identity checks (`identity_months`).

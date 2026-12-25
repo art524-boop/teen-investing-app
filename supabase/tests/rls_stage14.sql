@@ -103,7 +103,7 @@ begin
     perform pg_temp.as_admin();
     select array_agg(id) into docs from private.docs_to_accept();
     perform pg_temp.as_user(c_pa);
-    r := r || pg_temp.res(cardinality(docs) = 4, 'four documents to accept (FSG, general advice warning, terms, privacy)');
+    r := r || pg_temp.res(cardinality(docs) = 3, 'three documents to accept (general advice warning, terms, privacy); the FSG waits for a licence');
     j := public.accept_documents(docs);
     r := r || pg_temp.res(not ((j -> 'missing') ? 'documents') and (j -> 'missing') = '["submit"]'::jsonb, 'documents accepted; only "submit" left');
     select count(*) into n from public.legal_documents where body ~* 'AFSL [0-9]|licence number [0-9]|ABN [0-9]';

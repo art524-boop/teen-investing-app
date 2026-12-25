@@ -451,7 +451,7 @@ begin
   perform private.require_staff('look');
   return jsonb_build_object(
     'live', (select jsonb_agg(jsonb_build_object('id', d.id, 'kind', d.kind, 'version', d.version, 'title', d.title, 'summary', d.summary, 'body', d.body, 'changes', d.changes, 'published_at', d.published_at, 'effective_on', d.effective_on,
-        'placeholders', (select count(*) from regexp_matches(d.body, '\[[^\]]{3,}\]', 'g')), 'accepted', (select count(*) from public.document_acceptances a where a.document_id = d.id)) order by d.kind, d.version desc) from public.legal_documents d),
+        'placeholders', (select count(*) from regexp_matches(d.body, '\[[^\]]{3,}\](?!\()', 'g')), 'accepted', (select count(*) from public.document_acceptances a where a.document_id = d.id)) order by d.kind, d.version desc) from public.legal_documents d),
     'drafts', (select coalesce(jsonb_agg(to_jsonb(x) - 'saved_by'), '[]'::jsonb) from private.legal_drafts x));
 end $$;
 create or replace function public.owner_document_draft(p_kind text, p_title text, p_summary text, p_body text, p_changes text)
@@ -469,14 +469,13 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare d private.legal_drafts; v_version integer; v_need boolean; v_from date := coalesce(p_effective_on, private.syd_today());
 begin
   perform private.require_owner();
+  if p_kind = 'fsg' and coalesce(private.setting('licensed'), 0) = 0 then raise exception 'The Financial Services Guide can be published once a licence is in place.'; end if;
   select * into d from private.legal_drafts where kind = p_kind for update;
   if not found then raise exception 'Save a draft first.'; end if;
   if char_length(d.changes) < 10 then raise exception 'Say what changed, in plain words. Parents see this first.'; end if;
   if p_fee_change and v_from < private.syd_today() + 30 then raise exception 'A fee change needs at least 30 days'' notice.'; end if;
   if v_from < private.syd_today() then raise exception 'Choose today or a later day.'; end if;
   select max(version) + 1, bool_or(needs_acceptance) into v_version, v_need from public.legal_documents where kind = p_kind;
-  -- The guide is a licensee's document: without a licence, parents can read it and aren't asked to accept it.
-  if p_kind = 'fsg' and coalesce(private.setting('licensed'), 0) = 0 then v_need := false; end if;
   insert into public.legal_documents (kind, version, title, summary, body, needs_acceptance, changes, effective_on) values (p_kind, coalesce(v_version, 1), d.title, d.summary, d.body, coalesce(v_need, true), d.changes, v_from);
   delete from private.legal_drafts where kind = p_kind;
   if coalesce(v_need, true) then

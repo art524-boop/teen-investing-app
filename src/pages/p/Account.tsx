@@ -1,4 +1,5 @@
 import { Link } from '../../lib/router'
+import { LICENSED } from '../../lib/app'
 import { Flow, Icon, useBack } from '../../components/rd'
 import { AccountBody } from './common'
 
@@ -22,7 +23,7 @@ export function Docs() {
     <Flow side="parent" title="Legal documents" onBack={back}>
       <ul className="rows card">
         {item('What changed', 'New versions, and what you accepted', '/parent/documents')}
-        {item('Financial Services Guide', 'Who we are, our services and fees', '/legal/fsg')}
+        {LICENSED && item('Financial Services Guide', 'Who we are, our services and fees', '/legal/fsg')}
         {item('General advice warning', 'General information, not personal advice', '/legal/advice_warning')}
         {item('Terms and conditions', 'The agreement for your account', '/legal/terms')}
         {item('Privacy policy', 'What we collect and why', '/legal/privacy')}

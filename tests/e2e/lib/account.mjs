@@ -35,7 +35,7 @@ export async function openAccount({ email, password, secret, totp }) {
     await rpc('save_teen_legal', { p_teen: t.teen_id, p: { legal_first_name: t.nickname, legal_last_name: 'Tester', date_of_birth: dob, relationship: 'parent' } })
     await rpc('save_tfn_choice', { p_teen: t.teen_id, p_choice: 'not_provided' })
   }
-  const { data: docs } = await c.from('legal_documents').select('id,kind,version').eq('needs_acceptance', true).order('version', { ascending: false })
+  const { data: docs } = await c.from('legal_documents').select('id,kind,version').eq('needs_acceptance', true).neq('kind', 'fsg').order('version', { ascending: false })
   const latest = Object.values(Object.fromEntries((docs ?? []).reverse().map((d) => [d.kind, d.id])))
   await rpc('accept_documents', { p_ids: latest })
   const done = await rpc('submit_account_opening')

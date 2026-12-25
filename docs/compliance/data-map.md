@@ -28,7 +28,7 @@ Everything is stored in the database's Sydney region. "Server only" means no pho
 | What was sent to and heard from payment, identity and broker providers: our ids, amounts, results | Matching their answers to ours | Server only | The provider, once there is one | With the family or teen |
 | Log-in records: IP address, phone and browser, time | Spotting someone else | Server only | The sign-in service (Supabase), which also keeps request records of its own | Ours: with the login. Theirs: by their own rules |
 | Staff log: which family was opened and why, under a short code | Showing who on our side looked | The owner | Nowhere | Kept |
-| Alerts | Telling people | The person | The phone's push service (title only, no amounts) | 1 year |
+| Alerts | Telling people | The person | The phone's push service, encrypted: it can't read the message, only that one was sent, when and to which phone | 1 year |
 | Emails waiting or sent | Telling people | Server only | The email sender | 90 days |
 | Sign-in limits: scrambled phone or network address | Stopping guessing | Server only | Nowhere | 1 day |
 | App errors, with names, amounts and addresses taken out | Fixing faults | The owner | Nowhere | 90 days |
@@ -44,7 +44,7 @@ No nickname, email, mobile, tasks or lessons. The number of years is a setting (
 ## Companies involved
 | Company | What for |
 |---|---|
-| Supabase | Database and sign-in, Sydney |
+| Supabase | Database and sign-in. Records and backups in Sydney; service logs in the European Union |
 | Netlify | Serves the app's files. Holds no family data |
-| Phone makers' push services | Deliver alerts |
+| Apple, Google, Mozilla or Microsoft, by phone and browser | Deliver alerts, encrypted |
 | Identity, payment, broker, price and email providers | Not chosen yet |

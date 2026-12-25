@@ -3,13 +3,16 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { supabase } from './supabase'
 import { errorText } from './api'
-import { withAppName } from './app'
+import { LICENSED, withAppName } from './app'
+import { Link } from './router'
 
 export type DocKind = 'fsg' | 'terms' | 'privacy' | 'advice_warning' | 'teen_guide'
 export interface LegalDoc { id: string; kind: DocKind; version: number; title: string; summary: string; body: string; published_at: string; needs_acceptance: boolean; changes?: string | null; effective_on?: string | null }
 
-export const DOC_ORDER: DocKind[] = ['fsg', 'advice_warning', 'terms', 'privacy', 'teen_guide']
-export const isDocKind = (k: string | undefined): k is DocKind => !!k && (DOC_ORDER as string[]).includes(k)
+const KINDS: DocKind[] = ['fsg', 'advice_warning', 'terms', 'privacy', 'teen_guide']
+/** The financial services guide is a licence holder's document: it isn't listed until there is a licence. */
+export const DOC_ORDER: DocKind[] = LICENSED ? KINDS : KINDS.filter((k) => k !== 'fsg')
+export const isDocKind = (k: string | undefined): k is DocKind => !!k && (KINDS as string[]).includes(k)
 
 let all: Promise<LegalDoc[]> | null = null
 let versions: LegalDoc[] = []
@@ -44,12 +47,16 @@ export function useLegalDocs() {
   return { docs, error }
 }
 
-/** **bold** inside a line. */
+/** **bold** and [words](/page) inside a line. Links go to the app's own pages only, in a new tab so a half-filled form stays. */
 function inline(text: string): ReactNode {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((p, i) => (p.startsWith('**') && p.endsWith('**') ? <b key={i}>{p.slice(2, -2)}</b> : <Fragment key={i}>{p}</Fragment>))
+  return text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(\/[^/)][^)]*\))/g).map((p, i) => {
+    if (p.startsWith('**') && p.endsWith('**')) return <b key={i}>{p.slice(2, -2)}</b>
+    const link = /^\[([^\]]+)\]\((\/[^)]+)\)$/.exec(p)
+    return link ? <Link key={i} to={link[2]} target="_blank">{link[1]}<span className="sr-only"> (opens in a new tab)</span></Link> : <Fragment key={i}>{p}</Fragment>
+  })
 }
 
-/** The document text: "## " headings, "- " bullets, blank lines between paragraphs, **bold**. */
+/** The document text: "## " headings, "- " bullets, blank lines between paragraphs, **bold**, [words](/page). */
 export function DocBody({ body, level = 2 }: { body: string; level?: 2 | 3 }) {
   const out: ReactNode[] = []
   let bullets: string[] = []

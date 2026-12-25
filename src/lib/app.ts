@@ -11,6 +11,6 @@ export const withAppName = (text: string) => text.replaceAll('{{app_name}}', APP
  *  `_shared/licensed.ts` says the same for emails; a unit test keeps the two together. */
 export const LICENSED: boolean = __LICENSED__
 export const EXAMPLE_LINE = 'Example prices. No real money moves yet.'
-const MONEY = /^\/(parent(\/(invest|open|statements|documents|teen-view|account\/(investing|own-name|close))(\/.*)?)?|teen\/(money(\/.*)?|me\/(own-name|levels)))$/
+const MONEY = /^\/(parent(\/(invest|open|activity|statements|documents|teen-view|account\/(investing|own-name|close))(\/.*)?)?|teen\/(money(\/.*)?|me\/(own-name|levels)))$/
 /** Does this address show money? Its screen carries the line. */
 export const showsMoney = (path: string) => !LICENSED && MONEY.test(path)
