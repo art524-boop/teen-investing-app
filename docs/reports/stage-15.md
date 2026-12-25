@@ -69,8 +69,8 @@ The full set ran again after the second review's fixes, on the local copy.
 
 | Group | Result |
 |---|---|
-| Browser, 38 suites | 1,916 checks pass, none fail |
-| Database, 21 suites | 988 checks pass, none fail, on a freshly built database |
+| Browser, 38 suites | 1,919 checks pass, none fail |
+| Database, 21 suites | 991 checks pass, none fail, on a freshly built database |
 | Unit | 33 pass |
 | Lint, types, size | Pass. First open is 101 KB zipped, limit 120 |
 | The live version (0.10.0) on the new database | 12 browser suites pass. See the proof section of the [go-live plan](../golive/stage-15.md) |
