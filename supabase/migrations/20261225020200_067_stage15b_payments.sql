@@ -630,7 +630,7 @@ begin
   if p_paid then
     update public.withdrawals set status = 'paid', paid_at = now(), hold = null where id = p_id;
     perform private.audit(x.family_id, 'withdrawal_paid', x.amount, jsonb_build_object('teen_id', x.teen_id, 'withdrawal_id', x.id));
-    perform private.push_parents(x.family_id, 'withdrawal', 'Withdrawal paid', 'The money is on its way to your bank account.',
+    perform private.push_parents(x.family_id, 'withdrawal', 'Withdrawal paid', 'Open the app for the details.',
       private.money_cents(x.amount) || ' was paid to the account ending ' || x.account_last3 || '.', '/parent/invest/money');
   else
     update public.withdrawals set status = 'failed', failed_at = now(), fail_reason = p_reason, hold = null where id = p_id;

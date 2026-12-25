@@ -1,3 +1,4 @@
+import { LICENSED } from '../../lib/app'
 import { WhyMoved } from '../../components/Moved'
 import { SinceStart } from '../../components/SinceStart'
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
@@ -632,7 +633,7 @@ export function Steady() {
     await inv.reload()
     setEdit(false)
     const ag = (data as { agreement?: { status: string } | null } | null)?.agreement
-    say(active ? (ag?.status === 'awaiting' ? 'Steady plan saved. Now approve it in your banking app.' : 'Steady plan saved') : 'Steady plan paused. The money saved so far stays in the plan until you turn it back on.')
+    say(active ? (ag?.status === 'awaiting' ? (LICENSED ? 'Steady plan saved. Now approve it in your banking app.' : 'Steady plan saved. This is an example, so there’s nothing to approve.') : 'Steady plan saved') : 'Steady plan paused. The money saved so far stays in the plan until you turn it back on.')
     if (active) tourEvent('steady-saved')
   }
   /** Turn a paused plan back on with the settings it had. */

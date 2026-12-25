@@ -215,7 +215,7 @@ export default function OpenAccount() {
           <p className="hint">For example a politician, senior judge, ambassador, or military leader, here or overseas. We ask everyone.</p>
           <Pick label="What is the account mostly for?" value={p.account_purpose ?? ''} onChange={(v) => set('account_purpose', v)} options={PURPOSES} />
           <Pick label="Where will the money mostly come from?" value={p.money_from ?? ''} onChange={(v) => set('money_from', v)} options={SOURCES} />
-          <p className="hint">Investment accounts have to ask this to help stop money laundering. It doesn't change what you can do.</p>
+          <p className="hint">We’ll need this to open an investment account. It helps stop money laundering. It doesn't change what you can do.</p>
         </>
       )}
       {step === 'teens' && kids.map((t) => {

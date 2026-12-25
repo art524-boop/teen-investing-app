@@ -1,6 +1,7 @@
 // Stage 15: everything about one teen's cash. What is free, held or settling; adding and withdrawing;
 // PayTo agreements; what happens to fund payments; stopping money going out; and every movement,
 // paged, by type and year.
+import { LICENSED } from '../../lib/app'
 import { Pic, type PicName } from '../../art/Art'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from '../../lib/router'
@@ -67,7 +68,7 @@ function Agreements({ teenId, stamp }: { teenId: string; stamp: string }) {
             <div><span>Status</span><b>{AG_STATUS[open.status]}</b></div>
             <div className="wide"><span>From</span><b>{open.account_name} · BSB {bsbText(open.bsb)} · ending {open.account_last3}</b></div>
           </div>
-          {open.status === 'awaiting' && <p className="note info">Open your banking app and approve it there. Money can’t move until you do.</p>}
+          {open.status === 'awaiting' && <p className="note info">{LICENSED ? 'Open your banking app and approve it there. Money can’t move until you do.' : 'This is an example agreement. There’s nothing to approve in your banking app.'}</p>}
           {open.status === 'active' && <button type="button" className="b wide" disabled={busy} onClick={() => void act('pause')}>Pause</button>}
           {open.status === 'paused' && <button type="button" className="b pri wide" disabled={busy} onClick={() => void act('resume')}>Resume</button>}
           <button type="button" className="b wide danger" style={{ marginTop: 8 }} disabled={busy} onClick={() => void act('cancel')}>Cancel the agreement</button>
@@ -156,7 +157,7 @@ const TYPES = [['', 'All'], ['deposit', 'Money in'], ['withdrawal', 'Money out']
 
 export function moveText(m: Move, fund: (c: string) => string): { title: string; sub: string; sign: string; status: string; tone: string } {
   if (m.type === 'deposit') return { title: m.source === 'steady_plan' ? 'Steady plan money' : m.status === 'failed' ? `${METHOD[m.method ?? 'payto']} payment` : m.method === 'bank_transfer' ? 'Bank transfer in' : 'Money added by PayTo', sub: m.status === 'failed' && m.reason ? m.reason : m.method === 'payto' ? 'From your bank account' : `Reference ${m.reference}`, sign: m.status === 'failed' ? '' : '+', status: DEP_STATUS[m.status as DepositStatus] ?? m.status, tone: m.status }
-  if (m.type === 'withdrawal') return { title: 'Withdrawal', sub: m.status === 'failed' && m.reason ? m.reason : m.hold ? 'We’re checking this one before it leaves. Usually within a business day.' : `To ${m.account}`, sign: m.status === 'failed' ? '' : '−', status: m.hold ? 'Being checked' : WD_STATUS[m.status as WithdrawalStatus] ?? m.status, tone: m.hold ? 'pending' : m.status }
+  if (m.type === 'withdrawal') return { title: 'Withdrawal', sub: m.status === 'failed' && m.reason ? m.reason : m.hold ? LICENSED ? 'We’re checking this one before it leaves. Usually within a business day.' : 'We’re checking this one. It’s an example, so no money is sent to your bank.' : `To ${m.account}`, sign: m.status === 'failed' ? '' : '−', status: m.hold ? 'Being checked' : WD_STATUS[m.status as WithdrawalStatus] ?? m.status, tone: m.hold ? 'pending' : m.status }
   if (m.type === 'sale') return { title: `Sale of ${fund(m.etf_code ?? '')}`, sub: m.status === 'settling' && m.due_on ? `Reaches the cash account on ${sydDate(m.due_on)}` : 'Sold. The money is in the cash account', sign: '+', status: m.status === 'settling' ? 'Settling' : 'Cleared', tone: m.status === 'settling' ? 'pending' : 'cleared' }
   if (m.type === 'distribution') return { title: `Payment from ${fund(m.etf_code ?? '')}`, sub: m.choice === 'reinvest' ? 'Bought more of the same fund' : 'To the cash account', sign: '+', status: 'Paid', tone: 'paid' }
   return { title: 'Money added', sub: 'Before payment records were kept', sign: '+', status: 'Cleared', tone: 'cleared' }

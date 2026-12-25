@@ -232,7 +232,7 @@ export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; 
         <div className="am-done" id="withdraw-result">
           <p className="am-big">{money(done.amount)}</p>
           <p className="center"><span className={`pill st-${done.status}`}>{WD_STATUS[done.status]}</span></p>
-          <p className="center muted">To {done.account_name} · BSB {bsbText(done.bsb)} · ending {done.account_last3}. {done.hold ? 'We’re checking this one before it leaves, because it’s large and some of your details changed recently. It usually takes less than a business day.' : LICENSED ? 'It usually arrives within 1–2 business days.' : 'This is an example. No money is sent to your bank.'}</p>
+          <p className="center muted">To {done.account_name} · BSB {bsbText(done.bsb)} · ending {done.account_last3}. {done.hold ? 'We’re checking this one before it leaves, because it’s large and some of your details changed recently. It usually takes less than a business day.' + (LICENSED ? '' : ' This is an example. No money is sent to your bank.') : LICENSED ? 'It usually arrives within 1–2 business days.' : 'This is an example. No money is sent to your bank.'}</p>
           <button type="button" className="b pri wide" onClick={onClose}>Done</button>
         </div>
       ) : blocked ? (
