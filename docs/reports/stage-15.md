@@ -65,12 +65,12 @@ After round 6, a last walk through the app as six different people found 3 serio
 The screens were not scored again after those fixes.
 
 ## 5. Tests
-The full set ran again after the second review's fixes, on the local copy.
+The full set ran again after the last changes, on the local copy. Two suites were run a second time: one hit a leftover test server, one missed a single key press and passed on the repeat.
 
 | Group | Result |
 |---|---|
-| Browser, 38 suites | 1,919 checks pass, none fail |
-| Database, 21 suites | 991 checks pass, none fail, on a freshly built database |
+| Browser, 38 suites | 1,922 checks pass, none fail |
+| Database, 21 suites | 998 checks pass, none fail, on a freshly built database |
 | Unit | 33 pass |
 | Lint, types, size | Pass. First open is 101 KB zipped, limit 120 |
 | The live version (0.10.0) on the new database | 12 browser suites pass. See the proof section of the [go-live plan](../golive/stage-15.md) |
@@ -96,7 +96,9 @@ Yesh answered two questions on 25 December, and the wording check was finished.
 3. **No blanks for families.** Pages and statements no longer show "[Licensee name]". The Financial Services Guide draft says there is no licence yet, and nobody is asked to accept it until there is one.
 4. **Wording** about why details are asked for and how long records are kept was updated in the app and in the draft documents.
 
-A lawyer still needs to approve the trust wording before real money.
+5. **Going live works with a private repository.** The four database changes that must go together are now carried over in checked pieces instead of being read from GitHub. A changed or missing piece was refused in testing, and nothing was applied.
+
+The app that is live now (0.10.0) passed its tests on the new database again. A lawyer still needs to approve the trust wording before real money.
 
 ## 6. Choices made
 - Credits a lesson: the parent picks 3, 5 or 10, and 3 is the default.

@@ -165,7 +165,7 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
             </div>
           </fieldset>
           <p className="hint" style={{ marginTop: 0 }}>{method === 'payto'
-            ? acct?.bank ? `From ${acct.bank.account_name} · BSB ${bsbText(acct.bank.bsb)} · ending ${acct.bank.account_last3}. The first time, you approve it in your banking app.` : 'Takes the money straight from your bank account. Add your bank account first.'
+            ? acct?.bank ? `From ${acct.bank.account_name} · BSB ${bsbText(acct.bank.bsb)} · ending ${acct.bank.account_last3}. The first time, you approve it in your banking app.` : `PayTo ${LICENSED ? 'takes' : 'will take'} the money straight from your bank account. Add your bank account first.`
             : 'You transfer the money from your bank. We show you the details next.'}</p>
           {!acct?.own_name && <p className="hint" id="gift-line">Money you add is a gift to {teen.nickname}. It’s theirs, and you look after it.</p>}
           <Keypad a={a} describedBy="addmoney-after addmoney-hint" onEnter={() => { if (ok) large.ask(a.n, () => void add()) }} />
