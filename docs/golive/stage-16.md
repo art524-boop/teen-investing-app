@@ -28,7 +28,7 @@ Apply each file as one transaction and record it under its own number. Run the c
 
 | File | What it does | Check (each must return `t`) | To go back |
 |---|---|---|---|
-| 077 safety and end dates | Safety messages kept apart; the staff log ends after 7 years | `select to_regclass('private.safety_cases') is not null and private.setting('keep_staff_log_years') = 7` | Leave it |
+| 077 safety and end dates | Safety messages kept apart, looked at once a year, and deleted like any other when the mark is taken off; the staff log ends after 7 years | `select to_regclass('private.safety_cases') is not null and private.setting('keep_staff_log_years') = 7` | Leave it |
 | 078 only needed details | Real families are no longer asked for names, birth dates, an address or a bank account | `select private.setting('ask_details') = 0` | Set `ask_details` to 1 |
 | 079 plain words | Weather lines, three risks on every fund | `select bool_and(cardinality(risks) = 3) from public.etf_categories` | Leave it |
 | 080 courses | Six courses beside the old lessons | `select count(*) = 48 from public.modules where course is not null` and `select count(*) = 336 from public.questions q join public.modules m on m.id = q.module_id where m.course is not null` | Leave it. 0.11.0 never sees the new rows |
@@ -71,7 +71,9 @@ The wording is the text Yesh approved, with these lines changed to match what ve
 | Privacy | "Account details" now says we don't ask for them, and that what was typed into an earlier version is still held | Real families are no longer asked |
 | Privacy | "When you pass a lesson, your family sees that you passed, not your score" | Parents can take the lessons |
 | Privacy | After deleting everything: a note with a random number, the date and how many teens; complaints and our own log for 7 years. The old line said money records are kept even for example money | Nothing is kept from example money |
-| Privacy | "Messages from Help" now says that a message about someone's safety is kept | It is, so that help can be followed up |
+| Privacy | "Messages from Help" adds: "If a message may be about someone's safety, we keep it and what we did for as long as the police or child protection may need it. If it turns out not to be about safety, it's deleted like any other message." | It is kept, so that help can be followed up |
+| Privacy | "Seeing, fixing or deleting it" adds: "If a message to us may be about someone's safety, we keep it, who it's about and what we did, even after the rest is deleted." The same words are on the Delete, Close and Help pages | Every family reads the same words, so they say nothing about any one family |
+| Teen guide | "Your rights" adds: "If you told us someone may be hurt, we may have to keep that message." | A teen should know before they ask us to delete it |
 | Teen guide | "Lessons" in place of "quizzes" and "quiz scores"; "anything you choose to send them from a lesson or a money question"; "typed them into an earlier version" | The same changes, in the teen's words |
 
 The longer Stage 15 drafts (`stage15_legal_drafts.sql`) are **not** published. They need a company name and address, and wait until there are some.

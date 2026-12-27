@@ -3,12 +3,13 @@
 // and sees Feedback (mark done), Usage numbers and app Errors; the owner can't open parent screens.
 //
 // Needs a confirmed owner login with no authenticator yet (README.md, "Owner account") and:
-//   APP_URL (default http://localhost:4173), E2E_PASSWORD, E2E_OWNER
+//   APP_URL (default http://localhost:4173), E2E_PASSWORD, E2E_OWNER, and the local database (one old safety message is made and removed)
 // Run: npm run build && npm run preview, then node tests/e2e/owner-ui.mjs
 import './lib/guard.mjs'
 import { chromium, devices } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { createHmac } from 'node:crypto'
+import { sql } from './lib/family.mjs'
 
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
 const PW = process.env.E2E_PASSWORD
@@ -81,11 +82,25 @@ try {
   check(await seen(p.getByText(/in total\. Messages have emails, ids and long numbers blanked out/)), 'errors tab')
   const a2 = await new AxeBuilder({ page: p }).withTags(['wcag2a', 'wcag2aa']).analyze()
   check(!a2.violations.some((v) => ['serious', 'critical'].includes(v.impact)), 'axe: owner usage/errors', a2.violations.map((v) => v.id).join())
+  // A safety message nobody has looked at for a year: the owner is asked if it's still needed
+  sql(`with c as (insert into public.support_cases (ref, kind, category, who, status, due_on, created_at, closed_at) values ('TI-E2E1', 'help', 'other', 'teen', 'closed', current_date, now() - interval '2 years', now() - interval '2 years') returning id),
+            m as (insert into public.support_messages (case_id, body, at) select id, 'E2E test message, nobody is in danger.', now() - interval '2 years' from c)
+       insert into private.safety_cases (case_id, how, marked_at) select id, 'chosen', now() - interval '2 years' from c`)
+  try {
+    await p.getByLabel('Section', { exact: true }).selectOption('messages')
+    await p.getByRole('group', { name: 'Which messages' }).getByRole('button', { name: /^Safety/ }).click()
+    await p.locator('#case-TI-E2E1 summary').first().click()
+    const ask = p.locator('#case-TI-E2E1 #safety-year')
+    check(await seen(ask.getByText('Nobody has looked at this for a year')), 'a kept safety message comes up again after a year')
+    if (process.env.SHOT) await p.locator('#case-TI-E2E1').screenshot({ path: process.env.SHOT })
+    await ask.getByRole('button', { name: 'Still needed' }).click()
+    check(await seen(p.locator('#case-TI-E2E1').getByText('Looked at again: still needed.')) && !(await ask.count()), 'and "Still needed" is written in its record')
+  } finally { sql(`delete from private.safety_cases where case_id in (select id from public.support_cases where ref = 'TI-E2E1'); delete from public.support_cases where ref = 'TI-E2E1'`) }
   await p.goto(`${APP}/parent`)
   await p.waitForTimeout(2500)
   check(!/\/parent$/.test(p.url()) || !(await p.getByRole('heading', { name: /^Hi / }).count()), 'the owner cannot open the parent Home', p.url())
 } catch (e) {
-  check(false, 'owner flow crashed', e.message.split('\n')[0])
+  check(false, 'owner flow crashed', e.message.split('\n').slice(0, 4).join(' '))
 }
 await browser.close()
 const passed = results.filter(Boolean).length

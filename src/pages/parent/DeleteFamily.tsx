@@ -57,7 +57,7 @@ export default function DeleteFamily() {
       </div>
       <p>Money still in the account? <Link to="/parent/account/close">Close your account</Link> instead: it takes you through selling and withdrawing first.</p>
       {LICENSED && <p className="fine">If you ever added money, we keep these in a locked place for 7 years, the time financial businesses are generally asked to keep records: orders, deposits, withdrawals, payments from funds, statements, the log of money actions and the documents you accepted, with your legal names, birth dates, home address, and the name, BSB and last 3 digits of your bank account. Then they are deleted.</p>}
-      <p className="fine">{LICENSED ? 'If you never did, we' : 'We'} keep a note with a random number, the date and how many teens there were. Complaints, and our staff log if one of us opened your family to help, are kept too. <Link to="/legal/privacy">Our privacy policy has the details.</Link></p>
+      <p className="fine">{LICENSED ? 'If you never did, we' : 'We'} keep a note with a random number, the date and how many teens there were. Complaints, and our staff log if one of us opened your family to help, are kept too. If a message to us may be about someone’s safety, we keep it, who it’s about and what we did, even after the rest is deleted. <Link to="/legal/privacy">Our privacy policy has the details.</Link></p>
       <form onSubmit={submit} noValidate>
         <Field label="Your password">
           {({ id }) => <input id={id} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}

@@ -58,7 +58,7 @@ is in `private.job_health`.
 | Family and logins | `families`, `parents`, `teens`, `invites`, `parent_pins`, `private.teen_devices` | Until the family is deleted |
 | Learning and tasks | `tasks`, `task_submissions`, `task_ideas`, `shoutouts`, `credit_ledger`, `module_*` | Until the family is deleted |
 | Courses | `modules` (six courses beside the old lessons), `questions`, `question_answers` (never sent to a phone), `private.quiz_runs`, `private.quiz_seen`, `parent_lessons`, `talks`, `fund_notes` | Until the family is deleted |
-| Safety messages | `private.safety_cases`, `private.safety_notes` | Kept, also after the family's data is deleted |
+| Safety messages | `private.safety_cases`, `private.safety_notes` | Kept, also after the family's data is deleted, and looked at once a year. With the mark taken off: like any other message, and the record goes with it |
 | Money | `wallets`, `plans`, `orders`, `order_lines`, `milestones`, `deposits`, `withdrawals` | Until the family is deleted |
 | Account opening | `parent_legal`, `teen_legal`, `identity_checks`, `nominated_accounts`, `document_acceptances` | Server-only tables; never a tax file number or a full bank account number |
 | Record of actions | `audit_log` | See below |

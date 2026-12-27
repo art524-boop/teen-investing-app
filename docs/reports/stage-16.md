@@ -30,6 +30,8 @@ Report, 27 December 2026. Version 0.12.0. **Finished on a branch. Nothing is liv
 - Helplines show before a worrying message is sent, on every box where a teen writes to us. Those messages are kept apart, for named people only.
 - Real families are no longer asked for legal names, birth dates, an address or a bank account while money is only an example.
 - Every finding of the compliance check is built: weather lines, falls, risks on every fund, example documents, answer times that can be kept, open-source notices, quiet nights for teens.
+- A safety message is kept as long as the police or child protection may need it, and the Delete screen, Help and the privacy policy say so. If it wasn't about safety it is deleted like any other.
+- Dates more than half a year away show their year.
 - The short privacy policy, terms and teen guide that Yesh approved are ready to publish on the day.
 
 **Loading and layout**
@@ -41,11 +43,11 @@ Everything ran on a local copy, on a database built from nothing by the migratio
 
 | Group | Result |
 |---|---|
-| Browser, 40 suites | 1,944 checks pass, none fail. One suite (the self-update check) first met a test server left over from an earlier run. The test now stops its own server, and passed 11 of 11 |
-| Database, 22 suites | 1,103 checks pass, none fail |
-| Unit | 45 pass |
+| Browser, 40 suites | 1,944 checks pass, none fail. One suite (the self-update check) first met a test server left over from an earlier run. The test now stops its own server, and passed 11 of 11. After the last small changes (what is kept of a safety message, and years on old dates) the seven suites that touch them ran again: 379 checks, no fails |
+| Database, 22 suites | 1,108 checks pass, none fail |
+| Unit | 46 pass |
 | Lint, types, notices | Pass |
-| Size | First open 104 KB zipped (limit 120), everything 425 KB (limit 440) |
+| Size | First open 105 KB zipped (limit 120), everything 426 KB (limit 440) |
 | Accessibility | No violation on the screens the suites check with axe, at 320 and 390 px |
 | The live version on the new database | 15 suites, 913 checks, no fails |
 | Every course step | All 48 played from start to end as a teen or a parent, at 320 and 390 px, with no error and no sideways scroll |
@@ -69,7 +71,8 @@ Yesh asked for no decisions to be left waiting. Each of these is easy to change.
 | A withdrawal always says what it's for | The money belongs to the teen |
 | Two separate consent boxes when a teen is added | One is about who you are, one is about information |
 | The first intro cards and the cash chip on Home are gone | Two fewer things to work out |
-| Six lines of the approved legal pages changed to match this version | Listed in the go-live steps |
+| Eight lines of the approved legal pages changed or added to match this version | Listed in the go-live steps |
+| A safety message marked by mistake is deleted like any other. One that is kept comes up for the owner once a year | Nothing should be kept forever by accident |
 
 ## 5. Left for later
 - A person outside the project, and a few teens, should try the courses before anyone says how good they are.

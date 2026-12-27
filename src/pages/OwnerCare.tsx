@@ -78,7 +78,7 @@ interface OCase {
   ack_due: string | null; acked_at: string | null; due_on: string; closed_at: string | null; outcome: string | null; by_email: boolean; write_to?: string | null; messages: { us: boolean; body: string; at: string }[]
 }
 interface Cases { counts: { waiting: number; late: number; complaints: number; to_acknowledge: number; safety: number | null }; cases: OCase[] }
-interface SafetyCase extends OCase { how: 'chosen' | 'words' | 'staff'; age: number | null; state: string | null; notes: { body: string; at: string }[] }
+interface SafetyCase extends OCase { how: 'chosen' | 'words' | 'staff'; check_due: boolean; age: number | null; state: string | null; notes: { body: string; at: string }[] }
 export function OwnerCases({ openFamily }: { openFamily: (id: string) => void }) {
   const [show, setShow] = useState('waiting')
   const { data, error, busy, run } = useOwner<Cases>('owner_cases', useMemo(() => ({ p_status: show === 'safety' ? 'waiting' : show }), [show]))
@@ -103,7 +103,7 @@ const FIRST_ANSWER = 'Thank you for telling us. I believe you, and it isn’t yo
 /** Child protection by state (AIFS, read 25 December 2026; check every 3 months). */
 const CHILD_LINES: [string, string][] = [['NSW', '13 21 11'], ['VIC', '13 12 78 after hours; in hours, North and west metro 1300 664 977, South 1300 655 795, East 1300 360 391, West rural 1800 075 599'], ['QLD', '1800 811 810, after hours 1800 177 135'], ['SA', '13 14 78'], ['WA', '1800 273 889, after hours 1800 199 008'], ['TAS', '1800 000 123'], ['ACT', '1300 556 729'], ['NT', '1800 700 250']]
 
-/** Messages that may be about someone's safety: read only by the safety contact, with a record that can only be added to. */
+/** Messages that may be about someone's safety: read only by the safety contact, with a record that can only be added to. Kept ones are looked at once a year. */
 function SafetyList({ openFamily, changed }: { openFamily: (id: string) => void; changed: () => void }) {
   const { data, error, busy, run } = useOwner<SafetyCase[]>('owner_safety')
   return (
@@ -134,11 +134,13 @@ function SafetyRecord({ c, busy, note, off }: { c: SafetyCase; busy: boolean; no
       <b>Locked record</b>
       <p className="fine">{c.age ? `Teen, ${c.age}` : 'Teen'}{c.state ? `, ${c.state}` : ''}. {c.how === 'chosen' ? 'They chose “I don’t feel safe”.' : c.how === 'words' ? 'Their words suggested it.' : 'Marked by a person here.'} Lines can be added, never changed.</p>
       <ol className="talk">{c.notes.map((n, i) => <li key={i} className="us"><span className="lbl">{fmtDate(n.at)}</span><p>{n.body}</p></li>)}</ol>
+      {c.check_due && <div className="card warnbox" id="safety-year"><b>Nobody has looked at this for a year</b><p className="fine">Might the police or child protection still need it? If it was never about safety, move it back below.</p>
+        <button type="button" className="btn sm" disabled={busy} onClick={() => void note('Looked at again: still needed.')}>Still needed</button></div>}
       <label className="fld"><span>What happened, who you called, and the reference number</span><textarea rows={2} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} /></label>
       <button type="button" className="btn" disabled={busy || text.trim().length < 5} onClick={() => void note(text).then((ok) => { if (ok) setText('') })}>Add to the record</button>
       <details><summary>This isn’t about safety</summary>
-        <label className="fld"><span>Why not (kept in the record)</span><input maxLength={300} value={why} onChange={(e) => setWhy(e.target.value)} /></label>
-        <button type="button" className="btn sm" disabled={busy || why.trim().length < 10} onClick={() => void off(why)}>Move back to the normal list</button></details>
+        <label className="fld"><span>Why not (written in the record)</span><input maxLength={300} value={why} onChange={(e) => setWhy(e.target.value)} /></label>
+        <button type="button" className="btn sm" disabled={busy || why.trim().length < 10} onClick={() => void off(why)}>Move back to the normal list</button><p className="fine">It is then deleted like any other message, with this record, a year after the last answer.</p></details>
     </div>
   )
 }
@@ -150,7 +152,7 @@ function OneCase({ c, busy, send, openFamily, mark, ready, extra }: { c: OCase; 
       <summary><span className="grow"><b>{ABOUT[c.category] ?? words(c.category)}</b><span className="lbl" style={{ display: 'block' }}>{c.ref} · {words(c.who)}{c.family ? ` · family ${c.family}` : ''} · {fmtDate(c.created_at)}</span></span>
         {c.urgent && c.status !== 'closed' && <span className="chip no">Urgent</span>} <span className={`chip ${c.status === 'open' ? 'wait' : ''}`}>{c.status === 'closed' ? 'Closed' : `Due ${sydDate(c.due_on)}`}</span></summary>
       {c.kind === 'complaint' && <p className="fine">Complaint. {c.acked_at ? `Acknowledged ${fmtDate(c.acked_at)}.` : `Acknowledge by ${sydDate(c.ack_due ?? c.due_on)}.`} Answer by {sydDate(c.due_on)}.</p>}
-      <ol className="talk">{c.messages.map((m, i) => <li key={i} className={m.us ? 'us' : ''}><span className="lbl">{m.us ? 'Us' : 'Them'} · {fmtDate(m.at)}</span><p>{m.body}</p></li>)}</ol>
+      <ol className="talk">{(c.messages ?? []).map((m, i) => <li key={i} className={m.us ? 'us' : ''}><span className="lbl">{m.us ? 'Us' : 'Them'} · {fmtDate(m.at)}</span><p>{m.body}</p></li>)}</ol>
       {c.outcome && <p className="fine"><b>How it ended:</b> {c.outcome}</p>}
       {extra}
       <div className="row gap">{c.family_id && <button type="button" className="btn sm" onClick={() => openFamily(c.family_id!)}>Open the family</button>}

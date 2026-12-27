@@ -125,6 +125,7 @@ check(await p.locator('#close-confirm').isDisabled() && /still held/.test(await 
 await p.click('#close-stop'); await p.waitForSelector('#close-start')
 check(sql(`select status from public.closures where teen_id = '${leo.id}' order by started_at desc limit 1`) === 'stopped', 'and it can be stopped')
 await go(p, '/parent/account/delete')
+check(/about someone’s safety, we keep it/.test(await p.locator('main').innerText()), 'deleting: it says what is kept, safety messages too')
 await b.close()
 check(!errs.length, 'no console errors and nothing wider than the screen', errs.slice(0, 8).join(' | '))
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED')

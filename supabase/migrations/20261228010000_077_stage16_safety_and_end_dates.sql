@@ -10,7 +10,7 @@ create table private.safety_cases (
   marked_at timestamptz not null default now()
 );
 alter table private.safety_cases enable row level security;
--- The locked record: lines are added, never changed or removed.
+-- The locked record: lines are added, never changed. They go only with their message, and a marked message can't go.
 create table private.safety_notes (
   id      bigint generated always as identity primary key,
   ref     text not null,
@@ -20,14 +20,29 @@ create table private.safety_notes (
 );
 create index safety_notes_ref on private.safety_notes (ref, id);
 alter table private.safety_notes enable row level security;
-create or replace function private.no_change()
-returns trigger language plpgsql set search_path = '' as $$ begin raise exception 'This record can only be added to.' using errcode = '42501'; end $$;
-revoke all on function private.no_change() from public, anon, authenticated;
-create trigger safety_notes_frozen before update or delete on private.safety_notes for each row execute function private.no_change();
+create or replace function private.safety_note_stays()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'DELETE' and not exists (select 1 from public.support_cases where ref = old.ref) then return old; end if;
+  raise exception 'This record can only be added to.' using errcode = '42501';
+end $$;
+create trigger safety_notes_frozen before update or delete on private.safety_notes for each row execute function private.safety_note_stays();
+-- A message that turned out not to be about safety is deleted like any other, and what was written about it goes too.
+create or replace function private.safety_notes_go()
+returns trigger language plpgsql security definer set search_path = '' as $$ begin delete from private.safety_notes where ref = old.ref; return null; end $$;
+create trigger safety_notes_go after delete on public.support_cases for each row execute function private.safety_notes_go();
+revoke all on function private.safety_note_stays(), private.safety_notes_go() from public, anon, authenticated;
 revoke all on private.safety_cases, private.safety_notes from public, anon, authenticated;
 
 create or replace function private.is_safety(p_case uuid)
 returns boolean language sql stable security definer set search_path = '' as $$ select exists (select 1 from private.safety_cases where case_id = p_case) $$;
+
+-- One that is kept is looked at once a year: is it still needed? Anything a person does with it counts as a look.
+create or replace function private.safety_check_due(p_case uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from private.safety_cases s join public.support_cases c on c.id = s.case_id where s.case_id = p_case and c.status <> 'open'
+    and greatest(s.marked_at, (select max(m.at) from public.support_messages m where m.case_id = c.id), (select max(n.at) from private.safety_notes n where n.ref = c.ref and n.by_user is not null)) < now() - interval '1 year')
+$$;
 
 -- Words that suggest someone may be hurt, or may hurt themselves. Wide on purpose: reading a message
 -- that turns out fine costs a minute, missing one could cost far more. The app shows helplines for the
@@ -44,7 +59,7 @@ begin
   insert into private.safety_cases (case_id, how, marked_by) values (p_case, p_how, case when p_how = 'staff' then auth.uid() end) on conflict do nothing;
   if found then update public.support_cases set urgent = true where id = p_case; end if;
 end $$;
-revoke all on function private.is_safety(uuid), private.sounds_unsafe(text), private.mark_safety(uuid, text) from public, anon, authenticated;
+revoke all on function private.is_safety(uuid), private.safety_check_due(uuid), private.sounds_unsafe(text), private.mark_safety(uuid, text) from public, anon, authenticated;
 
 -- The safety contact is the owner until someone else holds the 'safety' staff role.
 create or replace function private.may_see_safety()
@@ -124,7 +139,7 @@ begin
   perform private.owner_did('safety_list_opened', '{}');
   return coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'ref', c.ref, 'kind', c.kind, 'category', c.category, 'who', c.who, 'family', private.family_code(c.family_id), 'family_id', c.family_id, 'urgent', true,
       'status', c.status, 'created_at', c.created_at, 'ack_due', c.ack_due, 'acked_at', c.acked_at, 'due_on', c.due_on, 'closed_at', c.closed_at, 'outcome', c.outcome, 'by_email', c.email is not null,
-      'how', s.how, 'age', (select t.age_band from public.teens t where t.id = c.user_id),
+      'how', s.how, 'check_due', private.safety_check_due(c.id), 'age', (select t.age_band from public.teens t where t.id = c.user_id),
       'state', (select l.state from public.parent_legal l where l.family_id = c.family_id limit 1),
       'messages', (select jsonb_agg(jsonb_build_object('us', m.from_us, 'body', m.body, 'at', m.at) order by m.id) from public.support_messages m where m.case_id = c.id),
       'notes', coalesce((select jsonb_agg(jsonb_build_object('body', n.body, 'at', n.at) order by n.id) from private.safety_notes n where n.ref = c.ref), '[]'::jsonb)) order by c.status = 'closed', s.marked_at desc)
@@ -210,6 +225,8 @@ begin
   w := replace(v, 'select count(*) into n from private.recon_issues where fixed_at is null;',
     'select count(*) into n from private.safety_cases s join public.support_cases c on c.id = s.case_id where c.status = ''open'';
   if n > 0 then return query select ''safety'', n || case when n = 1 then '' message'' else '' messages'' end || '' may be about a teen''''s safety. Open Messages now''; end if;
+  select count(*) into n from private.safety_cases s where private.safety_check_due(s.case_id);
+  if n > 0 then return query select ''safety_year'', n || case when n = 1 then '' safety message hasn''''t'' else '' safety messages haven''''t'' end || '' been looked at for a year. Open Messages, then Safety, and check if we still need to keep '' || case when n = 1 then ''it'' else ''them'' end; end if;
   select count(*) into n from private.recon_issues where fixed_at is null;');
   if w = v then raise exception 'problems_now has changed: update this migration'; end if;
   execute w;

@@ -31,7 +31,7 @@ end $$;
 
 -- ------------------------------------------------------------------ 077: safety
 create or replace function pg_temp.run_safety() returns setof text language plpgsql as $$
-declare r text[] := '{}'; a jsonb := pg_temp.family('safea', false); j jsonb; x text; c uuid; c2 uuid; s text; own_id uuid := gen_random_uuid(); own jsonb; sup jsonb; saf jsonb;
+declare r text[] := '{}'; a jsonb := pg_temp.family('safea', false); j jsonb; x text; c uuid; c2 uuid; c3 uuid; s text; s2 text; own_id uuid := gen_random_uuid(); own jsonb; sup jsonb; saf jsonb;
 begin
   insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at) values (own_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'e2e-owner-s16@example.com', '{"role":"owner"}', '{}', now(), now());
   own := jsonb_build_object('sub', own_id, 'role', 'authenticated', 'aal', 'aal2', 'app_metadata', '{"role":"owner"}'::jsonb);
@@ -76,13 +76,30 @@ begin
   update public.support_cases set status = 'closed', closed_at = now() - interval '9 years' where id = c;
   insert into public.support_cases (ref, kind, category, who, status, due_on, created_at, email) values ('TI-SV1', 'complaint', 'other', 'visitor', 'answered', current_date, now() - interval '2 years', 'v1@example.com'), ('TI-SV2', 'complaint', 'other', 'visitor', 'open', current_date, now() - interval '2 years', 'v2@example.com');
   insert into private.owner_log (action, detail, at) values ('old16', '{}', now() - interval '8 years'), ('new16', '{}', now() - interval '6 years');
+  -- c is about safety; c2 and TI-SV3 turned out not to be. Only TI-SV3 is over a year old.
+  select ref into s2 from public.support_cases where id = c2;
+  insert into public.support_cases (ref, kind, category, who, status, due_on, created_at, closed_at) values ('TI-SV3', 'help', 'other', 'teen', 'closed', current_date, now() - interval '3 years', now() - interval '13 months') returning id into c3;
+  insert into private.safety_cases (case_id, how) values (c3, 'words');
+  insert into private.safety_notes (ref, body, by_user, at) values ('TI-SV3', 'Rang the school', own_id, now() - interval '13 months');
+  update private.safety_cases set marked_at = now() - interval '13 months' where case_id = c3;
   perform private.housekeeping();
-  r := r || pg_temp.res(exists (select 1 from public.support_cases where id = c), 'nor cleared away with age');
+  r := r || pg_temp.res(exists (select 1 from public.support_cases where id = c) and exists (select 1 from public.support_cases where id = c3) and exists (select 1 from private.safety_notes where ref = 'TI-SV3'), 'nor cleared away with age, and what was done about it stays');
+  r := r || pg_temp.res(private.safety_check_due(c3) and not private.safety_check_due(c) and (select text from private.problems_now() where key = 'safety_year') like '1 safety message hasn''t been looked at for a year.%', 'the owner is reminded to look at a kept one once a year');
+  perform pg_temp.as_user(saf);
+  r := r || pg_temp.res((select (e ->> 'check_due')::boolean from jsonb_array_elements(public.owner_safety()) e where e ->> 'ref' = 'TI-SV3'), 'and it is pointed out in the safety list');
+  perform public.owner_safety_note(c3, 'Looked again: still needed.');
+  perform pg_temp.as_admin();
+  r := r || pg_temp.res(not private.safety_check_due(c3) and not exists (select 1 from private.problems_now() where key = 'safety_year'), 'writing that it is still needed settles it for another year');
+  perform pg_temp.as_user(saf); perform public.owner_safety_mark(c3, false, 'The school says it was a play'); perform pg_temp.as_admin();
+  r := r || pg_temp.res(pg_temp.refused('delete from private.safety_notes where ref = ''TI-SV3'''), 'with the mark off, the record still can''t be deleted by hand');
+  perform private.housekeeping();
+  r := r || pg_temp.res(not exists (select 1 from public.support_cases where id = c3) and not exists (select 1 from private.safety_notes where ref = 'TI-SV3')
+     and exists (select 1 from public.support_cases where id = c2) and exists (select 1 from private.safety_notes where ref = s2), 'but it goes with its message, a year after the last answer and not before');
   r := r || pg_temp.res((select string_agg(coalesce(email, '-'), ',' order by ref) from public.support_cases where ref like 'TI-SV_') = '-,v2@example.com', 'a visitor''s email goes a year after the last answer, unless the complaint is still open');
   r := r || pg_temp.res((select string_agg(action, ',') from private.owner_log where action like '%16') = 'new16', 'the staff log is kept 7 years');
   perform private.delete_family((a ->> 'f')::uuid);
   r := r || pg_temp.res((select user_id is null and family_id is null from public.support_cases where id = c) and exists (select 1 from private.safety_notes where ref = s and body like 'Kept when this data was deleted. Teen: Teen safea, age 14%safea@family16.test%')
-     and not exists (select 1 from public.support_cases where id = c2), 'deleting the family keeps the safety message and who it is about, and takes the rest');
+     and not exists (select 1 from public.support_cases where id = c2) and not exists (select 1 from private.safety_notes where ref = s2), 'deleting the family keeps the safety message and who it is about, and takes the rest');
   return query select unnest(r);
 exception when others then
   get stacked diagnostics x = pg_exception_context;

@@ -3,12 +3,12 @@
 -- Yesh approved publishing them with Stage 16 on 27 December 2026. They need no company name, address or email.
 -- Parents read what changed and accept the new privacy policy and terms before they next invest. The teen guide needs
 -- no acceptance.
--- Run it after migrations 077 to 081, after the new app is live and after the live checks pass: the pages describe
+-- Run it after migrations 077 to 082, after the new app is live and after the live checks pass: the pages describe
 -- version 0.12.0. The longer Stage 15 drafts (stage15_legal_drafts.sql) are not published.
 -- To go back: stage16_legal_undo.sql.
 begin;
 do $$ begin
-  if to_regclass('public.fund_notes') is null then raise exception 'Apply migrations 077 to 081 first.'; end if;
+  if to_regclass('public.fund_notes') is null then raise exception 'Apply migrations 077 to 082 first.'; end if;
   if exists (select 1 from public.legal_documents where body like '%is an early project%') then raise exception 'These pages are already published.'; end if;
   if (select max(version) from public.legal_documents where kind = 'privacy') <> 3 or (select max(version) from public.legal_documents where kind = 'terms') <> 2
      or (select max(version) from public.legal_documents where kind = 'teen_guide') <> 2 then raise exception 'The live documents are not the versions these replace.'; end if;
@@ -29,7 +29,7 @@ $t$## Who we are
 - **The start game:** the first name and animal you pick stay on your phone. We count how many people reach each step, without names.
 - **The example family:** you get your own copy for 24 hours.
 - **Security records:** the companies that run our servers keep request records, including internet (IP) addresses. Wrong demo codes and invite codes are counted against a scrambled phone or network address, and deleted after 24 hours.
-- **Messages from Help:** what you write, and the email you give so we can answer. We delete them a year after our last answer. Complaints are kept for 7 years after they close. A message about someone's safety is kept, with what we did about it, in case the police or child protection need it.
+- **Messages from Help:** what you write, and the email you give so we can answer. We delete them a year after our last answer. Complaints are kept for 7 years after they close. If a message may be about someone's safety, we keep it and what we did for as long as the police or child protection may need it. If it turns out not to be about safety, it's deleted like any other message.
 
 ## If you have a family account
 **About the parent:** name, email, scrambled password, authenticator link, phones you've logged in on, log-in times and IP addresses, and the documents you accepted.
@@ -51,7 +51,7 @@ You see everything for your family except your teen's PIN and what your teen wri
 ## Seeing, fixing or deleting it
 You or your teen can ask to see, correct or delete anything we hold, from [Help](/help/ask?kind=privacy). Your teen doesn't need to ask you first. We'll check who you are and answer within 30 days. It's free. If we say no, we'll tell you why.
 
-A parent can also delete everything in Account, Family settings. We then keep a note with a random number, the date and how many teens there were. We also keep any complaint, and our own log if one of us opened your family to help, each for 7 years.
+A parent can also delete everything in Account, Family settings. We then keep a note with a random number, the date and how many teens there were. We also keep any complaint, and our own log if one of us opened your family to help, each for 7 years. If a message to us may be about someone's safety, we keep it, who it's about and what we did, even after the rest is deleted.
 
 ## Complaints
 Tell us from [Help](/help/ask?kind=complaint). We'll answer in writing within 30 days. If you're not happy, you can contact the Office of the Australian Information Commissioner at oaic.gov.au or on 1300 363 992. Some small projects are outside the Privacy Act, so they may not be able to act, but you can always ask.
@@ -106,7 +106,7 @@ Your tasks, notes, credits, lesson results, garden and example investments, and 
 In danger now? Call **000**. To talk to someone any time, call **Kids Helpline on 1800 55 1800**. We aren't a crisis service and may not read messages straight away. If you tell us someone is being hurt, we may have to tell people who can help.
 
 ## Your rights
-Ask us from [Help](/help/ask?kind=privacy) to see, fix or delete what we know about you. You don't have to ask your parent first. We'll answer within 30 days. If you're not happy, you can contact the Office of the Australian Information Commissioner at oaic.gov.au.
+Ask us from [Help](/help/ask?kind=privacy) to see, fix or delete what we know about you. You don't have to ask your parent first. We'll answer within 30 days. If you told us someone may be hurt, we may have to keep that message. If you're not happy, you can contact the Office of the Australian Information Commissioner at oaic.gov.au.
 
 ## No tricks
 No ads, no trackers, no chat with strangers. Notifications are off unless you turn them on.$t$)

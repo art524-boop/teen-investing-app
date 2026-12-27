@@ -82,6 +82,7 @@ export default function Close() {
           <div className="note warn" id="close-cooling" role="status"><Icon n="clock" size={20} /><span><b>{teen ? `${teen.nickname}’s account` : 'Your account'} closes on {fmtDate(s.closes_at!)}.</b> You can stop it any time before then.</span></div>
           {s.keep_years ? <p id="close-kept"><b>What we keep for {s.keep_years} years:</b> orders, deposits, withdrawals, statements and the documents you accepted. With them we keep who they belong to: legal names, birth dates, your home address, and the BSB and last 3 digits of your bank account. That’s the time financial businesses are generally asked to keep records. They sit in a locked place the app can’t read.</p>
             : <p id="close-kept"><b>What we keep:</b> a note with a random number and the date. The money here is an example, so there are no money records to keep.</p>}
+          <p>If a message to us may be about someone’s safety, we keep it, who it’s about and what we did, even after the rest is deleted.</p>
           <p><b>What we delete:</b> logins, email{s.keep_years ? ', mobile number' : ''}, nicknames, tasks, notes, lessons and the garden.</p>
           <p><Link to="/parent/statements/download">Download your records</Link> before that day. You can’t get them from the app afterwards.</p>
           {err && <p className="err" role="alert">{err}</p>}
