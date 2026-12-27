@@ -2,10 +2,11 @@
 // purpose, so everything it made (families, orders, documents, audit rows) is taken back, whatever runs it.
 //   node scripts/golive/wrap-tests.mjs --out <empty folder> [--commit <full sha>] [name-part ...]
 // It writes files and runs nothing. Run each file whole, in one go. The answer is the error itself:
-//   "Rolled back as planned. rls_stage16: 92 pass, 0 fail."
+//   "Rolled back as planned. rls_stage16: 93 pass, 0 fail."
 // Any other error is a real one, and it is rolled back too. A file in supabase/tests/ has no begin and no rollback:
 // never run one bare, except through scripts/test-db.sh, which only works on a local database.
-//   --try <local database address>   runs the files there and checks that no table's row count changed.
+//   --try <local database address>   runs the files there and checks that no table's row count changed,
+//                                       between two runs of the app's every-minute job, which writes rows of its own.
 import { execFileSync, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -71,15 +72,27 @@ if (!db) { console.log(`${files.length} files in ${out}. Run each one whole. Not
 const count = () => execFileSync('psql', [db, '-qAt', '-c', `select string_agg(t || '=' || n, E'\\n' order by t) from (select table_schema || '.' || table_name t,
   (xpath('/row/c/text()', query_to_xml(format('select count(*) c from %I.%I', table_schema, table_name), false, true, '')))[1]::text n
   from information_schema.tables where table_type = 'BASE TABLE' and table_schema in ('public', 'private', 'auth')) z`], { encoding: 'utf8' }).trim().split('\n')
-const before = count()
+// The app's timed jobs write rows too. So the count starts just after the minute, once they have finished, and if
+// one started before the last suite ended the whole run is done again: a row that moved is always a suite's doing.
+const psql = (q) => execFileSync('psql', [db, '-qAt', '-c', q], { encoding: 'utf8' }).trim()
+const lastJob = () => psql('select coalesce(max(runid), 0) from cron.job_run_details')
+const quiet = () => psql(`select extract(second from clock_timestamp()) between 1 and 30
+  and not exists (select 1 from cron.job_run_details where status not in ('succeeded', 'failed') and coalesce(start_time, now()) > now() - interval '5 minutes')`) === 't'
 let bad = 0
-for (const [name, file] of files) {
-  const said = spawnSync('psql', [db, '-qAt', '-v', 'ON_ERROR_STOP=1', '-f', file], { encoding: 'utf8' }).stderr.split('\n').find((l) => /ERROR:/.test(l)) ?? 'no answer'
-  const ok = /Rolled back as planned\. .*: [1-9]\d* pass, 0 fail\./.test(said)
-  if (!ok) bad++
-  console.log(`${ok ? 'PASS' : 'FAIL'} | ${said.replace(/^.*ERROR:\s*/, '').replace(/^(?!Rolled back)/, `${name}: `).slice(0, 400)}`)
+for (let go = 1; ; go++) {
+  for (let i = 0; !quiet(); i++) { if (i > 150) stop('The timed jobs have not rested for more than two minutes.'); await new Promise((r) => setTimeout(r, 1000)) }
+  const job = lastJob(), before = count(), lines = []
+  bad = 0
+  for (const [name, file] of files) {
+    const said = spawnSync('psql', [db, '-qAt', '-v', 'ON_ERROR_STOP=1', '-f', file], { encoding: 'utf8' }).stderr.split('\n').find((l) => /ERROR:/.test(l)) ?? 'no answer'
+    const ok = /Rolled back as planned\. .*: [1-9]\d* pass, 0 fail\./.test(said)
+    if (!ok) bad++
+    lines.push(`${ok ? 'PASS' : 'FAIL'} | ${said.replace(/^.*ERROR:\s*/, '').replace(/^(?!Rolled back)/, `${name}: `).slice(0, 400)}`)
+  }
+  const after = count(), moved = after.filter((l, i) => l !== before[i])
+  if (lastJob() !== job && go < 4) { console.log('A timed job started meanwhile. Counting again.'); continue }
+  if (moved.length) bad++
+  console.log([...lines, moved.length ? `FAIL | rows left behind: ${moved.join(', ')}` : `PASS | ${before.length} tables hold exactly as many rows as before`].join('\n'))
+  break
 }
-const after = count(), moved = after.filter((l, i) => l !== before[i])
-if (moved.length) bad++
-console.log(moved.length ? `FAIL | rows left behind: ${moved.join(', ')}` : `PASS | ${before.length} tables hold exactly as many rows as before`)
 process.exit(bad ? 1 : 0)
