@@ -12,7 +12,6 @@ import { levelLine, teenLevel } from '../../lib/stats'
 import { Avatar, Bell, Icon, Sheet, Shell } from '../../components/rd'
 import { HelplineLine } from '../../components/Care'
 import { usePin } from '../../lib/pin'
-import { AddMoneySheet, WithdrawSheet } from './cash'
 
 /* ------------------------------------------------------------------ shell */
 
@@ -135,7 +134,7 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
 /* ------------------------------------------------------------------ teen bar (Home) */
 
 /** `plain`: only who it is (Home shows the milestone in its own row). */
-export function TeenBar({ teen, wallet, plain }: { teen: TeenLite; wallet?: boolean; plain?: boolean }) {
+export function TeenBar({ teen, plain }: { teen: TeenLite; plain?: boolean }) {
   const fam = useFamily()
   const inv = useInvest()
   const [open, setOpen] = useState(false)
@@ -144,9 +143,8 @@ export function TeenBar({ teen, wallet, plain }: { teen: TeenLite; wallet?: bool
     <div className="teenbar">
       <Avatar avatar={teen.avatar} size={36} />
       <div className="grow"><b>{teen.nickname}</b></div>
-      {wallet && <WalletChip teen={teen} />}
       {fam.teens.length > 1 && <button type="button" className="b sm ghost" onClick={() => setOpen(true)} aria-label={`Switch teen (showing ${teen.nickname})`}>Switch</button>}
-      {/* Its own line under the name, so the chip and Switch never squeeze it into a narrow column. */}
+      {/* Its own line under the name, so Switch never squeezes it into a narrow column. */}
       {!plain && <span className="muted tb-level">{levelLine(st)}</span>}
       <Sheet open={open} onClose={() => setOpen(false)} title="Show which teen?">
         <div className="switcher">
@@ -169,37 +167,6 @@ export function CashExtras({ w }: { w?: Wallet }) {
     {(w?.held_cash ?? 0) > 0 && <div id="cash-held"><span>Held for open orders</span><b>{money(w!.held_cash)}</b></div>}
     {(w?.settling_cash ?? 0) > 0 && <div id="cash-settling"><span>From sales, still settling</span><b>{money(w!.settling_cash)}{w!.settles_on ? <span className="muted small"> · {sydDate(w!.settles_on)}</span> : null}</b></div>}
   </>
-}
-
-/** Stage 12b: the small "Cash $950" chip on parent Home. It opens the cash account with Add money
- *  and Withdraw, and its number follows the account as soon as money is added or invested. */
-export function WalletChip({ teen }: { teen: TeenLite }) {
-  const inv = useInvest()
-  const [open, setOpen] = useState(false)
-  const [add, setAdd] = useState(false)
-  const [out, setOut] = useState(false)
-  const w = inv.wallets[teen.id]
-  const free = w?.free_cash ?? 0
-  return (
-    <>
-      <button type="button" className="walletchip sm" id="wallet-chip" onClick={() => setOpen(true)} aria-label={`Cash ${money(free)}, free to invest. Open the cash account`}>
-        <Icon n="wallet" size={16} /><span aria-hidden="true">Cash <b>{inv.loading && !w ? '…' : money(free)}</b></span>
-      </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="Cash account">
-        <div className="facts" id="wallet-facts">
-          <div><span>Free to invest</span><b>{money(free)}</b></div>
-          <div><span>Saved for the steady plan</span><b>{money(w?.steady_cash ?? 0)}</b></div>
-          <CashExtras w={w} />
-        </div>
-        <p className="hint">{teen.nickname}'s cash account holds money that isn't invested yet.</p>
-        <button type="button" className="b pri wide" id="wallet-add" onClick={() => { setOpen(false); setAdd(true) }}>Add money</button>
-        <button type="button" className="b wide" id="wallet-withdraw" style={{ marginTop: 8 }} onClick={() => { setOpen(false); setOut(true) }}>Withdraw</button>
-        <Link className="b ghost wide" to="/parent/invest/money" style={{ marginTop: 8 }}>Money in and out</Link>
-      </Sheet>
-      <AddMoneySheet open={add} onClose={() => setAdd(false)} teen={teen} />
-      <WithdrawSheet open={out} onClose={() => setOut(false)} teen={teen} />
-    </>
-  )
 }
 
 export { AddMoneySheet } from './cash'

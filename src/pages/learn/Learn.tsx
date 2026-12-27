@@ -32,7 +32,7 @@ export function NextCard({ me, label, cta, children }: { me: Learner; label: str
   const { lessonCredits } = useFamily()
   const { next, now, finished } = me.learning
   if (!next) return (
-    <section className="nextcard" id="learn-next"><p className="kick">{finished === COURSES.length ? 'All six courses finished' : label}</p><h2>{finished === COURSES.length ? 'You’ve done the lot' : 'All caught up'}</h2><p>Open any course to take a lesson again. You get different questions each time.</p></section>
+    <section className="nextcard" id="learn-next"><p className="kick">{finished === COURSES.length ? 'All six courses finished' : label}</p><h2>{finished === COURSES.length ? 'You’ve done the lot' : 'All caught up'}</h2><p>Open any course to take a lesson again. Some of the questions change each time.</p></section>
   )
   return (
     <section className="nextcard" aria-labelledby="next-h">
@@ -105,7 +105,9 @@ export function CoursePage() {
   // In this course, whichever course is being worked on elsewhere.
   const next = c.open ? (me.learning.now?.n === c.n ? me.learning.next : c.steps.find((s) => !me.learning.passed.has(s.id))) : undefined
   const feature = me.side === 'teen' ? FEATURE_NAME[c.n] : undefined
-  const teen = me.side === 'parent' ? learning(fam.progress.filter((p) => p.teen_id === me.id && p.passed_at).map((p) => p.module_id), 'all') : null
+  // Who else has passed each lesson: a parent sees their teen, a teen sees their parent. Never a score.
+  const other = new Set(me.side === 'parent' ? learning(fam.progress.filter((p) => p.teen_id === me.id && p.passed_at).map((p) => p.module_id), 'all').passed : fam.parentLessons.filter((l) => l.passed_at).map((l) => l.module_id))
+  const otherName = me.side === 'parent' ? me.name : me.parentName
   return (
     <Flow side={me.side} title={c.title} onBack={back}>
       <p className="crs-can">After this you can {c.can.charAt(0).toLowerCase() + c.can.slice(1)}.</p>
@@ -120,11 +122,11 @@ export function CoursePage() {
             const of = s.kind === 'case' ? 6 : 10
             const line = done ? (s.kind === 'scenario' ? 'Played. Try another ending' : p ? (p.credit_status === 'pending' ? `Passed, ${p.best_score} of ${of}. Credits waiting for ${me.parentName}` : `Passed, ${p.best_score} of ${of}`) : 'Passed')
               : p && p.attempts > 0 ? `Best so far ${p.best_score} of ${of}. Have another go` : s.blurb
-            const theirs = teen?.passed.has(s.id)
+            const theirs = other.has(s.id) ? otherName : ''
             return (
               <li key={s.id} className={done ? 'done' : s.id === next?.id ? 'now' : ''}>
                 <span className="ic" aria-hidden="true">{done ? <Icon n="check" size={22} /> : <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={ICON[s.kind]} /></svg>}</span>
-                {c.open ? <Link className="stop" id={`step-${s.id}`} to={`${me.base}/l/${s.id}`}><Stop s={s} line={line} theirs={theirs ? me.name : ''} /></Link> : <div className="stop"><Stop s={s} line={s.blurb} theirs={theirs ? me.name : ''} /></div>}
+                {c.open ? <Link className="stop" id={`step-${s.id}`} to={`${me.base}/l/${s.id}`}><Stop s={s} line={line} theirs={theirs} /></Link> : <div className="stop"><Stop s={s} line={s.blurb} theirs={theirs} /></div>}
               </li>
             )
           })}

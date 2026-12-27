@@ -1,5 +1,5 @@
-// Stage 15d, in the browser on the local copy: a quiz that can't be restarted by clearing the phone,
-// credits per lesson, something to talk about, the garden sign, the plainer home at 16, earning ideas,
+// Stage 15d, in the browser on the local copy: credits per lesson, the garden sign, the plainer home at
+// 16, tasks to pick from (the lessons themselves are in stage16-learn),
 // what happens offline, the owner's fund details, and an automatic accessibility check of every main
 // screen. Local copy only.   E2E_OWNER = a fresh owner login; the runner makes one.
 import './lib/guard.mjs'
@@ -38,33 +38,10 @@ const t = await open(await F.teenSession()), par = await open(await F.parentSess
 await go(par, '/parent/family')
 await par.locator('#lesson-credits').getByRole('button', { name: '5', exact: true }).click()
 check(await seen(par.getByText('Lessons now give 5 credits')), 'the parent chooses 5 credits a lesson')
-const L = sql(`select m.id from public.modules m join public.topics t on t.id = m.topic_id where not exists (select 1 from public.module_progress p where p.teen_id = '${kid.id}' and p.module_id = m.id and p.passed_at is not null) order by t.sort_order, m.sort_order limit 1`)
-await go(t, `/teen/learn/m/${L}`)
-check(await seen(t.getByText('+5 credits the first time')), 'the teen sees the same number')
-const right = (q) => sql(`select q.options[a.correct_index + 1] from public.questions q join public.question_answers a on a.question_id = q.id where q.module_id = '${L}' and q.prompt = $q$${q}$q$`)
-const answer = async (well = true) => {
-  const q = (await t.locator('h1').innerText()).trim(), yes = right(q)
-  const opts = t.locator('.qopt .grow')
-  for (let i = 0; i < await opts.count(); i++) if (((await opts.nth(i).innerText()).trim() === yes) === well) { await opts.nth(i).click(); break }
-  await t.locator('#quiz-feedback').waitFor()
-  return q
-}
-await go(t, `/teen/learn/quiz/${L}`)
-const q1 = await answer(false)
-check(await seen(t.getByText('Not quite.')), 'a wrong answer explains itself')
-await t.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('quiz:')).forEach((k) => localStorage.removeItem(k)))
-await t.reload(); await t.locator('.qopt').first().waitFor()
-const q2 = (await t.locator('h1').innerText()).trim()
-check(q2 !== q1 && await t.getByRole('progressbar').first().getAttribute('aria-valuenow').then((v) => v === '2', () => true), 'clearing the phone carries on at the next question, not a new quiz', q2)
-await t.getByRole('button', { name: /Back/ }).first().click()
-check((await t.locator('h1').innerText()).trim() === q1 && await seen(t.getByText('Not quite.')), 'the answer already given is still there')
-await btn(t, 'Next question').click()
-for (let i = 2; i <= 10; i++) { await answer(); await btn(t, i < 10 ? 'Next question' : 'See my score').click() }
-check(await seen(t.locator('#quiz-result').getByText('+5 credits')), 'nine right passes and gives 5 credits')
-check(await seen(t.locator('#talk')), 'and leaves something to talk about')
-await go(par, '/parent')
-check(await seen(par.locator('#talk-card')), 'the parent gets the same question'); await par.locator('#talk-card').getByRole('button', { name: 'Done' }).click()
-check(await par.locator('#talk-card').count() === 0, 'until it is done')
+await go(t, '/teen/learn')
+check(await seen(t.locator('.nextcard', { hasText: '5 credits when you pass' })), 'the teen sees the same number')
+await go(par, '/parent/learn')
+check(await seen(par.locator('#dinner')), 'the parent gets something to ask at dinner')
 
 /* ------------------------------------------------------------------ the sign, the garden, the plainer home */
 await go(t, '/teen/me/garden-name')
@@ -94,12 +71,12 @@ check(await seen(t.locator('.gl-stage, .gl')), 'with the garden one tap away')
 await go(par, '/parent/tasks/new'); await par.getByRole('tab', { name: 'Earning' }).click()
 check(await seen(btn(par, /Write a one-page résumé/)), 'earning ideas are there to pick')
 await par.keyboard.press('ArrowLeft')
-check(await par.getByRole('tab', { name: 'Home and study' }).getAttribute('aria-selected') === 'true', 'arrow keys move between the two')
+check(await par.getByRole('tab', { name: 'Ask family' }).getAttribute('aria-selected') === 'true' && await par.locator('[data-tour="templates"] button').count() >= 10, 'arrow keys move between the packs, to ten "Ask your family" tasks')
 await go(par, '/parent/invest')
 await par.locator('.rd-tabs a', { hasText: 'Tasks' }).click()
 check(await par.waitForFunction(() => document.activeElement?.tagName === 'H1', null, { timeout: 5000 }).then(() => true, () => false), 'a new tab moves the focus to its title')
-await go(par, '/parent')
-await btn(par, 'Add money').click(); await par.locator('#addmoney-go').waitFor()
+await go(par, '/parent/invest?add=1')
+await par.locator('#addmoney-go').waitFor()
 await par.context().setOffline(true)
 await par.evaluate(() => window.dispatchEvent(new Event('offline')))
 check(await seen(par.locator('.rd-offline', { hasText: "You're offline. What you see is from" })), 'offline, the app says how old the numbers are')
@@ -129,8 +106,8 @@ const scan = async (p, path) => {
 const pub = await open(null)
 const LIST = [
   [pub, ['/', '/parent/login', '/parent/signup', '/teen/login', '/teen/join', '/help', '/help/ask', '/legal', '/accessibility']],
-  [par, ['/parent', '/parent/tasks', '/parent/tasks/new', '/parent/invest', '/parent/invest/funds', '/parent/invest/holdings', '/parent/invest/etf/EX07', '/parent/invest/order', '/parent/invest/sell/EX07', '/parent/invest/orders', '/parent/invest/steady', '/parent/invest/milestones', '/parent/invest/money', '/parent/statements', '/parent/activity', '/parent/family', '/parent/account', '/parent/account/security', '/parent/account/details', '/parent/account/close', '/parent/alerts']],
-  [t, ['/teen', '/teen/garden', '/teen/tasks', '/teen/learn', `/teen/learn/m/${L}`, `/teen/learn/quiz/${L}`, '/teen/money', '/teen/money/activity', '/teen/me', '/teen/me/levels', '/teen/me/badges', '/teen/me/credits', '/teen/me/privacy', '/teen/me/garden-name', '/teen/alerts']],
+  [par, ['/parent', '/parent/tasks', '/parent/tasks/new', '/parent/invest', '/parent/invest/funds', '/parent/invest/holdings', '/parent/invest/etf/EX07', '/parent/invest/order', '/parent/invest/sell/EX07', '/parent/invest/orders', '/parent/invest/steady', '/parent/invest/milestones', '/parent/invest/money', '/parent/statements', '/parent/activity', '/parent/family', '/parent/account', '/parent/account/security', '/parent/account/details', '/parent/account/close', '/parent/alerts', '/parent/learn', '/parent/learn/course/2', '/parent/learn/ask', '/parent/learn/guide/when-it-falls', '/parent/invest/ways']],
+  [t, ['/teen', '/teen/garden', '/teen/tasks', '/teen/learn', '/teen/learn/course/1', '/teen/learn/l/c1-curve', '/teen/learn/ask', '/teen/learn/ask/sell-after-fall', '/teen/money', '/teen/money/activity', '/teen/me', '/teen/me/levels', '/teen/me/badges', '/teen/me/credits', '/teen/me/privacy', '/teen/me/garden-name', '/teen/alerts']],
 ]
 const found = (await Promise.all(LIST.map(async ([p, l]) => { const out = []; for (const x of l) out.push(...await scan(p, x)); return out }))).flat()
 found.forEach((f) => console.log(`  ${f}`))

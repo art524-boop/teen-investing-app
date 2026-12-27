@@ -505,7 +505,7 @@ export function OrderFlow() {
         <div><dt>{fee.label}</dt><dd>{money(fee.fee)}</dd></div>
       </dl>}
       <button type="button" className="b dash wide" onClick={() => setAdding(true)}><Icon n="plus" size={18} />Add another fund</button>
-      <p className="hint">Min {whole(inv.minPerEtf)} per fund · <b>{money(free)}</b> free in the cash account{over ? ' — that’s less than the total.' : ''}</p>
+      <p className="hint">Min {whole(inv.minPerEtf)} per fund · <b>{money(free)}</b> free in the cash account{over ? ', less than the total.' : ''}</p>
       {over && <button type="button" className="b wide" onClick={() => setAddMoney(true)}>Add money</button>}
       {!mkt.open && <p className="note info" id="order-closed">The market is closed. This goes through {openWords(mkt.nextOpen, mkt.now)}, at the price then. You can cancel until it does.</p>}
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add a fund">
@@ -594,7 +594,7 @@ function SplitEditor({ split, onChange, amount, per }: { split: Split; onChange:
       <Sheet open={add} onClose={() => setAdd(false)} title="Add a fund">
         <FundList exclude={ids} pick={(code) => { onChange({ ...split, [code]: ids.length ? 0 : 100 }); setAdd(false) }} />
       </Sheet>
-      <p className={sum === 100 ? 'hint' : 'err'}>{sum === 100 ? 'Adds up to 100%.' : `Adds up to ${sum}% — it must be 100%.`}</p>
+      <p className={sum === 100 ? 'hint' : 'err'}>{sum === 100 ? 'Adds up to 100%.' : `Adds up to ${sum}%. It must be 100%.`}</p>
       {bad.length > 0 && <p className="err">{bad.join(', ')} would be under the {whole(inv.minPerEtf)} minimum per fund. Use fewer funds or larger shares.</p>}
     </div>
   )

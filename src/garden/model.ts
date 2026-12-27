@@ -105,7 +105,7 @@ export function nextStage(p: GPlant, now: number) {
 }
 export function growText(p: GPlant, now: number) {
   const n = nextStage(p, now)
-  if (n.vs >= 4) return 'Flourishing — fully grown. It keeps flowering with every deposit.'
+  if (n.vs >= 4) return 'Flourishing, fully grown. It keeps flowering with every deposit.'
   const t = n.days < 14 ? `${n.days} days` : n.days < 70 ? `${Math.round(n.days / 7)} weeks` : `${Math.round(n.days / 30)} months`
   return `Next stage with the next deposit, or in about ${t} as it grows over time.`
 }

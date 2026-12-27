@@ -13,6 +13,7 @@ import './lib/guard.mjs'
 import fs from 'node:fs'
 import { chromium } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
+import { makeFamily } from './lib/family.mjs'
 import { demoCopy, signedIn } from './lib/session.mjs'
 
 const APP = process.env.APP ?? 'http://localhost:4173'
@@ -22,6 +23,8 @@ const code = process.env.DEMO_CODE
 if (!code) throw new Error('Set DEMO_CODE')
 const { session: parent, visit } = await demoCopy('parent', { code, visit: process.env.VISIT })
 const { session: teen } = await demoCopy('teen', { code, visit })
+// The Learn tip is for a teen who hasn't passed a lesson yet; the demo's Jamie has.
+const fresh = await (await makeFamily()).teenSession()
 
 let fails = 0
 const check = (c, m, extra = '') => { if (!c) fails++; console.log(`${c ? 'PASS' : 'FAIL'} | ${m}${extra && !c ? `\n       ${extra}` : ''}`) }
@@ -58,7 +61,7 @@ const covered = (page, id) => page.evaluate((id) => {
   const el = document.querySelector(`.ft[data-tip="${id}"]`)
   if (!el) return null
   const t = el.getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth
-  const sel = 'button, a[href], input, select, textarea, [role="button"], .row-link, .rows > li, .card.order, .path .node'
+  const sel = 'button, a[href], input, select, textarea, [role="button"], .row-link, .rows > li, .card.order, .courses > li, .nextcard .go'
   return [...document.querySelectorAll(sel)].filter((c) => {
     if (el.contains(c) || c.contains(el) || c.closest('dialog:not([open]), [hidden], [aria-hidden="true"]')) return false
     // The tab bar and fixed headers sit over an in-page tip when it scrolls under them; that's not the tip covering them.
@@ -82,7 +85,7 @@ const covered = (page, id) => page.evaluate((id) => {
   // It now sits in the page at the top (nothing to cover) and its words point at the button.
   const inl = await page.locator('.ft[data-tip="invest"]').evaluate((el) => ({ inline: el.classList.contains('ft-inline'), pos: getComputedStyle(el).position }))
   check(inl.inline && ['static', 'relative'].includes(inl.pos), 'Invest tip sits in the page (not floating over rows)', JSON.stringify(inl))
-  check(/Tap Buy a fund to choose/.test(box?.text ?? ''), `Invest tip names the Invest button: "${box?.text}"`)
+  check(/Tap Invest now to choose/.test(box?.text ?? ''), `Invest tip names the Invest button: "${box?.text}"`)
   const cov = await covered(page, 'invest')
   check(!!cov && cov.length === 0, 'Invest tip covers no button or row (the Milestones row is clear)', JSON.stringify(cov))
   check(await page.evaluate(() => !document.activeElement || document.activeElement === document.body || !document.activeElement.closest('.ft')), 'tip does not take focus')
@@ -155,26 +158,28 @@ const covered = (page, id) => page.evaluate((id) => {
 
 // ------------------------------------------------------------------ 4. teen Learn and Money tips
 {
-  const { ctx, page } = await open(teen, 390, 844, '/teen/learn', { reduced: true })
+  const { ctx, page } = await open(fresh, 390, 844, '/teen/learn', { reduced: true })
   check(await seen(tip(page, 'learn'), 20000), 'teen Learn: first-visit tip shows')
   const lb = await tipBox(page, 'learn')
-  const node = await page.locator('.path .node.cur, .path .node.open').first().boundingBox()
-  check(!!lb && !!node && (lb.y >= node.y + node.height - 1 || lb.b <= node.y + 1), 'Learn tip sits next to the next topic')
+  const node = await page.locator('.nextcard').first().boundingBox()
+  check(!!lb && !!node && (lb.y >= node.y + node.height - 1 || lb.b <= node.y + 1), 'Learn tip sits next to the next lesson')
   check(await page.locator('.ft[data-tip="learn"]').evaluate((el) => getComputedStyle(el).animationName !== 'ft-in'), 'reduced motion: the tip fades, no bounce')
   await page.screenshot({ path: `${SHOTS}/tip-learn-390.png` })
   await tip(page, 'learn').getByRole('button', { name: 'Got it' }).click()
-  await page.goto(`${APP}/teen/money`)
+  await page.goto(`${APP}/teen/learn`)
+  await page.locator('.nextcard').waitFor({ timeout: 20000 })
+  await page.waitForTimeout(1200)
+  check(await page.locator('.ft[data-tip="learn"]').count() === 0, 'teen Learn tip stays hidden once dismissed')
+  await ctx.close()
+}
+{
+  const { ctx, page } = await open(teen, 390, 844, '/teen/money', { reduced: true })
   check(await seen(tip(page, 'money'), 20000), 'teen Money: first-visit tip shows')
   const mb = await tipBox(page, 'money')
   check(!!mb && words(mb.text) <= 15, `Money tip: "${mb?.text}"`)
   await axe(page, 'with a tip showing (teen Money)')
   await page.screenshot({ path: `${SHOTS}/tip-money-390.png` })
   await tip(page, 'money').getByRole('button', { name: 'Got it' }).click()
-  await page.goto(`${APP}/teen/learn`)
-  await page.locator('.path .node').first().waitFor({ timeout: 20000 })
-  await page.waitForTimeout(1200)
-  check(await page.locator('.ft[data-tip="learn"]').count() === 0, 'teen Learn tip stays hidden once dismissed')
-  await page.goto(`${APP}/teen/money`)
   await page.getByRole('button', { name: 'About: How your money gets invested' }).click()
   check(await seen(page.getByRole('dialog', { name: 'How your money gets invested' }).getByRole('heading', { name: 'Words to know' })), 'teen Money ⓘ sheet: "Words to know"')
   await ctx.close()
@@ -182,7 +187,7 @@ const covered = (page, id) => page.evaluate((id) => {
 
 // ------------------------------------------------------------------ 5. every screen size: tips stay inside the screen and cover no button or row
 for (const [w, h] of [[320, 568], [390, 844], [430, 932], [768, 1024], [844, 390], [1280, 800]]) {
-  for (const [who, path, id] of [[parent, '/parent/invest', 'invest'], [parent, '/parent/invest/orders', 'orders'], [teen, '/teen/learn', 'learn'], [teen, '/teen/money', 'money']]) {
+  for (const [who, path, id] of [[parent, '/parent/invest', 'invest'], [parent, '/parent/invest/orders', 'orders'], [fresh, '/teen/learn', 'learn'], [teen, '/teen/money', 'money']]) {
     const { ctx, page } = await open(who, w, h, path)
     const ok = await seen(tip(page, id), 20000)
     await page.waitForTimeout(700)
@@ -213,7 +218,7 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [768, 1024], [844, 390
   check(await te.getByRole('link', { name: 'Earn credits with tasks' }).getAttribute('href') === '/teen/tasks', 'teen activity empty links to Tasks')
   await t.page.screenshot({ path: `${SHOTS}/empty-teen-activity-390.png` })
   await t.ctx.close()
-  // Parent Orders with no orders: the empty state offers "Buy a fund".
+  // Parent Orders with no orders: the empty state offers "Choose a fund".
   const noOrders = async (page) => page.route(/\/rpc\/(orders_page|invest_snapshot|market_snapshot|family_investments)$/, async (route) => {
     try {
       const r = await route.fetch(); const j = await r.json()
@@ -223,8 +228,8 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [768, 1024], [844, 390
   })
   const o = await open(parent, 390, 844, '/parent/invest/orders', { route: noOrders })
   check(await seen(o.page.locator('#orders-empty').getByText('No orders yet'), 20000), 'parent Orders empty: "No orders yet"')
-  check(await o.page.locator('#orders-empty').getByRole('link', { name: 'Buy a fund' }).getAttribute('href') === '/parent/invest/funds', 'Orders empty links to Buy a fund')
-  check(await seen(tip(o.page, 'orders')), 'Orders tip points at "Buy a fund" when there are no orders')
+  check(await o.page.locator('#orders-empty').getByRole('link', { name: 'Choose a fund' }).getAttribute('href') === '/parent/invest/funds', 'Orders empty links to Choose a fund')
+  check(await seen(tip(o.page, 'orders')), 'Orders tip points at "Choose a fund" when there are no orders')
   await o.page.screenshot({ path: `${SHOTS}/empty-orders-390.png` })
   await o.ctx.close()
 }

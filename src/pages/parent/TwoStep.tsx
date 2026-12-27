@@ -96,7 +96,7 @@ export default function ParentTwoStep() {
         setMode(await setupOnce(true))
         return setError(`That set-up had expired, so here is a new QR code. In your authenticator app, delete the old “${APP_NAME}” entry, scan this new code, then enter its 6-digit code.`)
       }
-      return setError(error.code === 'mfa_verification_failed' ? 'That code didn’t match. Codes change every 30 seconds — try the current one.' : errorText(error))
+      return setError(error.code === 'mfa_verification_failed' ? 'That code didn’t match. Codes change every 30 seconds, so try the current one.' : errorText(error))
     }
     pending = null
     if (mode.kind === 'enroll' && role !== 'owner') track('twostep_done', 'parent')

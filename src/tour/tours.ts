@@ -74,7 +74,7 @@ const PARENT: Step[] = [
       {
         on: /^\/parent/, reward: 'seed', wait: 'next',
         text: (c) => c.last.status === 'waiting'
-          ? `It buys ${String(c.last.opens ?? 'when the market opens')} — ${c.teen} sees a seedling now.`
+          ? `It buys ${String(c.last.opens ?? 'when the market opens')}. ${c.teen} sees a seedling now.`
           : `Bought! ${c.teen}'s garden has a new plant.`,
       },
     ],
@@ -135,7 +135,7 @@ const TEEN: Step[] = [
         text: (c) => (c.has('[data-tour="todo"]') ? 'Done it in real life? Tap it, then Mark done.' : `No tasks yet. ${c.parent} adds them for you.`),
         wait: (c) => (c.has('[data-tour="todo"]') ? 'task-submitted' : 'next'),
       },
-      { on: /^\/teen/, text: (c) => `Sent! ${c.parent} will check it — you'll see the credits land.`, wait: 'next', reward: 'check', skip: (c) => c.last.name !== 'task-submitted' },
+      { on: /^\/teen/, text: (c) => `Sent! ${c.parent} will check it, and you'll see the credits land.`, wait: 'next', reward: 'check', skip: (c) => c.last.name !== 'task-submitted' },
     ],
   },
   {

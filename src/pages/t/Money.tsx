@@ -265,7 +265,7 @@ export function TeenActivity() {
     <Flow side="teen" title="Activity" onBack={back}>
       {error && <p className="err" role="alert">{error}</p>}
       {!rows && !error && <p className="loading" role="status">Loading…</p>}
-      {rows?.length === 0 && <Empty icon="orders" title="No activity yet" text={`Every deposit, order and milestone shows up here. Nothing has happened yet — your first plant arrives with your first milestone.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
+      {rows?.length === 0 && <Empty icon="orders" title="No activity yet" text={`Every deposit, order and milestone shows up here. Nothing has happened yet. Your first plant arrives with your first milestone.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
       {rows && rows.length > 0 && (
         <ul className="rows card act" id="teen-activity">
           {rows.map((r) => (

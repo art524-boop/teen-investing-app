@@ -171,6 +171,9 @@ begin
   j := public.lesson_start('c1-curve');
   r := r || pg_temp.res(jsonb_array_length(j -> 'questions') = 10 and j::text not like '%correct%' and j::text not like '%tol%' and j -> 'checked' = '{}' and pg_temp.refused('select 1 from public.question_answers'), 'a check gives ten questions and no answers');
   r := r || pg_temp.res((public.lesson_start('c1-curve') -> 'questions' -> 0 ->> 'id') = (j -> 'questions' -> 0 ->> 'id'), 'coming back carries on with the same questions');
+  perform pg_temp.as_admin();
+  r := r || pg_temp.res(not exists (select 1 from public.modules mo where mo.mix is not null and (select count(*) from public.questions x where x.module_id = mo.id) <> 15), 'every lesson has fifteen questions to draw from');
+  perform pg_temp.as_user(a -> 'teen');
   r := r || pg_temp.res(pg_temp.says('select public.lesson_start(''c2-share'')') like '%opens when you finish the one before%' and pg_temp.refused('select public.scenario_played(''c4-calm'')'), 'the second course is closed until the first is finished');
   r := r || pg_temp.res(pg_temp.says('select public.lesson_finish(''c1-curve'')') like '%Answer every question first%', 'a check can''t be finished half way');
   q := (select e ->> 'id' from jsonb_array_elements(j -> 'questions') e where e ->> 'unit' is null limit 1); ans := (select e -> 'options' ->> 0 from jsonb_array_elements(j -> 'questions') e where e ->> 'id' = q);
@@ -183,6 +186,9 @@ begin
 
   perform pg_temp.fill(t, 'c1-curve', 3); perform pg_temp.as_user(a -> 'teen'); j := public.lesson_finish('c1-curve');
   r := r || pg_temp.res(not (j ->> 'passed')::boolean and (j ->> 'score')::integer = 7 and j ->> 'credit_status' = 'none', '7 of 10 is not a pass and costs nothing');
+  perform pg_temp.as_admin();
+  r := r || pg_temp.res((select count(*) from unnest(private.draw_lesson(t, 'c1-curve')) x where not exists (select 1 from private.quiz_seen s where s.teen_id = t and s.module_id = 'c1-curve' and x = any (s.questions))) = 5, 'trying again brings five new questions');
+  perform pg_temp.as_user(a -> 'teen');
   r := r || pg_temp.res(public.lesson_finish('c1-curve') = j, 'a second tap gets the same result');
   perform public.lesson_start('c1-curve'); perform pg_temp.as_admin(); perform pg_temp.fill(t, 'c1-curve', 2, false); perform pg_temp.as_user(a -> 'teen'); j := public.lesson_finish('c1-curve');
   r := r || pg_temp.res((j ->> 'score')::integer = 8 and (j ->> 'hard')::integer = 0 and not (j ->> 'passed')::boolean, '8 of 10 needs one of the harder questions');

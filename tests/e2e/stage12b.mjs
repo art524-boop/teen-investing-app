@@ -266,47 +266,41 @@ const T = snap.teens[0]
   await ctx.close()
 }
 
-// i. Cash chip on parent Home.
+// i. The cash account on Invest: one row, and its number follows money added and invested.
 {
   const { ctx, p } = await page({}, parent)
-  await p.goto(`${APP}/parent`)
-  const chip = p.locator('#wallet-chip')
+  await p.goto(`${APP}/parent/invest`)
+  const chip = p.locator('.walletchip')
   await chip.waitFor({ timeout: 20000 })
   const inv = await rpcAs(parent, 'invest_snapshot')
-  const free0 = Number(inv.wallets.find((w) => w.teen_id === T.id)?.free_cash ?? 0)
+  const cash = async () => Number((await rpcAs(parent, 'invest_snapshot')).wallets.find((w) => w.teen_id === T.id)?.free_cash ?? 0)
+  const free0 = await cash()
   const fmt = (n) => `$${n.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  await p.waitForFunction((t) => document.querySelector('#wallet-chip')?.textContent?.includes(t), fmt(free0), { timeout: 10000 }).catch(() => {})
-  check((await text(chip)) === `Cash ${fmt(free0)}`, `Home: cash chip "Cash ${fmt(free0)}"`, await text(chip))
-  const pos = await p.evaluate(() => { const c = document.querySelector('#wallet-chip')?.getBoundingClientRect(), n = document.querySelector('.teenbar b')?.getBoundingClientRect(), h = document.querySelector('.hero')?.getBoundingClientRect(); return { beside: !!c && !!n && Math.abs((c.top + c.bottom) / 2 - (n.top + n.bottom) / 2) < 40, above: !!c && !!h && c.bottom <= h.top, tall: c?.height ?? 0 } })
-  check(pos.beside && pos.above && pos.tall >= 44, 'Home: the chip is at the top, beside the teen\'s name, 44px tall', JSON.stringify(pos))
-  // Stage 13 loop 3: the level line has its own line under the name, so a long one ("Level 12 reached ·
-  // waiting for approval") never gets squeezed beside the chip into a column broken mid-word.
-  const bar = await p.evaluate(() => { const b = document.querySelector('.teenbar')?.getBoundingClientRect(), l = document.querySelector('.teenbar .tb-level')?.getBoundingClientRect(); return { bar: Math.round(b?.height ?? 0), line: Math.round(l?.height ?? 0), w: Math.round(l?.width ?? 0) } })
-  check(bar.bar > 0 && bar.bar <= 110 && bar.line <= 42 && bar.w >= 200, 'Home: the teen bar stays compact; the level line is full width, at most two lines', JSON.stringify(bar))
-  check(/cash account/i.test((await chip.getAttribute('aria-label')) ?? ''), 'Home: the chip has a screen-reader label')
-  await shot(p, 'home-wallet-chip')
+  const shows = (n, ms = 10000) => p.waitForFunction((t) => document.querySelector('.walletchip')?.textContent?.includes(t), fmt(n), { timeout: ms }).then(() => true, () => false)
+  check(await shows(free0) && /cash account/i.test((await chip.getAttribute('aria-label')) ?? ''), `Invest: "Cash account ${fmt(free0)} free", with a screen-reader label`, await text(chip))
+  check(((await chip.boundingBox())?.height ?? 0) >= 44, 'Invest: the cash row is at least 44px tall')
   await chip.click()
   const sheet = p.getByRole('dialog', { name: 'Cash account' })
-  check(await seen(sheet), 'tapping the chip opens the cash account')
+  check(await seen(sheet), 'tapping it opens the cash account')
   check(/Withdraw/.test(await text(sheet)) && !/practice/i.test(await text(sheet)), 'the cash account offers Withdraw, no "practice" wording')
-  await shot(p, 'home-wallet-sheet')
-  await p.locator('#wallet-add').click()
+  await shot(p, 'invest-cash-sheet')
+  await sheet.getByRole('button', { name: 'Add money' }).click()
   const add = p.getByRole('dialog', { name: /Add money/ })
   await add.waitFor()
   for (const d of ['2', '5']) await add.getByRole('button', { name: d, exact: true }).click()
   await add.getByRole('button', { name: /^Add \$25/ }).click()
-  await p.waitForFunction((t) => document.querySelector('#wallet-chip')?.textContent?.includes(t), fmt(free0 + 25), { timeout: 10000 }).catch(() => {})
-  check((await text(chip)) === `Cash ${fmt(free0 + 25)}`, 'the chip goes up straight after adding $25', await text(chip))
+  check(await shows(free0 + 25), 'the row goes up straight after adding $25', await text(chip))
   await p.getByRole('button', { name: 'Done', exact: true }).click()
-  // Invested from another phone: the chip follows.
+  // Invested from another phone: the row follows.
   const etf = inv.etfs?.[0]?.code ?? 'EX07'
   await rpcAs(parent, 'invest_now', { p_teen: T.id, p_lines: [{ etf_code: etf, amount: 50 }], p_idempotency_key: `e2e-${Date.now()}` })
-  const after = Number((await rpcAs(parent, 'invest_snapshot')).wallets.find((w) => w.teen_id === T.id)?.free_cash ?? 0)
-  const ok = await p.waitForFunction((t) => document.querySelector('#wallet-chip')?.textContent?.includes(t), fmt(after), { timeout: 15000 }).then(() => true, () => false)
-  check(ok && after === free0 + 25 - 50, 'the chip goes down straight after investing $50', `${await text(chip)} vs ${fmt(after)}`)
-  // Invest keeps its cash account.
-  await p.goto(`${APP}/parent/invest`)
-  check(await seen(p.locator('.walletchip').filter({ hasText: 'free' })), 'Invest still has its cash account')
+  const after = await cash()
+  check(await shows(after, 15000) && after === free0 + 25 - 50, 'the row goes down straight after investing $50', `${await text(chip)} vs ${fmt(after)}`)
+  // Home says who it is about on one short line, and the investments card is near the top.
+  await p.goto(`${APP}/parent`)
+  await p.locator('.teenbar').waitFor()
+  const bar = await p.evaluate(() => Math.round(document.querySelector('.teenbar').getBoundingClientRect().height))
+  check(bar > 0 && bar <= 60, 'Home: the teen bar is one line', String(bar))
   await ctx.close()
 }
 
@@ -320,14 +314,14 @@ const T = snap.teens[0]
   const fit = await p.evaluate(() => ({ sh: document.scrollingElement.scrollHeight, ih: innerHeight, sw: document.scrollingElement.scrollWidth, iw: innerWidth }))
   check(fit.sw <= fit.iw, 'Me has no sideways scroll at 390×844', JSON.stringify(fit))
   const head = await text(p.locator('.me-head'))
-  check(head.includes(T.nickname) && /\d+ of \d+ to Level \d+|waiting for approval/.test(head) && !/credits to Level/.test(head) && await p.locator('.me-head [role=progressbar]').count() <= 1, 'top: avatar, nickname and level progress', head)
+  check(head.includes(T.nickname) && /\d+ of \d+ to Milestone \d+|waiting for approval/.test(head) && !/credits to Milestone/.test(head) && await p.locator('.me-head [role=progressbar]').count() <= 1, 'top: avatar, nickname and milestone progress', head)
   check(await seen(p.getByRole('link', { name: 'Edit avatar and nickname' })), 'top: "Edit" (read as "Edit avatar and nickname")')
   const tiles = await p.getByRole('navigation', { name: 'My numbers' }).getByRole('link').allInnerTexts()
-  check(tiles.length === 3 && /^Level/.test(tiles[0]) && /Badges\s+\d+ of 6/.test(tiles[1]) && /All credits\s+\d+/.test(tiles[2]), `three tiles: ${tiles.map((t) => t.replace(/\s+/g, ' ')).join(' | ')}`)
+  check(tiles.length === 3 && /^Milestone/.test(tiles[0]) && /Badges\s+\d+ of 6/.test(tiles[1]) && /All credits\s+\d+/.test(tiles[2]), `three tiles: ${tiles.map((t) => t.replace(/\s+/g, ' ')).join(' | ')}`)
   const groups = await p.locator('.me-gh').allInnerTexts()
   check(groups.join('|') === 'My progress|My garden|Account|Help', `groups: ${groups.join(', ')}`)
   const rows = (await p.locator('.me-groups li').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim())
-  const want = ['Levels and perks', 'Badges', 'Credits history', 'Garden sign', 'Garden visitors', 'Decorations', 'Garden sounds', 'Username', 'Alerts', 'When I turn 18', 'What your parent can see', 'Log out', 'Take the tour again', 'Help', 'Send feedback']
+  const want = ['Milestones and perks', 'Badges', 'Credits history', 'Garden sign', 'Garden visitors', 'Decorations', 'Garden sounds', 'Username', 'Alerts', 'When I turn 18', 'What your parent can see', 'Log out', 'Take the tour again', 'Help', 'Send feedback']
   check(want.every((w, i) => rows[i]?.startsWith(w)), `rows in order: ${rows.join(' | ')}`)
   check((await text(p.locator('#me-username'))).includes(T.username) && /Forgot PIN\? Ask your parent/.test(await text(p.locator('#me-username'))), 'Account: shows the username and "Forgot PIN? Ask your parent"')
   check(await seen(p.getByRole('switch', { name: 'Garden sounds' })), 'My garden: "Garden sounds" switch')
@@ -339,8 +333,8 @@ const T = snap.teens[0]
 
   // Each row and tile opens its page, with a back arrow to Me.
   for (const [loc, url, marker, label] of [
-    ['#tile-level', '/teen/me/levels', '#levels', 'Level tile → Levels and perks (perk card first)'],
-    ['#row-levels', '/teen/me/levels', '.perk', 'Levels and perks → perk card'],
+    ['#tile-level', '/teen/me/levels', '#levels', 'Milestone tile → Milestones and perks (perk card first)'],
+    ['#row-levels', '/teen/me/levels', '.perk', 'Milestones and perks → perk card'],
     ['#tile-badges', '/teen/me/badges', '.badges', 'Badges tile → Badges'],
     ['#tile-credits', '/teen/me/credits', '#lifetime', 'Credits tile → Credits history (chart)'],
     ['#row-credits', '/teen/me/credits', '#all-credits', 'Credits history → the full list'],
@@ -351,7 +345,7 @@ const T = snap.teens[0]
     check(ok && new URL(p.url()).pathname === url, label, p.url())
     if (url === '/teen/me/levels' && loc === '#tile-level') {
       const order = await p.evaluate(() => { const a = document.querySelector('.perk'), b = document.querySelector('#levels'); return !!a && !!b && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) })
-      check(order, 'Levels and perks: the perk card comes first')
+      check(order, 'Milestones and perks: the perk card comes first')
       await shot(p, 'me-levels')
     }
     if (url === '/teen/me/credits' && loc === '#row-credits') await shot(p, 'me-credits')

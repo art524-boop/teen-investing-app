@@ -28,7 +28,7 @@ export default function MeVisitors() {
   const next = VISITORS.find((v) => !done.has(v.level))
   return (
     <Flow side="teen" title="Garden visitors" onBack={back}>
-      <p className="muted" style={{ marginTop: -6 }}>A new Australian animal comes to stay at each milestone. They're earned with credits from tasks, shout-outs and lessons — never bought.</p>
+      <p className="muted" style={{ marginTop: -6 }}>A new Australian animal comes to stay at each milestone. They're earned with credits from tasks, shout-outs and lessons, never bought.</p>
       {loading ? <div className="card vis-wait" aria-busy="true"><span className="sr-only">Loading visitors…</span></div> : <>
         <h2 className="sec" id="vis-here">{arrived.length ? `In your garden (${arrived.length} of ${VISITORS.length})` : 'No visitors yet'}</h2>
         {arrived.length ? (
@@ -37,7 +37,7 @@ export default function MeVisitors() {
               <li key={v.id} className="row-static vis-row">
                 <Pic id={v.id} />
                 <span className="grow"><b>{v.name}</b>
-                  <span className="muted small">Arrived at Milestone {v.level} — earned with {ms.credits_total} credits</span>
+                  <span className="muted small">Arrived at Milestone {v.level}, earned with {ms.credits_total} credits</span>
                   <span className="muted small">{ms.approved_at ? auDate(sydDay(ms.approved_at)) : ''}{ms.approved_at ? ' · ' : ''}{v.about}</span>
                 </span>
               </li>

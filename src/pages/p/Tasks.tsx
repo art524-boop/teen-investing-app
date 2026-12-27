@@ -323,7 +323,7 @@ export function AddTaskFlow() {
     setBusy(false)
     if (error) { setErr(errorText(error)); return }
     await fam.reload()
-    say(`Task added — ${teen.nickname} can see it now`)
+    say(`Task added. ${teen.nickname} can see it now`)
     tourEvent('task-added')
     close()
     // The form is gone: keyboard and screen-reader users land on the list's heading, not at the top of the page.

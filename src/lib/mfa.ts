@@ -12,7 +12,7 @@ export async function verifyCode(code: string): Promise<string> {
   for (const f of mine) {
     const { error: e } = await supabase.auth.mfa.challengeAndVerify({ factorId: f.id, code })
     if (!e) return ''
-    last = e.code === 'mfa_verification_failed' || /invalid|expired/i.test(e.message) ? 'That code didn’t match. Codes change every 30 seconds — try the current one.' : errorText(e)
+    last = e.code === 'mfa_verification_failed' || /invalid|expired/i.test(e.message) ? 'That code didn’t match. Codes change every 30 seconds, so try the current one.' : errorText(e)
   }
   return last
 }

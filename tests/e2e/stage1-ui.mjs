@@ -9,7 +9,7 @@ import './lib/guard.mjs'
 import { chromium, devices } from '@playwright/test'
 import { createHmac } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
-import { noTour, pauseTour } from './lib/tour.mjs'
+import { declineTour, noTour } from './lib/tour.mjs'
 
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
 const PW = process.env.E2E_PASSWORD
@@ -77,15 +77,12 @@ try {
   await p2.close()
   await p.getByLabel(/6-digit code/).fill(totp(secret))
   await p.getByRole('button', { name: 'Continue' }).click()
-  // Stage 12: first sign-in starts the guided tour on the real screens (the old 3-card intro is
-  // no longer shown first). This test is not about the tour: pause it (resume it from Help).
-  await pauseTour(p, 'parent', check)
-  check(new URL(p.url()).pathname !== '/parent/intro', 'first sign-in goes to the tour, not the old intro cards', p.url())
-  // Stage 13: a brand-new family (no teen yet) meets the tour, not the PIN offer (that comes at a later full log-in).
-  check(!(await p.getByRole('heading', { name: 'Set a PIN for this phone' }).isVisible()), 'a brand-new family is not asked to set a parent PIN before the tour')
-  if (new URL(p.url()).pathname !== '/parent') await p.goto(`${APP}/parent`)
+  // Stage 16: the first sign-in lands on the welcome: three steps, and one button for the first of them.
   await p.getByRole('heading', { name: /^Welcome, Sam/ }).waitFor()
-  check(await seen(p.locator('#setup-checklist')) && (await p.locator('.checklist li').count()) === 6, 'authenticator code accepted, parent lands on the 6-step checklist')
+  check(new URL(p.url()).pathname === '/parent' && (await p.locator('.steps3 li').count()) === 3 && await seen(p.locator('#welcome-add')), 'authenticator code accepted, parent lands on the three-step welcome', p.url())
+  await noTour(p, 'parent', check, 1500)
+  // A brand-new family (no teen yet) isn't offered a PIN (that comes at a later full log-in).
+  check(!(await p.getByRole('heading', { name: 'Set a PIN for this phone' }).isVisible()), 'a brand-new family is not asked to set a parent PIN first')
 
   // Log out and back in: should ask for the code, not set-up again
   await p.getByRole('button', { name: 'Account menu' }).click()
@@ -106,15 +103,24 @@ try {
   check(true, 'second sign-in lands on Home')
   await noTour(p, 'parent', check)
 
-  // Add a teen (checklist step 1)
-  await p.getByRole('button', { name: 'Show me: Add your teen' }).waitFor()
-  await p.goto(`${APP}/parent/add-teen`) // "Show me" would restart the tour; add the teen by hand
+  // Look around first, leave, and come back: nobody is sent back to the welcome.
+  await p.locator('#look-around').click()
+  check(await seen(p.locator('#home-ways')) && (await p.locator('#home-ways li').count()) === 3 && (await p.locator('ol.courses > li').count()) === 6, '"Look around first": a Home with the three ways to invest and the six courses')
+  await p.reload()
+  check(await seen(p.locator('#home-ways')) && (await p.locator('.welcome').count()) === 0, 'after a reload it is still Home, not the welcome')
+
+  // Add a teen (step 1): two boxes, and each is needed
+  await p.locator('#welcome-add').click()
   await p.getByLabel('Nickname').fill('Zoe')
   await p.getByRole('button', { name: '15' }).click()
   await p.getByRole('button', { name: 'Owl' }).click()
   await p.getByRole('button', { name: /Add teen and get invite code/ }).click()
-  check(await seen(p.getByRole('alert').filter({ hasText: 'tick the box' })), 'consent tick is required')
-  await p.getByLabel(/parent or guardian/).check()
+  check(await seen(p.getByRole('alert')) && await seen(p.getByRole('heading', { name: 'Add a teen' })), 'both boxes are needed: none ticked')
+  await p.locator('#is-guardian').check()
+  await p.getByRole('button', { name: /Add teen and get invite code/ }).click()
+  await p.waitForTimeout(400)
+  check(await seen(p.getByRole('alert')) && await seen(p.getByRole('heading', { name: 'Add a teen' })), 'both boxes are needed: only the first ticked')
+  await p.locator('#agree-details').check()
   await shot(p, '04-add-teen')
   await p.getByRole('button', { name: /Add teen and get invite code/ }).click()
   await p.getByRole('heading', { name: 'Zoe is added' }).waitFor()
@@ -123,9 +129,10 @@ try {
   check(await seen(p.getByRole('button', { name: 'Copy code' })) && await seen(p.getByText(/Expires/)), 'copy button and expiry shown')
   await shot(p, '05-invite-code')
   await p.getByRole('link', { name: 'Done' }).click()
-  check(await seen(p.locator('.checklist li.done', { hasText: 'Add your teen' })), 'checklist: "Add your teen" ticked')
-  await p.getByRole('button', { name: 'Skip the list and show Home' }).click()
-  check(await seen(p.getByText("Zoe hasn't joined yet")), 'Home → Needs you says Zoe has not joined yet')
+  check(await seen(p.locator('#steps-card .steps3 li.done', { hasText: 'Add your teen' })), 'Home: "Add your teen" ticked')
+  await p.locator('#steps-card').getByRole('button', { name: 'Hide this' }).click()
+  await p.reload()
+  check(await seen(p.locator('#waiting-for-you', { hasText: 'Zoe hasn’t joined yet' })) && (await p.locator('#steps-card').count()) === 0, 'Home: "Zoe hasn’t joined yet" is waiting at the top, and the steps stay hidden')
   await p.goto(`${APP}/parent/teens`)
   check(await seen(p.getByText('Not joined yet')), 'Your teens lists Zoe as not joined yet')
   // Stage 13 loop 3: the PIN offer is decided once per log-in. Adding the first teen and then reloading
@@ -152,7 +159,7 @@ try {
   await t.getByLabel('Enter your PIN again').fill('580274')
   await shot(t, '07-teen-pin')
   await t.getByRole('button', { name: 'Join' }).click()
-  await pauseTour(t, 'teen', check) // Stage 12: a new teen gets the guided tour
+  await declineTour(t, 'teen', check)
   await t.getByRole('heading', { name: "Zoe's garden" }).waitFor()
   check(await seen(t.getByRole('navigation', { name: 'Main' })) && (await t.getByRole('navigation', { name: 'Main' }).getByRole('link').count()) === 4, "teen lands on the garden home (\"Zoe's garden\", four tabs)")
   await shot(t, '08-garden')

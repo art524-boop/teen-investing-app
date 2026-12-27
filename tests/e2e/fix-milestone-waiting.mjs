@@ -92,7 +92,7 @@ try {
       const { ctx, page } = await open(teen, '/teen', status, { before: (id) => localStorage.setItem(`celebrated:${id}`, JSON.stringify(['seen-before'])) })
       const seen = await page.waitForFunction(() => {
         const t = document.body.innerText.replace(/\s+/g, ' ')
-        const i = t.indexOf('Level 1 approved!')
+        const i = t.indexOf('Milestone 1 approved!')
         if (i >= 0) return t.slice(i, i + 200)
         const buttons = document.querySelectorAll('[role="dialog"] button')
         if (buttons.length) buttons[buttons.length - 1].click()

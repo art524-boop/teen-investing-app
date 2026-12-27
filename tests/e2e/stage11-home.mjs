@@ -73,11 +73,11 @@ const layout = (page) => page.evaluate(() => {
   const jt = (await jar.textContent()) ?? ''
   const tabs = page.getByRole('navigation').filter({ has: page.getByRole('link', { name: /Garden/ }) }).first()
   const jb = await jar.boundingBox(), tb = await tabs.boundingBox()
-  // A copy whose next level is already earned shows "Level N reached · waiting for <parent>" instead of the count.
-  check((/\d+ of \d+/.test(jt) && /to Level \d/.test(jt)) || /Level \d+ reached[\s\S]*waiting for \S/.test(jt), `seed jar: "${jt.replace(/\s+/g, ' ').trim()}"`)
+  // A copy whose next level is already earned shows "Milestone N reached · waiting for <parent>" instead of the count.
+  check((/\d+ of \d+/.test(jt) && /to Milestone \d/.test(jt)) || /Milestone \d+ reached[\s\S]*waiting for \S/.test(jt), `seed jar: "${jt.replace(/\s+/g, ' ').trim()}"`)
   check(!!jb && !!tb && jb.x < 120 && jb.y + jb.height <= tb.y + 1, 'seed jar bottom-left, above the tab bar')
   const names = await tabs.getByRole('link').evaluateAll((els) => els.map((e) => /Garden|Tasks|Learn|Money/.exec(e.textContent ?? '')?.[0] ?? e.textContent))
-  check(names.join() === 'Garden,Tasks,Learn,Money', `tab bar: ${names.join(' · ')}`)
+  check(names.join() === 'Garden,Learn,Tasks,Money', `tab bar: ${names.join(' · ')}`)
   const tabBg = await tabs.evaluate((el) => getComputedStyle(el).backgroundColor)
   const alpha = Number(/rgba?\([^)]*,\s*([\d.]+)\)$/.exec(tabBg)?.[1] ?? 1)
   check(alpha < 1, `tab bar is see-through (${tabBg})`)

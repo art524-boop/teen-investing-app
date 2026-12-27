@@ -55,7 +55,7 @@ try {
     const plants = await page.locator('ul.rows .row-link svg.fplant').count()
     check(rows >= 6 && plants === rows, `fund list: every fund shows its plant (${plants}/${rows})`)
     const exp = page.locator('#how-now')
-    check(/Buy a fund once, with money from the cash account\./.test(await exp.innerText()), 'Invest now: one plain sentence at the top')
+    check(/One amount, whenever you decide\./.test(await exp.innerText()), 'Invest now: one plain sentence at the top')
     await page.screenshot({ path: `${SHOTS}/a1-fund-picker.png` })
     await exp.getByRole('button', { name: 'How this works' }).click()
     const sh = page.getByRole('dialog', { name: 'How Invest now works' })
@@ -206,7 +206,7 @@ try {
     await page.getByRole('button', { name: /Confirm/ }).click()
     const msg = await page.locator('#order-problem').innerText({ timeout: 15000 }).catch(() => '')
     check(re.test(msg.trim()), `failed order (${what}): calm and says nothing was bought ("${msg.trim().split('\n')[0].slice(0, 90)}")`)
-    if (what === 'wallet too short') check(await page.locator('#order-problem').getByRole('button', { name: 'Add money' }).isVisible(), 'failed order (cash too short): offers "Add e money"')
+    if (what === 'wallet too short') check(await page.locator('#order-problem').getByRole('button', { name: 'Add money' }).isVisible(), 'failed order (cash too short): offers "Add money"')
     check(await page.locator('h1').innerText() === 'Check and confirm' && await page.locator('.confetti').count() === 0, `failed order (${what}): stays on the review, no celebration`)
     if (what === 'no connection') await page.screenshot({ path: `${SHOTS}/a6-failed-offline.png` })
     await ctx.close()
@@ -214,8 +214,8 @@ try {
 
   // ------------------------------------------------------------------ C2 + C3: steady plan and milestones explained; Show me saves nothing
   for (const [path, id, sentence, title, show] of [
-    ['/parent/invest/steady', 'steady', /^Adds the same amount on a schedule and invests it automatically\.$/, 'How the steady plan works', 'Show me how it builds up'],
-    ['/parent/invest/milestones', 'milestones', new RegExp(`^Invests a set amount each time ${T.nickname} earns enough credits\\.$`), 'How milestones work', 'See how a level works'],
+    ['/parent/invest/steady', 'steady', /^The same amount, on a schedule\.$/, 'How the steady plan works', 'Show me how it builds up'],
+    ['/parent/invest/milestones', 'milestones', new RegExp(`^A set amount, each time ${T.nickname} earns it\\.$`), 'How milestones work', 'See how a milestone works'],
   ]) {
     const writes = []
     const { ctx, page } = await open(parent, path, { route: (c) => c.route(/rpc\/(save_|approve_|invest_now|request_deposit|cancel_)/, (r) => { writes.push(r.request().url()); return r.continue() }) })
