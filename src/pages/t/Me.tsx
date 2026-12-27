@@ -1,8 +1,8 @@
 // Teen Me (via the avatar), Stage 12b: a short menu that fits on one phone screen, and a page for
 // each part. Nothing was removed, only regrouped:
 //   top: avatar, nickname, level progress, Edit (avatar and nickname)
-//   tiles: Level, Badges (x of y), Credits all time — each opens its page
-//   My progress: Levels and perks · Badges · Credits history (chart + full list)
+//   tiles: Milestone, Badges (x of y), Credits all time — each opens its page
+//   My progress: Milestones and perks · Badges · Credits history (chart + full list)
 //   My garden: Garden name · Garden visitors (Stage 13) · Decorations (the garden's ✎ Arrange) · Garden sounds
 //   Account: username, "Forgot PIN? Ask your parent" · Privacy · Log out
 //   Help: Take the tour again · Help · Send feedback
@@ -93,14 +93,14 @@ export default function Me() {
         <div className="grow">
           <b className="name">{me.nickname}</b>
           {invLoading ? <span className="muted one" aria-hidden="true" id="me-level-loading"><span className="skel in" style={{ width: 130 }} /></span>
-            : <span className="muted one">{st.pending ? `Level ${st.pending.level} · waiting for approval` : `${have} of ${st.z} to Level ${n + 1}`}</span>}
-          {invLoading ? <span className="me-bar" aria-hidden="true" /> : !st.pending && <span className="me-bar" role="progressbar" aria-label={`Progress to Level ${n + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={have} aria-valuetext={`${have} of ${st.z} credits`}><span style={{ width: `${st.z ? (have / st.z) * 100 : 0}%` }} /></span>}
+            : <span className="muted one">{st.pending ? `Milestone ${st.pending.level} · waiting for approval` : `${have} of ${st.z} to Milestone ${n + 1}`}</span>}
+          {invLoading ? <span className="me-bar" aria-hidden="true" /> : !st.pending && <span className="me-bar" role="progressbar" aria-label={`Progress to Milestone ${n + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={have} aria-valuetext={`${have} of ${st.z} credits`}><span style={{ width: `${st.z ? (have / st.z) * 100 : 0}%` }} /></span>}
         </div>
         <Link className="b sm" to="/teen/me/edit" id="me-edit">Edit<span className="sr-only"> avatar and nickname</span></Link>
       </div>
 
       <nav className="me-tiles" aria-label="My numbers">
-        <Link className="me-tile" to="/teen/me/levels" id="tile-level"><span className="lbl">Level</span><b>{levelNow}</b><span className="muted small">see the perks</span></Link>
+        <Link className="me-tile" to="/teen/me/levels" id="tile-level"><span className="lbl">Milestone</span><b>{levelNow}</b><span className="muted small">see the perks</span></Link>
         <Link className="me-tile" to="/teen/me/badges" id="tile-badges"><span className="lbl">Badges</span><b>{g.snap ? `${earnedN} of ${BADGES.length}` : '…'}</b><span className="muted small">earned</span></Link>
         <Link className="me-tile" to="/teen/me/credits" id="tile-credits"><span className="lbl">All credits</span><b>{loaded ? lifetime : '…'}</b><span className="muted small">earned so far</span></Link>
       </nav>
@@ -109,7 +109,7 @@ export default function Me() {
         <section aria-labelledby="g-prog">
           <h2 className="me-gh" id="g-prog">My progress</h2>
           <ul className="rows card me-rows">
-            <Row to="/teen/me/levels" id="row-levels" pic="level">Levels and perks</Row>
+            <Row to="/teen/me/levels" id="row-levels" pic="level">Milestones and perks</Row>
             <Row to="/teen/me/badges" pic="party">Badges</Row>
             <Row to="/teen/me/credits" id="row-credits" pic="task">Credits history</Row>
           </ul>
@@ -151,7 +151,7 @@ export default function Me() {
   )
 }
 
-/* ------------------------------------------------------------------ Levels and perks */
+/* ------------------------------------------------------------------ Milestones and perks */
 export function MeLevels() {
   const me = useMe()
   const fam = useFamily()
@@ -160,23 +160,22 @@ export function MeLevels() {
   const inv = useInvest()
   const { orders } = inv
   if (!me) return <TeenLoading />
-  if (!inv.loaded || fam.loading) return <Flow side="teen" title="Levels and perks" onBack={back}>{inv.error && !inv.loading ? <LoadProblem retry={inv.reload} /> : <RowsLoading id="levels-loading" label="Loading your levels…" />}</Flow>
-  const nextTopic = fam.topics.find((t) => t.unlock_level === st.done.length + 1)
+  if (!inv.loaded || fam.loading) return <Flow side="teen" title="Milestones and perks" onBack={back}>{inv.error && !inv.loading ? <LoadProblem retry={inv.reload} /> : <RowsLoading id="levels-loading" label="Loading your milestones…" />}</Flow>
   return (
-    <Flow side="teen" title="Levels and perks" onBack={back}>
+    <Flow side="teen" title="Milestones and perks" onBack={back}>
       <section className="card perk"><Pic n="gift" size={56} /><div><div className="lbl">Your next perk</div><b>{st.perk || `Ask ${fam.parentName} to set one`}</b></div></section>
       <section className="card" aria-labelledby="lv-h" id="levels">
-        <h2 className="h3" id="lv-h">Levels</h2>
+        <h2 className="h3" id="lv-h">Milestones</h2>
         <ol className="timeline">
           {st.done.map((m) => (
-            <li key={m.id} className="done"><span className="tl-dot" aria-hidden="true"><Icon n="check" size={14} /></span><span><b>Level {m.level}</b><span className="muted">Reached {auDate(sydDay(m.reached_at))} · {money(Number(m.amount))} {milestoneMoneyWord(m, orders)}{m.perk ? ` · ${m.perk}` : ''}</span></span></li>
+            <li key={m.id} className="done"><span className="tl-dot" aria-hidden="true"><Icon n="check" size={14} /></span><span><b>Milestone {m.level}</b><span className="muted">Reached {auDate(sydDay(m.reached_at))} · {money(Number(m.amount))} {milestoneMoneyWord(m, orders)}{m.perk ? ` · ${m.perk}` : ''}</span></span></li>
           ))}
-          {st.pending && <li className="cur"><span className="tl-dot" aria-hidden="true" /><span><b>Level {st.pending.level} reached</b><span className="muted">Waiting for {fam.parentName} to approve · {money(Number(st.pending.amount))} to invest</span></span></li>}
-          {!st.pending && <li className="cur"><span className="tl-dot" aria-hidden="true" /><span><b>Level {st.done.length + 1}</b><span className="muted">{Math.min(st.credits, st.z)} of {st.z} credits · {money(st.z)} invested when you reach it{nextTopic ? ` · unlocks ${nextTopic.title}` : ''}</span></span></li>}
-          <li className="lock"><span className="tl-dot" aria-hidden="true" /><span><b>Level {st.done.length + 2}</b><span className="muted">After that · {st.z} more credits</span></span></li>
+          {st.pending && <li className="cur"><span className="tl-dot" aria-hidden="true" /><span><b>Milestone {st.pending.level} reached</b><span className="muted">Waiting for {fam.parentName} to approve · {money(Number(st.pending.amount))} to invest</span></span></li>}
+          {!st.pending && <li className="cur"><span className="tl-dot" aria-hidden="true" /><span><b>Milestone {st.done.length + 1}</b><span className="muted">{Math.min(st.credits, st.z)} of {st.z} credits · {money(st.z)} invested when you reach it</span></span></li>}
+          <li className="lock"><span className="tl-dot" aria-hidden="true" /><span><b>Milestone {st.done.length + 2}</b><span className="muted">After that · {st.z} more credits</span></span></li>
         </ol>
       </section>
-      <p className="hint">Each level invests {money(st.z)}, the milestone amount your parent chooses. It comes from the cash account: a level decides when that money is invested. It isn’t extra money.</p>
+      <p className="hint">Each milestone invests {money(st.z)}, the amount your parent chooses. It comes from the cash account: a milestone decides when that money is invested. It isn’t extra money.</p>
     </Flow>
   )
 }

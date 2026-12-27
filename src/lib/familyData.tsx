@@ -4,7 +4,7 @@ import { useAuth } from './auth'
 import { errorText } from './api'
 import { clearPhone } from './device'
 import { dataArrived, offline } from './net'
-import { bumpLive, clearCache, loadReference } from './cache'
+import { bumpLive, clearCache } from './cache'
 import type { RealtimePostgresChangesPayload } from '@supabase/realtime-js'
 
 export type Proof = 'none' | 'note' | 'check-in'
@@ -18,30 +18,18 @@ export interface TeenLite {
   locked_until: string | null
   login_rests_until?: string | null
   unlocked_level: number
+  /** The level their milestones had reached when courses began to open by learning (private.learn_level). */
+  learn_level?: number
   created_at: string
   /** The teen's own few words on the garden sign. */
   goal?: string | null
   /** 16 and up: a plainer, Money-first home. */
   simple_home?: boolean
 }
-export interface Topic {
-  id: number
-  sort_order: number
-  title: string
-  unlock_level: number
-}
-export interface Module {
-  id: string
-  topic_id: number
-  sort_order: number
-  title: string
-  minutes: number
-  key_points: string[]
-  /** What a first pass gives in this family: 3, 5 or 10. */
-  credits: number
-  /** One question for the family to talk about after the lesson. */
-  talk?: string | null
-}
+/** A lesson a parent has passed (the family sees that, not the score). */
+export interface ParentLesson { module_id: string; parent_id: string; passed_at: string | null }
+/** Something a teen sent their parent to talk about: a lesson in their own words, or a money question. */
+export interface Talk { id: string; teen_id: string; kind: 'explain' | 'question'; ref: string; title: string; body: string | null; created_at: string; seen_at: string | null }
 export interface Progress {
   teen_id: string
   module_id: string
@@ -126,9 +114,9 @@ interface FamilyData {
   shoutouts: Shoutout[]
   ledger: LedgerRow[]
   balances: Record<string, number>
-  topics: Topic[]
-  modules: Module[]
   progress: Progress[]
+  parentLessons: ParentLesson[]
+  talks: Talk[]
   /** families.module_auto_credit: module credits given automatically on a first pass. */
   autoModuleCredit: boolean
   /** families.lesson_credits: what a first pass gives from now on. */
@@ -164,6 +152,7 @@ interface Snapshot {
   general_info_ack_at?: string | null
   teens: TeenLite[]; tasks: Task[]; submissions: Submission[]; ideas: Idea[]; shoutouts: Shoutout[]
   ledger: LedgerRow[]; balances: Record<string, number>; progress: Progress[]
+  parent_lessons?: ParentLesson[]; talks?: Talk[]
 }
 
 /** Upsert or remove one row from a Realtime change; null when it can't be applied (then refetch). */
@@ -207,7 +196,8 @@ function applyChange(s: State, table: Table, p: RealtimePostgresChangesPayload<R
     case 'teens': {
       if (p.eventType !== 'UPDATE') return null // a teen added or removed: refetch
       const v = patch(s.teens as unknown as Row[], p, byId, only(['id', 'nickname', 'age_band', 'avatar', 'username', 'locked_until', 'login_rests_until', 'unlocked_level', 'created_at', 'goal', 'simple_home']))
-      return v && { ...s, teens: v as unknown as TeenLite[] }
+      // learn_level isn't a column: keep what the family's data said.
+      return v && { ...s, teens: (v as unknown as TeenLite[]).map((t) => ({ ...t, learn_level: t.learn_level ?? s.teens.find((x) => x.id === t.id)?.learn_level })) }
     }
     case 'credit_ledger': {
       if (p.eventType !== 'INSERT') return null // the ledger is append-only; anything else: refetch
@@ -253,7 +243,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
       // app_metadata.demo (set by the demo-login server function).
       isDemo: b.isDemo ?? (!!session?.user.email?.endsWith('@demo.invalid') || session?.user.app_metadata?.demo === true),
       tasks: [], submissions: [],
-      ideas: [], shoutouts: [], ledger: [], balances: {}, topics: [], modules: [], progress: [], autoModuleCredit: true, lessonCredits: 3, sideBySide: false, generalInfoAckAt: null,
+      ideas: [], shoutouts: [], ledger: [], balances: {}, progress: [], parentLessons: [], talks: [], autoModuleCredit: true, lessonCredits: 3, sideBySide: false, generalInfoAckAt: null,
     }
   })
   const seenKey = `seenDecisions:${userId}`
@@ -274,11 +264,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
     loading.current++
     try {
       const started = liveSeq.current
-      // One call for the family (family_snapshot) plus reference data, fetched once per app start.
-      const [ref, snap] = await Promise.all([
-        loadReference().then((r) => ({ r, e: null }), (e: unknown) => ({ r: null, e })),
-        supabase.rpc('family_snapshot'),
-      ])
+      const snap = await supabase.rpc('family_snapshot') // one call for the whole family
       if (liveSeq.current !== started && tries < 3) return load(tries + 1)
       const flags = (snap.data as Snapshot | null)?.flags
       // The family was deleted (on another phone): sign this one out too.
@@ -288,8 +274,8 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
         window.location.replace('/?deleted=1')
         return
       }
-      const err = snap.error ?? (ref.e as { message?: string } | null)
-      if (err || !ref.r || !snap.data) {
+      const err = snap.error
+      if (err || !snap.data) {
         // Offline, the line at the top already says how old this is: keep showing it.
         setState((s) => (offline() && s.loaded ? { ...s, loading: false } : { ...s, loading: false, error: errorText(err ?? { message: 'Could not load.' }) }))
         return
@@ -311,9 +297,9 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
         shoutouts: d.shoutouts,
         ledger: d.ledger,
         balances: Object.fromEntries(Object.entries(d.balances).map(([k, v]) => [k, Number(v)])),
-        topics: ref.r.topics,
-        modules: d.lesson_credits ? ref.r.modules.map((m) => ({ ...m, credits: d.lesson_credits! })) : ref.r.modules,
         progress: d.progress,
+        parentLessons: d.parent_lessons ?? [],
+        talks: d.talks ?? [],
         autoModuleCredit: d.module_auto_credit ?? true,
         lessonCredits: d.lesson_credits ?? 3,
         sideBySide: !!d.show_side_by_side,
@@ -430,11 +416,3 @@ export function useFamily(): FamilyData {
 export function latestSubmission(subs: Submission[], taskId: string): Submission | undefined {
   return subs.find((s) => s.task_id === taskId) // list is newest first
 }
-
-/** The topic a teen is working on: the first open topic with an unpassed module, else the last open one. */
-export function currentTopic(teen: TeenLite, topics: Topic[], modules: Module[], progress: Progress[]): Topic | undefined {
-  const open = topics.filter((t) => t.unlock_level <= teen.unlocked_level)
-  const passed = (m: Module) => progress.some((p) => p.teen_id === teen.id && p.module_id === m.id && p.passed_at)
-  return open.find((t) => modules.filter((m) => m.topic_id === t.id).some((m) => !passed(m))) ?? open[open.length - 1]
-}
-

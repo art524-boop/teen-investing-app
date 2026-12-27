@@ -19,7 +19,7 @@ export interface Term {
 
 export const GLOSSARY: Term[] = [
   { id: 'etf', word: 'ETF (exchange-traded fund)', text: 'A fund that holds many shares or bonds at once and trades on the stock exchange. Buying one spreads the money across everything inside it.', note: true },
-  { id: 'milestone', word: 'Milestone', text: 'A parent sets an amount (at least $100, no upper limit) and the teen needs that many credits to reach the next level. When the parent approves, that amount is invested from the cash account. It decides when that money is invested; it isn’t extra money.' },
+  { id: 'milestone', word: 'Milestone', text: 'A parent sets an amount (at least $100, no upper limit) and the teen needs that many credits to reach it. When the parent approves, that amount is invested from the cash account. It decides when that money is invested; it isn’t extra money.' },
   { id: 'steady', word: 'Steady plan', text: 'The parent sets an amount, how often (weekly, fortnightly or monthly), the split between funds and an auto-invest amount (at least $100). On the due day at 9 am Sydney time the amount is added, and it is invested once the auto-invest amount is reached.' },
   { id: 'market', word: 'Market hours', text: '10 am to 4 pm Sydney time, Monday to Friday, except public holidays. Orders placed outside those hours wait for the next open.' },
   { id: 'credits', word: 'Credits and dollars', text: 'Credits are points, not money. Each credit stands for $1 of the milestone amount the parent chooses; they come from tasks, shout-outs and lessons, and there’s no cap.' },

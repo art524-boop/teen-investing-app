@@ -149,7 +149,7 @@ export default function Owner() {
             <div><span>Deletions</span><b>{stats.deletions}</b></div>
             <div><span>Steady plan</span><b>{stats.families_steady_plan}</b></div>
             <div><span>Invest now</span><b>{stats.families_invest_now}</b></div>
-            <div><span>Modules / teen</span><b>{stats.modules_passed_per_teen ?? '—'}</b></div>
+            <div><span>Lessons / teen</span><b>{stats.modules_passed_per_teen ?? '—'}</b></div>
             <div><span>Decision time</span><b>{stats.avg_decision_hours != null ? `${stats.avg_decision_hours} h` : '—'}</b></div>
             <div><span>Feedback (open)</span><b>{stats.feedback_total} ({stats.feedback_open})</b></div>
             <div><span>Errors 7 days</span><b>{stats.errors_7d}</b></div>

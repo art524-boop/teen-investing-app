@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { priceHistory, useCached } from '../../lib/cache'
 import { useFamily } from '../../lib/familyData'
+import { learning, lessonPath, stepById, teenPassed } from '../../courses/index'
 import { useInvest } from '../../lib/investData'
 import { FREQ, buying, money, signed, sydDate, units as fmtUnits } from '../../lib/invest'
 import { FLORA } from '../../lib/garden'
@@ -62,7 +63,7 @@ export default function Money() {
   // Stage 13: the total split by where it came from (milestones, steady plan, extras from the parent).
   const parts = useMemo(() => {
     const px = (code: string) => inv.holdings.find((h) => h.teen_id === teenId && h.etf_code === code)?.price ?? inv.quotes[code]?.price ?? 0
-    return splitBySource(inv.sources, teenId, px, fam.parentName, { total: pf.value })
+    return splitBySource(inv.sources, teenId, px, { total: pf.value })
   }, [inv.orders, inv.holdings, inv.quotes, teenId, fam.parentName, pf.value])
   // Until the numbers arrive, grey placeholders — never "No funds yet" or $0.00 for a moment.
   const fundsLoading = !ti.data && !ti.error
@@ -201,8 +202,7 @@ export function TeenFund() {
   }, [all, f, inv.orders, teenId, code])
   const sales = inv.orders.filter((o) => o.teen_id === teenId && o.kind === 'sell' && o.status === 'filled' && o.filled_at && o.lines.some((l) => l.etf_code === code))
   if (ti.data && !f) return <Navigate to="/teen/money" replace />
-  const mod = fam.modules.find((m) => m.id === f?.learn_module)
-  const modOpen = !!mod && (fam.topics.find((t) => t.id === mod.topic_id)?.unlock_level ?? 99) <= (me?.unlocked_level ?? 0)
+  const les = stepById(f?.learn_module), learn = learning(teenPassed(teenId, fam.progress), me?.learn_level ?? 0), lesOpen = !!les && learn.courses[les.course - 1].open
   const stage = g.snap?.state.plants.find((p) => p.category === f?.category)?.stage ?? 2
   return (
     <Flow side="teen" title={f?.short_name ?? 'Fund'} onBack={back}>
@@ -224,10 +224,10 @@ export function TeenFund() {
           <div><span>Ups and downs</span><b className="row gap">{f.risk}{cat && <Info title={`How ${cat.title.toLowerCase()} move`} terms={['etf', 'diversification']}><p>{RISK_WORDS[f.risk]}</p><p>{cat.purpose}</p><p>{cat.moves}</p></Info>}</b></div>
           <div><span>Held for</span><b>{heldFor(f.first_bought)}</b></div>
           <div><span>Units</span><b>{fmtUnits(f.units)}</b></div>
-          <div className="wide"><span>Where it came from</span><b className="norm">{sourceText(f.sources).replace('Your parent', fam.parentName) || '—'}</b></div>
+          <div className="wide"><span>Where it came from</span><b className="norm">{sourceText(f.sources) || '—'}</b></div>
           <div className="wide"><span>Yearly fee</span><b className="norm">{feeWords(f.fee)}</b></div>
         </div>
-        {mod && <Link className="row-link card" style={{ marginTop: 12 }} to={`/teen/learn/m/${mod.id}`}><span className="ri"><Icon n="learn" size={20} /></span><span className="grow"><b>Lesson: {mod.title}</b><span className="muted one">{modOpen ? 'Learn how funds like this work' : 'Read the key points now'}</span></span><Icon n="chev" size={18} /></Link>}
+        {les && <Link className="row-link card" style={{ marginTop: 12 }} to={lessonPath(learn, les.id)}><span className="ri"><Icon n="learn" size={20} /></span><span className="grow"><b>Lesson: {les.title}</b><span className="muted one">{lesOpen ? 'Learn how funds like this work' : `In course ${les.course}`}</span></span><Icon n="chev" size={18} /></Link>}
         <p className="hint">Price for {auDate(f.price_date)}: {money(f.price)} a unit. One price per trading day. Past performance is not a reliable indicator of future performance.</p>
       </>}
       <Disclaimer />

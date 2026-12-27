@@ -30,7 +30,7 @@ export const mission=(t)=>`<div class="mission" id="mission"><svg width="24" hei
 export function done(t){const m=$('#mission');if(!m||m.classList.contains('ok'))return;m.classList.add('ok');
   $('svg',m).innerHTML='<circle cx="12" cy="12" r="11" fill="#237a3c"/><path d="M7 12.500l3.300 3.300L17 9" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>';
   $('b',m).textContent='You found it';$('span',m).textContent=t;}
-export const sweep=(fn)=>{if(still())return fn(1);const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/1300);fn(1-(1-k)**3);if(k<1&&$('#stage-live'))requestAnimationFrame(f)};requestAnimationFrame(f)};
+export const sweep=(fn)=>{if(still())return fn(1);const t0=performance.now(),mine=root;const f=t=>{if(root!==mine)return;const k=Math.max(0,Math.min(1,(t-t0)/1300));fn(1-(1-k)**3);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}; // stops when the learner moves on
 
 /* The maths, kept apart from the drawing so it can be tested */
 export const grow=(p,r,n)=>p*(1+r)**n;

@@ -213,8 +213,8 @@ export function Bell({ to }: { to: string }) {
   return <Link to={to} className="icon-btn bell" id="alerts-open" aria-label={n ? `Alerts, ${n} new` : 'Alerts'}><Icon n="bell" />{n > 0 && <span className="dot" aria-hidden="true" data-n={n > 9 ? '9+' : n} />}</Link>
 }
 
-const PARENT_TABS = [['/parent', 'Home', 'home'], ['/parent/tasks', 'Tasks', 'tasks'], ['/parent/invest', 'Invest', 'invest'], ['/parent/activity', 'Activity', 'activity']]
-const TEEN_TABS = [['/teen', 'Garden', 'garden'], ['/teen/tasks', 'Tasks', 'tasks'], ['/teen/learn', 'Learn', 'learn'], ['/teen/money', 'Money', 'money']]
+const PARENT_TABS = [['/parent', 'Home', 'home'], ['/parent/learn', 'Learn', 'learn'], ['/parent/tasks', 'Tasks', 'tasks'], ['/parent/invest', 'Invest', 'invest']]
+const TEEN_TABS = [['/teen', 'Garden', 'garden'], ['/teen/learn', 'Learn', 'learn'], ['/teen/tasks', 'Tasks', 'tasks'], ['/teen/money', 'Money', 'money']]
 /** The tab bar. `glass`: see-through over the garden; `rail`: down the left side (landscape garden). */
 export function TabBar({ side, badge, variant }: { side: 'parent' | 'teen'; badge?: number; variant?: 'glass' | 'rail' }) {
   const { pathname } = useLocation()
@@ -665,7 +665,7 @@ export function MovingRing({ from, to, max, level, size = 120 }: { from: number;
   const [v, setV] = useState(from)
   useEffect(() => { const t = window.setTimeout(() => setV(to), 350); return () => clearTimeout(t) }, [to])
   const shown = Math.min(v, max)
-  return <Ring value={shown} max={max} size={size} stroke={size / 11} label={`${Math.min(to, max)} of ${max} credits to Level ${level}`}><b className="ringnum">{shown}</b><span className="ringof">/ {max}</span></Ring>
+  return <Ring value={shown} max={max} size={size} stroke={size / 11} label={`${Math.min(to, max)} of ${max} credits to Milestone ${level}`}><b className="ringnum">{shown}</b><span className="ringof">/ {max}</span></Ring>
 }
 
 /** `live`: the teen's level right now, so a credits ring ends on the real balance even when the

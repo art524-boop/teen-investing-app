@@ -66,18 +66,18 @@ test('money split by source adds up to the total', () => {
     { teen_id: 'other', kind: 'now', etf_code: 'EX15', units: 5, cost: 100 },
   ]
   const px = { EX07: 84, EX21: 89.5, EX15: 23.11 }
-  const parts = splitBySource(orders, 't', (c) => px[c], 'Alex')
+  const parts = splitBySource(orders, 't', (c) => px[c])
   assert.deepEqual(parts.map((p) => p.label), ['Invested at milestones', 'Steady plan', 'Extras from Alex'])
   assert.deepEqual(parts.map((p) => p.putIn), [100, 100, 200])
   assert.equal(parts[2].value, 207.99)
   const total = Math.round((0.6 * 84 + 0.55 * 89.5 + 1.2 * 84 + 9 * 23.11) * 100) / 100 + 0.01
-  const fixed = splitBySource(orders, 't', (c) => px[c], 'Alex', { total })
+  const fixed = splitBySource(orders, 't', (c) => px[c], { total })
   assert.equal(Math.round(fixed.reduce((a, p) => a + p.value, 0) * 100) / 100, total)
   // Reinvested distributions are a part of their own, shown only once there are any.
-  const re = splitBySource([...orders, { teen_id: 't', kind: 'reinvest', etf_code: 'EX07', units: 0.1, cost: 8 }], 't', (c) => px[c], 'Alex')
+  const re = splitBySource([...orders, { teen_id: 't', kind: 'reinvest', etf_code: 'EX07', units: 0.1, cost: 8 }], 't', (c) => px[c])
   assert.deepEqual(re.map((p) => p.kind), ['milestone', 'steady', 'now', 'reinvest'])
   // One plant (World shares only).
-  const gl = splitBySource(orders, 't', (c) => px[c], 'Alex', { only: (c) => c === 'EX07' })
+  const gl = splitBySource(orders, 't', (c) => px[c], { only: (c) => c === 'EX07' })
   assert.deepEqual(gl.map((p) => p.putIn), [50, 100, 0])
 })
 

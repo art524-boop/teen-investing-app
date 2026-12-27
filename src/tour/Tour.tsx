@@ -7,8 +7,8 @@ import { useLocation, useNavigate } from '../lib/router'
 import { useAuth } from '../lib/auth'
 import { useFamily } from '../lib/familyData'
 import { useInvest } from '../lib/investData'
-import { nextModule, teenLevel } from '../lib/stats'
-import { firstModule } from '../lib/learnOrder'
+import { teenLevel } from '../lib/stats'
+import { learning, teenPassed } from '../courses/index'
 import { Coin, Confetti, Icon, SeedPlanting, reducedMotion, useUi } from '../components/rd'
 import { track } from '../lib/track'
 import { loadServerTour, readTour, startTour, tourEvent, useTour, writeTour, type TourProg, type TourRole } from './store'
@@ -53,35 +53,19 @@ export function TourHost({ role }: { role: TourRole }) {
   const [last, setLast] = useState<Record<string, unknown>>({})
   const [, tick] = useState(0)
 
-  // First sign-in: start the tour (new families and new teens only; the demo starts it from Help).
-  // Whether this person gets it is decided once, when their data first loads. The tour then starts
-  // only on Home, once the page has loaded and nothing is half-done there. If the answer comes late
-  // and they have moved to another screen, it waits until they are back on Home.
+  // Nobody is put into a tour. Parents start it from Help or "Show me around the app"; a teen's first visit
+  // to the garden offers it once (new teens only), and "Not now" is remembered.
   const loaded = !fam.loading && !inv.loading
-  const atHome = pathname === (role === 'parent' ? '/parent' : '/teen')
+  const atHome = pathname === '/teen'
   const decided = useRef<string | null>(null)
   const uidNow = useRef(uid)
   uidNow.current = uid
-  const [want, setWant] = useState<string | null>(null)
+  const [offer, setOffer] = useState<string | null>(null)
   useEffect(() => {
-    if (!uid || !loaded || fam.isDemo || decided.current === uid) return
+    if (role !== 'teen' || !uid || !loaded || fam.isDemo || decided.current === uid) return
     decided.current = uid
-    if (role === 'parent' && fam.teens.length > 0) return
-    void loadServerTour(uid).then((p) => { if (!p && !readTour(uid) && uidNow.current === uid) setWant(uid) })
-  }, [uid, loaded, fam.isDemo, fam.teens.length, role])
-  useEffect(() => {
-    if (!want || want !== uid || !atHome || !loaded) return
-    const go = () => {
-      if (readTour(want)) { setWant(null); return true }
-      if (screenBusy()) return false
-      setWant(null)
-      startTour(want, role)
-      return true
-    }
-    if (go()) return
-    const iv = window.setInterval(() => { if (go()) clearInterval(iv) }, 400)
-    return () => clearInterval(iv)
-  }, [want, uid, atHome, loaded, role])
+    void loadServerTour(uid).then((p) => { if (!p && !readTour(uid) && uidNow.current === uid) setOffer(uid) })
+  }, [uid, loaded, fam.isDemo, role])
 
   const teen = fam.teens[0]
   const ctx: TourCtx = useMemo(() => {
@@ -91,11 +75,11 @@ export function TourHost({ role }: { role: TourRole }) {
       teen: teen?.nickname ?? 'Your teen', teenId: teen?.id ?? null, parent: fam.parentName || 'your parent',
       z: Math.round(Number(plan?.amount ?? 100)), nextLevel: (st?.done.length ?? 0) + 1,
       // A teen who has passed every lesson still gets a lesson to look at (the first one), so the tip never points at nothing.
-      moduleId: role === 'teen' && teen ? (nextModule(teen, fam.topics, fam.modules, fam.progress) ?? firstModule(fam.topics, fam.modules))?.id ?? null : null,
+      lesson: role === 'teen' && teen ? learning(teenPassed(teen.id, fam.progress), teen.learn_level).next?.id ?? 'c1-where' : null,
       plain: role === 'teen' && !!teen?.simple_home,
       last, has: (sel: string) => !!pick(sel),
     }
-  }, [teen, inv.plans, inv.milestones, fam.balances, fam.parentName, fam.topics, fam.modules, fam.progress, role, last])
+  }, [teen, inv.plans, inv.milestones, fam.balances, fam.parentName, fam.progress, role, last])
 
   const active = !!prog && prog.status === 'active' && prog.tour === role
   const step = active ? steps[prog.step] : undefined
@@ -225,6 +209,10 @@ export function TourHost({ role }: { role: TourRole }) {
 
   const [done, setDone] = useState(false)
   if (done) return <SetUpCard onClose={() => { setDone(false); navigate('/parent') }} />
+  if (offer && offer === uid && atHome && !prog && !screenBusy()) return (
+    <TourOffer name={fam.teens[0]?.nickname ?? ''} onYes={() => { setOffer(null); startTour(offer, role) }}
+      onNo={() => { setOffer(null); writeTour(offer, { tour: role, step: 0, beat: 0, status: 'skipped', seen: [] }) }} />
+  )
   if (!active || !beat || !step) return null
   if (!onPage && prog!.stay) return null
   if (!onPage && (navFor.current !== beatKey || Date.now() - navAt.current < 2000)) return null
@@ -347,6 +335,17 @@ function TourReward({ k }: { k: 'coin' | 'seed' | 'check' }) {
   if (k === 'seed') return <div className="tour-reward seed" aria-hidden="true"><SeedPlanting /></div>
   if (k === 'coin') return <div className="tour-reward coin" aria-hidden="true"><span className="tr-coin"><Coin n={0} /></span><span className="tr-wallet"><Icon n="wallet" size={30} /></span></div>
   return <div className="tour-reward check" aria-hidden="true"><span className="tr-check"><Icon n="check" size={26} /></span></div>
+}
+
+/** A teen's first time in the garden: a look around, if they want one. */
+function TourOffer({ name, onYes, onNo }: { name: string; onYes: () => void; onNo: () => void }) {
+  return (
+    <div className="tour-offer" role="region" aria-labelledby="offer-h">
+      <b id="offer-h">{name ? `Welcome, ${name}` : 'Welcome'}</b>
+      <p>This garden is your account. Want a one-minute look around?</p>
+      <div className="tour-btns"><button type="button" className="b sm ghost" id="tour-no" onClick={onNo}>Not now</button><button type="button" className="b sm pri" id="tour-yes" onClick={onYes}>Show me</button></div>
+    </div>
+  )
 }
 
 function BackPill({ onClick, onPause }: { onClick: () => void; onPause: () => void }) {

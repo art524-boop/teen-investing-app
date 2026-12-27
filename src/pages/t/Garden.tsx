@@ -11,13 +11,14 @@ import { offlineLine } from '../../lib/net'
 import { SlowStart } from '../../components/SlowStart'
 import { tourEvent } from '../../tour/store'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from '../../lib/router'
-import { currentTopic, useFamily, type TeenLite } from '../../lib/familyData'
+import { useFamily, type TeenLite } from '../../lib/familyData'
+import { learning, lessonPath, lessonTitle, teenPassed } from '../../courses/index'
 import { useInvest } from '../../lib/investData'
 import { rpc } from '../../lib/cache'
 import { buying, money, countdown, sydDayTime } from '../../lib/invest'
 import { describeGarden, growthSteps, type GardenState } from '../../lib/garden'
 import { monthEnd, monthStart, useGarden } from '../../lib/gardenData'
-import { nextModule, plural, weekStats, weekTip } from '../../lib/stats'
+import { plural, weekStats, weekTip } from '../../lib/stats'
 import { Avatar, Coin, Disclaimer, GardenPic, Icon, Sheet, TabBar, reducedMotion, useTitle, useUi } from '../../components/rd'
 import { DiversityCard, LiveGarden, NameSheet, type Insets } from '../../garden/LiveGarden'
 import { REACTIONS, sydneyTime, type GardenModel } from '../../garden/model'
@@ -144,7 +145,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
   const land = vp.w > vp.h
   const panelFixed = land && vp.w >= 1000 && !readOnly
   const ready = useReady(teen.id)
-  const next = nextModule(teen, fam.topics, fam.modules, fam.progress)
+  const next = learning(teenPassed(teen.id, fam.progress), teen.learn_level).next
   const railW = 84 + safe.l
   // Short phones (e.g. 320×568) keep one row of top controls; the chips move into the swipe-up
   // sheet so the garden can zoom in further. Narrow phones use short chip and weather words.
@@ -184,7 +185,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
   const makeChips = (brief: boolean) => !readOnly && (
     <>
       <Link className="th-chip" to="/teen/tasks" id="chip-tasks"><Icon n="tasks" size={18} /><span>{ready ? `${plural(ready, 'task')} ready` : 'No tasks ready'}</span></Link>
-      <Link className={`th-chip${brief ? ' brief' : ''}`} to={next ? `/teen/learn/m/${next.id}` : '/teen/learn'} id="chip-lesson">
+      <Link className={`th-chip${brief ? ' brief' : ''}`} to={next ? `/teen/learn/l/${next.id}` : '/teen/learn'} id="chip-lesson">
         <Icon n="learn" size={18} />
         <span>{next ? <>{brief ? <>Next<span className="sr-only"> lesson</span>: </> : 'Next lesson: '}{next.title}</> : <>{brief ? <span className="sr-only">Lessons: </span> : 'Lessons: '}{brief ? 'All caught up' : 'all caught up'}</>}</span>
       </Link>
@@ -203,7 +204,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
             arrange={arrange} insets={insets} jarHost={jarHost} reactions={readOnly ? undefined : reactions.events} onReacted={reactions.markSeen} factKey={teen.id} compactWx={land ? vp.w < 900 : narrow} weatherExtra={weatherExtra} idPrefix={readOnly ? 'p' : 't'}
             onArrange={setArrange} onLayout={(layout) => void save({ layout })} onFence={(fence) => void save({ fence })} onRename={(name) => void save({ name })}
             onReact={readOnly ? undefined : (id, e) => void react(id, e)}
-            onFund={(code) => nav(readOnly ? `/parent/invest/etf/${code}` : `/teen/money/fund/${code}`)} onLesson={(id) => nav(readOnly ? '/parent/docs' : `/teen/learn/m/${id}`)} />
+            onFund={(code) => nav(readOnly ? `/parent/invest/etf/${code}` : `/teen/money/fund/${code}`)} onLesson={(id) => nav(lessonPath(learning(teenPassed(teen.id, fam.progress), readOnly ? 'all' : teen.learn_level), id, readOnly ? '/parent/learn' : '/teen/learn'))} />
         ) : <div className="th-loading" aria-busy="true"><span className="sr-only">Loading the garden…</span><SlowStart screen="garden" /></div>}
         {error && <p className="err th-err" role="alert">{error}</p>}
         <GardenOffline />
@@ -341,10 +342,7 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
   const waiting = inv.orders.filter((o) => o.teen_id === teen.id && buying(o))
   const waitSum = waiting.reduce((a, o) => a + Number(o.amount), 0)
   const wk = weekStats(teen.id, { ledger: fam.ledger, submissions: fam.submissions, orders: inv.orders, progress: fam.progress })
-  const topic = currentTopic(teen, fam.topics, fam.modules, fam.progress)
-  const tip = weekTip(topic?.id)
-  const tipMod = fam.modules.find((m) => m.id === tip.module)
-  const tipOpen = !!tipMod && (fam.topics.find((t) => t.id === tipMod.topic_id)?.unlock_level ?? 99) <= teen.unlocked_level
+  const tip = weekTip(learning(teenPassed(teen.id, fam.progress), teen.learn_level).now?.n)
   const S = g.snap?.state
   return (
     <div className="th-weekin">
@@ -363,10 +361,10 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
         <ul className="recap-list">
           {wk.credits > 0 && <li><Coin n={wk.credits} /><span>credits earned</span></li>}
           {wk.tasks > 0 && <li><Pic n="task" size={30} /><span>{plural(wk.tasks, 'task')} approved</span></li>}
-          {wk.modules > 0 && <li><Pic n="lesson" size={30} /><span>{plural(wk.modules, 'lesson')} passed</span></li>}
+          {wk.lessons > 0 && <li><Pic n="lesson" size={30} /><span>{plural(wk.lessons, 'lesson')} passed</span></li>}
           {wk.invested > 0 && <li><Pic n="tree" size={30} /><span>{money(wk.invested)} invested</span></li>}
           {wk.waitingCount > 0 && <li><Pic n="seed" size={30} /><span>{money(wk.waiting)} waiting for the market ({plural(wk.waitingCount, 'order')})</span></li>}
-          {!wk.credits && !wk.tasks && !wk.modules && !wk.invested && !wk.waitingCount && <li><span>No tasks or lessons finished yet this week.</span></li>}
+          {!wk.credits && !wk.tasks && !wk.lessons && !wk.invested && !wk.waitingCount && <li><span>No tasks or lessons finished yet this week.</span></li>}
         </ul>
       </section>
 
@@ -375,7 +373,7 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
       <section className="card tip" id="money-tip">
         <div className="lbl">Money tip of the week</div>
         <p>{tip.text}</p>
-        {tipOpen && tipMod && !readOnly && <Link className="row-link" style={{ padding: '6px 0', minHeight: 44 }} to={`/teen/learn/m/${tipMod.id}`}><span className="grow"><b>Lesson: {tipMod.title}</b></span><Icon n="chev" size={18} /></Link>}
+        {!readOnly && <Link className="row-link" style={{ padding: '6px 0', minHeight: 44 }} to={`/teen/learn/l/${tip.lesson}`}><span className="grow"><b>Lesson: {lessonTitle(tip.lesson)}</b></span><Icon n="chev" size={18} /></Link>}
       </section>
 
       {S && S.plants.length === 0 && !waiting.length && (

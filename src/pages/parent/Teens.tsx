@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent } from 'react'
 import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
-import { currentTopic, useFamily } from '../../lib/familyData'
+import { useFamily } from '../../lib/familyData'
+import { learning, teenPassed } from '../../courses/index'
 import { Avatar, Field, PinInput, Sheet, Spinner } from '../../components/ui'
 import { InviteCard, type Invite } from './InviteCard'
 import { supabase } from '../../lib/supabase'
@@ -146,11 +147,10 @@ export default function Teens() {
                 )}
                 {row.username && (() => {
                   const ft = fam.teens.find((x) => x.id === row.id)
-                  const passedN = fam.progress.filter((x) => x.teen_id === row.id && x.passed_at).length
-                  const cur = ft ? currentTopic(ft, fam.topics, fam.modules, fam.progress) : undefined
+                  const l = learning(teenPassed(row.id, fam.progress), ft?.learn_level ?? 0)
                   return (
                     <p className="fine" style={{ marginTop: 6 }}>
-                      Learning: {passedN} of {fam.modules.length} modules passed{cur ? ` · current topic: ${cur.title}` : ''}
+                      {l.now ? `Learning: course ${l.now.n} of 6, ${l.now.title}` : 'All six courses finished'}
                     </p>
                   )
                 })()}

@@ -42,7 +42,7 @@ export function OrderCard({ o, byCode, onCancel, onRetry, busy, again }: { o: Or
   const mkt = useMarketNow()
   const sale = o.kind === 'sell'
   const open = isOpenOrder(o)
-  const kind = o.kind === 'milestone' ? `Milestone · Level ${o.milestone_level}` : KIND[o.kind]
+  const kind = o.kind === 'milestone' ? `Milestone ${o.milestone_level}` : KIND[o.kind]
   const asked = o.asked_amount ?? o.amount
   const partly = o.status === 'filled' && o.asked_amount != null && !sale && asked - o.amount > 0.005
   return (
@@ -115,7 +115,7 @@ export function Orders() {
       <div className="row gap"><p className="hint" style={{ margin: 0 }}>Orders go through on trading days, 10 am–4 pm Sydney time.</p><Info title="When orders go through" terms={['market', 'waiting', 'milestone']}><p>Inside market hours an order goes through straight away at the day's price. Outside them, on weekends and on public holidays, it waits for the next open, with a countdown.</p><p>You can cancel a waiting order until then. Milestone orders can't be cancelled.</p><p>Money from a sale takes 2 business days to reach the cash account.</p></Info></div>
       {!inv.loading && <FirstTip id="orders" inline
         target={anyWaiting ? '.card.order .st.waiting' : mine.length ? '.card.order .st' : '#orders-empty .b'}
-        text={anyWaiting ? 'Waiting orders go through at the next market open. Most can be cancelled until then.' : mine.length ? 'Each order shows when it went through and the price.' : 'Tap Buy a fund to place a first order. It shows up here.'} />}
+        text={anyWaiting ? 'Waiting orders go through at the next market open. Most can be cancelled until then.' : mine.length ? 'Each order shows when it went through and the price.' : 'Tap Invest now to place a first order. It shows up here.'} />}
       {(mine.length > 0 || type || year) && <>
         <div className="chipsx" role="group" aria-label="Type of order">{TYPES.map(([v, l]) => <button key={v} type="button" aria-pressed={type === v} onClick={() => set('type', v)}>{l}</button>)}</div>
         <div className="row sortrow"><span /><label className="sortsel"><span>Year</span><select value={year} onChange={(e) => set('year', e.target.value)}><option value="">All</option>{yearsSince(teen?.created_at).map((y) => <option key={y} value={y}>{y}</option>)}</select></label></div>
@@ -123,7 +123,7 @@ export function Orders() {
       {inv.error && !inv.loaded ? <LoadProblem retry={inv.reload} /> : list.error ? <LoadProblem retry={list.retry} /> : !rows && <RowsLoading id="orders-loading" label="Loading orders…" />}
       {none && (type || year
         ? <p className="muted" id="orders-none">No orders match. <button type="button" className="linkish" onClick={() => setParams(new URLSearchParams(), { replace: true })}>Show all</button></p>
-        : <Empty id="orders-empty" icon="orders" title="No orders yet" text="An order buys a fund with money from the cash account. Nothing has been bought yet, so start with a fund." action={<Link className="b pri wide" to="/parent/invest/funds">Buy a fund</Link>} />)}
+        : <Empty id="orders-empty" icon="orders" title="No orders yet" text="An order buys a fund with money from the cash account. Nothing has been bought yet, so start with a fund." action={<Link className="b pri wide" to="/parent/invest/funds">Choose a fund</Link>} />)}
       {rows?.map((o) => <OrderCard key={o.id} o={o} again={retried.has(o.id)} byCode={byCode} busy={busy === o.id} onCancel={() => setAsk(o)} onRetry={() => void retry(o)} />)}
       {list.more && <button type="button" className="more-btn" disabled={list.busy} onClick={list.next}>{list.busy ? 'Loading…' : 'Show more'}</button>}
       <Disclaimer />

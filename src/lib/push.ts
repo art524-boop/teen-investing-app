@@ -9,7 +9,7 @@ export const PARENT_KINDS: { kind: PushKind; label: string; hint: string }[] = [
   { kind: 'task_done', label: 'Task marked done', hint: 'When your teen marks a task as done.' },
   { kind: 'idea', label: 'Task ideas', hint: 'When your teen suggests a task.' },
   { kind: 'shoutout', label: 'Shout-outs', hint: 'When your teen sends a shout-out to approve.' },
-  { kind: 'milestone', label: 'Milestone reached', hint: 'When your teen reaches a level.' },
+  { kind: 'milestone', label: 'Milestone reached', hint: 'When your teen has the credits for one.' },
   { kind: 'weekly', label: 'Weekly summary', hint: 'Sunday at 6 pm: the week in short.' },
 ]
 /** Money and security: these always appear in Alerts and by email. */
@@ -21,7 +21,7 @@ export const MONEY_KINDS: { kind: PushKind; label: string; hint: string }[] = [
 export const TEEN_KINDS: { kind: PushKind; label: string; hint: string }[] = [
   { kind: 'approved', label: 'Task approved', hint: 'When a task you did is approved.' },
   { kind: 'not_yet', label: '"Not yet"', hint: 'When a task needs another go, with the reason.' },
-  { kind: 'milestone_approved', label: 'Milestone approved', hint: 'When your parent approves a level.' },
+  { kind: 'milestone_approved', label: 'Milestone approved', hint: 'When your parent says yes and the money is invested.' },
   { kind: 'planted', label: 'Money planted', hint: 'When money is planted in your garden.' },
 ]
 

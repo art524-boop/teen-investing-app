@@ -1,7 +1,8 @@
 // Stage 10: numbers that appear on more than one screen are worked out once, here, so the parent
 // and the teen always see the same thing (the level line, "This week" / "Your week", tips).
 import type { PicName } from '../art/Art'
-import type { LedgerRow, Module, Progress, Submission, TeenLite, Topic } from './familyData'
+import type { LedgerRow, Progress, Submission } from './familyData'
+import { isScenario, TIPS } from '../courses/index'
 import type { Milestone, Order, Plan } from './invest'
 import { bought, buying, milestoneState } from './invest'
 
@@ -34,24 +35,24 @@ export function auDate(d: string, withYear?: boolean) {
 /** Due date in Australian form: "Sat 19 Dec". */
 export const dueWords = (d: string) => `${new Intl.DateTimeFormat('en-AU', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${d}T12:00:00Z`))} ${auDate(d)}`
 
-/* ------------------------------------------------------------------ levels (change #1: one format everywhere) */
+/* ------------------------------------------------------------------ milestones (one format everywhere) */
 
 export type LevelState = ReturnType<typeof milestoneState>
 export function teenLevel(teenId: string, credits: number, plans: Plan[], milestones: Milestone[]): LevelState {
   return milestoneState(credits, plans.find((p) => p.teen_id === teenId && p.kind === 'milestone'), milestones.filter((m) => m.teen_id === teenId))
 }
-/** "Level 1 reached · 91 of 100 to Level 2" — the one level line, on every screen. */
+/** "Milestone 1 reached · 91 of 100 to Milestone 2" — the one level line, on every screen. */
 export function levelLine(st: LevelState) {
-  if (st.pending) return `Level ${st.pending.level} reached · waiting for approval`
+  if (st.pending) return `Milestone ${st.pending.level} reached · waiting for approval`
   const n = st.done.length
-  const to = `${Math.min(st.credits, st.z)} of ${st.z} to Level ${n + 1}`
-  return n ? `Level ${n} reached · ${to}` : `Starting out · ${to}`
+  const to = `${Math.min(st.credits, st.z)} of ${st.z} to Milestone ${n + 1}`
+  return n ? `Milestone ${n} reached · ${to}` : `Starting out · ${to}`
 }
-/** Short form for small tiles: "Level 1 reached" and "91 of 100 to Level 2" on two lines. */
+/** Short form for small tiles: "Milestone 1 reached" and "91 of 100 to Milestone 2" on two lines. */
 export function levelParts(st: LevelState): [string, string] {
-  if (st.pending) return [`Level ${st.pending.level} reached`, 'Waiting for approval']
+  if (st.pending) return [`Milestone ${st.pending.level} reached`, 'Waiting for approval']
   const n = st.done.length
-  return [n ? `Level ${n} reached` : 'Starting out', `${Math.min(st.credits, st.z)} of ${st.z} to Level ${n + 1}`]
+  return [n ? `Milestone ${n} reached` : 'Starting out', `${Math.min(st.credits, st.z)} of ${st.z} to Milestone ${n + 1}`]
 }
 
 /* ------------------------------------------------------------------ this week (change #2: parent and teen see the same numbers) */
@@ -66,7 +67,7 @@ export interface WeekStats {
   /** Orders still waiting for the market (shown separately). */
   waiting: number
   waitingCount: number
-  modules: number
+  lessons: number
 }
 export function weekStats(teenId: string, d: { ledger: LedgerRow[]; submissions: Submission[]; orders: Order[]; progress: Progress[] }, now = Date.now()): WeekStats {
   const w = sydWeek(now)
@@ -75,47 +76,24 @@ export function weekStats(teenId: string, d: { ledger: LedgerRow[]; submissions:
   const tasks = d.submissions.filter((s) => s.teen_id === teenId && s.decision === 'approved' && inWeek(s.decided_at)).length
   const filledOrders = d.orders.filter((o) => o.teen_id === teenId && bought(o) && inWeek(o.filled_at))
   const waitingOrders = d.orders.filter((o) => o.teen_id === teenId && buying(o))
-  const modules = d.progress.filter((p) => p.teen_id === teenId && inWeek(p.passed_at)).length
+  const lessons = d.progress.filter((p) => p.teen_id === teenId && inWeek(p.passed_at) && !isScenario(p.module_id)).length
   return {
     label: w.label, credits, tasks,
     invested: filledOrders.reduce((a, o) => a + Number(o.amount), 0), filled: filledOrders.length,
     waiting: waitingOrders.reduce((a, o) => a + Number(o.amount), 0), waitingCount: waitingOrders.length,
-    modules,
+    lessons,
   }
 }
 
 /* ------------------------------------------------------------------ learning */
 
-/** The next lesson to do: the first unpassed module in an open topic, in learning order. */
-export function nextModule(teen: TeenLite | undefined, topics: Topic[], modules: Module[], progress: Progress[]): Module | undefined {
-  if (!teen) return undefined
-  const order = (m: Module) => topics.find((t) => t.id === m.topic_id)?.sort_order ?? 99
-  const open = (m: Module) => (topics.find((t) => t.id === m.topic_id)?.unlock_level ?? 99) <= teen.unlocked_level
-  const passed = new Set(progress.filter((p) => p.teen_id === teen.id && p.passed_at).map((p) => p.module_id))
-  return modules.filter(open).sort((a, b) => order(a) - order(b) || a.sort_order - b.sort_order).find((m) => !passed.has(m.id))
-}
-
-/** Money tips (general information). Each belongs to a topic so it can link to that lesson. */
-export const TIPS: { topic: number; module: string; text: string }[] = [
-  { topic: 1, module: 'm1', text: 'A budget is a plan for your money: needs first, then saving, then wants.' },
-  { topic: 1, module: 'm2', text: 'Interest on savings grows a little faster each year, because you earn interest on your interest too.' },
-  { topic: 3, module: 'm5', text: 'Investing means buying something you hope grows in value over many years. It can also go down.' },
-  { topic: 3, module: 'm6', text: 'An ETF holds lots of companies at once, so one fund can spread your money widely.' },
-  { topic: 2, module: 'm3', text: 'A payslip shows what you earned and what was taken out, like tax and super.' },
-  { topic: 2, module: 'm4', text: 'Never share a PIN or code, even with someone who says they’re from the bank.' },
-  { topic: 4, module: 'm7', text: 'Higher possible returns usually come with bigger ups and downs along the way.' },
-  { topic: 4, module: 'm8', text: 'Spreading money across many companies means one bad day for one company matters less.' },
-  { topic: 5, module: 'm9', text: 'Prices go up and down every day. Nobody can reliably pick the best day to buy or sell.' },
-  { topic: 5, module: 'm10', text: 'When prices fall, feeling worried is normal. A plan made on a calm day helps.' },
-  { topic: 6, module: 'm11', text: 'Fees come out every year. A small difference adds up over a long time.' },
-  { topic: 6, module: 'm12', text: 'Super is money invested for when you retire. Starting early gives it the longest time to grow.' },
-]
-/** This week's tip: from the teen's current topic where possible, changing each week. */
-export function weekTip(topicId: number | undefined, now = Date.now()) {
+/** This week's tip: from the course the teen is in, changing each week. */
+export function weekTip(course: number | undefined, now = Date.now()) {
   const week = Math.floor(Date.parse(`${sydWeek(now).from}T00:00:00Z`) / (7 * 86400000))
-  const pool = TIPS.filter((t) => t.topic === topicId)
+  const pool = TIPS.filter((t) => t.course === course)
   const list = pool.length ? pool : TIPS
-  return list[week % list.length]
+  const t = list[week % list.length]
+  return { ...t, text: t.text.charAt(0).toUpperCase() + t.text.slice(1) }
 }
 
 /* ------------------------------------------------------------------ badges (garden_state decides when each is earned) */
@@ -123,9 +101,9 @@ export function weekTip(topicId: number | undefined, now = Date.now()) {
 export const BADGES: { key: 'task' | 'mod' | 'mile' | 'dip' | 'cert' | 'six'; name: string; pic: PicName; how: string }[] = [
   { key: 'task', name: 'First task', pic: 'task', how: 'Get a task approved' },
   { key: 'mod', name: 'First lesson passed', pic: 'lesson', how: 'Pass any lesson' },
-  { key: 'mile', name: 'First milestone', pic: 'level', how: 'Reach Level 1' },
+  { key: 'mile', name: 'First milestone', pic: 'level', how: 'Reach Milestone 1' },
   { key: 'dip', name: 'Held for 3 months', pic: 'sprig', how: 'Keep an investment for 3 months' },
-  { key: 'cert', name: 'First topic done', pic: 'topic', how: 'Finish every lesson in a topic' },
+  { key: 'cert', name: 'First course done', pic: 'topic', how: 'Finish a course' },
   { key: 'six', name: 'Six months planted', pic: 'tree', how: 'Six months since your first plant' },
 ]
 

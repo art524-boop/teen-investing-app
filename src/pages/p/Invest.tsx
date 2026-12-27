@@ -108,17 +108,17 @@ function InvestBody({ teen }: { teen: TeenLite }) {
     <PShell title="Invest" sub={fam.teens.length > 1 ? `For ${teen.nickname}` : undefined}>
       {/* Stage 13: this tip sits in the page, above everything, so it never covers a row or button
           (as a bubble above the sticky Invest button it covered the Milestones row). */}
-      <FirstTip id="invest" inline target="#invest-cta" text="Tap Buy a fund to choose one, then buy it with the cash account." />
+      <FirstTip id="invest" inline target="#invest-cta" text="Tap Invest now to choose a fund, then buy it with the cash account." />
       <Cols side={<>
       <ul className="rows card links">
         <li><Link className="row-link" to="/parent/invest/steady"><span className="ri"><Icon n="repeat" size={20} /></span><span className="grow"><b>Steady plan</b><span className="muted one">{steady?.active ? `${money(steady.amount)} ${FREQ[steady.frequency ?? 'fortnightly'].toLowerCase()}${steady.next_due ? ` · next ${sydDate(steady.next_due)}` : ''}` : steady?.paused_reason ? 'Paused. Have a look' : 'Off'}</span></span><Icon n="chev" size={18} /></Link></li>
-        <li><Link className={`row-link ${st.pending || st.reached ? 'gold' : ''}`} to="/parent/invest/milestones"><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>Milestones</b><span className="muted one">{st.pending || st.reached ? `Level ${st.pending?.level ?? st.level} reached. Have a look` : levelLine(st)}</span></span><Icon n="chev" size={18} /></Link></li>
+        <li><Link className={`row-link ${st.pending || st.reached ? 'gold' : ''}`} to="/parent/invest/milestones"><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>Milestones</b><span className="muted one">{st.pending || st.reached ? `Milestone ${st.pending?.level ?? st.level} reached. Have a look` : levelLine(st)}</span></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/parent/invest/money"><span className="ri"><Icon n="wallet" size={20} /></span><span className="grow"><b>Money in and out</b><span className="muted one">Add money, withdraw, see payments</span></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/parent/statements"><span className="ri"><Icon n="list" size={20} /></span><span className="grow"><b>Statements</b><span className="muted one">Confirmations, monthly statements, tax summaries</span></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/parent/invest/orders"><span className="ri"><Icon n="clock" size={20} /></span><span className="grow"><b>Orders</b><span className="muted one">{waiting.length ? `${plural(waiting.length, 'order')} on the way` : 'Buys, sales and what happened to each'}</span></span>{waiting.length > 0 && <span className="dot inline" aria-hidden="true">{waiting.length}</span>}<Icon n="chev" size={18} /></Link></li>
       </ul>
 
-      <div className="sticky-cta"><Link className="b pri wide" id="invest-cta" to="/parent/invest/funds">Buy a fund</Link></div>
+      <div className="sticky-cta"><Link className="b pri wide" id="invest-cta" to="/parent/invest/funds">Invest now</Link></div>
       </>}>
       <section className="card total" aria-labelledby="inv-total">
         <div className="lbl" id="inv-total">{teen.nickname}'s investments</div>
@@ -145,7 +145,7 @@ function InvestBody({ teen }: { teen: TeenLite }) {
           </ul>
           {hold.length > 0 && <Link className="more-btn" to="/parent/invest/holdings">See all holdings{hold.length > 4 ? ` (${hold.length})` : ''}</Link>}
         </>
-      ) : <p className="muted">{waitingSum > 0 ? 'The first fund shows here once the order goes through.' : <>Nothing bought yet. Tap <b>Buy a fund</b> to start.</>}</p>}
+      ) : <p className="muted">{waitingSum > 0 ? 'The first fund shows here once the order goes through.' : <>Nothing bought yet. Tap <b>Invest now</b> to start.</>}</p>}
 
       </Cols>
       <Disclaimer />
@@ -277,7 +277,7 @@ export function useWays() {
   const name = teen?.nickname ?? 'your teen'
   return {
     now: {
-      sentence: 'Buy a fund once, with money from the cash account.',
+      sentence: 'One amount, whenever you decide.',
       title: 'How Invest now works',
       steps: [
         `Pick a fund. Each kind of fund grows as its own plant in ${name}'s garden.`,
@@ -286,7 +286,7 @@ export function useWays() {
       ],
     },
     steady: {
-      sentence: 'Adds the same amount on a schedule and invests it automatically.',
+      sentence: 'The same amount, on a schedule.',
       title: 'How the steady plan works',
       steps: [
         'Choose how much to add, how often, and which funds it buys.',
@@ -295,12 +295,12 @@ export function useWays() {
       ],
     },
     milestones: {
-      sentence: `Invests a set amount each time ${name} earns enough credits.`,
+      sentence: `A set amount, each time ${name} earns it.`,
       title: 'How milestones work',
       steps: [
         `${name} earns credits from tasks, shout-outs and lessons. 1 credit stands for $1.`,
-        'When the credits reach the milestone amount, you review the level.',
-        `Approving invests that amount from the cash account and unlocks ${name}'s next learning topic.`,
+        'When the credits reach the milestone amount, you review it.',
+        'When you approve, that amount is invested from the cash account in the funds you chose.',
       ],
     },
   }
@@ -771,30 +771,30 @@ export function Milestones() {
       {done.length > 0 && <>
         <h2 className="sec">Reached</h2>
         <ol className="timeline">
-          {done.map((m) => <li key={m.id}><span className="tl-dot" aria-hidden="true"><Icon n="check" size={14} /></span><span><b>Level {m.level}</b><span className="muted one">{money(m.amount)} {milestoneMoneyWord(m, inv.orders)}{m.perk ? ` · ${m.perk}` : ''}{m.approved_at ? ` · ${sydDate(sydDay(m.approved_at))}` : ''}</span></span></li>)}
+          {done.map((m) => <li key={m.id}><span className="tl-dot" aria-hidden="true"><Icon n="check" size={14} /></span><span><b>Milestone {m.level}</b><span className="muted one">{money(m.amount)} {milestoneMoneyWord(m, inv.orders)}{m.perk ? ` · ${m.perk}` : ''}{m.approved_at ? ` · ${sydDate(sydDay(m.approved_at))}` : ''}</span></span></li>)}
         </ol>
       </>}
       </>}>
       <div className={`card ms-now ${due ? 'gold' : ''}`}>
         <b>{levelLine(st)}</b>
-        <div className="bar" role="progressbar" aria-label={`Credits toward Level ${st.done.length + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={Math.min(st.credits, st.z)}><span style={{ width: `${Math.min(100, (st.credits / st.z) * 100)}%` }} /></div>
-        <div className="muted">{due ? '' : `${whole(st.z - Math.min(st.credits, st.z)).replace('$', '')} credits to go. `}Each level invests {whole(st.z)} from the cash account, once you approve{plan.perk ? ` · next perk: ${plan.perk}` : '.'}</div>
+        <div className="bar" role="progressbar" aria-label={`Credits toward Milestone ${st.done.length + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={Math.min(st.credits, st.z)}><span style={{ width: `${Math.min(100, (st.credits / st.z) * 100)}%` }} /></div>
+        <div className="muted">{due ? '' : `${whole(st.z - Math.min(st.credits, st.z)).replace('$', '')} credits to go. `}Each milestone invests {whole(st.z)} from the cash account, once you approve{plan.perk ? ` · next perk: ${plan.perk}` : '.'}</div>
         {due && <Link className="b pri wide" to={`/parent/invest/milestone?teen=${teen.id}`} style={{ marginTop: 12 }}>Review and approve</Link>}
       </div>
       {noPlan && <p className="err">No milestone plan yet. Choose the funds each milestone buys.</p>}
-      <h2 className="sec">The plan <Info title="Milestones" terms={['milestone', 'credits', 'waiting']}><p>Your teen earns credits from tasks, shout-outs and lessons. When they have enough for the next level, you review it: approving invests that level's amount in the plan's funds and unlocks the next learning topic.</p></Info></h2>
+      <h2 className="sec">The plan <Info title="Milestones" terms={['milestone', 'credits', 'waiting']}><p>Your teen earns credits from tasks, shout-outs and lessons. When they have enough for the next milestone, you review it. If you approve, the amount is invested in the funds you chose.</p></Info></h2>
       <div className="facts card" data-tour="milestone">
-        <div><span>Amount per level</span><b>{whole(plan.amount)}</b></div>
-        <div><span>Level {st.done.length + 1} perk</span><b>{plan.perk || 'None set'}</b></div>
-        <div className="wide"><span>Each level buys</span><b className="norm">{noPlan ? 'Not set' : Object.entries(plan.etf_split).map(([c, p]) => `${p}% ${byCode[c]?.short_name ?? c}`).join(' · ')}</b></div>
+        <div><span>Amount per milestone</span><b>{whole(plan.amount)}</b></div>
+        <div><span>Milestone {st.done.length + 1} perk</span><b>{plan.perk || 'None set'}</b></div>
+        <div className="wide"><span>Each milestone buys</span><b className="norm">{noPlan ? 'Not set' : Object.entries(plan.etf_split).map(([c, p]) => `${p}% ${byCode[c]?.short_name ?? c}`).join(' · ')}</b></div>
       </div>
       </Cols>
       <Disclaimer />
       <Sheet open={edit} onClose={() => setEdit(false)} title="Milestone settings">
-        <label className="fld"><span>Amount per level (at least $100, no upper limit)</span><span className="money-in"><span aria-hidden="true">$</span><input inputMode="numeric" value={d.amount} onChange={(e) => setD({ ...d, amount: e.target.value.replace(/[^\d]/g, '') })} /></span></label>
-        <p className="hint">Each level needs that many credits, and invests that amount from the cash account.</p>
-        <label className="fld"><span>Family perk for the next level</span><input value={d.perk} maxLength={60} placeholder="For example, movie night" onChange={(e) => setD({ ...d, perk: e.target.value })} /></label>
-        <SplitEditor split={d.split} onChange={(split) => setD({ ...d, split })} amount={a > 0 ? a : 0} per="each level" />
+        <label className="fld"><span>Amount per milestone (at least $100, no upper limit)</span><span className="money-in"><span aria-hidden="true">$</span><input inputMode="numeric" value={d.amount} onChange={(e) => setD({ ...d, amount: e.target.value.replace(/[^\d]/g, '') })} /></span></label>
+        <p className="hint">Each milestone needs that many credits, and invests that amount from the cash account.</p>
+        <label className="fld"><span>Family perk for the next milestone</span><input value={d.perk} maxLength={60} placeholder="For example, movie night" onChange={(e) => setD({ ...d, perk: e.target.value })} /></label>
+        <SplitEditor split={d.split} onChange={(split) => setD({ ...d, split })} amount={a > 0 ? a : 0} per="each milestone" />
         {acks.box}
         {(problem || err) && <p className="err" role="alert">{err || problem}</p>}
         <button type="button" className="b pri wide" disabled={busy || !!problem || !acks.ok} data-net onClick={() => large.ask(a, () => void save())}>{busy ? 'Saving…' : 'Save'}</button>
@@ -819,28 +819,28 @@ export function MilestoneFlow() {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [addMoney, setAddMoney] = useState(false)
-  const [done, setDone] = useState<{ level: number; amount: number; perk: string | null; topic: string | null; status: Order['status'] } | null>(null)
+  const [done, setDone] = useState<{ level: number; amount: number; perk: string | null; status: Order['status'] } | null>(null)
   const home = () => navigate('/parent', { replace: true })
-  useEffect(() => { if (done) speak(`Level ${done.level} reached! ${money(done.amount)} ${done.status === 'waiting' ? 'will be invested' : 'invested'} for ${teen?.nickname}.${done.perk ? ` ${done.perk} unlocked.` : ''}`) }, [done]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (done) speak(`Milestone ${done.level} reached! ${money(done.amount)} ${done.status === 'waiting' ? 'will be invested' : 'invested'} for ${teen?.nickname}.${done.perk ? ` ${done.perk} unlocked.` : ''}`) }, [done]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!teen || inv.loading) return <Flow side="parent" title="Milestone" onBack={home}><Spinner /></Flow>
   const plan = inv.plans.find((p) => p.teen_id === teen.id && p.kind === 'milestone')
   const st = teenLevel(teen.id, fam.balances[teen.id] ?? 0, inv.plans, inv.milestones)
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
 
   if (done) return (
-    <Flow side="parent" title={`Level ${done.level} reached!`} step={3} of={3} noBack onBack={home} footer={<button type="button" className="b pri wide" onClick={home}>Done</button>}>
+    <Flow side="parent" title={`Milestone ${done.level} reached!`} step={3} of={3} noBack onBack={home} footer={<button type="button" className="b pri wide" onClick={home}>Done</button>}>
       <div className="done-hero celebrate">
         <Confetti />
         <div className="lvl-badge" aria-hidden="true"><span>{done.level}</span></div>
         <p className="lead-big">{money(done.amount)} {done.status === 'waiting' ? 'will be invested' : 'invested'} for {teen.nickname}</p>
-        <p className="muted">{[done.perk && `${done.perk} unlocked`, done.topic && `New topic: ${done.topic}`, done.status === 'waiting' && `Buys ${sydDayTime(inv.market.nextOpen)}`].filter(Boolean).join(' · ')}</p>
+        <p className="muted">{[done.perk && `${done.perk} unlocked`, done.status === 'waiting' && `Buys ${sydDayTime(inv.market.nextOpen)}`].filter(Boolean).join(' · ')}</p>
         <p className="live-note"><span className="pulse" aria-hidden="true" />{teen.nickname}'s phone is celebrating too</p>
       </div>
     </Flow>
   )
 
   if (!st.pending) return (
-    <Flow side="parent" title={st.done.length ? `Level ${st.done.length} is done` : 'Not reached yet'} onBack={() => navigate('/parent/invest/milestones', { replace: true })}>
+    <Flow side="parent" title={st.done.length ? `Milestone ${st.done.length} is done` : 'Not reached yet'} onBack={() => navigate('/parent/invest/milestones', { replace: true })}>
       <p>{st.done.length > 0 && <>You approved it, so there’s nothing to do here. </>}{levelLine(st)}.</p>
       {st.done.length > 0 && <Link className="b pri wide" style={{ marginBottom: 8 }} to="/parent/invest/milestones">See milestones</Link>}
       <Link className="b wide" to="/parent/tasks?s=approve">Go to Tasks</Link>
@@ -852,17 +852,15 @@ export function MilestoneFlow() {
   const free = inv.wallets[teen.id]?.free_cash ?? 0
   const split = plan?.etf_split ?? {}
   const parts = splitParts(split, amount, inv.minPerEtf)
-  const nextTopic = fam.topics.find((t) => t.unlock_level === teen.unlocked_level + 1)
   const problem = !Object.keys(split).length ? 'Set up the milestone plan first.' : parts.bad.length ? 'A fund in the milestone plan would be under the minimum per fund.' : free < amount ? `The cash account has ${money(free)} free. Add ${money(amount - free)} first.` : ''
 
   if (step === 1) return (
-    <Flow side="parent" title={`${teen.nickname} reached Level ${lvl}`} step={1} of={3} onBack={home} onClose={home} footer={<button type="button" className="b pri wide" onClick={() => setStep(2)}>Next</button>}>
+    <Flow side="parent" title={`${teen.nickname} reached Milestone ${lvl}`} step={1} of={3} onBack={home} onClose={home} footer={<button type="button" className="b pri wide" onClick={() => setStep(2)}>Next</button>}>
       <div className="card ms-hero"><div className="ring-done" aria-hidden="true"><span>{Number(st.pending.credits_total) || amount}</span></div><div><b>{plural(Number(st.pending.credits_total) || amount, 'credit')}</b><span className="muted one">earned from tasks and lessons</span></div></div>
       <div className="facts card">
         <div><span>Invests</span><b>{money(amount)}</b></div>
         <div><span>Perk</span><b>{perk || 'None'}</b></div>
         <div className="wide"><span>Buys</span><b className="norm">{Object.keys(split).length ? Object.entries(split).map(([c, p]) => `${p}% ${byCode[c]?.short_name ?? c}`).join(' · ') : 'Not set yet'}</b></div>
-        {nextTopic && <div className="wide"><span>Unlocks</span><b className="norm">New topic: {nextTopic.title}</b></div>}
       </div>
       {!Object.keys(split).length && <Link className="b wide" to="/parent/invest/milestones">Set up the milestone plan</Link>}
     </Flow>
@@ -875,7 +873,7 @@ export function MilestoneFlow() {
     setBusy(false)
     if (error) { setErr(errorText(error)); return }
     const r = data as { level: number; unlocked_level: number; order: { status: Order['status']; amount: number } }
-    setDone({ level: r.level, amount: Number(r.order.amount), perk, topic: fam.topics.find((t) => t.unlock_level === r.unlocked_level)?.title ?? null, status: r.order.status })
+    setDone({ level: r.level, amount: Number(r.order.amount), perk, status: r.order.status })
     void inv.reload(); void fam.reload()
   }
   return (

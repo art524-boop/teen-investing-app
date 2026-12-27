@@ -93,6 +93,7 @@ export function AccountBody({ onPick }: { onPick?: () => void }) {
         {item('Security', '/parent/account/security')}
         {pin.status?.enabled && item('Parent PIN', '/parent/account/pin')}
         {item('Alerts', '/parent/alerts')}
+        {item('Activity', '/parent/activity')}
         {!fam.isDemo && item('Notifications', '/parent/account/notifications')}
         {item('Legal documents', '/parent/docs')}
         {item('Help', '/help')}
@@ -133,7 +134,8 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
 
 /* ------------------------------------------------------------------ teen bar (Home) */
 
-export function TeenBar({ teen, wallet }: { teen: TeenLite; wallet?: boolean }) {
+/** `plain`: only who it is (Home shows the milestone in its own row). */
+export function TeenBar({ teen, wallet, plain }: { teen: TeenLite; wallet?: boolean; plain?: boolean }) {
   const fam = useFamily()
   const inv = useInvest()
   const [open, setOpen] = useState(false)
@@ -145,7 +147,7 @@ export function TeenBar({ teen, wallet }: { teen: TeenLite; wallet?: boolean }) 
       {wallet && <WalletChip teen={teen} />}
       {fam.teens.length > 1 && <button type="button" className="b sm ghost" onClick={() => setOpen(true)} aria-label={`Switch teen (showing ${teen.nickname})`}>Switch</button>}
       {/* Its own line under the name, so the chip and Switch never squeeze it into a narrow column. */}
-      <span className="muted tb-level">{levelLine(st)}</span>
+      {!plain && <span className="muted tb-level">{levelLine(st)}</span>}
       <Sheet open={open} onClose={() => setOpen(false)} title="Show which teen?">
         <div className="switcher">
           {fam.teens.map((t) => (

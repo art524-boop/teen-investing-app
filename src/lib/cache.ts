@@ -1,6 +1,6 @@
 // Stage 8: a small in-memory cache so moving between screens doesn't fetch the same thing again.
 //
-// - reference data (topics, modules, ETFs, categories, settings) is fetched once per app start;
+// - reference data (ETFs, categories, settings) is fetched once per app start;
 // - screen data (charts, journey, a fund's prices…) is kept by a key that already contains what it
 //   depends on (teen, range, the orders or ledger it was built from). When that data changes,
 //   the key changes and the screen fetches once; going back to a screen shows it straight away.
@@ -9,7 +9,6 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { errorText } from './api'
 import type { Etf, EtfCategory } from './invest'
-import type { Module, Topic } from './familyData'
 
 const MAX = 120
 const store = new Map<string, unknown>()
@@ -100,15 +99,13 @@ export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promis
   return data as T
 }
 
-export interface Reference { topics: Topic[]; modules: Module[]; etfs: Etf[]; cats: EtfCategory[]; minPerEtf: number }
+export interface Reference { etfs: Etf[]; cats: EtfCategory[]; minPerEtf: number }
 
 let ref: Promise<Reference> | null = null
-/** Topics, modules, the ETF list, categories and settings: once per app start. */
+/** The ETF list, categories and settings: once per app start. */
 export function loadReference(): Promise<Reference> {
-  ref ??= rpc<{ topics: Topic[]; modules: Module[]; etfs: Etf[]; cats: EtfCategory[]; settings: Record<string, unknown> }>('reference_data')
+  ref ??= rpc<{ etfs: Etf[]; cats: EtfCategory[]; settings: Record<string, unknown> }>('reference_data')
     .then((r) => ({
-      topics: r.topics,
-      modules: r.modules,
       etfs: r.etfs.map((e) => ({ ...e, fee: Number(e.fee) })),
       cats: r.cats,
       minPerEtf: Number(r.settings.min_per_etf ?? 50),
