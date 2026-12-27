@@ -7,6 +7,7 @@ import { ExampleLine } from '../components/ExampleLine'
 import { ANSWERS, LICENSED } from '../lib/app'
 import { resetTips } from '../components/FirstTip'
 import { resetFirstRun, startTour, useTour } from '../tour/store'
+import { GuideList } from './p/Guides'
 
 const QA: [string, string][] = [
   ['Where does the money go?', LICENSED
@@ -75,7 +76,9 @@ export default function Help() {
         </div>
       )}
       <button type="button" className="b wide" onClick={() => setWords(true)} style={{ margin: '8px 0 12px' }} id="open-glossary">Words to know (glossary)</button>
-      {me && <ul className="rows card"><li><Link className="row-link" to={`${home}/learn/ask`} id="help-ask-money"><span className="grow"><b>Money questions</b><span className="muted" style={{ display: 'block' }}>Shares, funds, tax and what a fall means</span></span><Icon n="chev" size={18} /></Link></li></ul>}
+      {me && <ul className="rows card"><li><Link className="row-link" to={me === 'teen' ? '/teen/learn/ask' : '/parent/help/ask'} id="help-ask-money"><span className="grow"><b>Money questions</b><span className="muted" style={{ display: 'block' }}>Shares, funds, tax and what a fall means</span></span><Icon n="chev" size={18} /></Link></li></ul>}
+      {me === 'parent' && <GuideList />}
+      {side === 'parent' && <h2 className="sec">Common questions</h2>}
       {(side === 'teen' ? TEEN_QA : QA).map(([q, a]) => (
         <details className="card" key={q} id={ANCHOR[q]} open={ANCHOR[q] && window.location.hash === `#${ANCHOR[q]}` ? true : undefined}>
           <summary><b>{q}</b></summary>

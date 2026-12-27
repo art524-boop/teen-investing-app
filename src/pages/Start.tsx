@@ -468,7 +468,7 @@ function LearnCard({ onDone }: CardProps) {
           ))}
         </div>
         {pick !== null && <p><b>{pick === REAL ? 'Right.' : `It’s ${usd(REAL)}.`}</b> 3 × $7.50 is $22.50 a week, and there are 52 weeks. Small costs feel like their weekly price.</p>}
-        <p>Six courses, from a first budget to working out what a business is worth. You can take the same lessons.</p>
+        <p>Short lessons and stories, from a first budget to working out what a business is worth. There’s nothing for you to study: you just see how they’re going.</p>
       </Body>
     </>
   )

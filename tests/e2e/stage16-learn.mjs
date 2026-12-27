@@ -1,8 +1,8 @@
-// Stage 16, in the browser on the local copy: the six courses, for a teen and a parent.
+// Stage 16, in the browser on the local copy: learning, for a teen, and what a parent sees of it.
 //   A teen's first lesson failed, then passed; a check that carries on after the phone is cleared; a
-//   scenario; a case study that finishes a course and opens the next; a course that isn't open yet;
-//   "Explain it back", money questions and what a parent sees of them; "Still got it?"; the parent's own
-//   lessons (their score is theirs). Local copy only.
+//   scenario; a case study that opens a new topic; a lesson that isn't open yet; "Explain it back",
+//   money questions; "Still got it?"; nothing on Learn counts lessons or says how many are left, not even
+//   when everything is learned. A parent has no lessons: they see how their teen is going. Local copy only.
 import './lib/guard.mjs'
 import { chromium } from 'playwright'
 import { makeFamily, sql } from './lib/family.mjs'
@@ -31,7 +31,12 @@ const credits = () => Number(sql(`select coalesce(sum(change), 0) from public.cr
 
 /* ------------------------------------------------------------------ the first lesson, failed and then passed */
 await t.goto(`${APP}/teen/learn`)
-check(await seen(t.locator('#next-h', { hasText: 'Where your money goes' })) && await t.locator('ol.courses > li.shut').count() === 5, 'a new teen: the first lesson is up, five courses are still to open')
+check(await seen(t.locator('#next-h', { hasText: 'Where your money goes' })) && await t.locator('.shelf').count() === 1, 'a new teen: the first lesson is up, with one topic to look around in')
+/** Learning is open-ended: no courses, totals, percentages or what is left. */
+const COUNTS = /\bcourses?\b|\d+ (of|out of|\/) \d+|\d+%|\d+ (lessons?|topics?)\b|\b(left|to go|locked|finished|complete[d]?)\b/i
+const counting = async (p) => (COUNTS.exec(await text(p.locator('main'))) ?? [''])[0]
+let said = await counting(t)
+check(!said, 'Learn counts nothing: no courses, totals or lessons left', said)
 check(/3 credits when you pass/.test(await text(t.locator('.nextcard'))), 'the card says what passing earns')
 await wide(t, 'Learn')
 await t.locator('#learn-next').click()
@@ -66,30 +71,36 @@ await t.locator('.lsn .nav .pri').click()
 r = await playLesson(t, 'c1-curve')
 check(/^10\b/.test(r.score) && credits() === 6, 'and the lesson passes')
 await t.locator('#lsn-close').click()
+await t.waitForURL('**/teen/learn')
 
 /* ------------------------------------------------------------------ a scenario: no score, choices can be changed */
-await t.locator('#step-c1-firstpay').click()
+check(await seen(t.locator('.nextcard', { hasText: 'no score' })), 'a scenario comes up next, and says it has no score')
+await t.locator('#learn-next').click()
+await t.waitForURL('**/teen/learn/l/c1-firstpay')
 r = await playLesson(t, 'c1-firstpay')
 check(!!r.ended && await t.locator('.trail li').count() > 2 && credits() === 6, `a scenario ends with your choices and no credits ("${r.ended}")`)
 await t.getByRole('button', { name: 'Change this choice' }).last().click()
 r = await playLesson(t, 'c1-firstpay')
 check(!!r.ended, 'the last choice can be changed for another ending')
 await t.locator('#lsn-close').click()
-check(await seen(t.locator('li.done #step-c1-firstpay', { hasText: 'Try another ending' })), 'the course page: played, "Try another ending"')
+check(await seen(t.locator('.lcard.done#step-c1-firstpay', { hasText: 'Try another ending' })), 'on Learn: played, "Try another ending"')
 
-/* ------------------------------------------------------------------ a course that isn't open */
+/* ------------------------------------------------------------------ a lesson that isn't open yet */
 await t.goto(`${APP}/teen/learn/l/c2-share`)
-await t.waitForURL('**/teen/learn/course/2')
-check(await seen(t.locator('.crs-shut', { hasText: 'Opens when you finish course 1' })) && await t.locator('.stops a').count() === 0, 'a lesson from a course that isn’t open leads to its page, which says when it opens')
+await t.waitForURL('**/teen/learn')
+check(await seen(t.locator('.nextcard')) && await seen(t.getByText('New topics open as you learn.')), 'a lesson that isn’t open yet leads to Learn, which says how new topics open')
 
-/* ------------------------------------------------------------------ the case study finishes the course */
+/* ------------------------------------------------------------------ the case study opens a new topic */
 sql(`insert into public.module_progress (teen_id, module_id, attempts, best_score, passed_at, credit_status) select '${kid.id}', id, 1, 9, now(), 'given' from public.modules where course = 1 and kind = 'lesson' on conflict (teen_id, module_id) do nothing`)
 await t.goto(`${APP}/teen/learn/l/c1-offers`)
 r = await playLesson(t, 'c1-offers', { each: () => wide(t, 'c1-offers') })
 check(/^6\b/.test(r.score) && await seen(t.getByRole('heading', { name: 'Case closed' })), 'the case study: 6 of 6, "Case closed"', r.score)
-check(await seen(t.locator('#course-done', { hasText: 'Course 1 finished' })) && /Course 2, .+, is open/.test(await text(t.locator('#course-done'))), 'course 1 finished, course 2 is open')
-await t.goto(`${APP}/teen/learn/course/2`)
-check(await seen(t.locator('a#step-c2-share')), 'and its first lesson can be opened, without any milestone or investment')
+check(await seen(t.locator('#topic-learned', { hasText: 'You can now work out what any saving or debt becomes' })) && /A new topic is open: Owning things that grow\./.test(await text(t.locator('#topic-learned'))), 'it says what Mia can do now, and that a new topic is open', await text(t.locator('#topic-learned')))
+await t.goto(`${APP}/teen/learn`)
+check(await seen(t.locator('#next-h', { hasText: 'What a share really is' })) && await t.locator('.shelf').count() === 2 && /^Owning things that grow/.test(await text(t.locator('.shelf'))), 'the new topic comes first, without any milestone or investment')
+said = await counting(t)
+check(!said, 'and Learn still counts nothing', said)
+await wide(t, 'Learn with two topics')
 
 /* ------------------------------------------------------------------ still got it? */
 await t.goto(`${APP}/teen/learn`)
@@ -123,24 +134,38 @@ await t.locator('ul.rows .row-link').first().click(); await t.locator('#answer')
 check(await seen(t.locator('#ask-text')) && await t.locator('#ask-text').inputValue() === 'inflation' && !/inflation/.test(t.url()), 'Back from an answer keeps what was typed')
 await wide(t, 'Money questions')
 
-/* ------------------------------------------------------------------ the parent's side */
-await par.goto(`${APP}/parent/learn`)
-check(await seen(par.locator('#talks', { hasText: 'A small amount every week' })) && await par.locator('#talks li').count() === 2, 'the parent reads what was explained and the question')
-check(await seen(par.locator('#teen-courses', { hasText: '1 finished' })), 'and sees one course finished')
-await par.goto(`${APP}/parent/learn/course/1`)
-check(await seen(par.locator('#step-c1-where', { hasText: 'Mia has done this one' })), 'the course page says which lessons Mia has done')
-await par.goto(`${APP}/parent/learn/l/c1-where`)
-r = await playLesson(par, 'c1-where', { wrong: 1 })
-check(/^9\b/.test(r.score) && /Your result is yours\. Mia sees that you passed, not your score\./.test(await text(par.locator('.lsn'))), 'the parent takes the same lesson: 9 of 10, and the score is theirs', r.score)
-check(sql(`select count(*) from public.credit_ledger where teen_id = '${kid.id}'`) !== '' && credits() === 9, 'a parent’s pass gives no credits')
-await t.goto(`${APP}/teen/learn/course/1`)
-const line = await text(t.locator('#step-c1-where'))
-check(await seen(t.locator('#step-c1-where', { hasText: 'Ann has done this one' })) && !/9 of 10/.test(line), 'the teen sees that Ann has done it, not the score', line)
-await par.goto(`${APP}/parent/learn/course/5`)
-check(await seen(par.locator('.stops a')), 'every course is open to a parent')
-await par.goto(`${APP}/parent/learn`)
+/* ------------------------------------------------------------------ everything learned: still no finishing line */
+sql(`insert into public.module_progress (teen_id, module_id, attempts, best_score, passed_at, credit_status) select '${kid.id}', id, 1, case kind when 'case' then 6 when 'lesson' then 9 else 0 end, now() - interval '9 days', 'given' from public.modules where course is not null on conflict (teen_id, module_id) do nothing`)
+await t.goto(`${APP}/teen/learn`)
+check(await seen(t.locator('.nextcard', { hasText: 'Worth another look' })) && await seen(t.locator('#learn-next', { hasText: 'Take it again' })), 'with every lesson passed, Learn offers one worth another look')
+said = await counting(t)
+check(!said && !(await t.getByText('New topics open').count()), 'and never says that it is finished', said)
+
+/* ------------------------------------------------------------------ the parent's side: how Mia is going, and no lessons */
+await par.goto(`${APP}/parent`)
+check(await seen(par.locator('#going', { hasText: 'Learned last:' })), 'the parent’s Home says what Mia learned last')
+const tabs = (await par.locator('.rd-tabs a').allInnerTexts()).map((x) => x.trim())
+check(tabs.join() === 'Home,Tasks,Invest', `the parent’s tabs: ${tabs.join(', ')}`)
+await par.locator('#see-going').click()
+await par.waitForURL('**/parent/progress')
+check(await seen(par.locator('#talks', { hasText: 'A small amount every week' })) && await par.locator('#talks li').count() === 2, 'they read what was explained and the question')
+const totals = await text(par.locator('#going-totals'))
+check(/credits earned 9 .*tasks approved 0 .*lessons passed 36 /.test(`${totals} `) || /9 credits earned .*36 lessons passed/.test(totals), 'the totals: credits, tasks, lessons and shout-outs', totals)
+const weeks = (await par.locator('.weeks li b').allInnerTexts()).map((x) => Number(/\d+/.exec(x)?.[0]))
+check(weeks.length > 0 && weeks.at(-1) === 9 && weeks.reduce((a, n) => a + n, 0) === 9, 'credits week by week add up to the total', weeks.join())
+check(await par.locator('#going-can li').count() === 6 && await seen(par.locator('#going-lessons', { hasText: /\d+ of (10|6)/ })), 'what Mia can do now, and each lesson with its score')
+await wide(par, 'How Mia is going')
+const asks = await par.evaluate(() => [...document.querySelectorAll('main a, main button')].map((x) => x.textContent.trim()).filter((x) => !/Mia|more/i.test(x)))
+check(!asks.length, 'nothing on it asks the parent to do anything', asks.join(' | '))
+await par.goto(`${APP}/help`)
 await par.locator('#guides a').first().click()
-check(await seen(par.locator('article.guide h2')), 'a short guide opens')
+check(await seen(par.locator('article.guide h2')), 'the short guides for parents are under Help')
+await par.goto(`${APP}/help`)
+await par.locator('#help-ask-money').click()
+await par.waitForURL('**/parent/help/ask')
+await par.locator('#ask-text').fill('inflation')
+await par.locator('ul.rows .row-link').first().click()
+check(await seen(par.locator('#answer')) && !(await par.locator('#ask-lesson, #ask-send').count()), 'and so are money questions: an answer, no lesson to take')
 
 check(!errs.length, 'no console errors and no sideways scroll, at 320 and 390 px', errs.join(' | '))
 await b.close()

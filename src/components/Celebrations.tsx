@@ -6,7 +6,7 @@ import { bought, milestoneMoneyWord, money } from '../lib/invest'
 import { FLORA } from '../lib/garden'
 import { useGarden } from '../lib/gardenData'
 import { BADGES, plural, teenLevel } from '../lib/stats'
-import { isScenario, lessonTitle, outOf } from '../courses/index'
+import { isScenario, lessonTitle } from '../courses/index'
 import { RewardOverlay, useUi, type Reward } from './rd'
 
 /**
@@ -78,7 +78,7 @@ export function Celebrations() {
       if (!p.passed_at || isScenario(p.module_id)) continue
       const title = lessonTitle(p.module_id)
       const c = p.credit_status === 'given' ? (p.credits ?? 0) : 0
-      add(`mod:${p.teen_id}:${p.module_id}`, p.passed_at, { kind: 'module', title: 'Lesson passed!', sub: `${title} · ${p.best_score} of ${outOf(p.module_id)}${c ? ` · +${c} credits` : ''}`, credits: c, ...(c ? ring(p.teen_id, c) : {}) },
+      add(`mod:${p.teen_id}:${p.module_id}`, p.passed_at, { kind: 'module', title: 'Lesson passed!', sub: `${title}${c ? ` · +${c} credits` : ''}`, credits: c, ...(c ? ring(p.teen_id, c) : {}) },
         `${name(p.teen_id)} passed ${title}`)
       // Lesson credits approved later by the parent: their own small reward.
       if (p.credit_status === 'given' && p.credit_decided_at && p.credit_decided_at !== p.passed_at) {

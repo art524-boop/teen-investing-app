@@ -1,9 +1,9 @@
 // Short guides for parents. Facts and ways to talk; never what to buy, hold or sell. The minutes shown are
 // worked out from the words, so they stay true when a guide is edited.
-export interface Guide { id: string; title: string; lead: string; parts: { h: string; p?: string[]; li?: string[] }[]; /** A lesson to do together. */ lesson: string }
+export interface Guide { id: string; title: string; lead: string; parts: { h: string; p?: string[]; li?: string[] }[] }
 export const GUIDES: Guide[] = [
   {
-    id: 'when-it-falls', title: 'When the value falls: what to say', lesson: 'c4-fall',
+    id: 'when-it-falls', title: 'When the value falls: what to say',
     lead: 'It will happen, probably in the first year. What your teen remembers is how you took it.',
     parts: [
       { h: 'What is normal', p: [
@@ -29,7 +29,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    id: 'your-own-money', title: 'How much to tell a teen about your own money', lesson: 'c1-where',
+    id: 'your-own-money', title: 'How much to tell a teen about your own money',
     lead: 'They don’t need your salary. They need to see how choices get made.',
     parts: [
       { h: 'Choices teach more than numbers', p: [
@@ -52,7 +52,7 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    id: 'handing-over', title: 'Handing the account over at 18', lesson: 'c6-defend',
+    id: 'handing-over', title: 'Handing the account over at 18',
     lead: 'The money has been theirs all along. On their eighteenth birthday, so are the decisions.',
     parts: [
       { h: 'What changes on the day', li: [

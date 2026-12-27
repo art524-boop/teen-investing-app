@@ -214,14 +214,14 @@ export function Bell({ to }: { to: string }) {
   return <Link to={to} className="icon-btn bell" id="alerts-open" aria-label={n ? `Alerts, ${n} new` : 'Alerts'}><Icon n="bell" />{n > 0 && <span className="dot" aria-hidden="true" data-n={n > 9 ? '9+' : n} />}</Link>
 }
 
-const PARENT_TABS = [['/parent', 'Home', 'home'], ['/parent/learn', 'Learn', 'learn'], ['/parent/tasks', 'Tasks', 'tasks'], ['/parent/invest', 'Invest', 'invest']]
+const PARENT_TABS = [['/parent', 'Home', 'home'], ['/parent/tasks', 'Tasks', 'tasks'], ['/parent/invest', 'Invest', 'invest']]
 const TEEN_TABS = [['/teen', 'Garden', 'garden'], ['/teen/learn', 'Learn', 'learn'], ['/teen/tasks', 'Tasks', 'tasks'], ['/teen/money', 'Money', 'money']]
 /** The tab bar. `glass`: see-through over the garden; `rail`: down the left side (landscape garden). */
 export function TabBar({ side, badge, variant }: { side: 'parent' | 'teen'; badge?: number; variant?: 'glass' | 'rail' }) {
   const { pathname } = useLocation()
   const plain = !!useFamilyMaybe()?.teens[0]?.simple_home && side === 'teen'
   const tabs = side === 'parent' ? PARENT_TABS : plain ? TEEN_TABS.map((t) => (t[0] === '/teen' ? ['/teen', 'Home', 'home'] : t)) : TEEN_TABS
-  const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || (pathname === '/teen/garden' && to === '/teen') || (pathname.startsWith('/parent/teen-view') && to === '/parent') : (to === '/parent/invest' && pathname.startsWith('/parent/statements')) || pathname === to || pathname.startsWith(`${to}/`))
+  const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || (pathname === '/teen/garden' && to === '/teen') || (/^\/parent\/(teen-view|progress)/.test(pathname) && to === '/parent') : (to === '/parent/invest' && pathname.startsWith('/parent/statements')) || pathname === to || pathname.startsWith(`${to}/`))
   return (
     <nav className={`rd-tabs ${variant ?? ''}`} aria-label="Main">
       {!variant && <span className="rail-brand" aria-hidden="true"><Logo size={34} />{APP_NAME}</span>}

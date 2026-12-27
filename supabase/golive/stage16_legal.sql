@@ -46,7 +46,7 @@ They're off unless you turn them on. Then we keep your phone's push address. App
 Family records are stored in Sydney by Supabase. Netlify, in the United States, delivers the app. Both use other companies, mostly in the United States, and Supabase keeps some service logs in the European Union.
 
 ## Who can see it
-You see everything for your family except your teen's PIN and what your teen writes to us. Your teen sees their own tasks, lessons, garden and example investments. When you pass a lesson, your family sees that you passed, not your score. Other families see nothing of yours. We look at a family only for support, safety or the law, and the app records each time.
+You see everything for your family except your teen's PIN and what your teen writes to us. Your teen sees their own tasks, lessons, garden and example investments. Other families see nothing of yours. We look at a family only for support, safety or the law, and the app records each time.
 
 ## Seeing, fixing or deleting it
 You or your teen can ask to see, correct or delete anything we hold, from [Help](/help/ask?kind=privacy). Your teen doesn't need to ask you first. We'll check who you are and answer within 30 days. It's free. If we say no, we'll tell you why.

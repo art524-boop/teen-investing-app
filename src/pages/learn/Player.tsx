@@ -1,4 +1,4 @@
-// Stage 16: the lesson player, for teens and for parents. One step at a time: a question, a guess, a
+// Stage 16: the lesson player. One step at a time: a question, a guess, a
 // working model, the idea, a case, study notes, then a check that the server draws and marks.
 // The top half is the thing to look at; the bottom half is what to do. On a wide screen they sit side by side.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -15,7 +15,7 @@ import { markCelebrated } from '../../components/Celebrations'
 import { Spinner } from '../../components/ui'
 import { money, setRoot, svg, tbl } from '../../courses/kit.js'
 import { TALK } from '../../courses/talk'
-import { COURSES, stepById, KIND_WORD, learning, nextIn, type Step } from '../../courses/index'
+import { COURSES, stepById, KIND_WORD, learning, nextIn, openLesson, type Step } from '../../courses/index'
 import { loadLesson, type Choice, type Ctx, type LessonDef, type LessonStep, type Notes, type Scene, type Story, type Tap } from '../../courses/load'
 import { useLearner, type Learner } from './common'
 import { ExplainBack } from './Talk'
@@ -226,7 +226,7 @@ function Check({ step, notes, src, file, nav, onDone }: { step: Step; notes?: No
     const gap = draw.questions.findIndex((x) => !marks[x.id])
     if (gap >= 0) { setAt(gap); return }
     setError(''); setBusy('')
-    const { data, error: e } = await supabase.rpc('lesson_finish', { p_lesson: step.id, p_answers: Object.fromEntries(Object.entries(marks).map(([k, m]) => [k, m.yours])) })
+    const { data, error: e } = await supabase.rpc('lesson_finish', { p_lesson: step.id })
     setBusy(null)
     if (e) { if (e.hint === 'quiz_over' || e.hint === 'unanswered') { setDraw(null); void start() } else setError(errorText(e)); return }
     onDone(data as Result)
@@ -259,7 +259,7 @@ function Finish({ step, r, me, close, nav, onAgain, onNotes }: { step: Step; r: 
   const isCase = step.kind === 'case'
   const after = nextAfter(step, me)
   const course = COURSES[step.course - 1], opens = COURSES[step.course]
-  const credits = me.side === 'teen' && r.first_pass
+  const credits = r.first_pass
   return (
     <Frame kick={step.title} at={0} of={1} nav={nav}
       h={r.passed ? (isCase ? 'Case closed' : r.score === r.out_of ? 'Mastered' : 'You’ve got this one') : isCase ? 'Not yet. Read the file once more' : 'Not yet, and that costs nothing'}
@@ -267,16 +267,16 @@ function Finish({ step, r, me, close, nav, onAgain, onNotes }: { step: Step; r: 
         {r.passed && <Confetti />}
         <p className="big" id="lsn-score" aria-label={`${r.score} of ${r.out_of}`}>{r.score}<small> of {r.out_of}</small></p>
         {credits && r.credit_status === 'given' && <p className="gain">+{plural(r.credits, 'credit')}</p>}
-        <p className="note">{r.passed ? (credits && r.credit_status === 'pending' ? `Your credits are waiting for ${me.parentName} to approve.` : me.side === 'parent' ? `Your result is yours. ${me.name} sees that you passed, not your score.` : credits ? 'They’re in your jar.' : 'Credits come with the first pass. This one was for you.')
+        <p className="note">{r.passed ? (credits && r.credit_status === 'pending' ? `Your credits are waiting for ${me.parentName} to approve.` : credits ? 'They’re in your jar.' : 'Credits come with the first pass. This one was for you.')
           : isCase ? 'You need 5 of 6. The next try starts fresh.' : r.score >= PASS ? 'You have the 8. A pass also needs at least one stretch question right.' : `You need ${PASS} of 10, with at least one stretch question right.`}</p>
       </>}
       next={r.passed ? { label: after ? `Next: ${after.title}` : 'Back to Learn', onClick: () => go(after ? `${me.base}/l/${after.id}` : me.base, { replace: true }) } : { label: isCase ? 'Open the case again' : 'Try the check again', onClick: onAgain }}>
-      {r.course_done && <section className="card good" id="course-done"><b>Course {step.course} finished: {course.title}</b><p>You can now {course.can.charAt(0).toLowerCase() + course.can.slice(1)}.{opens ? ` Course ${opens.n}, ${opens.title}, is open.` : ' That was the last one.'}{FEATURE_NAME[step.course] ? ` There’s something new in your garden: ${FEATURE_NAME[step.course]}.` : ''}</p></section>}
+      {r.course_done && <section className="card good" id="topic-learned"><b>You can now {course.can.charAt(0).toLowerCase() + course.can.slice(1)}</b><p>{[opens && `A new topic is open: ${opens.title}.`, FEATURE_NAME[step.course] && `There’s something new in your garden: ${FEATURE_NAME[step.course]}.`].filter(Boolean).join(' ')}</p></section>}
       {close && <H as="p" t={close} />}
-      {r.passed && me.side === 'teen' && !isCase && <ExplainBack step={step} parentName={me.parentName} teenId={me.id} />}
+      {r.passed && !isCase && <ExplainBack step={step} parentName={me.parentName} teenId={me.id} />}
       {TALK[step.id] && <><h2>Take it to the kitchen table</h2><p>{TALK[step.id]}</p></>}
       {!r.passed && onNotes && <button type="button" className="sec2" onClick={onNotes}>Go back to the study notes</button>}
-      {r.passed && <button type="button" className="sec2" onClick={() => go(`${me.base}/course/${step.course}`, { replace: true })}>See the whole course</button>}
+      {r.passed && after && <button type="button" className="sec2" id="lsn-learn" onClick={() => go(me.base, { replace: true })}>Back to Learn</button>}
     </Frame>
   )
 }
@@ -358,16 +358,16 @@ function Lesson({ step, d, pics, me }: { step: Step; d: LessonDef; pics: Record<
   // A badge or a task approved meanwhile never covers a lesson: it waits until the learner leaves.
   useEffect(() => { holdRewards(true); return () => holdRewards(false) }, [holdRewards])
   const move = (i: number) => { setAt(i); writePlace(key, i) }
-  const close = () => go(`${me.base}/course/${step.course}`, { replace: true })
+  const close = () => go(me.base, { replace: true })
   const nav: Nav = { onClose: close, onBack: at && !result ? () => move(at - 1) : close }
   const notes = d.steps?.find((s) => s.notes)
   const done = (r: Result) => {
     writePlace(key, 0); setResult(r)
-    if (r.passed && me.side === 'teen') markCelebrated(user, `mod:${me.id}:${step.id}`)
+    if (r.passed) markCelebrated(user, `mod:${me.id}:${step.id}`)
     speak(r.passed ? `Passed with ${r.score} out of ${r.out_of}.${r.first_pass && r.credit_status === 'given' ? ` Plus ${r.credits} credits.` : ''}` : `${r.score} out of ${r.out_of}. Not yet.`)
     void fam.reload()
   }
-  if (step.kind === 'scenario') return <ScenarioScreen d={d} step={step} nav={nav} me={me} onDone={() => { void supabase.rpc('scenario_played', { p_lesson: step.id }).then(() => { if (me.side === 'teen') markCelebrated(user, `mod:${me.id}:${step.id}`); void fam.reload() }) }} />
+  if (step.kind === 'scenario') return <ScenarioScreen d={d} step={step} nav={nav} me={me} onDone={() => { void supabase.rpc('scenario_played', { p_lesson: step.id }).then(() => { markCelebrated(user, `mod:${me.id}:${step.id}`); void fam.reload() }) }} />
   if (result) return <Finish step={step} r={result} me={me} close={isCase ? d.close : undefined} nav={nav} onAgain={() => { setResult(null); setAt(count) }} onNotes={notes ? () => { setResult(null); move(steps.findIndex((s) => s !== 'look' && !!s.notes)) } : undefined} />
   const file = (open: boolean) => <><h2>The file</h2>{d.file!.map((f) => <details className="doc" key={f.t} open={open}><summary>{f.t}</summary><H as="div" t={f.b} /></details>)}</>
   if (at >= count) return <Check step={step} notes={notes?.notes} src={notes?.src} file={isCase ? file(false) : undefined} nav={{ ...nav, onBack: () => move(count - 1) }} onDone={done} />
@@ -382,14 +382,13 @@ function Lesson({ step, d, pics, me }: { step: Step; d: LessonDef; pics: Record<
   return <StepScreen key={at} s={s} at={at} of={of} pics={pics} nav={nav} onNext={() => move(at + 1)} />
 }
 
-/** /teen/learn/l/:id and /parent/learn/l/:id */
+/** /teen/learn/l/:id */
 export default function Player() {
   const { id = '' } = useParams()
   const me = useLearner()
   const step = stepById(id)
   const [got, setGot] = useState<{ id: string; def: LessonDef; pics: Record<string, string> } | null>(null)
   const [failed, setFailed] = useState(false)
-  const course = step ? me.learning.courses[step.course - 1] : undefined
   useTitle(step?.title ?? 'Lesson')
   const load = useCallback(() => {
     if (!step) return
@@ -399,7 +398,7 @@ export default function Player() {
   useEffect(load, [load])
   if (!step) return <Navigate to={me.base} replace />
   if (step.id !== id) return <Navigate to={`${me.base}/l/${step.id}`} replace />
-  if (me.loaded && !course?.open) return <Navigate to={`${me.base}/course/${step.course}`} replace />
+  if (me.loaded && !openLesson(me.learning, step.id)) return <Navigate to={me.base} replace />
   const ready = me.loaded && got?.id === step.id
   return (
     <div className="lsn-app">

@@ -1,4 +1,4 @@
-/* The Learn tab and a course's page. */
+/* The Learn tab, money questions and the guides for parents. */
 .nextcard { background: #113a2c; color: #fff; border-radius: 22px; padding: 20px 18px 18px; margin-bottom: 14px; }
 .nextcard h2 { font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -.015em; margin: 4px 0 6px; text-wrap: balance; }
 .nextcard p { margin: 0; color: #cfe3d8; }
@@ -9,40 +9,19 @@
 .nextcard :focus-visible { outline-color: #9ad2ff; }
 .card.still { display: flex; align-items: center; gap: 14px; }
 .card.still > div { flex: 1; }
-.card.still h2, .card.dinner h2, #teen-courses h2, #talks h2, .card.cant h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
-.card.still p, .card.dinner p, #teen-courses p { margin: 0; }
-.courses { list-style: none; margin: 0 0 14px; padding: 4px 14px; }
-.courses li + li { border-top: 1px solid var(--line-soft); }
-.teen .courses li + li { border-top-color: #f3ead0; }
-.courses a { display: flex; align-items: center; gap: 12px; padding: 13px 0; min-height: 64px; color: var(--ink); text-decoration: none; }
-.courses b, .courses .muted { display: block; }
-.courses b { font-weight: 600; line-height: 1.3; }
-.courses .muted { font-size: 14px; line-height: 1.4; }
-.courses .cn { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 600; background: var(--teen-soft); color: var(--ink); }
-.parent .courses .cn { background: var(--soft); box-shadow: inset 0 0 0 1.5px var(--line); }
-.courses .now .cn { background: var(--sun); }
-.courses .done .cn { background: var(--leaf-ink); color: #fff; }
-.courses .shut .cn { color: var(--muted); }
+.card.still h2, .card.cant h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+.card.still p { margin: 0; }
+.shelf ul { list-style: none; margin: 0 -16px 14px; padding: 4px 16px 10px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 16px; scrollbar-width: none; }
+.shelf ul::-webkit-scrollbar { display: none; }
+.shelf li { flex: 0 0 158px; scroll-snap-align: start; display: flex; }
+.lcard { flex: 1; display: flex; flex-direction: column; gap: 4px; min-height: 156px; padding: 14px; border-radius: 18px; background: #fff; border: 1px solid var(--teen-line); color: var(--ink); text-decoration: none; }
+.lcard .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 4px; background: var(--sun); color: #3d2f00; }
+.lcard.done .ic { background: var(--teen-soft); color: var(--leaf-ink); }
+.lcard b { font-weight: 600; font-size: 16px; line-height: 1.25; text-wrap: balance; }
+.lcard small { color: var(--muted); font-size: 14px; line-height: 1.35; }
+.lcard small:last-child { margin-top: auto; }
+.lcard .ty { color: var(--leaf-ink); font-weight: 500; }
 .card.asklink { display: flex; align-items: center; gap: 12px; min-height: 56px; color: var(--ink); text-decoration: none; font-weight: 600; }
-.crs-can { margin: 0 0 12px; color: var(--muted); }
-.crs-bar { height: 10px; border-radius: 5px; background: var(--ring-bg); overflow: hidden; margin-bottom: 18px; }
-.crs-bar i { display: block; height: 100%; border-radius: 5px; background: var(--ring); }
-.crs-shut { display: flex; align-items: center; gap: 8px; background: var(--gold); border-radius: 14px; padding: 12px 14px; margin: 0 0 16px; font-weight: 600; }
-.stops { list-style: none; margin: 0; padding: 0 0 12px; }
-.stops li { position: relative; padding-left: 58px; margin-top: 12px; }
-.stops li::before { content: ""; position: absolute; left: 21px; top: 34px; bottom: -30px; width: 4px; border-radius: 2px; background: var(--ring-bg); }
-.stops li:last-child::before { display: none; }
-.stops li.done::before { background: var(--leaf-ink); }
-.stops .ic { position: absolute; left: 0; top: 14px; width: 46px; height: 46px; border-radius: 50%; background: #fff; border: 3px solid #dfd0a4; display: grid; place-items: center; }
-.stops li.done .ic { background: var(--leaf-ink); border-color: var(--leaf-ink); color: #fff; }
-.stops li.now .ic { background: var(--sun); border-color: var(--sun); }
-.stop { display: grid; gap: 2px; border-radius: 18px; background: #fff; border: 1px solid var(--teen-line); padding: 13px 16px; min-height: 72px; color: var(--ink); text-decoration: none; }
-.parent .stop { border-color: var(--line); }
-div.stop { background: transparent; }
-.stops li.now .stop { border-color: var(--leaf-ink); box-shadow: 0 0 0 1px var(--leaf-ink); }
-.stop b { font-weight: 600; font-size: 17px; line-height: 1.3; }
-.stop small { color: var(--muted); font-size: 14px; line-height: 1.4; }
-.stop .ty { color: var(--leaf-ink); font-weight: 500; }
 .ansline { display: flex; gap: 10px; }
 .ansline input { flex: 1; min-height: 52px; border: 1px solid var(--field); border-radius: 14px; padding: 0 14px; font-size: 18px; }
 .askbox { display: grid; gap: 6px; font-weight: 600; margin-bottom: 14px; }
@@ -52,19 +31,10 @@ div.stop { background: transparent; }
 .card.cant p { margin: 0; }
 .sendq { margin-bottom: 12px; }
 .sendq p { display: flex; gap: 8px; align-items: center; margin: 0; font-weight: 600; color: var(--up); }
-.six { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 10px 0 8px; }
-.six i { height: 10px; border-radius: 5px; background: var(--ring-bg); overflow: hidden; }
-.six b { display: block; height: 100%; background: var(--ring); }
-#teen-courses .b { margin-top: 12px; }
-.card.dinner .qt { font-size: 18px; line-height: 1.45; font-weight: 500; margin: 4px 0 8px; }
-.talks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.talks li + li { border-top: 1px solid var(--line-soft); padding-top: 12px; }
-.talks p { margin: 0; overflow-wrap: anywhere; }
-.talks small { color: var(--muted); font-size: 14px; }
-.newdot { display: inline-block; background: var(--sun); color: #3d2f00; border-radius: 8px; padding: 0 8px; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 .lead-in { font-size: 18px; line-height: 1.5; margin: 0 0 6px; }
 .guide h2 { font-size: 19px; font-weight: 600; margin: 24px 0 6px; line-height: 1.3; }
 .guide p { margin: 0 0 10px; }
 .guide ul { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 8px; }
 .guide + .card { margin-top: 18px; }
 @media (min-width: 1000px) { .guide, .lead-in, .answer { max-width: 68ch; } }
+@media (min-width: 1000px) { .shelf ul { flex-wrap: wrap; overflow: visible; margin: 0 0 14px; padding: 4px 0; } .shelf li { flex-basis: 178px; } }

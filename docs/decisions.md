@@ -22,8 +22,9 @@ From the handover of 19 Dec 2026. These decisions win over `CLAUDE.md` and older
 - The parent chooses the funds. Teens don't pick funds (switching works against compounding).
 - Every task earns credits. No unpaid "family jobs". The parent picks what a first pass of a lesson earns: 3, 5 or 10 credits.
 - The app is one sentence: "Parents invest. Teens learn how it works." Learning is what it is best at; the three ways to invest give it something real; credits join the two (27 Dec 2026).
-- Courses open by passing the one before, never by a milestone or by money. Nothing that was already open closes (27 Dec 2026).
-- Parents can take every lesson too. Their teen sees which ones they passed, never a score.
+- **Learning is open-ended (Yesh, 27 Dec 2026).** No screen a teen sees says how many courses or lessons there are, how many are done or what is left, and there is no finishing line. Learn shows one good thing to do next, then the open topics by name. A counted set feels like a limit, and a count feels like a chore.
+- **No lessons for parents (Yesh, 27 Dec 2026).** Parents have enough to do. They get the stats at a glance: the money, and how their teen is going. Nothing asks them to study, and the short guides wait under Help.
+- A new topic opens by passing the one before, never by a milestone or by money. Nothing that was already open closes (27 Dec 2026).
 - A parent may write why they chose a fund ("Why I chose this"). The app never suggests a reason.
 - No milestone match (parents can already invest any time).
 - A milestone decides **when** money already in the teen's account is invested. It isn't extra money and must never sound like it (Yesh, 25 Dec 2026). Say "the milestone amount you choose" to a parent and "the milestone amount your parent chooses" to a teen, never "pledge".

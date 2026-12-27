@@ -86,7 +86,7 @@ const layout = (page) => page.evaluate(() => {
   const nChip = /(\d+) tasks? ready/.exec(chip)?.[1] ?? '0'
   const badge = await tabs.getByRole('link', { name: /Tasks/ }).evaluate((el) => (/\d+/.exec(el.textContent ?? '')?.[0]) ?? '0')
   check(nChip === badge, `Tasks badge (${badge}) = chip "${chip.trim()}"`)
-  check(await seen(page.locator('#chip-lesson', { hasText: /Next|caught up/ })) && /^(Next lesson: .+|Lessons: (all|All) caught up)$/.test(((await page.locator('#chip-lesson').textContent()) ?? '').trim()),
+  check(await seen(page.locator('#chip-lesson', { hasText: /Next|Pick a lesson/ })) && /^(Next lesson: .+|Pick a lesson)$/.test(((await page.locator('#chip-lesson').textContent()) ?? '').trim()),
     `lesson chip: "${await page.locator('#chip-lesson').evaluate((el) => { const c = el.cloneNode(true); c.querySelectorAll('.sr-only').forEach((x) => x.remove()); return c.textContent.trim() })}" (screen readers: "${(await page.locator('#chip-lesson').textContent())?.trim()}")`)
   check(await page.getByText(/^Sounds$/).count() === 0 && await page.getByText(/Switches/).count() === 0, 'no Sounds tile and no Switches panel on the home')
   // text on soft backgrounds

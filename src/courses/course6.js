@@ -49,7 +49,7 @@ export const PIC = {
 
 export default {
 fees: {title:'What fees really take',course:5,mins:13,blurb:'1.3% sounds like nothing',steps:[
- Qn('Two funds hold the same shares. One costs 0.2% a year, the other 1.5%. Does 1.3% matter?','$10,000 in each, for 30 years.','c6a',`<p>Over a lifetime, investment fees can cost more than a car, and nobody will ever send you a bill.</p><p>In this course nobody hands you the answer. You’ll build the number, then defend it.</p>`),
+ Qn('Two funds hold the same shares. One costs 0.2% a year, the other 1.5%. Does 1.3% matter?','$10,000 in each, for 30 years.','c6a',`<p>Over a lifetime, investment fees can cost more than a car, and nobody will ever send you a bill.</p><p>From here on, nobody hands you the answer. You’ll build the number, then defend it.</p>`),
  Guess('The cheap one grows to about $71,970. What does the dear one reach?','The dear fund',[20000,80000,1000,68000],{fmt:money,max:88000,truth:49840,left:['0.2% fee',71970],label:'1.5% fee',say:v=>`<b style="font-size:20px">About $49,840.</b><br>${near(v,49840,3000,'You felt the curve.',`You said ${money(v)}.`,`You said ${money(v)}.`)} Both earned 7% before fees. The gap is $22,130, more than twice what you put in. A fee doesn’t take 1.3% of your money once. It takes it every year, along with everything it would have become.`}),
  Model('Watch a fee compound','$10,000 growing with no fee, and after fees',[['gw','Growth before fees',2,9,.5,7],['fe','Fee a year',0,2.5,.05,.2],['yy','Years',5,40,1,30]],'At 7% for 30 years, find the fee that costs more than the $10,000 you started with.',feeRace,{fe:.6},'A steady made-up return. In a year when the fund falls, the fee is still charged.'),
  {k:'The idea',h:'Every way you pay',table:[['Fee','How it’s charged'],['Management','A % of everything, every year'],['Performance','A slice of any gain'],['Buy/sell spread','Each time you go in or out'],['Fixed','The same dollars, big or small']],
@@ -151,7 +151,7 @@ agm: {kind:'scenario',title:'You run the annual meeting',course:5,mins:9,blurb:'
   {when:'Question 3',h:'“How should your bonus work?”',t:()=>'You’re asked to pick. It’s harder than it sounds, because people do what they’re paid to do. You included.',o:[
    {t:'On this year’s share price',f:s=>{s.trust-=10;s.short=1},say:'So a good year for you could be one where you cut repairs and training until after the bonus. Would you? Would the next boss?'},
    {t:'On five years of profit and cash together',f:s=>{s.trust+=15},say:'It’s dull and slow, and hard to fake. The third-row man puts his pen down.'},
-   {t:'On total sales',f:s=>{s.trust-=5;s.short=1},say:'Sales are easy: sell every bike below cost. You remember a smoothie bar from course 2, and wince.'}]},
+   {t:'On total sales',f:s=>{s.trust-=5;s.short=1},say:'Sales are easy: sell every bike below cost. You remember a certain smoothie bar, and wince.'}]},
   {when:'Question 4',h:'“Should we buy Bandicoot Bikes?”',t:s=>`Your rival is for sale at $25 million. You have $${s.cash}m in cash and $${s.debt}m of debt. The banker in the front row is smiling.`,o:[
    {t:'Borrow $25m and buy it',f:s=>{s.debt+=25;s.earn+=2;s.bought=1},say:'You’re on the front page. It earns $2m a year, and the loan costs about $1.75m of that in interest. So you’ve added a lot of risk for $250,000.'},
    {t:'No. Fix our own kids’ bike instead',f:s=>{s.cash-=3;s.earn+=1;s.trust+=5},say:'$3m on design. No headlines at all. The banker stops smiling and starts looking for another chief executive.'},
@@ -183,6 +183,6 @@ defend: {kind:'case',title:'Defend your plan',course:5,mins:20,blurb:'No single 
   {t:'A message from Sol’s uncle',b:`<p>“Put the LOT in Future Stars. Up 41% last year!! I’m in for $30k. You’re young, you can take the risk. Don’t be boring.”</p>`},
   {t:'House rules',b:`<p>Prices are rising 3% a year. Ignore tax for the sums, but not for the discussion.</p>`}],
  
- close:'You started in course 1 by asking where $4,160 went. You’ve just built a plan for someone’s next twelve years, put numbers on what could go wrong and found the hole in your own argument. That’s the job. In your own account, your parent still chooses the funds, and you can now ask them very good questions.',
+ close:'You started out by asking where $4,160 went. You’ve just built a plan for someone’s next twelve years, put numbers on what could go wrong and found the hole in your own argument. That’s the job. In your own account, your parent still chooses the funds, and you can now ask them very good questions.',
  talk:'Present Sol’s plan to a parent in three minutes, including its biggest weakness. Then ask them to do the same for the family’s own plan.'},
 }

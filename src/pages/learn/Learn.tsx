@@ -1,21 +1,21 @@
-// Stage 16: the teen's Learn tab, a course's own page (teens and parents), "Still got it?", and money
-// questions. Courses open one after the other, by finishing the one before.
-import { useEffect, useState, type ReactNode } from 'react'
+// The teen's Learn tab: one good thing to do next, then everything that is open, by topic. "Still got it?"
+// and money questions. It never says how many lessons there are, how many are left or what is still
+// closed: a new topic simply appears once the one before has been learned.
+import { useEffect, useState } from 'react'
 import './course.css'
 import { Link, Navigate, useNavigate, useParams } from '../../lib/router'
 import { useFamily } from '../../lib/familyData'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { plural } from '../../lib/stats'
-import { FEATURE_NAME } from '../../lib/garden'
 import { soundsUnsafe } from '../../lib/care'
 import { Helplines, StaysHere } from '../../components/Care'
 import { Flow, Icon, RowsLoading, useBack, useUi } from '../../components/rd'
 import { FirstTip } from '../../components/FirstTip'
 import { TShell } from '../t/common'
-import { COURSES, KIND_WORD, learning, stepById, type CourseState, type Kind, type Step } from '../../courses/index'
+import { KIND_WORD, openLesson, stepById, type CourseState, type Kind, type Step } from '../../courses/index'
 import { findQuestions, questionById, QUESTIONS, TOPICS } from '../../courses/questions'
-import { useLearner, type Learner } from './common'
+import { useAsker, useLearner, type Asker, type Learner } from './common'
 import type { Mark } from './Player'
 
 const ICON: Record<Kind, string> = {
@@ -23,121 +23,83 @@ const ICON: Record<Kind, string> = {
   scenario: 'M12 21v-7M12 14c0-5-7-3-7-9M12 14c0-5 7-3 7-9M2.500 7.500 5 5l2.500 2.500M16.500 7.500 19 5l2.500 2.500',
   case: 'M3 7h6l2 2.500h10V19H3zM8 14h8',
 }
-const numberWord = (n: number) => ['no', 'one', 'two', 'three', 'four', 'five', 'six'][n] ?? String(n)
-/** "11 minutes, 3 credits when you pass" */
-export const stepLine = (s: Step, credits: number, me: Pick<Learner, 'side'>) => `${s.minutes} minutes${me.side === 'teen' ? (s.kind === 'scenario' ? ', no score' : `, ${plural(credits, 'credit').replace(' ', '\u00a0')} when you pass`) : ''}`
 
-/** The next lesson, in the one dark card on the screen. */
-export function NextCard({ me, label, cta, children }: { me: Learner; label: string; cta?: string; children?: ReactNode }) {
+/** The one dark card: what to do next. With nothing new it offers a lesson from a while ago, so there is no end to reach. */
+function NextCard({ me }: { me: Learner }) {
   const { lessonCredits } = useFamily()
-  const { next, now, finished } = me.learning
-  if (!next) return (
-    <section className="nextcard" id="learn-next"><p className="kick">{finished === COURSES.length ? 'All six courses finished' : label}</p><h2>{finished === COURSES.length ? 'You’ve done the lot' : 'All caught up'}</h2><p>Open any course to take a lesson again. Some of the questions change each time.</p></section>
-  )
+  const { next } = me.learning, s = next ?? me.again
+  if (!s) return null
+  const earns = !next ? ', and some new questions' : s.kind === 'scenario' ? ', no score' : `, ${plural(lessonCredits, 'credit').replace(' ', '\u00a0')} when you pass`
   return (
     <section className="nextcard" aria-labelledby="next-h">
-      <p className="kick">{label}</p>
-      <h2 id="next-h">{next.title}</h2>
-      <p>{next.blurb}.</p>
-      {children}
-      <p className="soft">Course {now!.n}, {now!.title} · {stepLine(next, lessonCredits, me)}</p>
-      <Link className="go" id="learn-next" to={`${me.base}/l/${next.id}`}>{cta ?? (me.passed.length ? 'Start' : 'Start the first lesson')}</Link>
+      <p className="kick">{!next ? 'Worth another look' : me.passed.length ? 'Up next' : 'Start here'}</p>
+      <h2 id="next-h">{s.title}</h2>
+      <p>{s.blurb}.</p>
+      <p className="soft">{s.minutes} minutes{earns}</p>
+      <Link className="go" id="learn-next" to={`${me.base}/l/${s.id}`}>{next ? 'Start' : 'Take it again'}</Link>
     </section>
   )
 }
-export function StillCard({ me }: { me: Learner }) {
+function StillCard({ me }: { me: Learner }) {
   if (!me.passed.some((id) => stepById(id)?.kind === 'lesson' && id.startsWith('c'))) return null
   return (
-    <section className="card still" id="still-card"><div><h2>Still got it?</h2><p>Three questions from lessons you’ve passed. One minute.</p></div><Link className="b" to={`${me.base}/still`} id="still-go">Go</Link></section>
+    <section className="card still" id="still-card"><div><h2>Still got it?</h2><p>Three quick questions from before. One minute.</p></div><Link className="b" to={`${me.base}/still`} id="still-go">Go</Link></section>
   )
 }
-export function CourseList({ me, heading }: { me: Learner; heading: string }) {
+
+/** One topic: its lessons, scenarios and case side by side. The one in the dark card isn't repeated; what hasn't been done comes first. */
+function Shelf({ c, me }: { c: CourseState; me: Learner }) {
+  const { progress } = useFamily()
+  const row = (s: Step) => progress.find((p) => p.teen_id === me.id && p.module_id === s.id)
+  const line = (s: Step) => {
+    const p = row(s)
+    if (!me.learning.passed.has(s.id)) return p?.attempts ? 'Have another go' : `${s.minutes} minutes`
+    return s.kind === 'scenario' ? 'Try another ending' : p?.credit_status === 'pending' ? `Credits waiting for ${me.parentName}` : 'Passed'
+  }
+  const steps = c.steps.filter((s) => s.id !== me.learning.next?.id).sort((a, b) => Number(me.learning.passed.has(a.id)) - Number(me.learning.passed.has(b.id)))
   return (
-    <>
-      <h2 className="sec">{heading}</h2>
-      <ol className="courses card">
-        {me.learning.courses.map((c) => (
-          <li key={c.n} className={c.done ? 'done' : c.open ? (me.learning.now?.n === c.n ? 'now' : '') : 'shut'}>
-            <Link to={`${me.base}/course/${c.n}`} id={`course-${c.n}`}>
-              <span className="cn" aria-hidden="true">{c.done ? <Icon n="check" size={18} /> : c.open ? c.n : <Icon n="lock" size={16} />}</span>
-              <span className="grow"><b>{c.title}</b><span className="muted">{c.done ? 'Finished. ' : c.open && c.passed ? `${c.passed} of ${c.total} done. ` : c.open ? '' : <span className="sr-only">Not open yet. </span>}{c.can}</span></span>
-              <Icon n="chev" size={18} />
-            </Link>
-          </li>
-        ))}
-      </ol>
-    </>
+    <section className="shelf" aria-labelledby={`topic-${c.n}`}>
+      <h2 className="sec" id={`topic-${c.n}`}>{c.title}</h2>
+      <ul>
+        {steps.map((s) => {
+          const done = me.learning.passed.has(s.id)
+          return (
+            <li key={s.id}><Link className={`lcard ${done ? 'done' : ''}`} id={`step-${s.id}`} to={`${me.base}/l/${s.id}`}>
+              <span className="ic" aria-hidden="true">{done ? <Icon n="check" size={20} /> : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={ICON[s.kind]} /></svg>}</span>
+              <small className="ty">{KIND_WORD[s.kind]}</small><b>{s.title}</b><small>{line(s)}</small>
+            </Link></li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
-export const AskLink = ({ me }: { me: Learner }) => <Link className="card asklink" to={`${me.base}/ask`} id="ask-open"><Icon n="search" size={20} /><span className="grow">Got a money question?</span><Icon n="chev" size={18} /></Link>
 
 export default function TeenLearn() {
   const me = useLearner()
+  const { courses, now } = me.learning
+  // The topic being learned first, then the newest of the others.
+  const open = courses.filter((c) => c.open).sort((a, b) => Number(b.n === now?.n) - Number(a.n === now?.n) || b.n - a.n)
   return (
-    <TShell title="Learn" sub={me.loaded ? (me.learning.finished ? `${me.learning.finished} of 6 courses finished` : undefined) : undefined}>
+    <TShell title="Learn">
       {!me.loaded ? <RowsLoading /> : <>
-        <NextCard me={me} label={me.passed.length ? 'Your next lesson' : 'Start here'} />
+        <NextCard me={me} />
         {!me.passed.length && <FirstTip id="learn" inline target="#learn-next" text="Guess first, then find out. Passing the check at the end earns credits." />}
         <StillCard me={me} />
-        <CourseList me={me} heading="Six courses, each harder than the last" />
-        <AskLink me={me} />
+        {open.map((c) => <Shelf key={c.n} c={c} me={me} />)}
+        {open.length < courses.length && <p className="hint">New topics open as you learn.</p>}
+        <Link className="card asklink" to={`${me.base}/ask`} id="ask-open"><Icon n="search" size={20} /><span className="grow">Got a money question?</span><Icon n="chev" size={18} /></Link>
+        <p className="hint">General information only. People, shops, funds and offers in the lessons are made up, unless a source is shown.</p>
       </>}
     </TShell>
   )
 }
 
-/** A link from before the six courses: the lesson that covers the same ground. */
+/** A link from an earlier version: the lesson that covers the same ground. */
 export function OldLesson() {
   const s = stepById(useParams().id)
   return <Navigate to={s ? `/teen/learn/l/${s.id}` : '/teen/learn'} replace />
 }
-
-/* ------------------------------------------------------------------ one course */
-
-export function CoursePage() {
-  const { n = '' } = useParams()
-  const me = useLearner()
-  const fam = useFamily()
-  const back = useBack(me.base)
-  const c = me.learning.courses[Number(n) - 1] as CourseState | undefined
-  if (!c) return <Navigate to={me.base} replace />
-  const before = COURSES[c.n - 2]
-  // In this course, whichever course is being worked on elsewhere.
-  const next = c.open ? (me.learning.now?.n === c.n ? me.learning.next : c.steps.find((s) => !me.learning.passed.has(s.id))) : undefined
-  const feature = me.side === 'teen' ? FEATURE_NAME[c.n] : undefined
-  // Who else has passed each lesson: a parent sees their teen, a teen sees their parent. Never a score.
-  const other = new Set(me.side === 'parent' ? learning(fam.progress.filter((p) => p.teen_id === me.id && p.passed_at).map((p) => p.module_id), 'all').passed : fam.parentLessons.filter((l) => l.passed_at).map((l) => l.module_id))
-  const otherName = me.side === 'parent' ? me.name : me.parentName
-  return (
-    <Flow side={me.side} title={c.title} onBack={back}>
-      <p className="crs-can">After this you can {c.can.charAt(0).toLowerCase() + c.can.slice(1)}.</p>
-      {!me.loaded ? <RowsLoading rows={5} /> : <>
-        {c.open
-          ? <div className="crs-bar" role="img" aria-label={`${c.passed} of ${c.total} done`}><i style={{ width: `${(c.passed / c.total) * 100}%` }} /></div>
-          : <p className="crs-shut"><Icon n="lock" size={18} /> Opens when you finish course {before.n}, {before.title}.</p>}
-        {c.done && c.passed < c.total && <p className="hint">You finished this with the earlier lessons. The new ones are open if you want them{me.side === 'teen' ? ', and they earn credits' : ''}.</p>}
-        <ol className="stops">
-          {c.steps.map((s) => {
-            const done = me.learning.passed.has(s.id), p = me.side === 'teen' ? fam.progress.find((x) => x.teen_id === me.id && x.module_id === s.id) : undefined
-            const of = s.kind === 'case' ? 6 : 10
-            const line = done ? (s.kind === 'scenario' ? 'Played. Try another ending' : p ? (p.credit_status === 'pending' ? `Passed, ${p.best_score} of ${of}. Credits waiting for ${me.parentName}` : `Passed, ${p.best_score} of ${of}`) : 'Passed')
-              : p && p.attempts > 0 ? `Best so far ${p.best_score} of ${of}. Have another go` : s.blurb
-            const theirs = other.has(s.id) ? otherName : ''
-            return (
-              <li key={s.id} className={done ? 'done' : s.id === next?.id ? 'now' : ''}>
-                <span className="ic" aria-hidden="true">{done ? <Icon n="check" size={22} /> : <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={ICON[s.kind]} /></svg>}</span>
-                {c.open ? <Link className="stop" id={`step-${s.id}`} to={`${me.base}/l/${s.id}`}><Stop s={s} line={line} theirs={theirs} /></Link> : <div className="stop"><Stop s={s} line={s.blurb} theirs={theirs} /></div>}
-              </li>
-            )
-          })}
-        </ol>
-        <p className="hint">{me.side === 'teen' ? `Pass the ${numberWord(c.total - 1)} lessons and the case study to finish. Scenarios are extra, with no score and no credits.${feature ? ` Finishing adds ${feature} to your garden.` : ''}` : `${me.name} takes the same steps, and earns credits for passing. Your results are only for you.`}</p>
-        <p className="hint">General information only. People, shops, funds and offers in the lessons are made up, unless a source is shown.</p>
-      </>}
-    </Flow>
-  )
-}
-const Stop = ({ s, line, theirs }: { s: Step; line: string; theirs: string }) => <><small className="ty">{KIND_WORD[s.kind]} · {s.minutes} min</small><b>{s.title}</b><small>{line}</small>{theirs && <small className="ty">{theirs} has done this one</small>}</>
 
 /* ------------------------------------------------------------------ "Still got it?" */
 
@@ -161,11 +123,11 @@ export function StillGotIt() {
   }
   useEffect(() => { void load() }, [])
   if (qs && !qs.length) return <Navigate to={me.base} replace />
-  if (!qs) return <Flow side={me.side} title="Still got it?" onBack={back}>{error ? <><p className="err" role="alert">{error}</p><button type="button" className="b wide" onClick={() => void load()}>Try again</button></> : <RowsLoading />}</Flow>
+  if (!qs) return <Flow side="teen" title="Still got it?" onBack={back}>{error ? <><p className="err" role="alert">{error}</p><button type="button" className="b wide" onClick={() => void load()}>Try again</button></> : <RowsLoading />}</Flow>
   if (at >= qs.length) {
     const n = marks.filter((m) => m.right).length, missed = [...new Set(marks.filter((m) => !m.right).map((m) => m.lesson))].map(stepById).filter((s): s is Step => !!s)
     return (
-      <Flow side={me.side} title={n === qs.length ? 'Still got it' : `${n} of ${qs.length} still there`} onBack={back} footer={<button type="button" className="b pri wide" id="still-done" onClick={() => go(me.base, { replace: true })}>Done</button>}>
+      <Flow side="teen" title={n === qs.length ? 'Still got it' : n ? 'Some of it stuck' : 'Time for a second look'} onBack={back} footer={<button type="button" className="b pri wide" id="still-done" onClick={() => go(me.base, { replace: true })}>Done</button>}>
         <p>{n === qs.length ? 'All of them, and with no warning. That’s how you know you’ve learned something.' : 'Forgetting is normal. A second look now makes it last much longer.'}</p>
         {missed.length > 0 && <ul className="rows card">{missed.map((s) => <li key={s.id}><Link className="row-link" to={`${me.base}/l/${s.id}`}><span className="grow"><b>{s.title}</b><span className="muted one">Look at it again</span></span><Icon n="chev" size={18} /></Link></li>)}</ul>}
         <p className="hint">Nothing here is scored or saved.</p>
@@ -183,7 +145,7 @@ export function StillGotIt() {
     setMarks([...marks, m]); setNum(''); speak(m.right ? 'Right.' : 'Not quite.')
   }
   return (
-    <Flow side={me.side} title={q.prompt} step={at + 1} of={qs.length} unit="Question" onBack={back} onClose={back} footer={mark ? <button type="button" className="b pri wide" id="still-next" onClick={() => setAt(at + 1)}>{at < qs.length - 1 ? 'Next' : 'See how I went'}</button> : undefined}>
+    <Flow side="teen" title={q.prompt} step={at + 1} of={qs.length} unit="Question" onBack={back} onClose={back} footer={mark ? <button type="button" className="b pri wide" id="still-next" onClick={() => setAt(at + 1)}>{at < qs.length - 1 ? 'Next' : 'See how I went'}</button> : undefined}>
       {q.unit == null ? (
         <div className="quiz" role="group" aria-label="Answers">{(q.options ?? []).map((o, j) => { const st = !mark ? '' : o === mark.answer ? 'right' : o === mark.yours ? 'wrong' : 'dim'; return <button key={o} type="button" className={`qopt ${st}`} disabled={!!mark || busy} onClick={() => void answer(o)}><span className="ql" aria-hidden="true">{'ABCDEF'[j]}</span><span className="grow">{o}</span>{st === 'right' && <><Icon n="check" size={20} /><span className="sr-only">right answer</span></>}{st === 'wrong' && <span className="sr-only">your answer</span>}</button> })}</div>
       ) : (
@@ -205,8 +167,8 @@ export function StillGotIt() {
 let typedBefore = ''
 
 export function Questions() {
-  const me = useLearner()
-  const back = useBack(me.base)
+  const me = useAsker()
+  const back = useBack(me.side === 'teen' ? me.base : '/help')
   const [text, setText] = useState(typedBefore)
   useEffect(() => { typedBefore = '' }, [])
   const typed = text.trim(), found = findQuestions(typed), unsafe = soundsUnsafe(typed), stays = unsafe && me.side === 'teen'
@@ -226,17 +188,16 @@ export function Questions() {
 }
 export function QuestionPage() {
   const { id } = useParams()
-  const me = useLearner()
+  const me = useAsker()
   const back = useBack(`${me.base}/ask`)
   const x = questionById(id)
   if (!x) return <Navigate to={`${me.base}/ask`} replace />
-  const lesson = stepById(x.lesson)!, open = me.learning.courses[lesson.course - 1].open
+  const lesson = me.learning && openLesson(me.learning, x.lesson)
   const others = QUESTIONS.filter((o) => o.topic === x.topic && o.id !== x.id).slice(0, 4)
   return (
     <Flow side={me.side} title={x.q} onBack={back}>
       <section className="card answer" id="answer">{x.a.map((p) => <p key={p}>{p}</p>)}
-        <Link className="b wide" to={open ? `${me.base}/l/${lesson.id}` : `${me.base}/course/${lesson.course}`} id="ask-lesson">Lesson: {lesson.title}</Link>
-        {!open && <p className="hint" style={{ margin: '8px 0 0' }}>It’s in course {lesson.course}, which isn’t open yet.</p>}
+        {lesson && <Link className="b wide" to={`${me.base}/l/${lesson.id}`} id="ask-lesson">Lesson: {lesson.title}</Link>}
       </section>
       {x.cant && <section className="card cant" id="cant"><h2>What we can’t tell you</h2><p>{x.cant}</p></section>}
       {me.side === 'teen' && <SendQuestion me={me} title={x.q} id={x.id} />}
@@ -246,7 +207,7 @@ export function QuestionPage() {
     </Flow>
   )
 }
-function SendQuestion({ me, title, id }: { me: Learner; title: string; id: string }) {
+function SendQuestion({ me, title, id }: { me: Asker; title: string; id: string }) {
   const { talks, reload } = useFamily()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

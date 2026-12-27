@@ -2,7 +2,7 @@
 // hills, lawn, beds, plants, creatures, decorations) where every real action shows up: credits drop
 // seeds into the jar, a full jar waits for the parent, approval plants the milestone, waiting orders
 // sit in the seedling tray and are planted when they fill, steady-plan days bring the watering can,
-// and finished courses bring decorations and creatures.
+// and topics learned bring decorations and creatures.
 //
 // Layout: the host says how much room its floating controls take on each side (`insets`). The
 // scene is scaled so every tappable thing sits between them, and the ground is drawn as wide as the
@@ -778,7 +778,7 @@ export function LiveGarden(props: GardenProps) {
           const spot = decor ? M.decorPlaces(target).find((x) => x.d.id === decor.id)?.spot : null
           if (spot) { await panTo(spot.x); const q = toPx(spot.x, spot.y - 20); setTimeout(() => sparkle(q.x, q.y), 350) }
           if (sounds) { chime(700); setTimeout(() => chime(940, 0.4), 160) }
-          flash(`Course finished: ${COURSES[e.course - 1].title}${decor ? `. A ${decor.name.toLowerCase()} appeared` : ''}${cr ? `${decor ? ' and' : ','} ${cr.night ? 'a possum visits at night' : `a ${cr.name.toLowerCase()} moved in`}` : ''}.`)
+          flash(`You learned ${COURSES[e.course - 1].title}${decor ? `. A ${decor.name.toLowerCase()} appeared` : ''}${cr ? `${decor ? ' and' : ','} ${cr.night ? 'a possum visits at night' : `a ${cr.name.toLowerCase()} moved in`}` : ''}.`)
           await sleep(1600)
         } else if (e.t === 'note') {
           setDisp((x) => ({ ...x, notes: target.notes }))
@@ -815,7 +815,7 @@ export function LiveGarden(props: GardenProps) {
       flash(e.t === 'credits' ? `${plural(e.n, 'credit')} in the jar: ${model.credits} of ${model.z} to Milestone ${model.level + 1}.`
         : e.t === 'full' ? `Milestone ${model.level + 1} reached. Waiting for ${model.parent}`
         : e.t === 'approve' ? `Milestone ${model.level}! ${e.cats[0] ? spotLine(e.cats[0], !prev.plants.some((p) => p.category === e.cats[0])) : `${APPROVED_WAITING}.`}` : e.t === 'fill' ? `${e.w.title} arrived. ${spotLine(e.w.category, !prev.plants.some((p) => p.category === e.w.category))}`
-        : e.t === 'water' ? `Steady plan day: ${money(model.steadyAmount)} added.` : e.t === 'course' ? `Course finished: ${COURSES[e.course - 1].title}.`
+        : e.t === 'water' ? `Steady plan day: ${money(model.steadyAmount)} added.` : e.t === 'course' ? `You learned ${COURSES[e.course - 1].title}.`
         : e.t === 'lesson' ? 'Lesson passed. More credits for your jar' : `New note from ${model.parent}`)
       return
     }
@@ -1149,7 +1149,7 @@ export function LiveGarden(props: GardenProps) {
               {plantSel.fed.length > 12 && <p className="small muted" style={{ margin: '6px 0 0' }}>and {plural(plantSel.fed.length - 12, 'earlier deposit')}. Every order is in Money.</p>}
               {plantSel.sold && <p className="small muted" id="plant-sold" style={{ margin: '6px 0 0' }}>{money(plantSel.sold)} of this fund was sold later, so less is held now. The plant keeps its size.</p>}</>}
             <div className="ps-actions">
-              {plantSel.lesson && <button type="button" className="b wide" onClick={() => { setSheet(null); props.onLesson?.(plantSel.lesson!.id) }}>Learn about this fund</button>}
+              {plantSel.lesson && props.onLesson && <button type="button" className="b wide" onClick={() => { setSheet(null); props.onLesson!(plantSel.lesson!.id) }}>Learn about this fund</button>}
               {plantSel.etfs[0] && <button type="button" className="b pri wide" onClick={() => { setSheet(null); props.onFund?.(plantSel.etfs[0]) }}>See fund</button>}
             </div>
             <p className="hint">{plantSel.fund ?? plantSel.etfs.join(', ')}: general information, not advice.</p>
@@ -1164,7 +1164,7 @@ export function LiveGarden(props: GardenProps) {
           const name = animalName(sheet.id)
           return <>
             <div className="cr-say"><span className="cr-art"><Svg svg={art.svg} w={art.w} h={art.h} vb={`${-art.w / 2} ${-art.h + 4} ${art.w} ${art.h}`} /></span><p className="bubble" aria-live="polite"><span className="sr-only">{`The ${name.toLowerCase().replace(/^bees$/, 'bee')} says: `}</span>{sheet.fact}</p></div>
-            <p className="small muted">{vis ? `Arrived at Milestone ${vis.level}, earned with your milestone.` : sheet.id === 'butterfly' ? `Butterflies visit sunny gardens with more kinds of plant. You have ${plural(m.plants.length, 'kind')}.` : cr ? `Arrived when you finished ${COURSES[cr.course - 1].title}.${cr.id === 'possum' ? ' Possums only come out at night.' : ''}` : ''}</p>
+            <p className="small muted">{vis ? `Arrived at Milestone ${vis.level}, earned with your milestone.` : sheet.id === 'butterfly' ? `Butterflies visit sunny gardens with more kinds of plant. You have ${plural(m.plants.length, 'kind')}.` : cr ? `Arrived when you learned ${COURSES[cr.course - 1].title}.${cr.id === 'possum' ? ' Possums only come out at night.' : ''}` : ''}</p>
             <p className="hint">Tap any animal for another money fact. General information, not advice.</p>
           </>
         })()}

@@ -12,7 +12,7 @@ import { SlowStart } from '../../components/SlowStart'
 import { tourEvent } from '../../tour/store'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { useFamily, type TeenLite } from '../../lib/familyData'
-import { learning, lessonPath, lessonTitle, teenPassed } from '../../courses/index'
+import { learning, lessonTitle, teenPassed } from '../../courses/index'
 import { useInvest } from '../../lib/investData'
 import { rpc } from '../../lib/cache'
 import { buying, money, countdown, sydDayTime } from '../../lib/invest'
@@ -188,7 +188,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
       <Link className="th-chip" to="/teen/tasks" id="chip-tasks"><Icon n="tasks" size={18} /><span>{ready ? `${plural(ready, 'task')} ready` : 'No tasks ready'}</span></Link>
       <Link className={`th-chip${brief ? ' brief' : ''}`} to={next ? `/teen/learn/l/${next.id}` : '/teen/learn'} id="chip-lesson">
         <Icon n="learn" size={18} />
-        <span>{next ? <>{brief ? <>Next<span className="sr-only"> lesson</span>: </> : 'Next lesson: '}{next.title}</> : <>{brief ? <span className="sr-only">Lessons: </span> : 'Lessons: '}{brief ? 'All caught up' : 'all caught up'}</>}</span>
+        <span>{next ? <>{brief ? <>Next<span className="sr-only"> lesson</span>: </> : 'Next lesson: '}{next.title}</> : 'Pick a lesson'}</span>
       </Link>
     </>
   )
@@ -206,7 +206,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
             onArrange={setArrange} onLayout={(layout) => void save({ layout })} onFence={(fence) => void save({ fence })} onRename={(name) => void save({ name })}
             onReact={readOnly ? undefined : (id, e) => void react(id, e)}
             why={(codes) => <WhyLine teenId={teen.id} codes={codes} name={(c) => inv.etfs.find((e) => e.code === c)?.short_name ?? c} />}
-            onFund={(code) => nav(readOnly ? `/parent/invest/etf/${code}` : `/teen/money/fund/${code}`)} onLesson={(id) => nav(lessonPath(learning(teenPassed(teen.id, fam.progress), readOnly ? 'all' : teen.learn_level), id, readOnly ? '/parent/learn' : '/teen/learn'))} />
+            onFund={(code) => nav(readOnly ? `/parent/invest/etf/${code}` : `/teen/money/fund/${code}`)} onLesson={readOnly ? undefined : (id) => nav(`/teen/learn/l/${id}`)} />
         ) : <div className="th-loading" aria-busy="true"><span className="sr-only">Loading the garden…</span><SlowStart screen="garden" /></div>}
         {error && <p className="err th-err" role="alert">{error}</p>}
         <GardenOffline />
@@ -363,7 +363,7 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
         <ul className="recap-list">
           {wk.credits > 0 && <li><Coin n={wk.credits} /><span>credits earned</span></li>}
           {wk.tasks > 0 && <li><Pic n="task" size={30} /><span>{plural(wk.tasks, 'task')} approved</span></li>}
-          {wk.lessons > 0 && <li><Pic n="lesson" size={30} /><span>{plural(wk.lessons, 'lesson')} passed</span></li>}
+          {wk.lessons > 0 && <li><Pic n="lesson" size={30} /><span>Learned: {wk.learned.slice(0, 3).join(', ')}{wk.lessons > 3 ? ' and more' : ''}</span></li>}
           {wk.invested > 0 && <li><Pic n="tree" size={30} /><span>{money(wk.invested)} invested</span></li>}
           {wk.waitingCount > 0 && <li><Pic n="seed" size={30} /><span>{money(wk.waiting)} waiting for the market ({plural(wk.waitingCount, 'order')})</span></li>}
           {!wk.credits && !wk.tasks && !wk.lessons && !wk.invested && !wk.waitingCount && <li><span>No tasks or lessons finished yet this week.</span></li>}

@@ -1,5 +1,5 @@
 -- Stage 16 checks (migrations 077 on): safety messages and end dates, asking only for the details that
--- are needed, the six courses, and what goes with them.
+-- are needed, the new lessons, and what goes with them.
 -- Never run this file by itself: it has no begin and no rollback, and would leave made-up families behind.
 -- scripts/test-db.sh adds them on a local database, scripts/golive/wrap-tests.mjs for the live one.
 do $$ begin if coalesce(current_setting('teen.wrapped', true), '') <> 'yes' then raise exception 'Run this through scripts/test-db.sh or scripts/golive/wrap-tests.mjs. By itself it would leave made-up families behind.'; end if; end $$;
@@ -167,7 +167,7 @@ begin
 end $$;
 select * from pg_temp.run_details();
 
--- ------------------------------------------------------------------ 080: the six courses
+-- ------------------------------------------------------------------ 080: the new lessons
 -- Answer a drawn check: `p_wrong` questions wrong, the rest right. `p_hard` false: every stretch question is one of them.
 create or replace function pg_temp.fill(p_teen uuid, p_lesson text, p_wrong integer, p_spare_hard boolean default true) returns void language plpgsql as $$
 begin
@@ -194,7 +194,7 @@ begin
   perform pg_temp.as_admin();
   r := r || pg_temp.res(not exists (select 1 from public.modules mo where mo.mix is not null and (select count(*) from public.questions x where x.module_id = mo.id) <> 15), 'every lesson has fifteen questions to draw from');
   perform pg_temp.as_user(a -> 'teen');
-  r := r || pg_temp.res(pg_temp.says('select public.lesson_start(''c2-share'')') like '%opens when you finish the one before%' and pg_temp.refused('select public.scenario_played(''c4-calm'')'), 'the second course is closed until the first is finished');
+  r := r || pg_temp.res(pg_temp.says('select public.lesson_start(''c2-share'')') like '%opens a little later%' and pg_temp.refused('select public.scenario_played(''c4-calm'')'), 'the second course is closed until the first is finished');
   r := r || pg_temp.res(pg_temp.says('select public.lesson_finish(''c1-curve'')') like '%Answer every question first%', 'a check can''t be finished half way');
   q := (select e ->> 'id' from jsonb_array_elements(j -> 'questions') e where e ->> 'unit' is null limit 1); ans := (select e -> 'options' ->> 0 from jsonb_array_elements(j -> 'questions') e where e ->> 'id' = q);
   k := public.lesson_check('c1-curve', q, ans); v := (select e -> 'options' ->> 1 from jsonb_array_elements(j -> 'questions') e where e ->> 'id' = q);
@@ -239,15 +239,13 @@ begin
   insert into public.module_progress (teen_id, module_id, passed_at) select (b ->> 't')::uuid, id, now() from public.modules where topic_id = 1 and course is null;
   r := r || pg_temp.res(private.course_open((b ->> 't')::uuid, 2), 'finishing the old lessons of a topic still counts');
 
-  -- parents
-  perform pg_temp.as_user(a -> 'parent'); j := public.lesson_start('c6-worth');
-  r := r || pg_temp.res(jsonb_array_length(j -> 'questions') = 10, 'a parent can take any lesson');
-  select jsonb_object_agg(e ->> 'id', case when e ->> 'unit' is null then e -> 'options' ->> 0 else '1' end) into k from jsonb_array_elements(j -> 'questions') e;
-  j := public.lesson_finish('c6-worth', k);
-  r := r || pg_temp.res((j ->> 'credits')::integer = 0 and (select count(*) from public.parent_lessons) = 1 and pg_temp.refused('select best_score from public.parent_lessons') and pg_temp.refused('update public.parent_lessons set passed_at = now()'), 'a parent''s result is kept, earns nothing and can''t be written by hand');
-  r := r || pg_temp.res(pg_temp.says('select public.lesson_finish(''c6-worth'', ''{}'')') like '%Answer every question first%', 'a parent answers every question too');
+  -- lessons are for teens; a parent sees how it is going
+  perform pg_temp.as_user(a -> 'parent');
+  r := r || pg_temp.res(pg_temp.refused('select public.lesson_start(''c1-where'')') and pg_temp.refused('select public.lesson_finish(''c1-where'')') and pg_temp.refused('select public.scenario_played(''c1-firstpay'')') and to_regclass('public.parent_lessons') is null, 'a parent has no lessons to do, and nothing is kept about one');
+  j := public.journey(t) -> 'totals';
+  r := r || pg_temp.res((j ->> 'lessons')::integer = 6 and (j ->> 'tasks')::integer = 0 and (j ->> 'shoutouts')::integer = 0, 'a parent gets the totals: six lessons passed, the scenario not counted');
   perform pg_temp.as_user(b -> 'parent');
-  r := r || pg_temp.res((select count(*) from public.parent_lessons) = 0, 'another family sees none of it');
+  r := r || pg_temp.res(pg_temp.refused(format('select public.journey(%L)', t)), 'another family sees none of it');
 
   -- still got it?
   perform pg_temp.as_user(a -> 'teen'); j := public.recall_start(); q := j -> 0 ->> 'id';
@@ -266,9 +264,9 @@ begin
   perform public.talk_seen(gen_random_uuid()) from (select 1) z where false;
   perform pg_temp.as_user(a -> 'parent'); j := public.family_snapshot();
   perform public.talk_seen((j -> 'talks' -> 0 ->> 'id')::uuid);
-  r := r || pg_temp.res(jsonb_array_length(j -> 'talks') = 2 and jsonb_array_length(j -> 'parent_lessons') = 1 and j -> 'teens' -> 0 ->> 'learn_level' = '0' and (select count(*) from public.talks where seen_at is not null) = 1 and pg_temp.refused('select public.send_talk(''question'', ''x'', ''x'')'), 'the parent gets both, and can mark one as read');
+  r := r || pg_temp.res(jsonb_array_length(j -> 'talks') = 2 and not (j ? 'parent_lessons') and j -> 'teens' -> 0 ->> 'learn_level' = '0' and (select count(*) from public.talks where seen_at is not null) = 1 and pg_temp.refused('select public.send_talk(''question'', ''x'', ''x'')'), 'the parent gets both, and can mark one as read');
   perform set_config('role', 'anon', true); perform set_config('request.jwt.claims', '{"role":"anon"}', true);
-  r := r || pg_temp.res(pg_temp.refused('select public.lesson_start(''c1-curve'')') and pg_temp.refused('select 1 from public.talks') and pg_temp.refused('select 1 from public.parent_lessons'), 'nobody without a log-in can use any of it');
+  r := r || pg_temp.res(pg_temp.refused('select public.lesson_start(''c1-curve'')') and pg_temp.refused('select 1 from public.talks'), 'nobody without a log-in can use any of it');
   perform pg_temp.as_admin();
   return query select unnest(r);
 end $$;

@@ -74,7 +74,7 @@ export const QUESTIONS: MoneyQuestion[] = [
     'Right now the app uses example prices, and no real money moves yet.'] },
   { id: 'why-parent-chooses', topic: 'Your account here', q: 'Why can’t I choose the funds?', lesson: 'c6-defend', words: 'pick buy myself control', a: [
     'In Australia, people under 18 generally can’t open a share account of their own. An adult holds it for them and makes the decisions.',
-    'You can see everything: each fund, what it holds, what it costs and why it moved. The courses teach you to judge a fund for yourself, so you’re ready when it’s your turn.'],
+    'You can see everything: each fund, what it holds, what it costs and why it moved. The lessons teach you to judge a fund for yourself, so you’re ready when it’s your turn.'],
     cant: 'What your parent should choose. You can ask them why they chose what they did.' },
   { id: 'milestone', topic: 'Your account here', q: 'What happens when I reach a milestone?', lesson: 'c1-where', words: 'credits level jar goal invested', a: [
     'Your parent sets an amount, such as $100. When you have that many credits, you’ve reached the milestone. Your parent approves it, and that amount is invested from the cash account.',

@@ -9,20 +9,26 @@ Report, 27 December 2026. Version 0.12.0. **Finished on a branch. Nothing is liv
 **The preview can't show the new screens yet.** Every preview talks to the live database, and the new tables aren't there until go live. The pictures and tests come from a full local copy.
 
 ## 2. What's new
+**Changed on 27 December, after the first go-live check (Yesh)**
+- **Learning is open-ended.** No screen a teen sees counts courses or lessons, says how many are done or what is left, or has a finishing line. Learn shows one good thing to do next, then the open topics by name, and offers a lesson worth another look when everything is passed. The word "course" is gone from every screen.
+- **Parents have no lessons.** The Learn tab and every request to study are gone. Parents get the stats instead: the money first, then "How Mia is going" on Home. "See more" opens one page with what the teen has earned, week by week, what they wrote, what they can do now, and each lesson with its score.
+- Setting up is two steps, not three. The guides and money questions wait under Help.
+- How lessons open, how they're marked and what they earn did not change.
+
 **The first minutes**
 - The start page says what the app is in one line: "Parents invest. Teens learn how it works." The parent tour begins with all three ways to invest, then a question to try, then credits, then who is in control.
-- After sign-up there are three steps: add your teen, do the first lesson together, choose how you'll invest. "Look around first" skips them. No tour opens by itself.
-- One name for each thing everywhere: Invest now, Choose a fund, Milestone 2, Credits, Cash account, Course, Lesson.
-- Home answers four questions in order: is anything waiting for me, what is it worth, how is it invested, what is my teen learning.
+- After sign-up there are two steps: add your teen, choose how you'll invest. "Look around first" skips them. No tour opens by itself.
+- One name for each thing everywhere: Invest now, Choose a fund, Milestone 2, Credits, Cash account, Lesson.
+- Home answers four questions in order: is anything waiting for me, what is it worth, how is my teen going, how is it invested.
 
-**Six courses**
-- 30 lessons, 12 scenarios and 6 case studies replace the old quizzes. Each lesson asks for a guess, takes the idea apart with something to move, uses it on a real choice, and ends with a check.
+**The lessons**
+- 30 lessons, 12 scenarios and 6 case studies replace the old quizzes, from a first budget to working out what a business is worth. Each lesson asks for a guess, takes the idea apart with something to move, uses it on a real choice, and ends with a check.
 - 486 questions. A lesson draws 10 of its 15, so taking it again asks new ones. Every sum was worked out by a script. The right answer is no longer the longest one.
 - "Still got it?" asks three old questions. "Explain it back" sends one sentence to the parent. Money questions has short answers to what teens ask, with the lesson behind each.
 - Old lessons still count, and nothing that was open closes.
 
 **More for parents**
-- A Learn tab: the lesson their teen is on, something to ask at dinner, what their teen wrote, short guides ("When the value falls: what to say"), and every course for themselves.
+- "How Mia is going": the week at a glance on Home, and everything on one page behind it. Short guides ("When the value falls: what to say") are under Help.
 - "Why I chose this": a line beside a fund that the teen can read.
 - Ten tasks to do together, such as reading a power bill or comparing two quotes.
 
@@ -45,14 +51,14 @@ Everything ran on a local copy, on a database built from nothing by the migratio
 
 | Group | Result |
 |---|---|
-| Browser, 40 suites | 1,944 checks pass, none fail. One suite (the self-update check) first met a test server left over from an earlier run. The test now stops its own server, and passed 11 of 11. After the last small changes (what is kept of a safety message, and years on old dates) the seven suites that touch them ran again: 379 checks, no fails. After each round of the go-live review, the suites its fixes touch ran again and passed. GitHub runs its three groups on every push |
-| Database, 22 suites | 1,110 checks pass, none fail |
-| Unit | 47 pass |
+| Browser, 40 suites | 1,979 checks pass, none fail. One test still asked for the old wording and was corrected. After the last small change (the start date on "How Mia is going") the suites that open that page ran again and passed. GitHub runs its three groups on every push |
+| Database, 22 suites | 1,109 checks pass, none fail |
+| Unit | 51 pass |
 | Lint, types, notices | Pass |
-| Size | First open 105 KB zipped (limit 120), everything 427 KB (limit 440) |
+| Size | First open 105 KB zipped (limit 120), everything 426 KB (limit 440) |
 | Accessibility | No violation on the screens the suites check with axe, at 320 and 390 px |
-| The live version on the new database | 15 suites, 913 checks, no fails |
-| Every course step | All 48 played from start to end as a teen or a parent, at 320 and 390 px, with no error and no sideways scroll |
+| The live version on the new database | 15 suites, 913 checks, no fails. After the 27 December change, seven of its suites (learning, demo, Home, tours) ran again on the database as it is now: 501 checks, no fails |
+| Every lesson step | All 48 played from start to end as a teen at 320 px, again after the 27 December change, with no error, no sideways scroll and no course number |
 
 Run-throughs: a new parent and a new teen from sign-up to the first passed lesson, and a visitor with the demo code through 23 screens on a small phone, a normal phone and a computer. They found, and this stage fixed: Help showed a teen the questions written for parents, the demo's alerts were empty, "1 minutes", four lines cut off on small phones, and a button that lost its edges.
 
@@ -61,10 +67,9 @@ Yesh asked for no decisions to be left waiting. Each of these is easy to change.
 
 | Decision | Why |
 |---|---|
-| Courses open by passing the one before, not at a milestone | Learning shouldn't depend on money |
+| A new topic opens by passing the one before, not at a milestone | Learning shouldn't depend on money |
 | Tours are offered once and never open by themselves | People want to look first |
-| Parents have a Learn tab. Activity moved under the bell | It is what the app is best at |
-| A parent's lesson score is private. Their teen sees only that they passed | Nobody should fear looking silly |
+| Parents have three tabs: Home, Tasks, Invest. Activity is under the bell | They want the stats, not more to do |
 | Credits stay the same for each lesson. Scenarios earn none | A story has no right answer |
 | Real families aren't asked for account details | Nothing uses them while money is an example |
 | No records are kept from example money when a family is deleted | There is no reason to |
@@ -73,13 +78,13 @@ Yesh asked for no decisions to be left waiting. Each of these is easy to change.
 | A withdrawal always says what it's for | The money belongs to the teen |
 | Two separate consent boxes when a teen is added | One is about who you are, one is about information |
 | The first intro cards and the cash chip on Home are gone | Two fewer things to work out |
-| Nine lines of the approved legal pages changed or added to match this version | Listed in the go-live steps |
+| Eight lines of the approved legal pages changed or added to match this version | Listed in the go-live steps |
 | A safety message marked by mistake is deleted like any other. One that is kept comes up for the owner once a year | Nothing should be kept forever by accident |
 
 ## 5. Left for later
-- A person outside the project, and a few teens, should try the courses before anyone says how good they are.
+- A person outside the project, and a few teens, should try the lessons before anyone says how good they are.
 - A teen's task notes and task ideas go to the parent on purpose. They should show the helplines, and take the same care as "Explain it back" when the words may be about safety.
-- "From Nan" (a grandparent adds a note or a gift) comes after the courses have been used.
+- "From Nan" (a grandparent adds a note or a gift) comes after the lessons have been used.
 - When a teen takes the account over at 18, their old Help messages stay with the family. They should move.
 - A company, a licence or licensed partner, and everything that needs them, are on hold.
 

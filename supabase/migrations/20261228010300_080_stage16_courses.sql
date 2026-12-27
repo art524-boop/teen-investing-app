@@ -1,6 +1,7 @@
--- Stage 16: six courses, for teens and for parents.
+-- Stage 16: the new lessons, for teens.
 --
--- Each course has five lessons, two scenarios and a case study. They live beside the twelve older modules:
+-- They come in groups (`course`), each with five lessons, two scenarios and a case study. No screen says so: a
+-- teen sees topics, and new ones open as they learn. They live beside the twelve older modules:
 -- `course` is empty on an old module, and the app that is live before this one never sees a new row
 -- (reference_data leaves them out). A teen's progress, credits and approvals use the tables they always did.
 --   · A course opens when the one before it is finished. Nothing that was open closes: topics opened by
@@ -8,7 +9,7 @@
 --   · A lesson passes at 8 of 10 with at least one stretch question right; a case at 5 of 6. Scenarios have
 --     no score and no credits. The first pass of a lesson or case gives the family's lesson credits.
 --   · The server draws and marks every question. The first answer to each is the one that counts.
---   · Parents take the same lessons. Their results are their own, and earn nothing.
+--   · Lessons are for teens only. A parent sees how their teen is going.
 
 alter table public.modules add column if not exists course smallint check (course between 1 and 6),
   add column if not exists kind text not null default 'lesson' check (kind in ('lesson', 'scenario', 'case')),
@@ -56,25 +57,6 @@ begin
   execute w;
 end $$;
 
--- A parent's own results. The family sees which lessons a parent has passed; the score stays theirs.
-create table if not exists public.parent_lessons (
-  parent_id uuid not null references public.parents (id) on delete cascade,
-  module_id text not null references public.modules (id),
-  family_id uuid not null references public.families (id) on delete cascade,
-  attempts integer not null default 0,
-  best_score smallint not null default 0,
-  passed_at timestamptz,
-  updated_at timestamptz not null default now(),
-  primary key (parent_id, module_id)
-);
-create index if not exists parent_lessons_family on public.parent_lessons (family_id);
-create index if not exists parent_lessons_module on public.parent_lessons (module_id);
-alter table public.parent_lessons enable row level security;
-create policy parent_lessons_read on public.parent_lessons for select to authenticated
-  using (((select private.is_parent()) or (select private.is_teen())) and family_id = (select private.jwt_family_id()));
-revoke all on public.parent_lessons from anon, authenticated;
-grant select (parent_id, module_id, family_id, passed_at) on public.parent_lessons to authenticated;
-
 -- Something a teen wants to talk about: a lesson explained back in a sentence, or a money question.
 create table if not exists public.talks (
   id uuid primary key default gen_random_uuid(),
@@ -102,16 +84,16 @@ exception when duplicate_object then null; end $$;
 
 /* ------------------------------------------------------------------ the check */
 
--- A lesson the caller may take: any for a parent, an open course for a teen.
+-- A lesson the teen may take: one from a course that is open to them.
 create or replace function private.lesson_for(p_lesson text)
 returns public.modules language plpgsql stable security definer set search_path = '' as $$
 declare m public.modules;
 begin
-  if not private.is_parent() then perform private.require_teen(); end if;
+  perform private.require_teen();
   select * into m from public.modules where id = p_lesson and course is not null;
   if not found then raise exception 'That lesson was not found.'; end if;
-  if private.is_teen() and not private.course_open(auth.uid(), m.course) then
-    raise exception 'This course opens when you finish the one before it.' using errcode = '42501', hint = 'course_locked';
+  if not private.course_open(auth.uid(), m.course) then
+    raise exception 'This one opens a little later. Carry on with the next lesson on Learn.' using errcode = '42501', hint = 'course_locked';
   end if;
   return m;
 end $$;
@@ -166,60 +148,40 @@ returns integer language sql immutable set search_path = '' as $$ select case wh
 /** Start a check, or carry on with the one that was left. */
 create or replace function public.lesson_start(p_lesson text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare m public.modules := private.lesson_for(p_lesson); r private.quiz_runs; v_ids text[]; v_checked jsonb := '{}';
+declare m public.modules := private.lesson_for(p_lesson); r private.quiz_runs; v_checked jsonb;
 begin
   if m.kind = 'scenario' then raise exception 'A scenario has no check.'; end if;
-  if private.is_teen() then
-    insert into private.quiz_runs (teen_id, module_id, questions) values (auth.uid(), m.id, private.draw_lesson(auth.uid(), m.id)) on conflict do nothing;
-    select * into r from private.quiz_runs where teen_id = auth.uid() and module_id = m.id;
-    v_ids := r.questions;
-    select coalesce(jsonb_object_agg(c.key, jsonb_build_object('yours', c.value, 'right', k.is_right, 'answer', k.answer, 'why', k.why)), '{}') into v_checked
-      from jsonb_each_text(r.checked) c cross join lateral private.mark_answer(c.key, c.value) k;
-  else
-    v_ids := private.draw_lesson(null, m.id);
-  end if;
-  return jsonb_build_object('lesson', m.id, 'pass', private.lesson_pass_mark(m), 'questions', private.show_questions(v_ids), 'checked', v_checked);
+  insert into private.quiz_runs (teen_id, module_id, questions) values (auth.uid(), m.id, private.draw_lesson(auth.uid(), m.id)) on conflict do nothing;
+  select * into r from private.quiz_runs where teen_id = auth.uid() and module_id = m.id;
+  select coalesce(jsonb_object_agg(c.key, jsonb_build_object('yours', c.value, 'right', k.is_right, 'answer', k.answer, 'why', k.why)), '{}') into v_checked
+    from jsonb_each_text(r.checked) c cross join lateral private.mark_answer(c.key, c.value) k;
+  return jsonb_build_object('lesson', m.id, 'pass', private.lesson_pass_mark(m), 'questions', private.show_questions(r.questions), 'checked', v_checked);
 end $$;
 
-/** Mark one answer. For a teen it is written down: the first answer is the one that counts. */
+/** Mark one answer and write it down: the first answer is the one that counts. */
 create or replace function public.lesson_check(p_lesson text, p_question text, p_answer text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare m public.modules := private.lesson_for(p_lesson); r private.quiz_runs; v text := left(p_answer, 300); k record;
 begin
-  if private.is_teen() then
-    select * into r from private.quiz_runs where teen_id = auth.uid() and module_id = m.id for update;
-    if not found or not (p_question = any (r.questions)) then
-      raise exception 'This check was finished on another phone. Open the lesson again.' using hint = 'quiz_over';
-    end if;
-    v := coalesce(r.checked ->> p_question, v);
-  elsif not exists (select 1 from public.questions where id = p_question and module_id = m.id) then
-    raise exception 'That question is not in this lesson.';
+  select * into r from private.quiz_runs where teen_id = auth.uid() and module_id = m.id for update;
+  if not found or not (p_question = any (r.questions)) then
+    raise exception 'This check was finished on another phone. Open the lesson again.' using hint = 'quiz_over';
   end if;
+  v := coalesce(r.checked ->> p_question, v);
   select * into k from private.mark_answer(p_question, v);
-  if private.is_teen() and not (r.checked ? p_question) then
+  if not (r.checked ? p_question) then
     update private.quiz_runs set checked = checked || jsonb_build_object(p_question, v) where teen_id = auth.uid() and module_id = m.id;
   end if;
   return jsonb_build_object('question', p_question, 'yours', v, 'right', k.is_right, 'answer', k.answer, 'why', k.why);
 end $$;
 
-/** Finish the check. A teen's answers are the ones already marked; a parent sends theirs along. */
-create or replace function public.lesson_finish(p_lesson text, p_answers jsonb default '{}')
+/** Finish the check. The answers are the ones already marked. */
+create or replace function public.lesson_finish(p_lesson text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   m public.modules := private.lesson_for(p_lesson); r private.quiz_runs; p public.module_progress; f public.families;
   v_me uuid := auth.uid(); v_score integer; v_hard integer; v_total integer; v_pass boolean; v_first boolean := false; v_status text := 'none'; v_out jsonb; v_done boolean; v_was boolean;
 begin
-  if not private.is_teen() then
-    select count(*) filter (where k.is_right), count(*) filter (where k.is_right and q.level = 3), count(*) into v_score, v_hard, v_total
-      from jsonb_each_text(coalesce(p_answers, '{}')) a join public.questions q on q.id = a.key and q.module_id = m.id cross join lateral private.mark_answer(a.key, a.value) k;
-    if v_total < (case when m.kind = 'case' then 6 else 10 end) then raise exception 'Answer every question first.'; end if;
-    v_pass := v_score >= private.lesson_pass_mark(m) and (m.kind = 'case' or v_hard > 0);
-    insert into public.parent_lessons as l (parent_id, module_id, family_id, attempts, best_score, passed_at)
-      values (v_me, m.id, private.jwt_family_id(), 1, v_score, case when v_pass then now() end)
-      on conflict (parent_id, module_id) do update set attempts = l.attempts + 1, best_score = greatest(l.best_score, excluded.best_score), passed_at = coalesce(l.passed_at, excluded.passed_at), updated_at = now();
-    return jsonb_build_object('score', v_score, 'out_of', v_total, 'passed', v_pass, 'hard', v_hard, 'first_pass', false, 'credit_status', 'none', 'credits', 0, 'course_done', false);
-  end if;
-
   perform pg_advisory_xact_lock(hashtextextended('quiz:' || v_me || m.id, 0)); -- a second tap waits and gets the same answer
   select * into r from private.quiz_runs where teen_id = v_me and module_id = m.id for update;
   if not found then
@@ -272,13 +234,8 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare m public.modules := private.lesson_for(p_lesson);
 begin
   if m.kind <> 'scenario' then raise exception 'That is not a scenario.'; end if;
-  if private.is_teen() then
-    insert into public.module_progress as p (teen_id, module_id, attempts, passed_at) values (auth.uid(), m.id, 1, now())
-      on conflict (teen_id, module_id) do update set attempts = p.attempts + 1, passed_at = coalesce(p.passed_at, now()), updated_at = now();
-  else
-    insert into public.parent_lessons as l (parent_id, module_id, family_id, attempts, passed_at) values (auth.uid(), m.id, private.jwt_family_id(), 1, now())
-      on conflict (parent_id, module_id) do update set attempts = l.attempts + 1, updated_at = now();
-  end if;
+  insert into public.module_progress as p (teen_id, module_id, attempts, passed_at) values (auth.uid(), m.id, 1, now())
+    on conflict (teen_id, module_id) do update set attempts = p.attempts + 1, passed_at = coalesce(p.passed_at, now()), updated_at = now();
 end $$;
 
 /* ------------------------------------------------------------------ "Still got it?" */
@@ -287,8 +244,7 @@ end $$;
 create or replace function private.passed_lessons()
 returns setof text language sql stable security definer set search_path = '' as $$
   select m.id from public.modules m where m.course is not null and m.kind = 'lesson'
-     and (exists (select 1 from public.module_progress p where p.teen_id = auth.uid() and p.module_id = m.id and p.passed_at is not null)
-       or exists (select 1 from public.parent_lessons l where l.parent_id = auth.uid() and l.module_id = m.id and l.passed_at is not null))
+     and exists (select 1 from public.module_progress p where p.teen_id = auth.uid() and p.module_id = m.id and p.passed_at is not null)
 $$;
 /** Three questions from lessons already passed. Nothing is scored or kept. */
 create or replace function public.recall_start()
@@ -331,7 +287,7 @@ begin
     on conflict (teen_id, kind, ref) do update set title = excluded.title, body = excluded.body, created_at = now(), seen_at = null
     returning * into t;
   perform private.push_parents(v_family, 'shoutout', case when p_kind = 'explain' then 'Explained in their own words' else 'A question to talk about' end,
-    v_nick || case when p_kind = 'explain' then ' explained a lesson to you.' else ' has a money question for you.' end, null, '/parent/learn');
+    v_nick || case when p_kind = 'explain' then ' explained a lesson to you.' else ' has a money question for you.' end, null, '/parent/progress');
   return to_jsonb(t);
 end $$;
 /** The parent has read it. */
@@ -351,8 +307,7 @@ begin
     -- the app that is live now keeps seeing its twelve modules; milestones no longer say they open a topic
     ('public.reference_data()', 'from public.modules m), ''[]''),', 'from public.modules m where m.course is null), ''[]''),'),
     ('public.family_snapshot()', '''goal'', t.goal,', '''goal'', t.goal, ''learn_level'', private.learn_level(t.id),'),
-    ('public.family_snapshot()', '''progress'', coalesce(', '''parent_lessons'', coalesce((select jsonb_agg(jsonb_build_object(''module_id'', l.module_id, ''parent_id'', l.parent_id, ''passed_at'', l.passed_at)) from public.parent_lessons l), ''[]''),
-    ''talks'', coalesce((select jsonb_agg(to_jsonb(k) order by k.created_at desc) from (select id, teen_id, kind, ref, title, body, created_at, seen_at from public.talks order by created_at desc limit 60) k), ''[]''),
+    ('public.family_snapshot()', '''progress'', coalesce(', '''talks'', coalesce((select jsonb_agg(to_jsonb(k) order by k.created_at desc) from (select id, teen_id, kind, ref, title, body, created_at, seen_at from public.talks order by created_at desc limit 60) k), ''[]''),
     ''progress'', coalesce('),
     ('private.weekly_data(uuid, timestamptz, timestamptz)', 'from public.module_progress m where m.teen_id = t.id', 'from public.module_progress m join public.modules mo on mo.id = m.module_id and mo.kind <> ''scenario'' where m.teen_id = t.id'),
     ('private.teen_badges(uuid, date)', 'from public.module_progress
@@ -385,9 +340,9 @@ end $$;
 revoke all on function private.course_done_at(uuid, integer), private.course_open(uuid, integer), private.lesson_for(text), private.draw_lesson(uuid, text), private.mark_answer(text, text),
   private.show_questions(text[]), private.lesson_pass_mark(public.modules), private.passed_lessons(), private.learn_level(uuid) from public, anon, authenticated;
 grant execute on function private.learn_level(uuid) to authenticated; -- family_snapshot runs as the caller, and only over the teens they can see
-revoke all on function public.lesson_start(text), public.lesson_check(text, text, text), public.lesson_finish(text, jsonb), public.scenario_played(text), public.recall_start(), public.recall_check(text, text),
+revoke all on function public.lesson_start(text), public.lesson_check(text, text, text), public.lesson_finish(text), public.scenario_played(text), public.recall_start(), public.recall_check(text, text),
   public.send_talk(text, text, text, text), public.talk_seen(uuid) from public, anon;
-grant execute on function public.lesson_start(text), public.lesson_check(text, text, text), public.lesson_finish(text, jsonb), public.scenario_played(text), public.recall_start(), public.recall_check(text, text),
+grant execute on function public.lesson_start(text), public.lesson_check(text, text, text), public.lesson_finish(text), public.scenario_played(text), public.recall_start(), public.recall_check(text, text),
   public.send_talk(text, text, text, text), public.talk_seen(uuid) to authenticated;
 
 /* ------------------------------------------------------------------ the lessons and their questions */
@@ -885,7 +840,7 @@ insert into public.question_answers (question_id, correct_index, why, num, tol) 
   ('c2-returns-7', 0, 'A: ($2 + $0.50) ÷ $10 = 25%. B: $2 ÷ $10 = 20%.', null, null),
   ('c2-returns-8', 0, 'You had the use of the income along the way. But the money left inside compounded at about 3%, not 6%.', null, null),
   ('c2-returns-9', 0, 'Income would add to it, though fees and tax might take some off. And 80% over ten years is about 6% a year, not 8%.', null, null),
-  ('c2-returns-10', 2, '$100 → $80 → $96, so −$4. Add $6 of income: +$2, or 2% over the two years. −20% and +20% don’t cancel. Course 4 explains why.', null, null),
+  ('c2-returns-10', 2, '$100 → $80 → $96, so −$4. Add $6 of income: +$2, or 2% over the two years. −20% and +20% don’t cancel. “The maths of a fall” explains why.', null, null),
   ('c2-factsheet-1', 0, '0.30% of $2,000 is $6. It’s taken out bit by bit, so nobody ever sees a bill.', 6, 0.2),
   ('c2-factsheet-2', 1, 'The gap equals the fee. A fund that copies its index should land just behind it by about its costs. That’s it working properly.', null, null),
   ('c2-factsheet-3', 0, '$1,000 × 1.074⁵ = $1,428.96. Not 5 × 7.4% = $370 of growth, because each year builds on the last.', 1429, 2),
@@ -920,7 +875,7 @@ insert into public.question_answers (question_id, correct_index, why, num, tol) 
   ('c3-bank-6', 0, '$60 ÷ 0.005 = $12,000.', 12000, 0.5),
   ('c3-bank-7', 1, 'It covers deposits: savings, everyday accounts and term deposits. Investments can fall, and the scheme doesn’t change that.', null, null),
   ('c3-bank-8', 1, 'The debt costs $180 a year and the savings earn $36. But clearing it all leaves $0, and the next surprise goes straight back on the card.', null, null),
-  ('c3-bank-9', 0, 'Most standout rates last a few months or need something from you each month. You met both in course 1. Then check it’s a bank covered by the government’s scheme.', null, null),
+  ('c3-bank-9', 0, 'Most standout rates last a few months or need something from you each month. You’ve seen both tricks before. Then check it’s a bank covered by the government’s scheme.', null, null),
   ('c3-bank-10', 0, 'A bank has a cushion of its own money for losses. When that shrinks, it lends less to everyone. That’s how a problem in one place spreads through a whole economy.', null, null),
   ('c3-scam-1', 1, 'If the message is fake, everything in it is fake, including the phone number.', null, null),
   ('c3-scam-2', 1, 'Time is what lets people notice. So they take it away.', null, null),
@@ -995,7 +950,7 @@ insert into public.question_answers (question_id, correct_index, why, num, tol) 
   ('c4-bonds-5', 1, 'The price in between is what others would pay. The promise at the end didn’t change.', null, null),
   ('c4-bonds-6', 1, 'That’s credit risk with a price tag. The higher the extra, the more worried lenders are.', null, null),
   ('c4-bonds-7', 0, '$1,040 ÷ $990 = 1.0505, which is about 5.1%.', 5.1, 0.06),
-  ('c4-bonds-8', 2, 'Prices hold expectations. Only the surprise moves them. That idea is the start of course 5.', null, null),
+  ('c4-bonds-8', 2, 'Prices hold expectations. Only the surprise moves them. “What the price already knows” is all about that.', null, null),
   ('c4-bonds-9', 1, 'Bonds often help when shares fall because people fear a slowdown, since rates tend to drop. When rising rates are the problem, they’re hit too.', null, null),
   ('c4-bonds-10', 1, 'The fall is real. But every payment and every new dollar now buys bonds that pay more, and 15 years is time enough for that to matter.', null, null),
   ('c4-stress-1', 0, 'Shares: $14,000 × 0.6 = $8,400. Bonds: $4,000 × 1.05 = $4,200. Cash: $2,000 × 1.02 = $2,040. Together $14,640, a loss of $5,360.', 14640, 5),
@@ -1034,7 +989,7 @@ insert into public.question_answers (question_id, correct_index, why, num, tol) 
   ('c5-bubble-8', 1, 'Being right about the future isn’t enough. The price has to be right too, and the winner has to be the one you own.', null, null),
   ('c5-bubble-9', 1, 'They may be right for a while. The exit is the problem: when it’s time, everybody needs a buyer at once.', null, null),
   ('c5-bubble-10', 2, 'Missing a gain is a real cost, and so is a crash avoided a real saving. Judge the whole record, including where the money sat.', null, null),
-  ('c5-brain-1', 0, 'It’s the same trick as the “was $200” tag in course 1.', null, null),
+  ('c5-brain-1', 0, 'It’s the same trick as the “was $200” tag in “What a price tag hides”.', null, null),
   ('c5-brain-2', 2, '11.4% a year against 17.9%. They still made money in good years, but far less than doing very little.', null, null),
   ('c5-brain-3', 1, 'The latest pattern feels like a rule. Five days is almost no evidence.', null, null),
   ('c5-brain-4', 0, '20 × 0.25 = 5. Your picks have to be 5% better just to be level.', 5, 0.01),
@@ -1054,7 +1009,7 @@ insert into public.question_answers (question_id, correct_index, why, num, tol) 
   ('c5-evidence-8', 1, 'With enough tries, one fits the past by luck. Ask how it did on data it had never seen.', null, null),
   ('c5-evidence-9', 0, 'The arrow may point the other way: money leads to the newsletter, not the newsletter to money.', null, null),
   ('c5-evidence-10', 1, 'Tiny samples swing wildly, so the huge results usually come from them. Dull and large beats dramatic and small.', null, null),
-  ('c5-file08-1', 0, '$10,000 × 0.596 × 1.396 = $8,320. Not even: 17% behind. −40 and +40 don’t cancel, as you saw in course 4.', 8320, 15),
+  ('c5-file08-1', 0, '$10,000 × 0.596 × 1.396 = $8,320. Not even: 17% behind. −40 and +40 don’t cancel, as you saw in “The maths of a fall”.', 8320, 15),
   ('c5-file08-2', 1, '$8,320 × 1.033 × 0.886 × 1.188 × 1.197 is about $10,830. Six years, with dividends, to gain 8%. After prices rose in the shops, he could still buy less than at the start.', null, null),
   ('c5-file08-3', 0, '$20,000 × 0.596 = $11,920. Take away the $10,000 loan: $1,920. A 40% fall cost Xan 81%. In March the lender may not have let Xan wait.', 1920, 15),
   ('c5-file08-4', 1, 'It turned out badly for Vera this time. In December 2008 nobody knew, and prices fell further before March. Judge the decision by what she knew: did she need the money soon? Did she have a plan to go back?', null, null),

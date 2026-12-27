@@ -15,7 +15,7 @@ Plain Australian English, about grade 7. One name for one thing, everywhere. No 
 | Invest now | Extra, one-off, top-up | One amount, whenever the parent decides |
 | Choose a fund | Pick a stock, browse | The list of funds |
 | Steady plan | DCA, recurring buy | The same amount on a set day |
-| Course, lesson | Topic, module | Six courses. Each has five lessons, two scenarios and a case study |
+| Lesson, topic | Course, module | A topic is a group of lessons with a name. Never a number, a total, or how many are left |
 | The check | Quiz, test, exam | The ten questions at the end of a lesson |
 | Scenario | Game | A story with choices. No score, no credits |
 | Money questions | FAQ | Short answers to what teens ask |

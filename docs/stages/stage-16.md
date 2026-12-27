@@ -15,11 +15,13 @@ For the Claude thread that builds Stage 16 of Teen Invest. Asked for by Yesh on 
 - The engagement rules in `docs/decisions.md` are permanent.
 
 ## 3. The work, in this order
+**Changed by Yesh on 27 December 2026, before go live:** learning is open-ended, so no screen a teen sees counts courses or lessons, and parents have no lessons and no Learn tab. They see the stats instead. Where a line below says otherwise, this wins.
+
 1. **Safety first.** A message that may be about someone's safety: helplines before it is sent, kept apart, answered by named people only.
 2. **Loading faults.** Nothing shows $0.00, "0 of 100" or an empty list before the real answer has arrived.
 3. **Ask for less.** Real families aren't asked for names, birth dates, an address or a bank account while money is only an example.
 4. **Six courses.** 30 lessons, 12 scenarios and 6 case studies. Guess first, take it apart, use it, then a check. Each course opens by passing the one before.
-5. **The first visit.** The three ways to invest first, then learning, then milestones. Three steps after sign-up. No tour opens by itself. A Learn tab for parents.
+5. **The first visit.** The three ways to invest first, then learning, then milestones. Two steps after sign-up. No tour opens by itself. ~~A Learn tab for parents.~~
 6. **What makes it a family app.** "Why I chose this", "Explain it back", "Ask at dinner", tasks to do together, money questions.
 7. **The law, in the wording.** Every finding of the compliance check, with its own words.
 8. **Prove it.** Every suite on a freshly built database, the live version on the new database, and run-throughs from sign-up as a parent, as a teen and as a visitor with the demo code, on a small phone, a normal phone and a computer.

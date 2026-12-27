@@ -2,9 +2,9 @@
 // and the teen always see the same thing (the level line, "This week" / "Your week", tips).
 import type { PicName } from '../art/Art'
 import type { LedgerRow, Progress, Submission } from './familyData'
-import { isScenario, TIPS } from '../courses/index'
+import { isScenario, lessonTitle, TIPS } from '../courses/index.ts'
 import type { Milestone, Order, Plan } from './invest'
-import { bought, buying, milestoneState } from './invest'
+import { bought, buying, milestoneState } from './invest.ts'
 
 /* ------------------------------------------------------------------ Sydney dates */
 
@@ -24,6 +24,16 @@ export function sydWeek(now = Date.now()) {
   const from = addDays(today, -dow), to = addDays(from, 6)
   const sameMonth = from.slice(5, 7) === to.slice(5, 7)
   return { from, to, label: `Mon ${sameMonth ? Number(from.slice(8, 10)) : dm(from)} – Sun ${dm(to)}` }
+}
+
+export interface Earned { date: string; added: number }
+/** Credits earned in each of the last six weeks (Monday to Sunday, Sydney), from the week the teen was added.
+ *  `credits` is the running total by day, as `journey()` returns it. */
+export function creditWeeks(credits: Earned[], since: string, now = Date.now()) {
+  const { from: monday } = sydWeek(now), first = sydDay(since)
+  const by = (day: string) => credits.reduce((m, c) => (c.date <= day ? Number(c.added) : m), 0)
+  return [5, 4, 3, 2, 1, 0].map((k) => addDays(monday, -7 * k)).filter((from) => addDays(from, 6) >= first)
+    .map((from) => ({ from, n: by(addDays(from, 6)) - by(addDays(from, -1)) }))
 }
 
 /** Australian date: "13 Dec 2026" (year only when it isn't this year). */
@@ -68,6 +78,8 @@ export interface WeekStats {
   waiting: number
   waitingCount: number
   lessons: number
+  /** Their names, newest first. */
+  learned: string[]
 }
 export function weekStats(teenId: string, d: { ledger: LedgerRow[]; submissions: Submission[]; orders: Order[]; progress: Progress[] }, now = Date.now()): WeekStats {
   const w = sydWeek(now)
@@ -76,18 +88,18 @@ export function weekStats(teenId: string, d: { ledger: LedgerRow[]; submissions:
   const tasks = d.submissions.filter((s) => s.teen_id === teenId && s.decision === 'approved' && inWeek(s.decided_at)).length
   const filledOrders = d.orders.filter((o) => o.teen_id === teenId && bought(o) && inWeek(o.filled_at))
   const waitingOrders = d.orders.filter((o) => o.teen_id === teenId && buying(o))
-  const lessons = d.progress.filter((p) => p.teen_id === teenId && inWeek(p.passed_at) && !isScenario(p.module_id)).length
+  const learned = d.progress.filter((p) => p.teen_id === teenId && inWeek(p.passed_at) && !isScenario(p.module_id)).sort((a, b) => b.passed_at!.localeCompare(a.passed_at!)).map((p) => lessonTitle(p.module_id))
   return {
     label: w.label, credits, tasks,
     invested: filledOrders.reduce((a, o) => a + Number(o.amount), 0), filled: filledOrders.length,
     waiting: waitingOrders.reduce((a, o) => a + Number(o.amount), 0), waitingCount: waitingOrders.length,
-    lessons,
+    lessons: learned.length, learned,
   }
 }
 
 /* ------------------------------------------------------------------ learning */
 
-/** This week's tip: from the course the teen is in, changing each week. */
+/** This week's tip: from what the teen is learning now, changing each week. */
 export function weekTip(course: number | undefined, now = Date.now()) {
   const week = Math.floor(Date.parse(`${sydWeek(now).from}T00:00:00Z`) / (7 * 86400000))
   const pool = TIPS.filter((t) => t.course === course)
@@ -103,7 +115,7 @@ export const BADGES: { key: 'task' | 'mod' | 'mile' | 'dip' | 'cert' | 'six'; na
   { key: 'mod', name: 'First lesson passed', pic: 'lesson', how: 'Pass any lesson' },
   { key: 'mile', name: 'First milestone', pic: 'level', how: 'Reach Milestone 1' },
   { key: 'dip', name: 'Held for 3 months', pic: 'sprig', how: 'Keep an investment for 3 months' },
-  { key: 'cert', name: 'First course done', pic: 'topic', how: 'Finish a course' },
+  { key: 'cert', name: 'First topic learned', pic: 'topic', how: 'Learn a whole topic' },
   { key: 'six', name: 'Six months planted', pic: 'tree', how: 'Six months since your first plant' },
 ]
 

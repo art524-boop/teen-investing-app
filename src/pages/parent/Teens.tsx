@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent } fro
 import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { useFamily } from '../../lib/familyData'
-import { learning, teenPassed } from '../../courses/index'
+import { useInvest } from '../../lib/investData'
 import { Avatar, Field, PinInput, Sheet, Spinner } from '../../components/ui'
 import { InviteCard, type Invite } from './InviteCard'
 import { supabase } from '../../lib/supabase'
@@ -27,6 +27,7 @@ interface Row extends Teen {
 /** Teens: each teen's sign-in status, Reset PIN and New invite code, and Add a teen. */
 export default function Teens() {
   const fam = useFamily()
+  const { setTeenId } = useInvest()
   const { acct } = useAccount()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -145,15 +146,7 @@ export default function Teens() {
                       : <span className="lbl">Nothing waiting</span>}
                   </div>
                 )}
-                {row.username && (() => {
-                  const ft = fam.teens.find((x) => x.id === row.id)
-                  const l = learning(teenPassed(row.id, fam.progress), ft?.learn_level ?? 0)
-                  return (
-                    <p className="fine" style={{ marginTop: 6 }}>
-                      {l.now ? `Learning: course ${l.now.n} of 6, ${l.now.title}` : 'All six courses finished'}
-                    </p>
-                  )
-                })()}
+                {row.username && <Link className="fine" to="/parent/progress" onClick={() => setTeenId(row.id)} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>See how {row.nickname} is going</Link>}
                 {locked && (
                   <div className="warn">
                     <p style={{ marginTop: 0 }}>{row.nickname}'s login is resting until {fmtTime(until)} after 5 wrong PINs. If that wasn't {row.nickname}, reset the PIN.</p>

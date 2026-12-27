@@ -71,9 +71,9 @@ export function LookAtYours({ step, frame }: { step: Step; frame: (p: FrameProps
     return { ...x, o: list, a: list.indexOf(good) }
   })
   const [pick, setPick] = useState<number | null>(null)
-  const whose = example ? 'An example account, because nothing is invested yet.' : me.side === 'teen' ? 'This is what your own account holds today.' : `This is what ${me.name}’s account holds today.`
+  const whose = example ? 'An example account, because nothing is invested yet.' : 'This is what your own account holds today.'
   return frame({
-    kick: 'Your account', h: me.side === 'teen' || example ? 'Now look at yours' : `Now look at ${me.name}’s`, off: pick == null,
+    kick: 'Your account', h: 'Now look at yours', off: pick == null,
     stage: <>
       <p className="note" id="look-whose">{whose}</p>
       {(view === 'growth' || view === 'fall') && <div className="figs">{view === 'growth' && <div><b>{money(put, 2)}</b><span>Money put in</span></div>}<div><b>{money(value, 2)}</b><span>Worth today</span></div></div>}
@@ -85,7 +85,7 @@ export function LookAtYours({ step, frame }: { step: Step; frame: (p: FrameProps
       <p className="ask">{q}</p>
       <div className="opts" role="group" aria-label="Answers">{o.map((t, i) => { const right = pick != null && i === a, wrong = pick === i && i !== a; return <button key={t} type="button" className={`opt ${pick == null ? '' : right ? 'right' : wrong ? 'wrong' : 'dim'}`} disabled={pick != null} onClick={() => setPick(i)}><span>{t}</span>{(right || wrong) && <em>{right ? '✓' : '✕'}<span className="sr-only"> {right ? 'right answer' : 'your answer'}</span></em>}</button> })}</div>
       <div aria-live="polite">{pick != null && <div className={`why ${pick === a ? '' : 'no'}`}><b>{pick === a ? 'Right.' : 'Not quite.'}</b> {why}</div>}</div>
-      <p className="src">{example ? 'Made-up holdings, to practise reading an account.' : `This shows what ${me.side === 'teen' ? 'you hold' : `${me.name} holds`}. It isn’t a suggestion to change anything.`} {me.side === 'teen' ? 'Your parent chooses the funds.' : ''} General information only.</p>
+      <p className="src">{example ? 'Made-up holdings, to practise reading an account.' : 'This shows what you hold. It isn’t a suggestion to change anything.'} Your parent chooses the funds. General information only.</p>
     </>,
   })
 }

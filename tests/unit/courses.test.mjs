@@ -1,8 +1,9 @@
-// Six courses: they open by passing the one before, and nothing that was open ever closes.
+// The lessons, topic by topic: a topic opens by passing the one before, and nothing that was open ever closes.
 // Run: npm run test:unit
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { COURSES, OLD_LESSON, STEPS, TIPS, isScenario, learning, lessonPath, lessonTitle, outOf, stepById } from '../../src/courses/index.ts'
+import { readFileSync, readdirSync } from 'node:fs'
+import { COURSES, OLD_LESSON, STEPS, TIPS, isScenario, learning, lessonTitle, openLesson, outOf, stepById } from '../../src/courses/index.ts'
 
 const steps = (n, kind) => STEPS.filter((s) => s.course === n && (!kind || s.kind === kind)).map((s) => s.id)
 const counted = (n) => steps(n).filter((id) => !isScenario(id))
@@ -34,7 +35,7 @@ test('a teen can finish all six without any investment', () => {
   const passed = []
   for (let n = 1; n <= 6; n++) { assert.equal(learning(passed, 0).courses[n - 1].open, true, `course ${n}`); passed.push(...counted(n)) }
   const l = learning(passed, 0)
-  assert.equal(l.finished, 6)
+  assert.ok(l.courses.every((c) => c.done))
   assert.equal(l.next, undefined)
 })
 
@@ -45,7 +46,13 @@ test('what a milestone opened before stays open, and older lessons still count',
   assert.equal(l.courses[1].open, true)
 })
 
-test('parents have every course open', () => assert.ok(learning([], 'all').courses.every((c) => c.open)))
+test('a link to a lesson is only offered once the lesson can be opened, also under its old name', () => {
+  assert.equal(openLesson(learning([]), steps(1)[4]).id, steps(1)[4])
+  assert.equal(openLesson(learning([]), steps(2)[0]), undefined)
+  assert.equal(openLesson(learning(counted(1)), steps(2)[0]).id, steps(2)[0])
+  assert.equal(openLesson(learning([]), COURSES[0].old[0]).course, 1)
+  assert.equal(openLesson(learning([]), null), undefined)
+})
 
 test('the next step follows the last one passed, and goes back for a skipped lesson, never a skipped scenario', () => {
   const [a, b, c] = steps(1)
@@ -60,5 +67,13 @@ test('old lesson names and ids still read well', () => {
   for (const id of Object.keys(OLD_LESSON)) { assert.ok(stepById(id), id); assert.notEqual(lessonTitle(id), 'Lesson') }
   assert.equal(outOf(steps(1, 'lesson')[0]), 10)
   assert.equal(outOf(steps(1, 'case')[0]), 6)
-  assert.match(lessonPath(learning([]), steps(1)[0]), /^\/teen\/learn\//)
+})
+
+// Learning is open-ended (27 Dec 2026): the lessons never count themselves or name a course by its number.
+test('nothing a teen reads in a lesson names a course number', () => {
+  const dir = new URL('../../src/courses/', import.meta.url)
+  for (const f of readdirSync(dir).filter((x) => /\.(js|ts)$/.test(x))) {
+    const text = readFileSync(new URL(f, dir), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\/\*)/.test(l)).join('\n')
+    assert.doesNotMatch(text, /\b[Cc]ourse [1-6]\b/, f)
+  }
 })

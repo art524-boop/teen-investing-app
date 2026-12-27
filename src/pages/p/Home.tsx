@@ -1,5 +1,5 @@
-// The parent's Home, in the order a parent needs it: what is waiting for them, the investments, how the
-// money is invested, what their teen is learning, and the garden.
+// The parent's Home, at a glance and in the order a parent needs it: what is waiting for them, the money,
+// how their teen is going, how the money is invested, and the garden.
 import { SinceStart } from '../../components/SinceStart'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
@@ -13,8 +13,8 @@ import { Cols, Disclaimer, Icon, LoadProblem } from '../../components/rd'
 import { Spinner } from '../../components/ui'
 import { asksDetails, useAccount } from '../../lib/account'
 import { rpc, useCached } from '../../lib/cache'
-import { stepById } from '../../courses/index'
-import { useTeenLearning } from '../learn/common'
+import { isScenario, lessonTitle, stepById } from '../../courses/index'
+import { Talks } from './Progress'
 import { DocsNote } from './Documents'
 import { NewOwner, type Handover } from './OwnName'
 import { LessonCard, TaskCard } from './approve'
@@ -124,51 +124,59 @@ function HomeBody({ teen }: { teen: TeenLite }) {
   const fam = useFamily()
   const inv = useInvest()
   const pf = usePortfolio(teen.id)
-  const wk = weekStats(teen.id, { ledger: fam.ledger, submissions: fam.submissions, orders: inv.orders, progress: fam.progress })
-  const learn = useTeenLearning(teen)
+  const w = inv.wallets[teen.id]
   const nm = teen.nickname
-  const quiet = !wk.credits && !wk.tasks && !wk.lessons && !wk.invested
   return (
     <PShell title={`Hi ${fam.parentName || 'there'}`}>
       <Cols side={<>
-        <h2 className="sec">What {nm} is learning</h2>
-        <section className="card learn-now" id="home-learning">
-          {learn.next && learn.now ? <>
-            <p className="muted small">Course {learn.now.n} of 6: {learn.now.title}</p>
-            <h3>{learn.next.title}</h3>
-            <p className="muted">{nm}’s next lesson: {learn.next.blurb.charAt(0).toLowerCase() + learn.next.blurb.slice(1)}.</p>
-            <Link className="b wide" id="try-lesson" to={`/parent/learn/l/${learn.next.id}`}>Try it yourself, {learn.next.minutes} minutes</Link>
-          </> : <><h3>All six courses finished</h3><p className="muted">Ask {nm} what a business is worth, and how they’d work it out.</p><Link className="b wide" to="/parent/learn">Open Learn</Link></>}
-        </section>
+        <h2 className="sec">How {nm}’s money is invested</h2>
+        <WayRows teen={teen} />
         <GardenCard teen={teen} />
-        <section className="card" aria-labelledby="wk" id="this-week">
-          <div className="row"><h2 id="wk" className="h3">{nm}’s week</h2><span className="muted">{wk.label}</span></div>
-          {quiet ? <p className="wk-none">No tasks or lessons finished yet this week. <Link to="/parent/tasks/new">Add a task</Link></p> : <div className="stats3">
-            <div><b>+{wk.credits}</b><span>credits earned</span></div>
-            <div><b>{wk.tasks}</b><span>{wk.tasks === 1 ? 'task' : 'tasks'} approved</span></div>
-            <div><b>{wk.lessons}</b><span>{wk.lessons === 1 ? 'lesson' : 'lessons'} passed</span></div>
-          </div>}
-          {(wk.invested > 0 || wk.waitingCount > 0) && <p className="hint" style={{ marginBottom: 0 }}>{[wk.invested > 0 && `${money(wk.invested)} invested`, wk.waitingCount > 0 && `${money(wk.waiting)} waiting for the market`].filter(Boolean).join(', ')}.</p>}
-        </section>
       </>}>
       <TeenBar teen={teen} plain />
       <DocsNote />
       <FinishCard />
       <Waiting teen={teen} />
       <StepsCard />
-      <WeeklyCard teen={teen} />
       <Link className="hero" to="/parent/invest" id="home-total">
         <div className="lbl">{nm}’s investments</div>
         <div className="big">{money(pf.value)}</div>
         <SinceStart pf={pf} />
         {pf.holdings.length > 0 && pf.growth < 0 && <span className="since">Falls are normal.</span>}
+        <div className="hero-figs"><span><b>{money(pf.put)}</b> put in</span><span><b>{money(w?.free_cash ?? 0)}</b> in the cash account</span></div>
         <Icon n="chev" size={18} />
       </Link>
-      <h2 className="sec">How {nm}’s money is invested</h2>
-      <WayRows teen={teen} />
+      <Going teen={teen} />
+      <WeeklyCard teen={teen} />
       </Cols>
       <Disclaimer />
     </PShell>
+  )
+}
+
+/** How the teen is going, at a glance: this week, the way to the next milestone, and what they learned last. */
+function Going({ teen }: { teen: TeenLite }) {
+  const fam = useFamily()
+  const inv = useInvest()
+  const nm = teen.nickname
+  const wk = weekStats(teen.id, { ledger: fam.ledger, submissions: fam.submissions, orders: inv.orders, progress: fam.progress })
+  const st = teenLevel(teen.id, fam.balances[teen.id] ?? 0, inv.plans, inv.milestones), have = Math.min(st.credits, st.z)
+  const last = fam.progress.filter((p) => p.teen_id === teen.id && p.passed_at && !isScenario(p.module_id)).sort((a, b) => b.passed_at!.localeCompare(a.passed_at!))[0]
+  const said = fam.talks.filter((t) => t.teen_id === teen.id).slice(0, 1)
+  return (
+    <section className="card" aria-labelledby="wk" id="going">
+      <h2 id="wk" className="h3" style={{ marginTop: 0 }}>How {nm} is going</h2>
+      {!wk.credits && !wk.tasks && !wk.lessons ? <p className="wk-none">No tasks or lessons finished yet this week.</p> : <><p className="muted small wk-l">This week</p><div className="stats3">
+        <div><b>+{wk.credits}</b><span>credits earned</span></div>
+        <div><b>{wk.tasks}</b><span>{wk.tasks === 1 ? 'task' : 'tasks'} approved</span></div>
+        <div><b>{wk.lessons}</b><span>{wk.lessons === 1 ? 'lesson' : 'lessons'} passed</span></div>
+      </div></>}
+      {(wk.invested > 0 || wk.waitingCount > 0) && <p className="small wk-l">{[wk.invested > 0 && `${money(wk.invested)} invested this week`, wk.waitingCount > 0 && `${money(wk.waiting)} waiting for the market`].filter(Boolean).join(', ')}</p>}
+      {!st.pending && <div className="to-next"><span>{have} of {st.z} credits to Milestone {st.done.length + 1}</span><div className="bar" aria-hidden="true"><span style={{ width: `${st.z ? (have / st.z) * 100 : 0}%` }} /></div></div>}
+      {last && <p className="learned">Learned last: <b>{lessonTitle(last.module_id)}</b></p>}
+      {said.length > 0 && <Talks talks={said} name={nm} />}
+      <Link className="b wide" id="see-going" to="/parent/progress">See more</Link>
+    </section>
   )
 }
 

@@ -40,8 +40,6 @@ await par.locator('#lesson-credits').getByRole('button', { name: '5', exact: tru
 check(await seen(par.getByText('Lessons now give 5 credits')), 'the parent chooses 5 credits a lesson')
 await go(t, '/teen/learn')
 check(await seen(t.locator('.nextcard', { hasText: '5 credits when you pass' })), 'the teen sees the same number')
-await go(par, '/parent/learn')
-check(await seen(par.locator('#dinner')), 'the parent gets something to ask at dinner')
 
 /* ------------------------------------------------------------------ the sign, the garden, the plainer home */
 await go(t, '/teen/me/garden-name')
@@ -116,8 +114,8 @@ const scan = async (p, path) => {
 const pub = await open(null)
 const LIST = [
   [pub, ['/', '/parent/login', '/parent/signup', '/teen/login', '/teen/join', '/help', '/help/ask', '/legal', '/accessibility']],
-  [par, ['/parent', '/parent/tasks', '/parent/tasks/new', '/parent/invest', '/parent/invest/funds', '/parent/invest/holdings', '/parent/invest/etf/EX07', '/parent/invest/order', '/parent/invest/sell/EX07', '/parent/invest/orders', '/parent/invest/steady', '/parent/invest/milestones', '/parent/invest/money', '/parent/statements', '/parent/activity', '/parent/family', '/parent/account', '/parent/account/security', '/parent/account/details', '/parent/account/close', '/parent/alerts', '/parent/learn', '/parent/learn/course/2', '/parent/learn/ask', '/parent/learn/guide/when-it-falls', '/parent/invest/ways']],
-  [t, ['/teen', '/teen/garden', '/teen/tasks', '/teen/learn', '/teen/learn/course/1', '/teen/learn/l/c1-curve', '/teen/learn/ask', '/teen/learn/ask/sell-after-fall', '/teen/money', '/teen/money/activity', '/teen/me', '/teen/me/levels', '/teen/me/badges', '/teen/me/credits', '/teen/me/privacy', '/teen/me/garden-name', '/teen/alerts']],
+  [par, ['/parent', '/parent/tasks', '/parent/tasks/new', '/parent/invest', '/parent/invest/funds', '/parent/invest/holdings', '/parent/invest/etf/EX07', '/parent/invest/order', '/parent/invest/sell/EX07', '/parent/invest/orders', '/parent/invest/steady', '/parent/invest/milestones', '/parent/invest/money', '/parent/statements', '/parent/activity', '/parent/family', '/parent/account', '/parent/account/security', '/parent/account/details', '/parent/account/close', '/parent/alerts', '/parent/progress', '/parent/help/ask', '/parent/help/ask/sell-after-fall', '/parent/help/guide/when-it-falls', '/help', '/parent/invest/ways']],
+  [t, ['/teen', '/teen/garden', '/teen/tasks', '/teen/learn', '/teen/learn/l/c1-curve', '/teen/learn/ask', '/teen/learn/ask/sell-after-fall', '/teen/money', '/teen/money/activity', '/teen/me', '/teen/me/levels', '/teen/me/badges', '/teen/me/credits', '/teen/me/privacy', '/teen/me/garden-name', '/teen/alerts']],
 ]
 const found = (await Promise.all(LIST.map(async ([p, l]) => { const out = []; for (const x of l) out.push(...await scan(p, x)); return out }))).flat()
 found.forEach((f) => console.log(`  ${f}`))

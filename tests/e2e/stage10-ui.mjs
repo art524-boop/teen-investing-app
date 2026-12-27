@@ -127,7 +127,7 @@ try {
   await p.getByLabel(/6-digit code/).fill(totp(secret))
   await p.getByRole('button', { name: 'Continue' }).click()
   await p.getByRole('heading', { name: /^Welcome, Sam/ }).waitFor()
-  check((await p.locator('.steps3 li').count()) === 3 && await seen(p.locator('.steps3 li.next', { hasText: 'Add your teen' })), 'welcome: three steps, "Add your teen" first')
+  check((await p.locator('.steps3 li').count()) === 2 && await seen(p.locator('.steps3 li.next', { hasText: 'Add your teen' })), 'welcome: two steps, "Add your teen" first')
   await noTour(p, 'parent', check, 1000)
   await shot(p, 'p01-welcome')
   await axe(p, 'parent welcome')
@@ -140,7 +140,7 @@ try {
   await p.getByRole('button', { name: /Add teen and get invite code/ }).click()
   const code = (await p.locator('.code').textContent()).trim()
   await p.getByRole('link', { name: 'Done' }).click()
-  check(await seen(p.locator('#steps-h', { hasText: '1 of 3 steps done' })) && await seen(p.locator('#steps-card li.next', { hasText: 'Do the first lesson together' })), 'Home: "1 of 3 steps done", the first lesson is next')
+  check(await seen(p.locator('#steps-h', { hasText: '1 of 2 steps done' })) && await seen(p.locator('#steps-card li.next', { hasText: 'Choose how you’ll invest' })), 'Home: "1 of 2 steps done", choosing how to invest is next')
 
   // ---------------- teen joins; the garden offers a look around and starts nothing
   await t.goto(APP)
@@ -256,7 +256,7 @@ try {
   // ---------------- the first lesson, start to finish
   await tTab('Learn')
   await t.locator('#learn-next').waitFor()
-  check((await t.locator('ol.courses > li').count()) === 6 && (await t.locator('ol.courses > li.shut').count()) === 5, 'Learn: six courses, the first one open')
+  check(await seen(t.locator('.nextcard', { hasText: 'Start here' })) && (await t.locator('.shelf').count()) === 1, 'Learn: the first lesson to start with, and one topic to look around in')
   await shot(t, 't04-learn')
   await axe(t, 'teen Learn')
   // The "First task" badge comes from the approval earlier; it can take a few seconds. If it hasn't
@@ -285,7 +285,7 @@ try {
   await axe(t, 'lesson result')
   check(coveredMidLesson === 0 && !(await t.locator('.reward[role=dialog]').isVisible().catch(() => false)), 'no reward pop-up covers the lesson or its result', `${coveredMidLesson} screens covered`)
   await t.locator('#lsn-close').click()
-  check(await seen(t.getByRole('heading', { name: 'Money foundations' })), 'closing the lesson leads back to its course')
+  check(await t.waitForURL('**/teen/learn').then(() => true, () => false) && await seen(t.locator('.nextcard')), 'closing the lesson leads back to Learn')
   if (!badgeSeen) {
     const late = await t.locator('.reward.k-badge').first().waitFor({ timeout: 8000 }).then(() => true, () => false)
     check(late && /Badge: First task/.test(await text(t.locator('.reward'))), 'badge reward: "First task" (held until the lesson ended)')
@@ -355,11 +355,11 @@ try {
   await closeRewards()
   await shot(t, 't06-garden-waiting')
 
-  // ---------------- This week (parent) = Your week (teen)
+  // ---------------- How Mia is going (parent) = Your week (teen)
   await p.goto(`${APP}/parent`)
-  await p.locator('#this-week').waitFor()
-  check((await p.locator('#steps-card').count()) === 0, 'all three steps done: the steps card is gone')
-  const pw = await text(p.locator('#this-week'))
+  await p.locator('#going').waitFor()
+  check((await p.locator('#steps-card').count()) === 0, 'both steps done: the steps card is gone')
+  const pw = await text(p.locator('#going'))
   if ((await t.locator('#sheet-toggle').getAttribute('aria-expanded')) !== 'true') await t.locator('#sheet-toggle').click()
   await t.waitForTimeout(400)
   const tw = await text(t.locator('#your-week'))

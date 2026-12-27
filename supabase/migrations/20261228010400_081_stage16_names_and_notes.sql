@@ -2,6 +2,7 @@
 --   · "Milestone 2", not "Level 2". "Lesson", not "Module". "Cash account", not "wallet".
 --   · fund_notes: one short line per teen and fund, written by a parent, read by that teen beside the plant.
 --   · A withdrawal says what it is for (not once the teen has taken the account over: it is their own money).
+--   · journey() also gives a parent the totals: tasks approved, lessons passed, shout-outs rewarded.
 --   · The demo family's story uses the new lessons.
 -- Old rows keep the words they were written with; the app shows them in the new ones.
 
@@ -81,12 +82,16 @@ begin
     ('public.activity_feed(uuid, text, text, timestamptz, integer)', '''sell_requested'', ''order_sold'')', '''sell_requested'', ''order_sold'', ''topic_unlocked'')'),
     ('public.family_snapshot()', '''talks'', coalesce(', '''fund_notes'', coalesce((select jsonb_agg(jsonb_build_object(''teen_id'', n.teen_id, ''etf_code'', n.etf_code, ''parent_id'', n.parent_id, ''body'', n.body, ''updated_at'', n.updated_at)) from public.fund_notes n), ''[]''),
     ''talks'', coalesce('),
+    ('public.journey(uuid)', '''badges'', private.teen_badges(', '''totals'', jsonb_build_object(
+      ''tasks'', (select count(*) from public.task_submissions s where s.teen_id = p_teen and s.decision = ''approved''),
+      ''lessons'', (select count(*) from public.module_progress mp join public.modules mo on mo.id = mp.module_id and mo.kind <> ''scenario'' where mp.teen_id = p_teen and mp.passed_at is not null),
+      ''shoutouts'', (select count(*) from public.shoutouts h where h.teen_id = p_teen and h.status = ''approved'')),
+    ''badges'', private.teen_badges('),
     ('public.request_withdrawal(uuid, numeric, text, text)', 'if char_length(v_for) not between 2 and 120 then', 'if char_length(v_for) not between 2 and 120 or (v_for is null and not (select f.own_name from public.families f where f.id = v_family)) then'),
     -- The demo family's story.
     ('private.demo_module(uuid, integer, text, integer, integer)', '''Module passed: '' ||', '''Lesson: '' ||'),
     ('private.demo_story(uuid, uuid, uuid)', '  delete from public.module_progress where family_id = v_family;
 ', '  delete from public.module_progress where family_id = v_family;
-  delete from public.parent_lessons where family_id = v_family;
   delete from public.talks where family_id = v_family;
   delete from public.fund_notes where family_id = v_family;
 '),
@@ -98,8 +103,6 @@ begin
   perform private.demo_module(v_teen, 17, ''c1-inflation'', 8, 1);
   insert into public.talks (family_id, teen_id, kind, ref, title, body, created_at)
   select v_family, v_teen, ''explain'', m.id, m.title, ''If prices go up faster than your money does, you can buy less with it, even though the number is bigger.'', private.demo_at(17, time ''16:35'') from public.modules m where m.id = ''c1-inflation'';
-  insert into public.parent_lessons (parent_id, module_id, family_id, attempts, best_score, passed_at, updated_at)
-  values (v_parent, ''c1-where'', v_family, 1, 9, private.demo_at(16, time ''20:15''), private.demo_at(16, time ''20:15''));
   insert into public.fund_notes (teen_id, etf_code, family_id, parent_id, body, updated_at)
   values (v_teen, ''EX07'', v_family, v_parent, ''It holds companies from lots of countries, so it doesn’t lean on just one.'', private.demo_at(25, time ''18:00''));
 '),

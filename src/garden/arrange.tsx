@@ -8,7 +8,7 @@ export default function ArrangePanel({ m, fence, picked, count, onFence, onDone 
 }) {
   return (
     <div className="gl-arrange" role="group" aria-label="Arrange decorations">
-      <p>{picked ? <>Moving <b>{M.DECOR.find((x) => x.id === picked)?.name}</b>: tap a <b>+</b> spot, or drag it.</> : count ? 'Tap a decoration, then a spot. Or drag it.' : 'Decorations arrive as you finish courses and reach milestones.'}</p>
+      <p>{picked ? <>Moving <b>{M.DECOR.find((x) => x.id === picked)?.name}</b>: tap a <b>+</b> spot, or drag it.</> : count ? 'Tap a decoration, then a spot. Or drag it.' : 'Decorations arrive as you learn and reach milestones.'}</p>
       <div className="chips" role="radiogroup" aria-label="Fence">
         {(['rustic', 'picket', 'hedge'] as Fence[]).map((f) => {
           const ok = M.fenceOptions(m).find((o) => o.id === f)

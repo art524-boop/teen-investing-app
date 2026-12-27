@@ -119,7 +119,7 @@ const axe = async (page, what) => {
   await L.getByRole('button', { name: '$390' }).click()
   check(await L.getByText('It’s $1,170.').isVisible() && await L.locator('.st-guess .right').textContent() === '$1,170 is right' && await L.locator('.st-guess .miss').textContent() === '$390', 'Learn: a wrong guess shows the right answer and why')
   check(/Not quite\. It’s \$1,170 a year/.test(await live(page)), `Learn: announced "${await live(page)}"`)
-  check(/Six courses/.test(await L.textContent() ?? '') && /You can take the same lessons/.test(await L.textContent() ?? ''), 'Learn: six courses, and parents can take them')
+  check(/nothing for you to study/.test(await L.textContent() ?? '') && !/\bcourses?\b|\d+ lessons/i.test(await L.textContent() ?? ''), 'Learn: nothing for a parent to study, and no number of courses or lessons')
 
   // Tasks and lessons earn credits: approve the task (one tap) → credits fly → jar full; approve the milestone → planted.
   await next(page)

@@ -61,7 +61,7 @@ const covered = (page, id) => page.evaluate((id) => {
   const el = document.querySelector(`.ft[data-tip="${id}"]`)
   if (!el) return null
   const t = el.getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth
-  const sel = 'button, a[href], input, select, textarea, [role="button"], .row-link, .rows > li, .card.order, .courses > li, .nextcard .go'
+  const sel = 'button, a[href], input, select, textarea, [role="button"], .row-link, .rows > li, .card.order, .lcard, .nextcard .go'
   return [...document.querySelectorAll(sel)].filter((c) => {
     if (el.contains(c) || c.contains(el) || c.closest('dialog:not([open]), [hidden], [aria-hidden="true"]')) return false
     // The tab bar and fixed headers sit over an in-page tip when it scrolls under them; that's not the tip covering them.

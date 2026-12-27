@@ -37,7 +37,7 @@ export interface GardenModel {
   /** The teen's own few words, on the sign under the garden's name. */
   goal?: string
   plants: GPlant[]
-  /** Courses finished. */
+  /** Topics learned. */
   features: number[]
   badges: Partial<Record<'task' | 'mod' | 'mile' | 'dip' | 'six' | 'cert', string>>
   /** Milestone levels approved so far. */
@@ -145,11 +145,11 @@ export interface DecorDef { id: string; name: string; size: 's' | 'l'; why: stri
 const course = (t: number) => (m: GardenModel) => m.features.includes(t)
 /** Decorations the teen can move in Arrange mode. */
 export const DECOR: DecorDef[] = [
-  { id: 'birdbath', name: 'Bird bath', size: 's', why: `finished ${COURSES[1 - 1].title}`, has: course(1), def: 'S2' },
-  { id: 'bench', name: 'Garden bench', size: 'l', why: `finished ${COURSES[2 - 1].title}`, has: course(2), def: 'L1' },
-  { id: 'pond', name: 'Pond', size: 'l', why: `finished ${COURSES[4 - 1].title}`, has: course(4), def: 'L2' },
-  { id: 'birdhouse', name: 'Birdhouse', size: 's', why: `finished ${COURSES[5 - 1].title}`, has: course(5), def: 'S4' },
-  { id: 'flowers', name: 'Flower bed', size: 'l', why: `finished ${COURSES[6 - 1].title}`, has: course(6), def: 'L4' },
+  { id: 'birdbath', name: 'Bird bath', size: 's', why: `you learned ${COURSES[1 - 1].title}`, has: course(1), def: 'S2' },
+  { id: 'bench', name: 'Garden bench', size: 'l', why: `you learned ${COURSES[2 - 1].title}`, has: course(2), def: 'L1' },
+  { id: 'pond', name: 'Pond', size: 'l', why: `you learned ${COURSES[4 - 1].title}`, has: course(4), def: 'L2' },
+  { id: 'birdhouse', name: 'Birdhouse', size: 's', why: `you learned ${COURSES[5 - 1].title}`, has: course(5), def: 'S4' },
+  { id: 'flowers', name: 'Flower bed', size: 'l', why: `you learned ${COURSES[6 - 1].title}`, has: course(6), def: 'L4' },
   { id: 'letterbox', name: 'Letterbox', size: 's', why: 'your first task was approved', has: (m) => !!m.badges.task, def: 'S1' },
   { id: 'hammock', name: 'Hammock', size: 'l', why: 'you held an investment for 3 months', has: (m) => !!m.badges.dip, def: 'L3' },
   { id: 'veggies', name: 'Veggie patch', size: 'l', why: 'you reached Milestone 4', has: (m) => m.level >= 4, def: 'L4' },
@@ -168,7 +168,7 @@ export function fenceOptions(m: GardenModel): { id: Fence; name: string; why: st
 }
 
 export interface CreatureDef { id: string; name: string; course: number; night?: boolean }
-/** Creatures arrive as courses are finished. */
+/** Creatures arrive as topics are learned. */
 export const CREATURES: CreatureDef[] = [
   { id: 'rosella', name: 'Crimson rosella', course: 1 },
   { id: 'kookaburra', name: 'Kookaburra', course: 2 },
@@ -177,7 +177,7 @@ export const CREATURES: CreatureDef[] = [
   { id: 'possum', name: 'Brushtail possum', course: 5, night: true },
   { id: 'echidna', name: 'Echidna', course: 6 },
 ]
-/** A creature's one-line tip, from the course the teen is in. */
+/** A creature's one-line tip, from what the teen is learning. */
 export function creatureTip(c: CreatureDef, courseNow: number) {
   const list = TIPS.filter((t) => t.course === courseNow)
   const t = list[CREATURES.indexOf(c) % list.length]

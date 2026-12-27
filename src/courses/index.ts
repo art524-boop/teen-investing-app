@@ -1,4 +1,5 @@
-// The six courses: what is in them and in which order. The lessons themselves are in course1.js to
+// What there is to learn, and in which order. A `course` is one group of lessons; on screen it is only a
+// topic with a name, never a number, a total or something to finish. The lessons are in course1.js to
 // course6.js, each loaded when it is opened; the questions, and which answer is right, stay on the server.
 // Kept free of imports so the unit tests can load it directly.
 export interface Course {
@@ -6,17 +7,16 @@ export interface Course {
   title: string
   /** What the learner can do after it. */
   can: string
-  line: string
   /** The lessons a teen may have finished before these courses existed. */
   old: string[]
 }
 export const COURSES: Course[] = [
-  { n: 1, title: 'Money foundations', can: 'Work out what any saving or debt becomes', line: 'From “where did my money go?” to judging three real-sounding offers', old: ['m1', 'm2'] },
-  { n: 2, title: 'Owning things that grow', can: 'Explain what you own and where its return comes from', line: 'From one slice of a pizza shop to reading a fund’s fact sheet', old: ['m5', 'm6'] },
-  { n: 3, title: 'Your working life', can: 'Check a payslip, a tax bill and a suspicious message', line: 'First job, first payslip, first scam, first super account', old: ['m3', 'm4'] },
-  { n: 4, title: 'Risk, measured', can: 'Put a number on risk and show what spreading does', line: 'How far things fall, how long they take, and what a mix can and can’t do', old: ['m7', 'm8'] },
-  { n: 5, title: 'Markets and minds', can: 'Pull apart a headline, a chart and your own reaction', line: 'Prices, bubbles and the tricks your own brain plays', old: ['m9', 'm10'] },
-  { n: 6, title: 'The analyst’s desk', can: 'Value a business and defend the number', line: 'Fees, accounts and value, ending with a plan you must defend', old: ['m11', 'm12'] },
+  { n: 1, title: 'Money foundations', can: 'Work out what any saving or debt becomes', old: ['m1', 'm2'] },
+  { n: 2, title: 'Owning things that grow', can: 'Explain what you own and where its return comes from', old: ['m5', 'm6'] },
+  { n: 3, title: 'Your working life', can: 'Check a payslip, a tax bill and a suspicious message', old: ['m3', 'm4'] },
+  { n: 4, title: 'Risk, measured', can: 'Put a number on risk and show what spreading does', old: ['m7', 'm8'] },
+  { n: 5, title: 'Markets and minds', can: 'Pull apart a headline, a chart and your own reaction', old: ['m9', 'm10'] },
+  { n: 6, title: 'The analyst’s desk', can: 'Value a business and defend the number', old: ['m11', 'm12'] },
 ]
 /** The lesson that covers what an earlier one did (old links, and the server's lesson for a kind of fund). */
 export const OLD_LESSON: Record<string, string> = {
@@ -39,7 +39,7 @@ const ROWS: [number, string, Kind, number, string, string][] = [
   [1, 'debt', 'lesson', 11, 'Debt, the same curve in reverse', 'Why the smallest payment is the most expensive'],
   [1, 'boots', 'scenario', 7, 'The group chat deal', 'Three messages, and what pressure sounds like'],
   [1, 'price', 'lesson', 10, 'What a price tag hides', 'Discounts, fees and the size of the box'],
-  [1, 'offers', 'case', 15, 'Three offers for $1,000', 'Everything in course 1, on one kitchen table'],
+  [1, 'offers', 'case', 15, 'Three offers for $1,000', 'Three plans for the same money. Read the fine print'],
   [2, 'share', 'lesson', 11, 'What a share really is', 'One slice of a pizza shop'],
   [2, 'profit', 'lesson', 11, 'How a company makes money', 'Where the $8 smoothie goes'],
   [2, 'canteen', 'scenario', 8, 'The school canteen float', 'You’re in charge of 100 shares and a stall'],
@@ -92,7 +92,7 @@ export const outOf = (id: string): number => (stepById(id)?.kind === 'case' ? 6 
 export const isScenario = (id: string): boolean => stepById(id)?.kind === 'scenario'
 
 interface Passed { teen_id: string; module_id: string; passed_at: string | null }
-export interface CourseState extends Course { steps: Step[]; done: boolean; open: boolean; /** Lessons and the case: what finishes the course. */ passed: number; total: number }
+export interface CourseState extends Course { steps: Step[]; done: boolean; open: boolean }
 export interface Learning {
   passed: Set<string>
   courses: CourseState[]
@@ -100,21 +100,19 @@ export interface Learning {
   now?: CourseState
   /** The next step in it. */
   next?: Step
-  finished: number
 }
 /** Where a learner is. The same rules as private.course_open() on the server, which has the last word.
- *  A teen's courses open one after the other; `level`: topics opened by milestones before that. */
-export function learning(passedIds: Iterable<string>, level: number | 'all' = 0): Learning {
+ *  They open one after the other; `level`: topics opened by milestones before that. */
+export function learning(passedIds: Iterable<string>, level = 0): Learning {
   const passed = new Set(passedIds)
   const courses: CourseState[] = []
   for (const c of COURSES) {
     const steps = STEPS.filter((s) => s.course === c.n), count = steps.filter((s) => s.kind !== 'scenario')
-    const n = count.filter((s) => passed.has(s.id)).length
-    const done = n === count.length || c.old.every((m) => passed.has(m))
-    courses.push({ ...c, steps, passed: n, total: count.length, done, open: level === 'all' || c.n === 1 || c.n - 1 <= level || !!courses[c.n - 2]?.done })
+    const done = count.every((s) => passed.has(s.id)) || c.old.every((m) => passed.has(m))
+    courses.push({ ...c, steps, done, open: c.n === 1 || c.n - 1 <= level || !!courses[c.n - 2]?.done })
   }
   const now = courses.find((c) => c.open && !c.done)
-  return { passed, courses, now, next: now && nextIn(now, passed), finished: courses.filter((c) => c.done).length }
+  return { passed, courses, now, next: now && nextIn(now, passed) }
 }
 /** After the furthest step passed; then anything still needed to finish. A scenario can be skipped. */
 export function nextIn(c: CourseState, passed: Set<string>): Step | undefined {
@@ -122,10 +120,10 @@ export function nextIn(c: CourseState, passed: Set<string>): Step | undefined {
   return c.steps.slice(last + 1).find((s) => !passed.has(s.id)) ?? c.steps.find((s) => s.kind !== 'scenario' && !passed.has(s.id))
 }
 export const teenPassed = (teenId: string | undefined, progress: Passed[]) => progress.filter((p) => p.teen_id === teenId && p.passed_at).map((p) => p.module_id)
-/** Where a link to a lesson goes: the lesson itself, or its course while that isn't open yet. */
-export function lessonPath(l: Learning, id: string, base = '/teen/learn'): string {
+/** A lesson that can be opened now. A link to one is only shown when it can. */
+export function openLesson(l: Learning, id: string | null | undefined): Step | undefined {
   const s = stepById(id)
-  return !s ? base : l.courses[s.course - 1].open ? `${base}/l/${s.id}` : `${base}/course/${s.course}`
+  return s && l.courses[s.course - 1].open ? s : undefined
 }
 
 /** Money tips (general information), written to follow "The rosella says:". */

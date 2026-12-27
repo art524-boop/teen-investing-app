@@ -29,8 +29,8 @@ await par.goto(`${APP}/parent`)
 await par.locator('#home-ways').waitFor()
 const rows = (await par.locator('#home-ways li').allInnerTexts()).map((x) => x.replace(/\s+/g, ' ').trim())
 check(rows.length === 3 && /^Steady plan \$50\.00 each fortnight, next on /.test(rows[0]) && /^Milestones \d+ of 100 credits, then \$100 once you approve/.test(rows[1]) && /^Invest now /.test(rows[2]), 'Home: all three ways, with where each one stands', rows.join(' | '))
-const order = await par.evaluate(() => ['#home-total', '#home-ways', '#home-learning', '#this-week'].map((s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1))
-check(order.every((y, i) => y >= 0 && (!i || y > order[i - 1])), 'Home in order: investments, the three ways, what Mia is learning, her week', order.join(', '))
+const order = await par.evaluate(() => ['#home-total', '#going', '#home-ways'].map((s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1))
+check(order.every((y, i) => y >= 0 && (!i || y > order[i - 1])), 'Home in order: the money, how Mia is going, the three ways', order.join(', '))
 await par.goto(`${APP}/parent/invest/ways`)
 await par.locator('.waycard').first().waitFor()
 check(await par.locator('.waycard').count() === 3 && (await text(par.locator('.waylist'))).split('Example:').length === 4 && /Values can fall/.test(await text(par.locator('main'))), 'the page of the three ways: each with an example, and values can fall')
@@ -84,13 +84,13 @@ for (const [p, from, to] of [[par, '/parent/intro', '/parent'], [t, '/teen/intro
   check(await p.waitForURL((u) => u.pathname === to || (to.endsWith('/') && u.pathname.startsWith(to)), { timeout: 8000 }).then(() => true, () => false), `an old link still works: ${from}`, p.url())
 }
 const old = []
-for (const [p, paths] of [[par, ['/parent', '/parent/invest', '/parent/invest/milestones', '/parent/invest/funds', '/parent/invest/orders', '/parent/activity', '/parent/family', '/parent/learn', '/help']], [t, ['/teen', '/teen/money', '/teen/me', '/teen/me/levels', '/teen/learn', '/teen/tasks']]]) for (const x of paths) {
+for (const [p, paths] of [[par, ['/parent', '/parent/invest', '/parent/invest/milestones', '/parent/invest/funds', '/parent/invest/orders', '/parent/activity', '/parent/family', '/parent/progress', '/help']], [t, ['/teen', '/teen/money', '/teen/me', '/teen/me/levels', '/teen/learn', '/teen/tasks']]]) for (const x of paths) {
   await p.goto(APP + x)
   await p.waitForFunction(() => document.querySelector('h1, .gl-stage') && !document.querySelector('.skel, [aria-busy=true]'), null, { timeout: 15000 }).catch(() => {})
-  const m = /\b(Level \d|Buy a fund|[Ww]allet|[Mm]odules?|[Tt]opics?|Extras from)\b/.exec(await p.locator('body').innerText())
+  const m = /\b(Level \d|Buy a fund|[Ww]allet|[Mm]odules?|(?<!of )[Cc]ourses?|Extras from)\b/.exec(await p.locator('body').innerText())
   if (m) old.push(`${x}: "${m[0]}"`)
 }
-check(!old.length, 'the old names (Level, Buy a fund, wallet, module, topic, extras) appear nowhere', old.join(' | '))
+check(!old.length, 'the old names (Level, Buy a fund, wallet, module, course, extras) appear nowhere', old.join(' | '))
 
 /* ------------------------------------------------------------------ each way counts its own orders; nothing red before a choice */
 {

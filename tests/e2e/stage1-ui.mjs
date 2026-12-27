@@ -79,9 +79,9 @@ try {
   await p2.close()
   await p.getByLabel(/6-digit code/).fill(totp(secret))
   await p.getByRole('button', { name: 'Continue' }).click()
-  // Stage 16: the first sign-in lands on the welcome: three steps, and one button for the first of them.
+  // Stage 16: the first sign-in lands on the welcome: two steps, and one button for the first of them.
   await p.getByRole('heading', { name: /^Welcome, Sam/ }).waitFor()
-  check(new URL(p.url()).pathname === '/parent' && (await p.locator('.steps3 li').count()) === 3 && await seen(p.locator('#welcome-add')), 'authenticator code accepted, parent lands on the three-step welcome', p.url())
+  check(new URL(p.url()).pathname === '/parent' && (await p.locator('.steps3 li').count()) === 2 && await seen(p.locator('#welcome-add')), 'authenticator code accepted, parent lands on the two-step welcome', p.url())
   await noTour(p, 'parent', check, 1500)
   // A brand-new family (no teen yet) isn't offered a PIN (that comes at a later full log-in).
   check(!(await p.getByRole('heading', { name: 'Set a PIN for this phone' }).isVisible()), 'a brand-new family is not asked to set a parent PIN first')
@@ -107,7 +107,7 @@ try {
 
   // Look around first, leave, and come back: nobody is sent back to the welcome.
   await p.locator('#look-around').click()
-  check(await seen(p.locator('#home-ways')) && (await p.locator('#home-ways li').count()) === 3 && (await p.locator('ol.courses > li').count()) === 6, '"Look around first": a Home with the three ways to invest and the six courses')
+  check(await seen(p.locator('#home-ways')) && (await p.locator('#home-ways li').count()) === 3 && await seen(p.locator('#home-see')), '"Look around first": a Home with the three ways to invest and what a parent will see here')
   await p.reload()
   check(await seen(p.locator('#home-ways')) && (await p.locator('.welcome').count()) === 0, 'after a reload it is still Home, not the welcome')
 

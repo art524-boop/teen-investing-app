@@ -48,7 +48,7 @@ export function SimpleHome({ teen }: { teen: TeenLite }) {
           </section>
           <ul className="rows card">
             {row('/teen/tasks', 'tasks', ready ? `${plural(ready, 'task')} ready` : 'No tasks ready', ready ? 'Finish one to earn credits' : 'Suggest one of your own', 'simple-tasks')}
-            {row(next ? `/teen/learn/l/${next.id}` : '/teen/learn', 'learn', next ? next.title : 'All caught up', next ? `Next lesson · ${next.minutes} minutes` : 'Every open lesson is passed', 'simple-lesson')}
+            {row(next ? `/teen/learn/l/${next.id}` : '/teen/learn', 'learn', next ? next.title : 'Pick a lesson', next ? `Next lesson · ${next.minutes} minutes` : 'Some of the questions change each time', 'simple-lesson')}
             {row('/teen/garden', 'garden', 'Your garden', teen.goal ? `Growing towards: ${teen.goal}` : 'Everything you’ve grown so far', 'simple-garden')}
           </ul>
           <Disclaimer />

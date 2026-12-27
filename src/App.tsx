@@ -85,13 +85,10 @@ const WhatTeenSees = screen(() => import('./pages/t/Garden').then((m) => ({ defa
 const TeenTasks = screen(() => import('./pages/t/Tasks'))
 const Player = screen(() => import('./pages/learn/Player'))
 const TeenLearn = screen(() => import('./pages/learn/Learn'))
-const ParentLearn = screen(() => import('./pages/learn/ParentLearn'))
-const GuidePage = screen(() => import('./pages/learn/ParentLearn').then((m) => ({ default: m.GuidePage })))
-const CoursePage = screen(() => import('./pages/learn/Learn').then((m) => ({ default: m.CoursePage })))
 const StillGotIt = screen(() => import('./pages/learn/Learn').then((m) => ({ default: m.StillGotIt })))
 const Questions = screen(() => import('./pages/learn/Learn').then((m) => ({ default: m.Questions })))
 const QuestionPage = screen(() => import('./pages/learn/Learn').then((m) => ({ default: m.QuestionPage })))
-/** Links to a lesson from before the six courses. */
+/** Links to a lesson from an earlier version. */
 const OldLesson = screen(() => import('./pages/learn/Learn').then((m) => ({ default: m.OldLesson })))
 const Money = screen(() => import('./pages/t/Money'))
 const TeenFund = screen(() => import('./pages/t/Money').then((m) => ({ default: m.TeenFund })))
@@ -103,6 +100,8 @@ const MeCredits = screen(() => import('./pages/t/Me').then((m) => ({ default: m.
 const MeEdit = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeEdit })))
 const MeGardenName = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeGardenName })))
 const MeVisitors = screen(() => import('./pages/t/Visitors'))
+const ParentProgress = screen(() => import('./pages/p/Progress'))
+const GuidePage = screen(() => import('./pages/p/Guides'))
 const ParentTasks = screen(() => import('./pages/p/Tasks'))
 const AddTask = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.AddTaskFlow })))
 const TaskScreen = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.TaskScreen })))
@@ -226,13 +225,10 @@ export default function App() {
             <Route path="/parent/tasks/new" element={<AddTask />} />
             <Route path="/parent/tasks/:id" element={<TaskScreen />} />
             <Route path="/parent/family" element={<FamilySettings />} />
-            <Route path="/parent/learn" element={<ParentLearn />} />
-            <Route path="/parent/learn/course/:n" element={<CoursePage />} />
-            <Route path="/parent/learn/l/:id" element={<Player />} />
-            <Route path="/parent/learn/still" element={<StillGotIt />} />
-            <Route path="/parent/learn/ask" element={<Questions />} />
-            <Route path="/parent/learn/ask/:id" element={<QuestionPage />} />
-            <Route path="/parent/learn/guide/:id" element={<GuidePage />} />
+            <Route path="/parent/progress" element={<ParentProgress />} />
+            <Route path="/parent/help/ask" element={<Questions />} />
+            <Route path="/parent/help/ask/:id" element={<QuestionPage />} />
+            <Route path="/parent/help/guide/:id" element={<GuidePage />} />
             <Route path="/parent/invest" element={<Invest />} />
             <Route path="/parent/invest/ways" element={<Ways />} />
             <Route path="/parent/invest/funds" element={<Funds />} />
@@ -280,7 +276,6 @@ export default function App() {
             <Route path="/teen/intro" element={<Navigate to="/teen" replace />} />
             <Route path="/teen/tasks" element={<TeenTasks />} />
             <Route path="/teen/learn" element={<TeenLearn />} />
-            <Route path="/teen/learn/course/:n" element={<CoursePage />} />
             <Route path="/teen/learn/l/:id" element={<Player />} />
             <Route path="/teen/learn/still" element={<StillGotIt />} />
             <Route path="/teen/learn/ask" element={<Questions />} />

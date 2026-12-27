@@ -232,7 +232,7 @@ price: {title:'What a price tag hides',course:0,mins:10,blurb:'Discounts, fees a
   traps:[['20% off, then 20% more, is 40% off','It’s 36%. 0.8 × 0.8 = 0.64.'],['A rise of 20% and then 20% off gets you back','$100 → $120 → $96. The cut works on the bigger number.']]}},
  {end:'On your next shop together, find one big pack that costs more per 100 g than a smaller one. Take a guess at why.'}]},
 
-offers: {kind:'case',title:'Three offers for $1,000',course:0,mins:15,blurb:'Everything in course 1, on one kitchen table',
+offers: {kind:'case',title:'Three offers for $1,000',course:0,mins:15,blurb:'Three plans for the same money. Read the fine print',
  brief:'Noor has turned 15 and been given $1,000. Three people have a plan for it. Noor has asked you to read the fine print.',
  file:[
   {t:'What Noor told you',b:`<ul><li>I want it to grow until I’m 18, three years from now.</li><li>I’ll need about $300 of it for a school laptop in roughly a year and a half.</li><li>I don’t have a job, so I can’t add money every month.</li></ul>`},

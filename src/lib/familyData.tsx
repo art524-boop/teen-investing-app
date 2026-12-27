@@ -18,7 +18,7 @@ export interface TeenLite {
   locked_until: string | null
   login_rests_until?: string | null
   unlocked_level: number
-  /** The level their milestones had reached when courses began to open by learning (private.learn_level). */
+  /** The level their milestones had reached when lessons began to open by learning (private.learn_level). */
   learn_level?: number
   created_at: string
   /** The teen's own few words on the garden sign. */
@@ -26,8 +26,6 @@ export interface TeenLite {
   /** 16 and up: a plainer, Money-first home. */
   simple_home?: boolean
 }
-/** A lesson a parent has passed (the family sees that, not the score). */
-export interface ParentLesson { module_id: string; parent_id: string; passed_at: string | null }
 /** Something a teen sent their parent to talk about: a lesson in their own words, or a money question. */
 export interface Talk { id: string; teen_id: string; kind: 'explain' | 'question'; ref: string; title: string; body: string | null; created_at: string; seen_at: string | null }
 /** A parent's line about why they chose a fund, for one teen. */
@@ -117,7 +115,6 @@ interface FamilyData {
   ledger: LedgerRow[]
   balances: Record<string, number>
   progress: Progress[]
-  parentLessons: ParentLesson[]
   talks: Talk[]
   fundNotes: FundNote[]
   /** families.module_auto_credit: module credits given automatically on a first pass. */
@@ -155,7 +152,7 @@ interface Snapshot {
   general_info_ack_at?: string | null
   teens: TeenLite[]; tasks: Task[]; submissions: Submission[]; ideas: Idea[]; shoutouts: Shoutout[]
   ledger: LedgerRow[]; balances: Record<string, number>; progress: Progress[]
-  parent_lessons?: ParentLesson[]; talks?: Talk[]; fund_notes?: FundNote[]
+  talks?: Talk[]; fund_notes?: FundNote[]
 }
 
 /** Upsert or remove one row from a Realtime change; null when it can't be applied (then refetch). */
@@ -250,7 +247,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
       // app_metadata.demo (set by the demo-login server function).
       isDemo: b.isDemo ?? (!!session?.user.email?.endsWith('@demo.invalid') || session?.user.app_metadata?.demo === true),
       tasks: [], submissions: [],
-      ideas: [], shoutouts: [], ledger: [], balances: {}, progress: [], parentLessons: [], talks: [], fundNotes: [], autoModuleCredit: true, lessonCredits: 3, sideBySide: false, generalInfoAckAt: null,
+      ideas: [], shoutouts: [], ledger: [], balances: {}, progress: [], talks: [], fundNotes: [], autoModuleCredit: true, lessonCredits: 3, sideBySide: false, generalInfoAckAt: null,
     }
   })
   const seenKey = `seenDecisions:${userId}`
@@ -305,7 +302,6 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
         ledger: d.ledger,
         balances: Object.fromEntries(Object.entries(d.balances).map(([k, v]) => [k, Number(v)])),
         progress: d.progress,
-        parentLessons: d.parent_lessons ?? [],
         talks: d.talks ?? [],
         fundNotes: d.fund_notes ?? [],
         autoModuleCredit: d.module_auto_credit ?? true,

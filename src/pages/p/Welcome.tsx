@@ -1,4 +1,4 @@
-// The first log-in: three steps, one of them now and the rest whenever it suits. Nothing opens by
+// The first log-in: two steps, one of them now and the other whenever it suits. Nothing opens by
 // itself and nothing brings a parent back here once they have looked around.
 import { useState } from 'react'
 import { Link } from '../../lib/router'
@@ -7,8 +7,6 @@ import { useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { Disclaimer, Icon } from '../../components/rd'
 import { useStartTour } from '../../tour/Tour'
-import { CourseList } from '../learn/Learn'
-import { useLearner } from '../learn/common'
 import { PShell } from './common'
 import { WAYS, WAY_WORDS } from '../../lib/ways'
 import { WayPic } from '../../art/WayPic'
@@ -21,10 +19,8 @@ interface StepRow { k: string; t: string; d: string; time: string; to: string; g
 function useSteps(): StepRow[] {
   const fam = useFamily()
   const inv = useInvest()
-  const together = fam.parentLessons.length > 0 || fam.progress.some((p) => p.passed_at)
   return [
-    { k: 'teen', t: 'Add your teen', d: 'Pick a nickname and an animal. You get a code for their phone.', time: 'About 2 minutes', to: '/parent/add-teen', go: 'Add your teen', done: fam.teens.length > 0 },
-    { k: 'lesson', t: 'Do the first lesson together', d: 'Sit side by side and find where $80 a week goes.', time: 'About 10 minutes', to: '/parent/learn/l/c1-where', go: 'Start the lesson', done: together },
+    { k: 'teen', t: 'Add your teen', d: 'Pick a nickname and an animal. You get a code for their phone, and their first tasks are ready.', time: 'About 2 minutes', to: '/parent/add-teen', go: 'Add your teen', done: fam.teens.length > 0 },
     { k: 'ways', t: 'Choose how you’ll invest', d: 'A steady plan, milestones, invest now, or a mix. Nothing is bought until you say so.', time: 'Whenever you’re ready', to: '/parent/invest/ways', go: 'See the three ways', done: inv.plans.some((p) => p.active && Object.keys(p.etf_split ?? {}).length > 0) || inv.orders.some((o) => o.status !== 'cancelled') },
   ]
 }
@@ -49,13 +45,12 @@ export function Welcome() {
   const key = `looked-around:${session?.user.id ?? ''}`
   const [around, setAround] = useState(() => get(key))
   const steps = useSteps()
-  const me = useLearner()
   const showMe = useStartTour('parent')
   if (!around) return (
     <PShell title={`Welcome, ${fam.parentName || 'there'}`}>
       <div className="welcome">
-        <p className="lead-in">Three steps and your family is ready. Do the first one now and the rest when it suits you.</p>
-        <section className="card" aria-label="Three steps"><List steps={steps} /></section>
+        <p className="lead-in">Two steps and your family is ready. Do the first one now and the other when it suits you.</p>
+        <section className="card" aria-label="Two steps"><List steps={steps} /></section>
         <Link className="b pri wide" id="welcome-add" to="/parent/add-teen">Add your teen</Link>
         <button type="button" className="b ghost wide" id="look-around" onClick={() => { put(key); setAround(true); window.scrollTo(0, 0) }}>Look around first</button>
       </div>
@@ -68,14 +63,19 @@ export function Welcome() {
       <ul className="rows card ways" id="home-ways">
         {WAYS.map((k) => <li key={k}><Link className="row-link" to={k === 'now' ? '/parent/invest/funds' : '/parent/invest/ways'}><WayPic way={k} /><span className="grow"><b>{WAY_WORDS[k].name}</b><span className="muted">{WAY_WORDS[k].line}</span></span><Icon n="chev" size={18} /></Link></li>)}
       </ul>
-      <CourseList me={me} heading="What your teen will learn. Try any of it." />
+      <h2 className="sec">What you’ll see here</h2>
+      <ul className="cans card" id="home-see">
+        <li><Icon n="check" size={18} /><span>What your teen’s investments are worth, and what you put in</span></li>
+        <li><Icon n="check" size={18} /><span>What they did this week, for you to approve in one tap</span></li>
+        <li><Icon n="check" size={18} /><span>What they’re learning, from a first budget to what a business is worth</span></li>
+      </ul>
       <button type="button" className="b wide" id="show-me" onClick={() => showMe(0, false)}>Show me around the app</button>
       <Disclaimer />
     </PShell>
   )
 }
 
-/** On Home once there is a teen: what is left of the three steps, until done or hidden. New families only. */
+/** On Home once there is a teen: what is left of the two steps, until done or hidden. New families only. */
 export function StepsCard() {
   const fam = useFamily()
   const inv = useInvest()
@@ -87,7 +87,7 @@ export function StepsCard() {
   if (fam.isDemo || gone || !next || !first || inv.loading || Date.now() - Date.parse(first.created_at) > 30 * 864e5) return null
   return (
     <section className="card" id="steps-card" aria-labelledby="steps-h">
-      <h2 id="steps-h" className="h3" style={{ marginTop: 0 }}>{steps.filter((s) => s.done).length} of 3 steps done</h2>
+      <h2 id="steps-h" className="h3" style={{ marginTop: 0 }}>{steps.filter((s) => s.done).length} of {steps.length} steps done</h2>
       <List steps={steps} />
       <Link className="b wide" id="steps-next" to={next.to}>{next.go}</Link>
       <button type="button" className="more-btn" onClick={() => { put(key); setGone(true) }}>Hide this</button>

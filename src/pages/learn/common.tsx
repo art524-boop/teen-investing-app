@@ -1,45 +1,40 @@
-// Who is learning: a teen in their own account, or a parent taking the same lessons.
+// Who is learning: a teen in their own account. Parents see how it is going, and can look up a money question.
 import { useMemo } from 'react'
 import { useLocation } from '../../lib/router'
-import { useAuth } from '../../lib/auth'
 import { useFamily, type TeenLite } from '../../lib/familyData'
-import { useInvest } from '../../lib/investData'
-import { learning, teenPassed, type Learning } from '../../courses/index'
+import { learning, stepById, teenPassed, type Learning, type Step } from '../../courses/index'
 
 export interface Learner {
-  side: 'teen' | 'parent'
-  /** The teen: whose lessons these are, or the one the parent is looking at. */
   id: string
-  name: string
   parentName: string
-  /** Where this side's learning lives: /teen/learn or /parent/learn. */
+  /** Where learning lives. */
   base: string
   passed: string[]
-  level: number | 'all'
+  level: number
   learning: Learning
+  /** Something to take again when nothing is new: the lesson left alone the longest. */
+  again?: Step
   loaded: boolean
 }
-/** The teen a parent is looking at: the one the Invest tab works on, or the first. */
-export function useTeenInView(): TeenLite | undefined {
-  const { teens } = useFamily()
-  const { teenId } = useInvest()
-  return teens.find((t) => t.id === teenId) ?? teens[0]
-}
-/** Where one teen is in the courses (a teen's own screens, and what a parent sees). */
+/** Where one teen is (their own screens, and what a parent sees). */
 export function useTeenLearning(teen: TeenLite | undefined): Learning {
   const { progress } = useFamily()
   return useMemo(() => learning(teenPassed(teen?.id, progress), teen?.learn_level ?? 0), [teen, progress])
 }
 export function useLearner(): Learner {
-  const { pathname } = useLocation()
-  const { session } = useAuth()
   const fam = useFamily()
-  const teen = useTeenInView()
-  const side = pathname.startsWith('/parent') ? 'parent' : 'teen'
-  const mine = session?.user.id
+  const teen = fam.teens[0]
+  const l = useTeenLearning(teen)
   return useMemo(() => {
-    const passed = side === 'teen' ? teenPassed(teen?.id, fam.progress) : fam.parentLessons.filter((l) => l.parent_id === mine && l.passed_at).map((l) => l.module_id)
-    const level = side === 'teen' ? teen?.learn_level ?? 0 : 'all' as const
-    return { side, id: teen?.id ?? '', name: teen?.nickname ?? 'your teen', parentName: fam.parentName || 'your parent', base: `/${side}/learn`, passed, level, learning: learning(passed, level), loaded: fam.loaded }
-  }, [side, teen, fam.progress, fam.parentLessons, fam.parentName, fam.loaded, mine])
+    const old = fam.progress.filter((p) => p.teen_id === teen?.id && p.passed_at && stepById(p.module_id)?.id === p.module_id && stepById(p.module_id)?.kind === 'lesson').sort((a, b) => a.updated_at.localeCompare(b.updated_at))[0]
+    return { id: teen?.id ?? '', parentName: fam.parentName || 'your parent', base: '/teen/learn', passed: teenPassed(teen?.id, fam.progress), level: teen?.learn_level ?? 0, learning: l, again: stepById(old?.module_id), loaded: fam.loaded }
+  }, [teen, l, fam.progress, fam.parentName, fam.loaded])
+}
+
+/** Money questions: a teen finds them under Learn, a parent under Help. */
+export interface Asker { side: 'teen' | 'parent'; id: string; parentName: string; base: string; learning?: Learning }
+export function useAsker(): Asker {
+  const { pathname } = useLocation()
+  const me = useLearner()
+  return pathname.startsWith('/parent') ? { side: 'parent', id: '', parentName: me.parentName, base: '/parent/help' } : { side: 'teen', ...me }
 }

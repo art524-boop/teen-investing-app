@@ -1,6 +1,6 @@
 // Stage 4 helpers: types, money formatting, the market countdown and v6's milestone accounting.
 
-import { farOff } from './dates'
+import { farOff } from './dates.ts'
 
 export interface Etf {
   code: string

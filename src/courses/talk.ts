@@ -1,5 +1,4 @@
-// The question each lesson takes to the kitchen table. Its own file, so the parent's Learn tab can show one
-// without loading a course.
+// The question each lesson takes to the kitchen table, shown to the teen when they have passed it.
 export const TALK: Record<string, string> = {
   'c1-where': 'Ask a parent: which bill in our house has quietly gone up the most? Work out together what it costs in a year.',
   'c1-curve': 'Ask a parent: what is one thing you wish you’d started ten years earlier? Then work out what $10 a month would have become.',

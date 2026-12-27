@@ -164,6 +164,6 @@ file08: {kind:'case',title:'The 2008 file',course:4,mins:18,blurb:'The real numb
   {t:'Made up: headlines, in the style of the time',b:`<p><b>January 2008:</b> “Best buying chance in years, say experts”</p><p><b>October 2008:</b> “Get out now: the system is broken”</p><p><b>March 2009:</b> “Shares are finished for a generation”</p><p><b>September 2009:</b> “Is this rally too good to be true?”</p>`},
   {t:'A post about it, years later',b:`<p>“People forget 2008 fell 40% and 2009 rose 40%. If you just sat still you were <b>basically even</b> in two years. Crashes don’t matter.”</p>`}],
  
- close:'2008 is the worst year in the 124-year record you saw in course 4. You’ve now worked through it with real numbers, and the winners weren’t the clever ones. They were the ones who could afford to wait.',
+ close:'2008 is the worst year in the 124-year record you saw in “How wild is the ride?”. You’ve now worked through it with real numbers, and the winners weren’t the clever ones. They were the ones who could afford to wait.',
  talk:'Ask a parent what they were doing in late 2008. Did anyone in the family lose a job, or sell something? What do they wish they’d had in place beforehand?'},
 }

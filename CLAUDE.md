@@ -48,7 +48,7 @@ Autopilot: on. The Non-negotiable fixer may merge code-only fixes that pass ever
 5. Invest now: buy any listed ETF with free cash from the cash account. Minimum $50 per ETF (one setting). Money arrives by deposit with one Add-money sheet (keypad, no presets).
 6. Market hours: Mon–Fri 10:00–16:00 Sydney time. Inside: fill instantly at the current price. Outside: wait for the next open with a countdown. Waiting orders can be cancelled, except milestone orders. Trading days are weekdays that aren’t public holidays.
 7. Prices: examples, one per ETF per trading day, created by a scheduled server job using v6's `priceSource` logic. The app only reads prices from its own database.
-8. Courses: six, each with five lessons, two scenarios and a case study. A course opens when the one before is passed; nothing already open closes. A lesson's check draws 10 of its 15 questions: pass at 8/10 with at least one hard one right (a case study: 5/6). Credits on the first pass only: the parent picks 3, 5 or 10. Scenarios have no score and no credits. Parents can take every lesson; their teen sees a pass, never a score.
+8. Learning is open-ended: no screen a teen sees says how many courses or lessons there are, how many are done or what is left. A topic (a `course` in the code: five lessons, two scenarios, a case study) opens when the one before is passed; nothing already open closes. A lesson's check draws 10 of its 15 questions: pass at 8/10 with at least one hard one right (a case study: 5/6). Credits on the first pass only: the parent picks 3, 5 or 10. Scenarios have no score and no credits. Parents have no lessons: they see how their teen is going, scores included.
 9. Teen view: teens always see everything about their own investments in dollars (read-only): value, money put in, growth, each fund, every order, cash account, steady plan and milestone amounts. The garden never shrinks. Weather updates monthly.
 10. Audit log: every approval and money action is recorded (who, what, when, how much). Never edited or deleted.
 
@@ -85,4 +85,4 @@ Field lists are in `docs/scope.md`. Holdings are calculated from order_lines. Mo
 13. Engagement, clarity and polish: order flow, garden animals, three ways explained, start screen, push, approve all, trusted tasks, weekly summary, parent PIN
 14. The real version: account opening, deposits and withdrawals, statements, legal documents, invite-only sign-up
 15. The complete app, in five parts (`docs/stages/stage-15.md`)
-16. The final build: six courses, a clearer first visit, safety messages, compliance wording (`docs/stages/stage-16.md`)
+16. The final build: new lessons, a clearer first visit, the stats for parents, safety messages, compliance wording (`docs/stages/stage-16.md`)
