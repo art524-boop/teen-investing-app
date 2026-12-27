@@ -43,7 +43,7 @@ export default function Invest() {
   const inv = useInvest()
   const fam = useFamily()
   if (inv.loading || (!teen && fam.loading)) return <PShell title="Invest"><InvestLoading /></PShell>
-  if (inv.error || (!teen && fam.error)) return <PShell title="Invest"><LoadProblem /></PShell>
+  if ((inv.error && !inv.loaded) || (!teen && fam.error)) return <PShell title="Invest"><LoadProblem /></PShell>
   if (!teen) return <NoTeen />
   return <InvestBody teen={teen} />
 }
@@ -197,7 +197,7 @@ export function Holdings() {
           off small screens when the real rows arrived (a layout jump). No fund is named until then. */}
     </Flow>
   )
-  if (inv.error) return <Flow side="parent" wide title="Holdings" onBack={back}><LoadProblem /><Disclaimer /></Flow>
+  if (inv.error && !inv.loaded) return <Flow side="parent" wide title="Holdings" onBack={back}><LoadProblem /><Disclaimer /></Flow>
   return (
     <Flow side="parent" wide title="Holdings" onBack={back}>
       {teen && <p className="muted forteen">For {teen.nickname}</p>}
@@ -236,7 +236,7 @@ export function FundList({ pick, exclude = [] }: { pick?: (code: string) => void
   const [shown, more] = useMore(list, WIDE() ? 12 : 6)
   const asAt = list.map((e) => inv.quotes[e.code]?.date ?? '').sort().pop()
   if (inv.loading) return <CardsLoading id="funds-loading" label="Loading funds…" cards={3} />
-  if (inv.error) return <LoadProblem />
+  if (inv.error && !inv.loaded) return <LoadProblem />
   return (
     <>
       <label className="search"><Icon n="search" size={18} /><span className="sr-only">Search funds</span><input type="search" placeholder="Search funds" value={q} onChange={(e) => setQ(e.target.value)} /></label>
@@ -331,7 +331,7 @@ export function FundPage() {
   const mkt = useMarketNow()
   const { data: prices } = useCached(e && q ? `prices:${code}:${q.date}` : null, () => priceHistory(code))
   if (inv.loading) return <Flow side="parent" title="Fund" onBack={back}><CardsLoading id="fund-loading" label="Loading the fund…" cards={3} /></Flow>
-  if (inv.error) return <Flow side="parent" title="Fund" onBack={back}><LoadProblem /></Flow>
+  if (inv.error && !inv.loaded) return <Flow side="parent" title="Fund" onBack={back}><LoadProblem /></Flow>
   if (!e || !q) return <Flow side="parent" title="Fund not found" onBack={back}><p className="muted">This fund isn't on the list.</p></Flow>
   const series = prices ? sliceRange(prices, range) : []
   // "1 month" and "1 year" are the same rolling changes the fund list shows.

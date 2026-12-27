@@ -301,6 +301,18 @@ try {
     fail = false
     await page.locator('#load-problem').getByRole('button', { name: 'Try again' }).click()
     check(await seen(page.locator('#how-milestones'), 20000) && await page.locator('#load-problem').count() === 0, 'Try again loads the screen once the server answers')
+    // A refresh that fails later, with everything already on the screen, takes nothing away: not even an open sheet.
+    for (const [path, stays] of [['/parent/invest?add=1', '#addmoney-go'], ['/parent/invest/holdings', '.rd-main h1, h1'], ['/parent/invest/funds', 'h1'], ['/parent/invest/etf/EX07', 'h1']]) {
+      fail = false
+      await page.goto(`${APP}${path}`)
+      await page.locator(stays).first().waitFor({ timeout: 20000 })
+      await sleep(1200) // the refresh that follows the live connection
+      fail = true
+      const again = page.waitForResponse((r) => /family_investments|invest_snapshot/.test(r.url()) && r.status() === 500, { timeout: 10000 })
+      await page.evaluate(() => window.dispatchEvent(new Event('online')))
+      await again; await sleep(400)
+      check(await page.locator('#load-problem').count() === 0 && await page.locator(stays).first().isVisible(), `${path}: a refresh that fails later leaves the screen as it was`)
+    }
     await ctx.close()
   }
 

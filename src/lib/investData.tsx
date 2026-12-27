@@ -4,6 +4,7 @@ import { useAuth } from './auth'
 import { useLocation } from './router'
 import { useFamily } from './familyData'
 import { errorText } from './api'
+import { offline } from './net'
 import { loadReference } from './cache'
 import { sydDay } from './stats'
 import type { Etf, EtfCategory, HeldSource, Holding, Market, Milestone, Order, OrderLine, Plan, Quote, Wallet } from './invest'
@@ -73,7 +74,11 @@ export function InvestProvider({ children }: { children: ReactNode }) {
       supabase.rpc('family_investments'),
     ])
     const err = mkt?.error ?? fam.error ?? (ref.e as { message?: string } | null)
-    if (err || !ref.r || !fam.data || (mkt && !mkt.data)) { setState((s) => ({ ...s, loading: false, error: errorText(err ?? { message: 'Could not load.' }) })); return }
+    if (err || !ref.r || !fam.data || (mkt && !mkt.data)) {
+      // Offline with everything already here: keep it. The bar at the top says how old it is.
+      setState((s) => (offline() && s.loaded ? { ...s, loading: false } : { ...s, loading: false, error: errorText(err ?? { message: 'Could not load.' }) }))
+      return
+    }
     let shared: Partial<Pick<InvestData, 'quotes' | 'market'>> = {}
     if (mkt) {
       const { market: m, quotes: qs } = mkt.data as {

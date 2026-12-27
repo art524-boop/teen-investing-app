@@ -33,6 +33,7 @@ Report, 27 December 2026. Version 0.12.0. **Finished on a branch. Nothing is liv
 - A safety message is kept as long as the police or child protection may need it, and the Delete screen, Help and the privacy policy say so. If it wasn't about safety it is deleted like any other.
 - What someone types into Money questions stays out of the phone's history.
 - An old date in another year shows its year.
+- If a refresh fails after a screen has loaded, the investing screens keep what they show. Before, Invest was replaced by "Couldn't load this screen" and an open Add money sheet closed.
 - The short privacy policy, terms and teen guide that Yesh approved are ready to publish on the day.
 
 **Loading and layout**

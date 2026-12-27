@@ -77,8 +77,18 @@ await par.locator('.rd-tabs a', { hasText: 'Tasks' }).click()
 check(await par.waitForFunction(() => document.activeElement?.tagName === 'H1', null, { timeout: 5000 }).then(() => true, () => false), 'a new tab moves the focus to its title')
 await go(par, '/parent/invest?add=1')
 await par.locator('#addmoney-go').waitFor()
+// The connection drops while a refresh is on its way: the refresh fails, and the open sheet stays.
+let asked, drop
+const started = new Promise((r) => { asked = r }), dropped = new Promise((r) => { drop = r })
+await par.route(/\/rpc\/family_investments$/, async (r) => { asked(true); await dropped; await r.abort('internetdisconnected') })
+await par.waitForTimeout(1500) // the live connection is listening
+sql(`update public.plans set amount = amount where family_id = '${F.id}'`)
+check(await Promise.race([started, new Promise((r) => setTimeout(() => r(false), 10000))]), 'a change on the server starts a refresh')
 await par.context().setOffline(true)
 await par.evaluate(() => window.dispatchEvent(new Event('offline')))
+drop(); await par.waitForTimeout(500)
+check(await par.locator('#addmoney-go').isVisible() && !(await par.locator('#load-problem').count()), 'the connection drops during it: the Add money sheet stays open')
+await par.unroute(/\/rpc\/family_investments$/)
 check(await seen(par.locator('.rd-offline', { hasText: "You're offline. What you see is from" })), 'offline, the app says how old the numbers are')
 const before = sql(`select count(*) from public.deposits where family_id = '${F.id}'`)
 await par.evaluate(() => { const x = document.querySelector('#addmoney-go'); x.disabled = false; x.click() })
