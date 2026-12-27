@@ -32,6 +32,8 @@ declare
   j jsonb; n bigint; x numeric; y numeric; s text; e text; h text; d uuid; oid uuid; docs uuid[];
   now_s bigint := extract(epoch from now())::bigint;
 begin
+    -- These checks walk every step of opening an account, so every family is asked (Stage 16's setting).
+    update public.app_settings set value = 1 where key = 'ask_details';
   begin
     perform pg_temp.as_admin();
     insert into auth.users (id, instance_id, aud, role, email, encrypted_password, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)

@@ -89,3 +89,59 @@ exception when others then
   return query select unnest(r); return next 'FAIL | safety stopped: ' || sqlerrm || ' ' || left(x, 900);
 end $$;
 select * from pg_temp.run_safety();
+
+-- ------------------------------------------------------------------ 078: only the details that are needed
+create or replace function pg_temp.run_details() returns setof text language plpgsql as $$
+declare r text[] := '{}'; a jsonb := pg_temp.family('deta', false); b jsonb := pg_temp.family('detb', true); z jsonb := pg_temp.family('detz', false); j jsonb; t uuid; f uuid; n integer;
+begin
+  t := (a ->> 't')::uuid; f := (a ->> 'f')::uuid;
+  perform set_config('app.now', '2026-10-14 11:00:00+11', true);
+  perform pg_temp.as_user(a -> 'parent');
+  j := public.account_state();
+  r := r || pg_temp.res(not (j ->> 'details')::boolean and j -> 'missing' in ('["documents"]'::jsonb, '[]'::jsonb), 'a real family is asked to read the documents and nothing else: ' || (j ->> 'missing'));
+  r := r || pg_temp.res(pg_temp.says('select public.save_parent_legal(''{}'')') like '%[not_needed]%' and pg_temp.says(format('select public.save_teen_legal(%L, ''{}'')', t)) like '%[not_needed]%'
+    and pg_temp.says(format('select public.save_tfn_choice(%L, ''provided'')', t)) like '%[not_needed]%' and pg_temp.says('select public.save_nominated_account(''A Name'', ''062000'', ''123'')') like '%[not_needed]%'
+    and pg_temp.says('select public.submit_account_opening()') like '%[not_needed]%' and pg_temp.says('select public.save_account_purpose(''saving'', ''salary'')') like '%[not_needed]%', 'the server won''t take names, birth dates, tax or bank details either');
+  if jsonb_array_length(j -> 'missing') > 0 then
+    perform public.accept_documents(array(select (d ->> 'id')::uuid from jsonb_array_elements(j -> 'documents') d where d ->> 'accepted_at' is null and d ->> 'kind' in (select x ->> 'kind' from jsonb_array_elements(j -> 'documents') x)));
+  end if;
+  j := public.account_state();
+  r := r || pg_temp.res((j ->> 'complete')::boolean and j ->> 'identity' = 'verified', 'then the account is ready');
+  j := public.request_deposit(t, 500, 'payto', 'detail-dep-1');
+  perform pg_temp.as_admin(); perform set_config('app.now', '2026-10-14 11:03:00+11', true); perform private.payments_tick(); perform pg_temp.as_user(a -> 'parent');
+  r := r || pg_temp.res((select free_cash from public.wallets where teen_id = t) = 500 and not exists (select 1 from public.payto_agreements), 'example money arrives without a bank account: ' || (select free_cash from public.wallets where teen_id = t));
+  perform public.ack_general_info(); perform public.ack_funds(array['EX01']);
+  perform public.invest_now(t, '[{"etf_code":"EX01","amount":100}]', 'detail-buy-1');
+  r := r || pg_temp.res(exists (select 1 from public.orders where teen_id = t), 'and can be invested');
+  j := public.save_steady_plan(t, 25, 'weekly', '{"EX01":100}', 100, true);
+  r := r || pg_temp.res((select active and paused_reason is null from public.plans where teen_id = t and kind = 'steady'), 'the steady plan starts without a bank account');
+  j := public.request_withdrawal(t, 50, 'detail-out-1', 'school');
+  r := r || pg_temp.res(j ->> 'status' is not null and exists (select 1 from public.withdrawals where teen_id = t and account_last3 = '000'), 'money can be taken out again, to an example account');
+  perform public.set_teen_age(t, 16);
+  r := r || pg_temp.res((select age_band from public.teens where id = t) = 16 and pg_temp.refused(format('select public.set_teen_age(%L, 18)', t)), 'the parent keeps the age right, 13 to 17');
+  perform pg_temp.as_user(z -> 'parent');
+  r := r || pg_temp.res(pg_temp.refused(format('select public.set_teen_age(%L, 15)', t)), 'another parent can''t');
+  perform pg_temp.as_user(a -> 'teen');
+  r := r || pg_temp.res(pg_temp.refused(format('select public.set_teen_age(%L, 15)', t)), 'nor the teen');
+  perform pg_temp.as_admin();
+  r := r || pg_temp.res(private.keep_records(f, null) is null, 'closing leaves no money records behind: the money was an example');
+  perform pg_temp.as_user(b -> 'parent'); j := public.account_state();
+  r := r || pg_temp.res((j ->> 'details')::boolean and jsonb_array_length(j -> 'missing') > 1, 'made-up test families still walk through every step');
+  perform pg_temp.as_admin(); update public.app_settings set value = 1 where key = 'ask_details';
+  perform pg_temp.as_user(z -> 'parent'); j := public.account_state();
+  r := r || pg_temp.res((j ->> 'details')::boolean and j -> 'missing' ? 'you' and pg_temp.says(format('select public.request_deposit(%L, 100, ''payto'', ''detail-dep-9'')', z ->> 't')) like '%[need_bank]%', 'one setting asks every family again, once a partner needs the details');
+  perform pg_temp.as_admin();
+  -- 079
+  perform set_config('role', 'anon', true); perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  j := public.fund_facts('ex01');
+  r := r || pg_temp.res(jsonb_array_length(j -> 'risks') = 3 and public.fund_facts('NOPE') is null and pg_temp.refused('select 1 from public.etfs'), 'anyone can read what a fund is, and nothing else');
+  perform pg_temp.as_admin();
+  r := r || pg_temp.res((select count(*) from public.etf_categories where cardinality(risks) = 3) = (select count(*) from public.etf_categories), 'every kind of fund has three plain risks');
+  r := r || pg_temp.res(private.wx_scene_line('rain') like '%worth less%' and private.wx_scene_line('rain') not like '%a little%', 'a rainy month says the investments may be worth less');
+  perform set_config('app.now', '2026-10-14 22:00:00+11', true);
+  r := r || pg_temp.res(private.quiet_until(t) = '2026-10-15 07:00:00+11' and private.quiet_until((a ->> 'p')::uuid) is null, 'a teen''s phone is quiet from 9 pm to 7 am without asking, a parent''s only if they choose it');
+  insert into public.notification_prefs (user_id, family_id, quiet_off) values (t, f, true);
+  r := r || pg_temp.res(private.quiet_until(t) is null, 'and the teen can turn that off');
+  return query select unnest(r);
+end $$;
+select * from pg_temp.run_details();

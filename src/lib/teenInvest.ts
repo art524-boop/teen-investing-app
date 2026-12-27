@@ -74,5 +74,5 @@ export const RISK_WORDS: Record<Fund['risk'], string> = {
   Lower: 'Lower risk: usually moves only a little.',
   Medium: 'Medium risk: goes up and down a fair bit over a year.',
   Higher: 'Higher risk: can rise or fall a lot in a year.',
-  Highest: 'Highest risk: can swing a lot, sometimes quickly. Best held for many years.',
+  Highest: 'Highest risk: can swing a lot, sometimes quickly. A fall can take years to recover, or may not.',
 }

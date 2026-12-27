@@ -82,13 +82,19 @@ export async function turnOffPush(): Promise<void> {
 }
 
 export interface Prefs { off: PushKind[]; show_amounts: boolean; quiet_from: number | null; quiet_to: number | null; news: boolean }
-export async function loadPrefs(): Promise<Prefs> {
-  const { data } = await supabase.from('notification_prefs').select('off, show_amounts, quiet_from, quiet_to, news').maybeSingle()
+/** Quiet hours are on for a teen (9 pm to 7 am) until they choose otherwise. */
+export async function loadPrefs(teen: boolean): Promise<Prefs> {
+  const { data } = await supabase.from('notification_prefs').select('off, show_amounts, quiet_from, quiet_to, quiet_off, news').maybeSingle()
+  if (teen && data?.quiet_from == null && !data?.quiet_off) return { ...prefsFrom(data), quiet_from: 21, quiet_to: 7 }
+  return prefsFrom(data)
+}
+type PrefRow = { off?: unknown; show_amounts?: boolean; quiet_from?: number | null; quiet_to?: number | null; news?: boolean } | null
+function prefsFrom(data: PrefRow): Prefs {
   return { off: ((data?.off as PushKind[] | undefined) ?? []), show_amounts: !!data?.show_amounts, quiet_from: data?.quiet_from ?? null, quiet_to: data?.quiet_to ?? null, news: !!data?.news }
 }
 export async function savePrefs(p: Prefs): Promise<void> {
   const uid = (await supabase.auth.getSession()).data.session?.user.id
   // family_id is filled in by the server from the sign-in; this placeholder is replaced.
-  const { error } = await supabase.from('notification_prefs').upsert({ user_id: uid, family_id: '00000000-0000-0000-0000-000000000000', off: p.off, show_amounts: p.show_amounts, quiet_from: p.quiet_from, quiet_to: p.quiet_to, news: p.news }, { onConflict: 'user_id' })
+  const { error } = await supabase.from('notification_prefs').upsert({ user_id: uid, family_id: '00000000-0000-0000-0000-000000000000', off: p.off, show_amounts: p.show_amounts, quiet_from: p.quiet_from, quiet_to: p.quiet_to, quiet_off: p.quiet_from == null, news: p.news }, { onConflict: 'user_id' })
   if (error) throw new Error(error.message)
 }

@@ -87,7 +87,7 @@ begin
     -- ---------------------------------------------------------- July: prices fell → cloudy, calm, no shrinking
     w := public.month_weather(ta, '2026-07-01');
     r := r || pg_temp.res(w ->> 'weather' = 'cloud', 'July 2026 (EX07 down ~9%): cloudy (' || (w ->> 'weather') || ')');
-    r := r || pg_temp.res(w ->> 'line' like '%your plants keep growing with time%', 'cloudy line: "' || (w ->> 'line') || '"');
+    r := r || pg_temp.res(w ->> 'line' like '%prices fell%', 'cloudy line: "' || (w ->> 'line') || '"');
     r := r || pg_temp.res(w ? 'pct' and (w -> 'categories' -> 0) ? 'pct', 'teen sees the weather numbers too (Stage 7)');
     ok := true;
     for mo in select generate_series('2026-06-01'::date, '2026-12-01'::date, interval '1 month')::date loop

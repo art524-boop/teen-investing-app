@@ -11,7 +11,7 @@ import { Pic } from '../art/Art'
 import { Field, Spinner } from '../components/ui'
 import { HelplineLine, Helplines } from '../components/Care'
 import { soundsUnsafe } from '../lib/care'
-import { LICENSED } from '../lib/app'
+import { ANSWERS, LICENSED } from '../lib/app'
 
 type Kind = 'help' | 'complaint' | 'privacy'
 export interface Case {
@@ -77,16 +77,16 @@ export default function GetHelp() {
         <Link className="b pri wide" to={mine}>See my messages</Link>
         <p className="hint">Your reference is <b id="help-ref">{ref}</b>.</p>
       </div> : <div id="help-sent"><p className="okbox" role="status">Your reference is <b id="help-ref">{ref}</b>.</p>
-        <p>{kind === 'complaint' ? 'We’ll confirm we have it within 1 working day and answer within 30 days.' : kind === 'privacy' ? 'We’ll answer within 30 days, usually sooner.' : 'We answer within 2 working days. Urgent messages come first.'} {who === 'visitor' ? 'The answer goes to the email you gave.' : 'The answer appears in your messages, and we’ll tell you when it’s there.'}</p>
+        <p>{kind === 'complaint' ? ANSWERS.complaint : kind === 'privacy' ? 'We’ll answer within 30 days, usually sooner.' : ANSWERS.help} {who === 'visitor' ? 'The answer goes to the email you gave.' : 'The answer appears in your messages, and we’ll tell you when it’s there.'}</p>
         {who === 'visitor' ? <Link className="b pri wide" to="/">Done</Link> : <Link className="b pri wide" to={mine}>See my messages</Link>}
       </div>}
     </Flow>
   )
   return (
     <Flow side={side} title={title} onBack={back}>
-      {kind === 'help' && <div className="helphead"><Pic n="help" size={56} /><p className="muted">You’re not on your own. We read every message and answer within 2 working days, urgent ones first.</p></div>}
+      {kind === 'help' && <div className="helphead"><Pic n="help" size={56} /><p className="muted">You’re not on your own. {ANSWERS.help}</p></div>}
       {kind === 'complaint' && <Complaints teen={teen} />}
-      {kind === 'privacy' && <p className="muted" style={{ marginTop: -6 }}>{teen ? 'You can ask to see what we know about you, fix it, or have it deleted. We answer within 30 days.' : 'You can ask to see, fix or delete personal information. We answer within 30 days. We keep money records for 7 years, the time financial businesses are generally asked to keep records.'}</p>}
+      {kind === 'privacy' && <p className="muted" style={{ marginTop: -6 }}>{teen ? 'You can ask to see what we know about you, fix it, or have it deleted. We answer within 30 days.' : 'You can ask to see, fix or delete personal information. We answer within 30 days.' + (LICENSED ? ' We keep money records for 7 years, the time financial businesses are generally asked to keep records.' : '')}</p>}
       <form onSubmit={(e) => void send(e)} noValidate id="help-form">
         {list.length > 0 && <fieldset className="field" style={{ border: 0, padding: 0 }}>
           <legend className="lbl">{kind === 'privacy' ? 'What would you like?' : 'What is it about?'}</legend>
@@ -97,7 +97,7 @@ export default function GetHelp() {
           {kind === 'help' && about && <div className="under"><Urgent about={about} who={who} /></div>}
         </fieldset>}
         {who === 'visitor' && <Field label="Your email" hint="We’ll answer here.">{({ id, describedBy }) => <input id={id} type="email" inputMode="email" autoComplete="email" aria-describedby={describedBy} value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>}
-        {teen && <Helplines now={care} />}
+        {(teen || who === 'visitor') && <Helplines now={care} />}
         <Field label={kind === 'complaint' ? 'What went wrong, and what would put it right?' : 'Tell us more'} hint={teen ? 'Your parent can’t see what you write here. Never send your PIN.' : 'Never send a password, PIN or code.'}>
           {({ id, describedBy }) => <textarea id={id} rows={5} maxLength={4000} aria-describedby={describedBy} value={body} onChange={(e) => setBody(e.target.value)} />}
         </Field>
@@ -130,7 +130,7 @@ function Urgent({ about, who }: { about: string; who: string }) {
 function Complaints({ teen }: { teen: boolean }) {
   return teen ? <p>Something not fair or not working? Tell us here. You can ask a parent or another adult to help. You won’t get in trouble, and it’s free.</p> : (
     <div className="card soft" id="complaints-how"><b>How we handle complaints</b>
-      <ol className="plain-steps"><li>You get a reference straight away, and we confirm within 1 working day.</li><li>Someone looks into it and answers in writing within 30 days.</li><li>{LICENSED ? <>If you disagree with our answer, our <Link to="/legal/fsg">Financial Services Guide</Link> says who you can go to next.</> : 'If you disagree with our answer, write back in the same message and someone looks at it again.'}</li></ol>
+      <ol className="plain-steps"><li>You get a reference straight away{LICENSED ? ', and we confirm within 1 working day' : ''}.</li><li>Someone looks into it and answers in writing within 30 days.</li><li>{LICENSED ? <>If you disagree with our answer, our <Link to="/legal/fsg">Financial Services Guide</Link> says who you can go to next.</> : 'If you disagree, write back and say why, and we’ll look at it again. About privacy, you can also contact the Office of the Australian Information Commissioner at oaic.gov.au. No real money moves, so we aren’t in an outside money complaints scheme.'}</li></ol>
       <p className="muted" style={{ margin: 0 }}>It’s free, and it never affects your account.</p>
     </div>
   )

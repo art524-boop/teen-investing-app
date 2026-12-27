@@ -105,7 +105,7 @@ export const TIPS: { topic: number; module: string; text: string }[] = [
   { topic: 2, module: 'm4', text: 'Never share a PIN or code, even with someone who says they’re from the bank.' },
   { topic: 4, module: 'm7', text: 'Higher possible returns usually come with bigger ups and downs along the way.' },
   { topic: 4, module: 'm8', text: 'Spreading money across many companies means one bad day for one company matters less.' },
-  { topic: 5, module: 'm9', text: 'Prices go up and down every day. Time in the market usually matters more than timing it.' },
+  { topic: 5, module: 'm9', text: 'Prices go up and down every day. Nobody can reliably pick the best day to buy or sell.' },
   { topic: 5, module: 'm10', text: 'When prices fall, feeling worried is normal. A plan made on a calm day helps.' },
   { topic: 6, module: 'm11', text: 'Fees come out every year. A small difference adds up over a long time.' },
   { topic: 6, module: 'm12', text: 'Super is money invested for when you retire. Starting early gives it the longest time to grow.' },

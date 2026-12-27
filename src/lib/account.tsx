@@ -21,7 +21,10 @@ export interface TeenAccount {
 }
 export interface LegalDocLite { id: string; kind: string; version: number; title: string; summary: string; accepted_at: string | null }
 export interface AccountState {
-  demo: boolean; own_name?: boolean; complete: boolean; missing: Missing[]
+  demo: boolean; own_name?: boolean
+  /** False: this family isn't asked for names, birth dates, an address or a bank account, because nothing needs them yet. */
+  details?: boolean
+  complete: boolean; missing: Missing[]
   identity: Identity; identity_reason: string | null; identity_method: string | null; identity_at: string | null; identity_needs?: 'details' | 'document' | null
   parent: ParentLegal | null; teens: TeenAccount[]; documents: LegalDocLite[]
   bank: { account_name: string; bsb: string; account_last3: string } | null
@@ -57,6 +60,11 @@ export function useAccount() {
   const reload = useCallback(() => load().then(() => setError('')).catch((e) => setError(errorText(e))), [])
   return { acct, error, reload }
 }
+
+/** Is this family asked for identity and bank details? */
+export const asksDetails = (a: AccountState | null) => !!a && a.details !== false
+/** Said wherever a parent might look for a detail we don't ask for. */
+export const NOT_ASKED = 'We haven’t asked for legal names, birth dates, an address or a bank account. No real money moves yet, so nothing needs them. If that changes, we’ll ask you first and say why.'
 
 export const IDENTITY_TEXT: Record<Identity, string> = {
   not_started: 'Not started', pending: 'Being checked', verified: 'Verified', review: 'A person is checking', needs_more_info: 'Needs more information', failed: 'Not confirmed', expired: 'Needs checking again',

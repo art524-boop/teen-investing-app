@@ -9,7 +9,7 @@ import { Flow, Icon, LoadProblem, RowsLoading, useBack } from '../../components/
 import { useCached, rpc } from '../../lib/cache'
 
 export interface Handover {
-  as: 'teen' | 'parent' | 'new_owner'; nickname: string; day18: string | null; can_start: boolean; status: 'none' | 'started' | 'done'
+  as: 'teen' | 'parent' | 'new_owner'; nickname: string; details?: boolean; day18: string | null; can_start: boolean; status: 'none' | 'started' | 'done'
   steps: Record<'login' | 'email' | 'authenticator' | 'identity' | 'documents' | 'bank', boolean> | null
   details_differ?: boolean; waiting_on_money: boolean; share: boolean; done_at: string | null
 }
@@ -50,8 +50,8 @@ export default function OwnNameParent() {
         return (
           <section key={t.id} aria-labelledby={`own-${t.id}`}>
             <h2 id={`own-${t.id}`}>{t.nickname}</h2>
-            {h.status === 'none' && <div className="card"><b>{h.can_start ? `${t.nickname} can start now` : h.day18 ? `From ${longDate(h.day18)}` : 'Add their birth date first'}</b>
-              <p className="muted" style={{ margin: '4px 0 0' }}>{h.can_start ? `${t.nickname} starts it in Me, “When I turn 18”. Until then nothing changes.` : h.day18 ? 'We’ll remind you both 6, 3 and 1 months before.' : <Link to="/parent/open?step=teens">Add it in the account details</Link>}</p></div>}
+            {h.status === 'none' && <div className="card"><b>{h.can_start ? `${t.nickname} can start now` : h.day18 ? `From ${longDate(h.day18)}` : h.details === false ? 'From their 18th birthday' : 'Add their birth date first'}</b>
+              <p className="muted" style={{ margin: '4px 0 0' }}>{h.can_start ? `${t.nickname} starts it in Me, “When I turn 18”. Until then nothing changes.` : h.day18 ? 'We’ll remind you both 6, 3 and 1 months before.' : h.details === false ? `We don’t ask for ${t.nickname}’s birth date yet, because no real money moves. Once it’s needed you add it, and we remind you both before the day.` : <Link to="/parent/open?step=teens">Add it in the account details</Link>}</p></div>}
             {h.status === 'started' && <>
               <p className="muted">{t.nickname} is setting up their own login. It moves when every step is done.</p>
               <Steps h={h} />

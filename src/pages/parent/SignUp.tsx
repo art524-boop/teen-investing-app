@@ -184,7 +184,7 @@ export default function ParentSignUp() {
                 aria-invalid={errs.consent ? true : undefined} aria-describedby={`su-consent-why${errs.consent ? ' su-consent-err' : ''}`} />
               <span>I agree to the <Link to="/legal/privacy" target="_blank">privacy policy<span className="sr-only"> (opens in a new tab)</span></Link> (also: <Link to="/legal/teen_guide" target="_blank">teen guide<span className="sr-only"> (opens in a new tab)</span></Link>).</span>
             </label>
-            <p className="hint" id="su-consent-why">The privacy policy lists what we collect and why, including the details we’ll need to open an investment account. No ads, no trackers.</p>
+            <p className="hint" id="su-consent-why">The privacy policy lists what we collect and why. We don’t ask for your birth date, address or bank account. No ads, no trackers.</p>
             {errs.consent && <p className="err" id="su-consent-err" role="alert">{errs.consent}</p>}
           </>
         )}

@@ -183,7 +183,7 @@ export const TOPIC_TIPS: Record<number, { module: string; lesson: string; text: 
   2: [{ module: 'm3', lesson: 'Earning money and payslips', text: 'a payslip shows what you earned and what was taken out, like tax and super.' }, { module: 'm4', lesson: 'Banks, cards and staying safe', text: 'never share a PIN or code, even with someone who says they’re from the bank.' }],
   3: [{ module: 'm5', lesson: 'What is investing?', text: 'investing means buying something you hope grows over many years. It can also go down.' }, { module: 'm6', lesson: 'Shares and ETFs', text: 'an ETF holds lots of companies at once, so one fund spreads your money widely.' }],
   4: [{ module: 'm7', lesson: 'Risk and return', text: 'higher possible returns usually come with bigger ups and downs along the way.' }, { module: 'm8', lesson: 'Diversification', text: 'spreading money across many companies means one bad day matters less.' }],
-  5: [{ module: 'm9', lesson: 'How markets move', text: 'prices go up and down every day. Time in the market usually matters more than timing it.' }, { module: 'm10', lesson: 'Thinking clearly about money', text: 'when prices fall, feeling worried is normal. A plan made on a calm day helps.' }],
+  5: [{ module: 'm9', lesson: 'How markets move', text: 'prices go up and down every day. Nobody can reliably pick the best day to buy or sell.' }, { module: 'm10', lesson: 'Thinking clearly about money', text: 'when prices fall, feeling worried is normal. A plan made on a calm day helps.' }],
   6: [{ module: 'm11', lesson: 'Fees and costs', text: 'fees come out every year. A small difference adds up over a long time.' }, { module: 'm12', lesson: 'Super and the long term', text: 'super is money invested for when you retire. Starting early gives it the longest time to grow.' }],
 }
 export function creatureTip(c: CreatureDef, topicNow: number) {
@@ -224,8 +224,8 @@ export function decorPlaces(m: GardenModel): { d: DecorDef; spot: (typeof SPOTS)
 export const WEATHER_WORDS: Record<GWeather, { name: string; line: string }> = {
   sun: { name: 'Sunny', line: 'Prices rose a little so far this month. Sunshine and butterflies.' },
   part: { name: 'Mostly sunny', line: 'Prices barely moved so far this month.' },
-  cloud: { name: 'Cloudy', line: 'Markets moved around so far this month. Clouds pass, and your plants keep growing.' },
-  rain: { name: 'Rainy', line: 'Prices fell a little so far this month. Rain waters the garden — your plants keep growing with time.' },
+  cloud: { name: 'Cloudy', line: 'Prices slipped a little so far this month. Clouds pass, but nobody knows when.' },
+  rain: { name: 'Rainy', line: 'Prices fell this month, so the investments may be worth less today. Plants show time and money put in, so they don’t shrink.' },
   rainbow: { name: 'Rainbow', line: 'After last month’s rain, prices picked up again. A rainbow over the garden.' },
 }
 export const TIME_WORDS: Record<TimeOfDay, string> = { morning: 'morning', day: 'daytime', golden: 'golden hour', evening: 'evening', night: 'night, with stars' }

@@ -9,6 +9,7 @@ import { useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { rpc, useCached } from '../../lib/cache'
 import { money } from '../../lib/invest'
+import { LICENSED } from '../../lib/app'
 import { Sheet } from '../../components/rd'
 
 /** "PDS" and "TMD" for one fund. A new tab, so a half-finished order stays as it is. */
@@ -51,7 +52,7 @@ export function useFundAcks(codes: string[]) {
   const box: ReactNode = !need ? null : (
     <div className="card soft ackbox">
       {list.length > 0 && <ul className="ackfunds">{list.map((e) => <li key={e.code}><span className="grow">{e.short_name}</span><DocLinks code={e.code} name={e.short_name} /></li>)}</ul>}
-      <label className="ack"><input type="checkbox" checked={tick === `ok${key}`} onChange={(e) => setTick(e.target.checked ? `ok${key}` : '')} /><span>I understand this is general information, not advice{list.length ? `, and I've read the PDS and TMD for ${list.length === 1 ? 'this fund' : 'these funds'}` : ''}. <span className="muted">{list.length ? '(Asked once for each fund, and again if its documents change.)' : '(Asked once.)'}</span></span></label>
+      <label className="ack"><input type="checkbox" checked={tick === `ok${key}`} onChange={(e) => setTick(e.target.checked ? `ok${key}` : '')} /><span>I understand this is general information, not advice{list.length ? `, and I've read ${LICENSED ? 'the PDS and TMD for' : 'what could go wrong with'} ${list.length === 1 ? 'this fund' : 'these funds'}` : ''}. <span className="muted">{list.length ? '(Asked once for each fund, and again if its documents change.)' : '(Asked once.)'}</span></span></label>
     </div>
   )
   return { ok, box, save }

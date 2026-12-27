@@ -290,7 +290,7 @@ export function useWays() {
       title: 'How the steady plan works',
       steps: [
         'Choose how much to add, how often, and which funds it buys.',
-        'On each due day at 9 am Sydney time, that much is collected from your bank account by PayTo and added to the plan. It doesn\'t use the cash account.',
+        LICENSED ? 'On each due day at 9 am Sydney time, that much is collected from your bank account by PayTo and added to the plan. It doesn’t use the cash account.' : 'On each due day at 9 am Sydney time, that much example money is added to the plan. It doesn’t use the cash account.',
         'Once it has built up to the auto-invest amount, all of it is invested in the plan\'s funds.',
       ],
     },
@@ -355,8 +355,8 @@ export function FundPage() {
         </>}
       </div>
       <ul className="rows card" id="fund-docs">
-        <li><Link className="row-link" to={`/legal/fund/${e.code}/pds`}><span className="grow"><b>Product Disclosure Statement (PDS)</b><span className="muted one">From the fund issuer</span></span><Icon n="chev" size={18} /></Link></li>
-        <li><Link className="row-link" to={`/legal/fund/${e.code}/tmd`}><span className="grow"><b>Target Market Determination (TMD)</b><span className="muted one">Who the fund is designed for</span></span><Icon n="chev" size={18} /></Link></li>
+        <li><Link className="row-link" to={`/legal/fund/${e.code}/pds`}><span className="grow"><b>Product Disclosure Statement (PDS)</b><span className="muted one">{LICENSED ? 'From the fund issuer' : 'What a real fund’s PDS tells you'}</span></span><Icon n="chev" size={18} /></Link></li>
+        <li><Link className="row-link" to={`/legal/fund/${e.code}/tmd`}><span className="grow"><b>Target Market Determination (TMD)</b><span className="muted one">{LICENSED ? 'Who the fund is designed for' : 'Who a fund like this is designed for'}</span></span><Icon n="chev" size={18} /></Link></li>
       </ul>
       </>}>
       <p className="muted fundsub">{e.code} · {e.name}</p>
@@ -381,6 +381,7 @@ export function FundPage() {
       <p className="hint" id="price-date">Price for {sydDate(q.date)}. One price per trading day.{e.former_code ? ` This fund used to be ${e.former_code}.` : ''}</p>
       {late && <p className="note info" id="price-late">Today’s price hasn’t arrived yet. Orders wait for it, so nothing goes through at an old price.</p>}
       {held && <Link className="card soft heldrow" to="/parent/invest/holdings"><span>{teen?.nickname} holds <b>{money(held.value)}</b></span><Icon n="chev" size={16} /></Link>}
+      {!!k?.risks?.length && <section id="fund-risks" aria-labelledby="fr-h"><h2 className="sec" id="fr-h">What could go wrong</h2><ul className="card risks">{k.risks.map((r) => <li key={r}>{r}</li>)}</ul></section>}
       <WhatsInside code={e.code} />
       </Cols>
       <Disclaimer />

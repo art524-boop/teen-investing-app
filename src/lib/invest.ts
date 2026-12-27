@@ -13,7 +13,7 @@ export interface Etf {
   former_code?: string | null
   documents_version?: number
 }
-export interface EtfCategory { code: string; title: string; purpose: string; moves: string; sort_order: number }
+export interface EtfCategory { code: string; title: string; purpose: string; moves: string; risks?: string[]; sort_order: number }
 export interface PricePoint { date: string; price: number }
 /** One ETF's latest price (etf_quotes): the same price and date everywhere in the app. */
 export interface Quote { etf_code: string; date: string; price: number; m1Pct: number | null; y1Pct: number | null; spark: number[]; sparkY1?: number[]; firstDate?: string | null }

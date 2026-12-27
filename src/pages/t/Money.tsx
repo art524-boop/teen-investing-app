@@ -25,7 +25,7 @@ const rangeWords: Record<Range, string> = { '5D': 'the last 5 trading days', '1M
 const SERIES = [{ key: 'value', label: 'Value', colour: '#237a3c', fill: '#2f9a4f18' }, { key: 'put_in', label: 'Money put in', colour: '#8a9a93', dash: true, step: true }]
 
 /** Always there, up or down, so it never pushes the chart when the numbers arrive. */
-const FallsLine = () => <p className="hint">Prices go up and down, and falls are normal. Your plants keep growing.</p>
+const FallsLine = ({ down }: { down: boolean }) => <p className="hint" id="falls-line">{down ? 'Right now it’s worth less than the money put in. Prices go up and down, and a fall can last a while. Your plants show time and money put in, not price.' : 'Prices go up and down, and a fall can last a while. Your plants show time and money put in, not price.'}</p>
 
 /** The chart's place while it loads: the chart's own box and legend line, so nothing moves. */
 function ChartLoading() {
@@ -100,13 +100,13 @@ export default function Money() {
           <div aria-hidden="true"><span className="skel in" style={{ width: 210 }} /></div>
           <div className="since-day" aria-hidden="true"><span className="skel in" style={{ width: 150 }} /></div>
           <div className="muted small" aria-hidden="true"><span className="skel in" style={{ width: 110 }} /></div>
-          <FallsLine />
+          <FallsLine down={false} />
           <WhyMovedPlace />
         </> : <>
           <div className="big" id="money-total">{money(pf.value)}</div>
           <SinceStart pf={pf} />
           <div className="muted small">Money put in {money(pf.put)}</div>
-          <FallsLine />
+          <FallsLine down={pf.value < pf.put} />
           {pf.holdings.length > 0 && <WhyMoved teenId={teenId} />}
         </>}
         {pts.length > 1

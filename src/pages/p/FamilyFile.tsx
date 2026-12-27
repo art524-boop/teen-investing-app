@@ -1,6 +1,6 @@
 // Stage 15 (A10): one page to print and keep with the family's papers. No passwords, no codes.
 import { Link } from '../../lib/router'
-import { useAccount } from '../../lib/account'
+import { asksDetails, useAccount } from '../../lib/account'
 import { useFamily } from '../../lib/familyData'
 import { APP_NAME } from '../../lib/app'
 import { longDate } from '../../lib/invest'
@@ -21,8 +21,8 @@ export default function FamilyFile() {
         <h3>Accounts</h3>
         <ul>{acct.teens.map((t) => <li key={t.teen_id}><b>{t.account_name ?? `${t.nickname} (details not finished)`}</b><br />Account reference {t.reference}</li>)}</ul>
         <p>“ATF” means “as trustee for”. The investments belong to the young person. The adult named first looks after them until the young person takes over at 18 or later.</p>
-        <h3>Bank account it pays to</h3>
-        <p>{acct.bank ? `${acct.bank.account_name}, ending ${acct.bank.account_last3}` : 'None added yet.'}</p>
+        {asksDetails(acct) && <><h3>Bank account it pays to</h3>
+        <p>{acct.bank ? `${acct.bank.account_name}, ending ${acct.bank.account_last3}` : 'None added yet.'}</p></>}
         <h3>What to do</h3>
         <ol>
           <li>Go to {window.location.host} and choose “Get help”. You don’t need a login.</li>

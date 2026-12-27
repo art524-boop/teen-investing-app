@@ -113,7 +113,7 @@ export default function Demo() {
         </div>
       )}
       {session && <p className="fine">Opening the demo logs this phone out of any other account first.</p>}
-      <p className="fine">The demo family, its money and its numbers are examples. The demo code opens only the demo family, never a real one.</p>
+      <p className="fine">The demo family, its money and its numbers are examples. It’s made up, so please don’t type real names, bank details or anything private. The demo code opens only the demo family, never a real one.</p>
     </Layout>
   )
 }

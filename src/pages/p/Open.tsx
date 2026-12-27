@@ -10,7 +10,7 @@ import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { LICENSED } from '../../lib/app'
 import { useFamily } from '../../lib/familyData'
-import { IDENTITY_TEXT, STATES, setAccount, useAccount, type AccountState, type ParentLegal } from '../../lib/account'
+import { IDENTITY_TEXT, NOT_ASKED, STATES, asksDetails, setAccount, useAccount, type AccountState, type ParentLegal } from '../../lib/account'
 import { DocBody, docById, useLegalDocs } from '../../lib/legal'
 import { longDate } from '../../lib/invest'
 
@@ -54,7 +54,8 @@ export default function OpenAccount() {
   const kids = useMemo(() => (acct?.own_name ? [] : fam.teens.filter((t) => t.age_band < 18 || fixing)), [fam.teens, acct?.own_name, fixing])
   const answered = (x: ParentLegal) => !!x.account_purpose && !!x.money_from
   const [resident, setResident] = useState(false) // has the tax question been answered, now or before?
-  const steps = useMemo<Step[]>(() => (kids.length ? ['you', 'address', 'tax', 'teens', 'tfn', 'documents', 'check'] : ['you', 'address', 'tax', 'documents', 'check']), [kids.length])
+  const ask = asksDetails(acct)
+  const steps = useMemo<Step[]>(() => (!ask ? ['documents'] : kids.length ? ['you', 'address', 'tax', 'teens', 'tfn', 'documents', 'check'] : ['you', 'address', 'tax', 'documents', 'check']), [kids.length, ask])
   const [step, setStep] = useState<Step | null>(null)
   const [p, setP] = useState<ParentLegal>(EMPTY)
   const [teens, setTeens] = useState<Record<string, TeenForm>>({})
@@ -76,7 +77,7 @@ export default function OpenAccount() {
     const first: Step = want && steps.includes(want) ? want
       : acct.missing.includes('you') ? 'you' : acct.missing.includes('teen') ? 'teens' : acct.missing.includes('tfn') ? 'tfn'
       : acct.missing.includes('documents') ? 'documents' : 'check'
-    setStep(steps.includes(first) ? first : 'check')
+    setStep(steps.includes(first) ? first : steps[steps.length - 1])
   }, [acct, step, steps, params])
 
   if (!acct || !step) {
@@ -90,6 +91,7 @@ export default function OpenAccount() {
       </Flow>
     )
   }
+  if (!ask && (submitted || !acct.missing.length)) return <Ready next={params.get('then')} />
   if (submitted || (step === 'check' && !acct.missing.length && ['pending', 'review', 'needs_more_info', 'failed', 'expired'].includes(acct.identity))) return <Result acct={acct} onDetails={() => { setSubmitted(false); go('you') }} />
 
   const i = steps.indexOf(step)
@@ -163,7 +165,7 @@ export default function OpenAccount() {
       if (await run(() => rpc('submit_account_opening', {}))) setSubmitted(true)
       return
     }
-    if (await save()) next()
+    if (await save()) { if (i === steps.length - 1) setSubmitted(true); else next() }
   }
 
   const footer = (
@@ -171,13 +173,13 @@ export default function OpenAccount() {
       {err && <p className="err" role="alert" id="open-err">{err}</p>}
       {step === 'check' && <p className="hint" id="open-declare">When you submit, we check your identity with these details, and tell you here when it’s done.</p>}
       <button type="button" className="b pri wide" id="open-next" disabled={busy} onClick={() => void onNext()}>
-        {busy ? 'Saving…' : step === 'check' ? 'Submit' : 'Continue'}
+        {busy ? 'Saving…' : step === 'check' ? 'Submit' : ask ? 'Continue' : 'Accept'}
       </button>
     </>
   )
 
   return (
-    <Flow side="parent" title={STEP_TITLE[step]} step={i + 1} of={steps.length} onBack={prev} onClose={() => navigate('/parent')} footer={footer}>
+    <Flow side="parent" title={STEP_TITLE[step]} step={ask ? i + 1 : undefined} of={ask ? steps.length : undefined} onBack={prev} onClose={() => navigate('/parent')} footer={footer}>
       {step === 'you' && (
         <>
           <p className="muted">{acct.own_name ? 'This account will be in your own name. ' : <>You'll hold {fam.teens.length === 1 ? `${fam.teens[0].nickname}'s account` : 'your teens’ accounts'} for them as trustee. </>}Enter your details exactly as they appear on your driver licence or passport.</p>
@@ -309,7 +311,7 @@ function Documents({ acct, ticks, setTicks }: { acct: AccountState; ticks: Recor
   const doc = docs ? docById(open) : undefined
   return (
     <>
-      <p className="muted">Open each document to read it, then tick it.</p>
+      <p className="muted">Open each document to read it, then tick it.{asksDetails(acct) ? '' : ' That’s all there is to do.'}</p>
       {acct.documents.map((d) => (
         <div key={d.id} className="card">
           <div className="row"><b>{d.title}</b><span className="muted">Version {d.version}</span></div>
@@ -355,6 +357,19 @@ function CheckStep({ acct, p, go, hasTeens }: { acct: AccountState; p: ParentLeg
   )
 }
 
+/** Nothing but the documents was needed. */
+function Ready({ next }: { next: string | null }) {
+  return (
+    <Flow side="parent" title="You’re set up" onBack={() => history.back()} noBack
+      footer={<Link className="b pri wide" to={next === 'money' ? '/parent/invest?add=1' : '/parent'} id="open-done">{next === 'money' ? 'Add money' : 'Done'}</Link>}>
+      <div className="center" style={{ margin: '12px 0' }}><Icon n="check" size={48} /></div>
+      <p id="open-result">You’ve accepted the documents, so everything is open: adding money, steady plans, milestones and Invest now.</p>
+      <p>Payments and prices are examples. No money leaves your bank.</p>
+      <p className="hint">{NOT_ASKED}</p>
+    </Flow>
+  )
+}
+
 /** Every way the identity check can end, and what to do next. */
 function Result({ acct, onDetails }: { acct: AccountState; onDetails: () => void }) {
   const [busy, setBusy] = useState(false)
@@ -372,7 +387,7 @@ function Result({ acct, onDetails }: { acct: AccountState; onDetails: () => void
       footer={<Link className={`b wide ${fix ? '' : 'pri'}`} to="/parent" id="open-done">{fix ? 'Later' : 'Done'}</Link>}>
       <div className="center" style={{ margin: '12px 0' }}><Icon n={verified ? 'check' : 'clock'} size={48} /></div>
       <p id="open-result">Identity check: <b>{IDENTITY_TEXT[st]}</b>.</p>
-      {verified && <p>{LICENSED ? 'You can now add money by PayTo or bank transfer, and withdraw to your bank account.' : 'Everything works as it will once we’re licensed. Until then, payments and prices are examples and no money leaves your bank.'}</p>}
+      {verified && <p>{LICENSED ? 'You can now add money by PayTo or bank transfer, and withdraw to your bank account.' : 'This shows how a real account is planned to work. It would need a licence first. For now, payments and prices are examples and no money leaves your bank.'}</p>}
       {st === 'pending' && <p>Most checks finish within a day. You can add money now; it's held as pending and goes into the cash account once your identity is confirmed.</p>}
       {st === 'review' && <p>A person is looking at your details. This can take a few days. There’s nothing you need to do, and we’ll tell you as soon as it’s done.</p>}
       {fix && <p className="okbox warnbox" id="open-reason">{acct.identity_reason ?? (st === 'expired' ? 'We check identities again from time to time. Make sure your name and address are still right.' : 'Some details didn’t match. Check they are exactly as on your ID.')}</p>}

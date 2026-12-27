@@ -10,7 +10,7 @@ import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { useInvest } from '../../lib/investData'
 import { KIND, longDate, money, unitPrice, unitsFull, type OrderKind } from '../../lib/invest'
-import { IDENTITY_TEXT, bsbText, setAccount, useAccount, type AccountState } from '../../lib/account'
+import { IDENTITY_TEXT, NOT_ASKED, asksDetails, bsbText, setAccount, useAccount, type AccountState } from '../../lib/account'
 import { makePdf, downloadPdf, type PdfLine } from '../../lib/pdf'
 import { BankSheet, DEP_STATUS, METHOD, WD_STATUS } from './cash'
 import { PShell, useTeen } from './common'
@@ -36,11 +36,19 @@ export function InvestingAccount() {
       {!acct.complete && (
         <div className="card gold" id="finish-card-account">
           <b>Finish setting up your account</b>
-          <p className="muted" style={{ margin: '4px 0 8px' }}>A few steps are left.</p>
+          <p className="muted" style={{ margin: '4px 0 8px' }}>{asksDetails(acct) ? 'A few steps are left.' : 'Read and accept the documents. It takes about 5 minutes.'}</p>
           <Link className="b pri wide" to="/parent/open">Continue</Link>
         </div>
       )}
-      <h2>Identity</h2>
+      {!asksDetails(acct) && <>
+        <h2>Accounts</h2>
+        <ul className="rows card">
+          {acct.teens.map((t) => row(t.nickname, t.account_name?.replace(' ATF ', ', in trust for ') ?? t.nickname, undefined, `acct-${t.teen_id}`))}
+          {!acct.teens.length && row('Accounts', 'Add a teen to open an account for them.', <Link className="b sm ghost" to="/parent/add-teen">Add</Link>)}
+        </ul>
+        <p className="hint" id="not-asked">{NOT_ASKED}</p>
+      </>}
+      {asksDetails(acct) && <><h2>Identity</h2>
       <ul className="rows card">
         {row('Identity check', IDENTITY_TEXT[acct.identity], undefined, 'identity-row')}
         {acct.identity_at && row(acct.identity === 'verified' ? 'Confirmed on' : 'Last update', longDate(acct.identity_at))}
@@ -61,7 +69,7 @@ export function InvestingAccount() {
         {row('Nominated account', acct.bank ? `${acct.bank.account_name} · BSB ${bsbText(acct.bank.bsb)} · ending ${acct.bank.account_last3}` : 'Not added yet',
           <button type="button" className="b sm ghost" id="bank-edit" onClick={() => setBank(true)}>{acct.bank ? 'Change' : 'Add'}</button>, 'bank-row')}
       </ul>
-      <p className="hint">PayTo takes money from this account and withdrawals go to it. We keep only the name, BSB and last 3 digits.</p>
+      <p className="hint">PayTo takes money from this account and withdrawals go to it. We keep only the name, BSB and last 3 digits.</p></>}
       <h2>Documents you accepted</h2>
       <ul className="rows card">
         {acct.documents.map((d) => row(`${d.title} (version ${d.version})`, d.accepted_at ? `Accepted ${longDate(d.accepted_at)}` : 'Not accepted yet', <Link className="b sm ghost" to={`/legal/${d.kind}`}>Read</Link>))}
