@@ -284,7 +284,11 @@ export function StatementView({ type }: { type: DocData['type'] }) {
   const back = useBack('/parent/statements')
   const [doc, setDoc] = useState<DocData | null>(null)
   const [error, setError] = useState('')
+  // A mistyped or out-of-date address: say so, instead of asking the server for something that can't exist.
+  const thisYear = Number(sydDay().slice(0, 4)), y = Number((params.fy ?? params.ym ?? '2026').slice(0, 4))
+  const badAddress = (type === 'month' && !/^\d{4}-(0[1-9]|1[0-2])$/.test(params.ym ?? '')) || (type === 'tax' && !/^\d{4}$/.test(params.fy ?? '')) || y < 2020 || y > thisYear + 1
   useEffect(() => {
+    if (badAddress) return
     let live = true
     const call = type === 'confirmation' ? supabase.rpc('trade_confirmation', { p_order: params.id })
       : type === 'month' ? supabase.rpc('monthly_statement', { p_teen: params.teen, p_month: `${params.ym}-01` })
@@ -295,14 +299,15 @@ export function StatementView({ type }: { type: DocData['type'] }) {
       else setDoc({ type, d: data } as DocData)
     })
     return () => { live = false }
-  }, [type, params.id, params.teen, params.ym, params.fy])
+  }, [badAddress, type, params.id, params.teen, params.ym, params.fy])
   const out = doc ? docLines(doc) : null
   const footer = doc ? issuedBy(doc) : ''
   return (
     <Flow side="parent" title={out?.title ?? 'Statement'} onBack={back}
       footer={out && <button type="button" className="b pri wide" id="pdf-download" onClick={() => downloadPdf(makePdf(out.lines, footer), out.file)}>Download PDF</button>}>
       {error && <p className="err" role="alert">{error}</p>}
-      {!doc && !error && <Spinner />}
+      {badAddress && <p id="no-statement">There’s no statement at this address. <Link to="/parent/statements">See all your statements</Link>.</p>}
+      {!doc && !error && !badAddress && <Spinner />}
       {out && (
         <div className="card statement" id="statement">
           {out.lines.map((l, i) => l.rule ? <hr key={i} /> : (

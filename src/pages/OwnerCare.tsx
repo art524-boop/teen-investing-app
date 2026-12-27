@@ -276,7 +276,8 @@ export function OwnerDocuments() {
   useEffect(() => { const s = draft ?? latest; if (s) setD({ title: s.title, summary: s.summary, body: s.body, changes: draft?.changes ?? '' }); setSure(false) }, [kind, draft?.saved_at, latest?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const diff = useMemo(() => (latest && d.body !== latest.body ? lineDiff(latest.body, d.body).filter((l) => l.t !== ' ' && l.s.trim()) : []), [latest, d.body])
   if (!data) return error ? <Err text={error} /> : <Spinner />
-  const holes = ([d.title, d.summary, d.changes, d.body].join('\n').match(/\[[^\]]{3,}\]/g) ?? []).length
+  // Words in brackets that people fill in themselves (a form to copy, a button's name) aren't blanks.
+  const holes = ([d.title, d.summary, d.changes, d.body].join('\n').match(/\[[^\]]{3,}\]/g) ?? []).filter((h) => !/^\[(your .*|make a complaint)\]$/i.test(h)).length
   // The server refuses these too (owner_document_publish); here Publish says so before it's tapped.
   const unfilled = draft ? [draft.title, draft.summary, draft.changes, draft.body].join('\n').split(/\[fill in/i).length - 1 : 0
   return (

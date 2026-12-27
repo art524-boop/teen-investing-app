@@ -59,6 +59,8 @@ export interface GardenProps {
   onRename?: (name: string) => void
   onReact?: (noteId: string, emoji: string) => void
   onFund?: (code: string) => void
+  /** Why a parent chose the funds in a plant, when they've said. */
+  why?: (codes: string[]) => ReactNode
   onLesson?: (id: string) => void
   /** Per-render ids so two gardens on one page don't share gradient ids. */
   idPrefix?: string
@@ -1133,6 +1135,7 @@ export function LiveGarden(props: GardenProps) {
               </div>
             </div>
             <p className="small muted">Plants grow with deposits and time held — never with price, so your garden never shrinks.</p>
+            {props.why?.(plantSel.etfs)}
             {plantSel.held === false && <p className="note info" id="plant-not-held">This fund isn’t held any more. The plant stays, with everything it grew.</p>}
             <ExampleLine />
             <ul className="rows ps-rows">

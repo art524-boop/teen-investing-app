@@ -219,21 +219,21 @@ begin
     j := public.request_deposit(tb, 100, 'payto', 's14-dep-b-00001');
     select free_cash into y from public.wallets where teen_id = tb;
     r := r || pg_temp.res(j ->> 'status' = 'pending' and y = x and not (j ->> 'verified')::boolean, 'not verified yet: PayTo held as pending, nothing added');
-    begin perform public.request_withdrawal(tb, 10, 's14-wd-b-000001'); r := r || pg_temp.res(false, 'not verified: withdrawals refused');
+    begin perform public.request_withdrawal(tb, 10, 's14-wd-b-000001', 'school'); r := r || pg_temp.res(false, 'not verified: withdrawals refused');
     exception when others then get stacked diagnostics h = pg_exception_hint; r := r || pg_temp.res(h = 'not_verified', 'not verified: withdrawals refused (hint not_verified)'); end;
 
     -- ================================================= withdrawals
     perform pg_temp.as_user(c_pa);
     select free_cash into x from public.wallets where teen_id = ta;
-    begin perform public.request_withdrawal(ta, x + 1, 's14-wd-over-001'); r := r || pg_temp.res(false, 'withdrawing more than the free cash is refused');
+    begin perform public.request_withdrawal(ta, x + 1, 's14-wd-over-001', 'school'); r := r || pg_temp.res(false, 'withdrawing more than the free cash is refused');
     exception when others then r := r || pg_temp.res(sqlerrm ilike '%cash account has%', 'withdrawing more than the free cash is refused: ' || sqlerrm); end;
-    j := public.request_withdrawal(ta, 50, 's14-wd-ok-0001');
+    j := public.request_withdrawal(ta, 50, 's14-wd-ok-0001', 'school');
     select free_cash into y from public.wallets where teen_id = ta;
     r := r || pg_temp.res(j ->> 'status' = 'requested' and y = x - 50 and j ->> 'account_last3' = '678', 'withdrawal: requested, $50 taken from the cash account, to the account ending 678');
-    j := public.request_withdrawal(ta, 50, 's14-wd-ok-0001');
+    j := public.request_withdrawal(ta, 50, 's14-wd-ok-0001', 'school');
     select free_cash into x from public.wallets where teen_id = ta;
     r := r || pg_temp.res((j ->> 'repeat')::boolean and x = y, 'the same withdrawal twice takes the money once');
-    j := public.request_withdrawal(ta, 20.13, 's14-wd-fail-001');
+    j := public.request_withdrawal(ta, 20.13, 's14-wd-fail-001', 'school');
     d := (j ->> 'id')::uuid;
     perform pg_temp.as_admin();
     update public.withdrawals set requested_at = now() - interval '1 minute' where family_id = fa;
@@ -381,7 +381,7 @@ begin
     r := r || pg_temp.res(s = 'pending' and x = 0, 'the payments job doesn''t clear it while the teen''s details are missing');
     perform private.server_add_money(ta2, 30);
     perform pg_temp.as_user(c_pa);
-    begin perform public.request_withdrawal(ta2, 10, 's14-wd-ta2-0001'); r := r || pg_temp.res(false, 'no withdrawal for a teen whose account isn''t open');
+    begin perform public.request_withdrawal(ta2, 10, 's14-wd-ta2-0001', 'school'); r := r || pg_temp.res(false, 'no withdrawal for a teen whose account isn''t open');
     exception when others then get stacked diagnostics h = pg_exception_hint; r := r || pg_temp.res(h = 'need_teen', 'no withdrawal for a teen whose account isn''t open: ' || sqlerrm); end;
     j := public.account_state();
     r := r || pg_temp.res(exists (select 1 from jsonb_array_elements(j -> 'teens') el where el ->> 'teen_id' = ta2::text and el ->> 'account_name' is null),

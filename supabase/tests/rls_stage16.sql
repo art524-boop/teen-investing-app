@@ -242,3 +242,37 @@ begin
   return query select unnest(r);
 end $$;
 select * from pg_temp.run_courses();
+
+-- ------------------------------------------------------------------ 081: one name for each thing, why I chose this, a reason for money out
+create or replace function pg_temp.run_names() returns setof text language plpgsql as $$
+declare r text[] := '{}'; a jsonb := pg_temp.family('na', true); b jsonb := pg_temp.family('nb', true); t uuid; tb uuid; j jsonb; s text;
+begin
+  t := (a ->> 't')::uuid; tb := (b ->> 't')::uuid;
+  perform pg_temp.as_user(a -> 'parent');
+  j := public.save_fund_note(t, 'EX07', '  It holds companies from   lots of countries. ');
+  r := r || pg_temp.res(j ->> 'body' = 'It holds companies from lots of countries.' and (public.family_snapshot() -> 'fund_notes' -> 0 ->> 'etf_code') = 'EX07', 'a parent says why they chose a fund');
+  j := public.save_fund_note(t, 'EX07', 'Because it is broad.');
+  r := r || pg_temp.res((select count(*) from public.fund_notes) = 1 and (select body from public.fund_notes) = 'Because it is broad.', 'writing it again replaces it');
+  r := r || pg_temp.res(pg_temp.refused(format('select public.save_fund_note(%L, ''EX07'', ''hello'')', tb)) and pg_temp.refused(format('select public.save_fund_note(%L, ''NOPE'', ''hello'')', t)) and pg_temp.refused(format('select public.save_fund_note(%L, ''EX07'', %L)', t, repeat('x', 141))), 'not for another family''s teen, a fund that isn''t there, or past 140 letters');
+  r := r || pg_temp.res(pg_temp.refused(format('insert into public.fund_notes (teen_id, etf_code, family_id, body) values (%L, ''EX01'', %L, ''hello'')', t, a ->> 'f')) and pg_temp.refused('update public.fund_notes set body = ''hello''') and pg_temp.refused('delete from public.fund_notes'), 'nobody writes to the table by hand');
+  perform pg_temp.as_user(a -> 'teen');
+  r := r || pg_temp.res((select count(*) from public.fund_notes) = 1 and pg_temp.refused(format('select public.save_fund_note(%L, ''EX07'', ''mine'')', t)), 'the teen reads it and can''t change it');
+  perform pg_temp.as_user(b -> 'parent'); r := r || pg_temp.res((select count(*) from public.fund_notes) = 0, 'another family''s parent sees none');
+  perform pg_temp.as_user(b -> 'teen'); r := r || pg_temp.res((select count(*) from public.fund_notes) = 0, 'nor does their teen');
+  perform set_config('role', 'anon', true); perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  r := r || pg_temp.res(pg_temp.refused('select 1 from public.fund_notes') and pg_temp.refused(format('select public.save_fund_note(%L, ''EX07'', ''hello'')', t)), 'nor anyone without a log-in');
+  perform pg_temp.as_user(a -> 'parent');
+  r := r || pg_temp.res(public.save_fund_note(t, 'EX07', ' ') is null and (select count(*) from public.fund_notes) = 0, 'an empty line takes it away');
+
+  s := pg_temp.says(format('select public.request_withdrawal(%L, 1, ''names-key-0001'')', t));
+  r := r || pg_temp.res(s like 'Say what it''s for%', 'money out needs a reason · ' || s);
+  perform pg_temp.as_admin();
+  r := r || pg_temp.res(private.kind_words('milestone', 2) = 'Milestone 2' and private.kind_words('milestone') = 'Milestone' and private.kind_words('now') = 'Invest now', 'orders are named the way the app names them');
+  r := r || pg_temp.res(private.pin_guarded('/rpc/set_teen_age'), 'changing a teen''s age needs the parent PIN');
+  -- No old name is left in anything the server writes for people to read.
+  select string_agg(distinct p.oid::regprocedure::text, ', ') into s from pg_proc p, regexp_split_to_table(p.prosrc, E'\n') l
+   where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and l !~ '^\s*--' and l ~ '''[^'']*(Level |Module|Topic|wallet[. ]|pledge)[^'']*''' and l !~ 'raise|topic_unlocked|''wallet''';
+  r := r || pg_temp.res(s is null, 'no "Level", "Module" or "Topic" in what the server writes · ' || coalesce(s, 'none'));
+  return query select unnest(r);
+end $$;
+select * from pg_temp.run_names();

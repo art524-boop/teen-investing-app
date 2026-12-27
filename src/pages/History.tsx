@@ -1,7 +1,7 @@
 // Stage 15: the full history of tasks, ideas, shout-outs and credits, 30 at a time, however long it gets.
 import { useState } from 'react'
 import { useAuth } from '../lib/auth'
-import { useFamily } from '../lib/familyData'
+import { creditWords, useFamily } from '../lib/familyData'
 import { auDate, sydDay } from '../lib/stats'
 import { usePaged } from '../lib/paged'
 import { Flow, LoadProblem, RowsLoading, useBack } from '../components/rd'
@@ -26,7 +26,7 @@ export default function History() {
         <ul className="rows card" id="history">
           {list.rows.map((r) => {
             const c = r.change ?? (r.status === 'approved' && kind === 'ideas' ? 0 : r.credits_given ?? 0), st = r.decision ?? r.status
-            return <li key={r.id} className="row-static"><span className="grow"><b className="clamp2">{kind === 'credits' ? r.reason : r.final_title ?? r.title ?? r.text}</b>
+            return <li key={r.id} className="row-static"><span className="grow"><b className="clamp2">{kind === 'credits' ? creditWords(r.reason) : r.final_title ?? r.title ?? r.text}</b>
               <span className="muted" style={{ display: 'block', fontSize: 14 }}>{[fam.teens.length > 1 && fam.teens.find((t) => t.id === r.teen_id)?.nickname, auDate(sydDay(r.created_at)), st && (WORD[st] ?? st), kind !== 'credits' && r.reason].filter(Boolean).join(' · ')}</span></span>
               {!!c && <b className={c > 0 ? 'up' : ''}>{c > 0 ? '+' : ''}{c}</b>}</li>
           })}

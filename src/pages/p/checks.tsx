@@ -29,7 +29,7 @@ export function useFundAcks(codes: string[]) {
   const { familyId } = useAuth()
   const [tick, setTick] = useState('')
   const [, bump] = useState(0)
-  const { data } = useCached<Record<string, number>>(familyId ? `fundacks:${familyId}` : null, async () => {
+  const { data, error: unread } = useCached<Record<string, number>>(familyId ? `fundacks:${familyId}` : null, async () => {
     const { data: d, error } = await supabase.from('fund_acknowledgements').select('etf_code, version')
     if (error) throw error
     const m: Record<string, number> = {}
@@ -38,9 +38,11 @@ export function useFundAcks(codes: string[]) {
   })
   const seen = { ...data, ...(mine.user === familyId ? mine.seen : {}) }
   const list = fam.isDemo ? [] : codes.filter((c, i) => codes.indexOf(c) === i).flatMap((c) => inv.etfs.filter((e) => e.code === c && (seen[c] ?? 0) < (e.documents_version ?? 1)))
+  // What was read before is still on its way: no tick box yet, so it can't flash up and vanish.
+  const waiting = !data && !unread && !fam.isDemo && mine.user !== familyId
   const need = !fam.generalInfoAckAt || list.length > 0
   const key = list.map((e) => e.code).join()
-  const ok = !need || tick === `ok${key}`
+  const ok = !waiting && (!need || tick === `ok${key}`)
   const save = async () => {
     if (!fam.generalInfoAckAt) await fam.ackGeneralInfo()
     if (!list.length) return
@@ -49,7 +51,7 @@ export function useFundAcks(codes: string[]) {
     mine.user = familyId ?? ''; mine.seen = d as Record<string, number>
     bump((x) => x + 1)
   }
-  const box: ReactNode = !need ? null : (
+  const box: ReactNode = !need ? null : waiting ? <p className="hint" role="status">Checking what you’ve already read…</p> : (
     <div className="card soft ackbox">
       {list.length > 0 && <ul className="ackfunds">{list.map((e) => <li key={e.code}><span className="grow">{e.short_name}</span><DocLinks code={e.code} name={e.short_name} /></li>)}</ul>}
       <label className="ack"><input type="checkbox" checked={tick === `ok${key}`} onChange={(e) => setTick(e.target.checked ? `ok${key}` : '')} /><span>I understand this is general information, not advice{list.length ? `, and I've read ${LICENSED ? 'the PDS and TMD for' : 'what could go wrong with'} ${list.length === 1 ? 'this fund' : 'these funds'}` : ''}. <span className="muted">{list.length ? '(Asked once for each fund, and again if its documents change.)' : '(Asked once.)'}</span></span></label>

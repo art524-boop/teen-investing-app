@@ -27,6 +27,7 @@ import { aboutUnits, buysWords, openWords } from '../../lib/fundInside'
 import { AddMoneySheet, CashExtras, PShell, firstFill, pctText, usePortfolio, usePortfolioHistory, useTeen } from './common'
 import { BankSheet, useOrderFee } from './cash'
 import { useAmountCheck, useFundAcks } from './checks'
+import { WhyForm } from '../../components/WhyNote'
 
 const RISK_ORDER = ['Lowest', 'Lower', 'Medium', 'Higher', 'Highest']
 const rangeWords: Record<Range, string> = { '5D': '5 trading days', '1M': '1 month', '6M': '6 months', '1Y': '1 year', '5Y': '5 years', All: 'all time' }
@@ -381,6 +382,7 @@ export function FundPage() {
       <p className="hint" id="price-date">Price for {sydDate(q.date)}. One price per trading day.{e.former_code ? ` This fund used to be ${e.former_code}.` : ''}</p>
       {late && <p className="note info" id="price-late">Today’s price hasn’t arrived yet. Orders wait for it, so nothing goes through at an old price.</p>}
       {held && <Link className="card soft heldrow" to="/parent/invest/holdings"><span>{teen?.nickname} holds <b>{money(held.value)}</b></span><Icon n="chev" size={16} /></Link>}
+      {held && teen && <WhyForm teen={teen} code={code} fund={e.short_name} />}
       {!!k?.risks?.length && <section id="fund-risks" aria-labelledby="fr-h"><h2 className="sec" id="fr-h">What could go wrong</h2><ul className="card risks">{k.risks.map((r) => <li key={r}>{r}</li>)}</ul></section>}
       <WhatsInside code={e.code} />
       </Cols>
@@ -470,6 +472,7 @@ export function OrderFlow() {
           <p className="live-note"><span className="pulse" aria-hidden="true" />{filled ? `${teen.nickname}'s phone shows it now` : `${teen.nickname}'s garden shows the seed waiting`}</p>
           <p className="hint">General information, not advice.</p>
         </div>
+        {done.lines.map((l) => <WhyForm key={l.etf_code} teen={teen} code={l.etf_code} fund={byCode[l.etf_code]?.short_name} />)}
       </Flow>
     )
   }

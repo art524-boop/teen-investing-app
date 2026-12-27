@@ -20,6 +20,7 @@ import { WhyMoved, WhyMovedPlace } from '../../components/Moved'
 import { FirstTip } from '../../components/FirstTip'
 import { SourceSplit } from '../../components/SourceSplit'
 import { splitBySource } from '../../lib/sources'
+import { WhyLine } from '../../components/WhyNote'
 import { TShell, useMe } from './common'
 
 const rangeWords: Record<Range, string> = { '5D': 'the last 5 trading days', '1M': 'the last month', '6M': 'the last 6 months', '1Y': 'the last year', '5Y': 'the last 5 years', All: 'all time' }
@@ -215,6 +216,7 @@ export function TeenFund() {
             <div className="muted">Your {(f.plant || FLORA[f.category]?.plant || 'plant').toLowerCase()} · {f.code}</div>
           </div>
         </div>
+        <WhyLine teenId={teenId} codes={[f.code]} />
         {pts.length > 1 && <div className="card"><div className="lbl">Since you first bought it</div>
           <TimeChart data={pts} series={SERIES} summary={`${f.short_name} from ${auDate(pts[0].date)} (${money(pts[0].value)}) to ${auDate(pts[pts.length - 1].date)} (${money(pts[pts.length - 1].value)}).`} />
           {sales.map((o) => <p className="hint" key={o.id}>{fam.parentName} sold {money(o.amount)} on {auDate(sydDay(o.filled_at!))}. That’s the step down on the chart, not a fall in price.</p>)}</div>}

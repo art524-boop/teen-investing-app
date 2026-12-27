@@ -65,7 +65,7 @@ export function Records() {
         <li>every monthly statement and tax summary, as PDFs</li>
         <li>the activity and credits histories</li>
       </ul>
-      <p className="note info">The file has names, amounts and part of your bank account number. Keep it somewhere only you can open.</p>
+      <p className="note info">The file has names and amounts, and the last digits of a bank account if you’ve added one. Keep it somewhere only you can open.</p>
       <p className="muted">Need just one? <Link to="/parent/statements">Statements</Link> has each document on its own.</p>
       {step && <p role="status" className="muted">{step}</p>}
       {!!done && <p className="ok-msg" role="status" id="records-done">Done. {done} files are in the download.</p>}

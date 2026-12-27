@@ -255,6 +255,20 @@ const EARNING: typeof TEMPLATES = [
   { title: 'Sell something you no longer use', credits: 10, repeats: 'none', proof: 'note', category: 'Earning' },
   { title: 'Check a payslip: hours, pay, tax and super', credits: 5, repeats: 'none', proof: 'note', category: 'Earning' },
 ]
+/** Ten questions to ask someone at home. The credits are for asking and writing down what they heard. */
+const ASK: typeof TEMPLATES = [
+  'Ask a grandparent what their first job paid',
+  'Ask what our biggest bill is, and why',
+  'Ask what someone saved up for at your age',
+  'Ask what a loaf of bread cost when they were 14',
+  'Ask what they wish they’d known about money at 18',
+  'Ask how our family decides on a big purchase',
+  'Ask about a money mistake and what it taught them',
+  'Ask what super is, and look at a statement together',
+  'Ask how our power or phone plan was chosen',
+  'Ask someone who runs a business what it costs to run',
+].map((title) => ({ title, credits: 5, repeats: 'none' as const, proof: 'note' as const, category: 'Ask your family' }))
+const PACKS = { home: TEMPLATES, ask: ASK, earn: EARNING }
 const PROOFS: [Proof, string, string][] = [
   ['none', 'No proof', 'It goes straight to your approval list'],
   ['check-in', 'I’ll check in person', 'You look, then approve'],
@@ -296,7 +310,7 @@ export function AddTaskFlow() {
   useEffect(() => { if (!teenId && current) setTeenId(current.id) }, [current, teenId])
   const teen = fam.teens.find((t) => t.id === teenId)
   const [step, setStep] = useState(1)
-  const [pack, setPack] = useState<'home' | 'earn'>('home')
+  const [pack, setPack] = useState<keyof typeof PACKS>('home')
   const [t, setT] = useState({ title: '', credits: 10, repeats: 'weekly' as 'none' | 'weekly', proof: 'none' as Proof, due: '', category: 'Home' })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -330,10 +344,11 @@ export function AddTaskFlow() {
           )}
           <label className="fld"><span>Task name</span><input value={t.title} onChange={(e) => setT({ ...t, title: e.target.value })} placeholder="e.g. Wash the dishes" maxLength={80} /></label>
           <div className="lbl" style={{ marginTop: 18 }}>Or start from an idea</div>
-          <Segments label="Ideas" value={pack} onChange={setPack} items={[{ v: 'home', label: 'Home and study' }, { v: 'earn', label: 'Earning' }]} />
+          <Segments label="Ideas" value={pack} onChange={setPack} items={[{ v: 'home', label: 'At home' }, { v: 'ask', label: 'Ask family' }, { v: 'earn', label: 'Earning' }]} />
+          {pack === 'ask' && <p className="hint">Something to talk about at dinner. They write down what they heard.</p>}
           {pack === 'earn' && <p className="hint">First steps to earning outside the family. The credits are for the effort, not for what they make.</p>}
           <div className="tpl" data-tour="templates">
-            {(pack === 'earn' ? EARNING : TEMPLATES).map((x) => (
+            {PACKS[pack].map((x) => (
               <button key={x.title} type="button" aria-pressed={t.title === x.title} onClick={() => setT({ ...t, title: x.title, credits: x.credits, repeats: x.repeats, proof: x.proof, category: x.category })}>
                 <span>{x.title}</span><Coin n={x.credits} />
               </button>

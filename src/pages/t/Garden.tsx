@@ -29,6 +29,7 @@ import { MovedList } from '../../components/Moved'
 import { useMe, useReady } from './common'
 import { SimpleHome } from './Simple'
 import { Pic } from '../../art/Art'
+import { WhyLine } from '../../components/WhyNote'
 import '../../garden/home.css'
 
 /** /teen: the garden, or the plainer home a 16 or 17-year-old chose. /teen/garden is always the garden. */
@@ -204,6 +205,7 @@ function GardenHome({ teen, readOnly }: { teen: TeenLite; readOnly?: boolean }) 
             arrange={arrange} insets={insets} jarHost={jarHost} reactions={readOnly ? undefined : reactions.events} onReacted={reactions.markSeen} factKey={teen.id} compactWx={land ? vp.w < 900 : narrow} weatherExtra={weatherExtra} idPrefix={readOnly ? 'p' : 't'}
             onArrange={setArrange} onLayout={(layout) => void save({ layout })} onFence={(fence) => void save({ fence })} onRename={(name) => void save({ name })}
             onReact={readOnly ? undefined : (id, e) => void react(id, e)}
+            why={(codes) => <WhyLine teenId={teen.id} codes={codes} name={(c) => inv.etfs.find((e) => e.code === c)?.short_name ?? c} />}
             onFund={(code) => nav(readOnly ? `/parent/invest/etf/${code}` : `/teen/money/fund/${code}`)} onLesson={(id) => nav(lessonPath(learning(teenPassed(teen.id, fam.progress), readOnly ? 'all' : teen.learn_level), id, readOnly ? '/parent/learn' : '/teen/learn'))} />
         ) : <div className="th-loading" aria-busy="true"><span className="sr-only">Loading the garden…</span><SlowStart screen="garden" /></div>}
         {error && <p className="err th-err" role="alert">{error}</p>}

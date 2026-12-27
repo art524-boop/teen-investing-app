@@ -30,6 +30,8 @@ export interface TeenLite {
 export interface ParentLesson { module_id: string; parent_id: string; passed_at: string | null }
 /** Something a teen sent their parent to talk about: a lesson in their own words, or a money question. */
 export interface Talk { id: string; teen_id: string; kind: 'explain' | 'question'; ref: string; title: string; body: string | null; created_at: string; seen_at: string | null }
+/** A parent's line about why they chose a fund, for one teen. */
+export interface FundNote { teen_id: string; etf_code: string; parent_id: string | null; body: string; updated_at: string }
 export interface Progress {
   teen_id: string
   module_id: string
@@ -117,6 +119,7 @@ interface FamilyData {
   progress: Progress[]
   parentLessons: ParentLesson[]
   talks: Talk[]
+  fundNotes: FundNote[]
   /** families.module_auto_credit: module credits given automatically on a first pass. */
   autoModuleCredit: boolean
   /** families.lesson_credits: what a first pass gives from now on. */
@@ -138,7 +141,7 @@ const Ctx = createContext<FamilyData | null>(null)
 
 /** How long credits may arrive ahead of the approval they pay for before the app catches up. */
 const PAID_GRACE_MS = 2000
-const TABLES = ['tasks', 'task_submissions', 'task_ideas', 'shoutouts', 'credit_ledger', 'module_progress', 'teens'] as const
+const TABLES = ['tasks', 'task_submissions', 'task_ideas', 'shoutouts', 'credit_ledger', 'module_progress', 'teens', 'talks'] as const
 
 type Table = typeof TABLES[number]
 type Row = Record<string, unknown>
@@ -152,7 +155,7 @@ interface Snapshot {
   general_info_ack_at?: string | null
   teens: TeenLite[]; tasks: Task[]; submissions: Submission[]; ideas: Idea[]; shoutouts: Shoutout[]
   ledger: LedgerRow[]; balances: Record<string, number>; progress: Progress[]
-  parent_lessons?: ParentLesson[]; talks?: Talk[]
+  parent_lessons?: ParentLesson[]; talks?: Talk[]; fund_notes?: FundNote[]
 }
 
 /** Upsert or remove one row from a Realtime change; null when it can't be applied (then refetch). */
@@ -193,6 +196,7 @@ function applyChange(s: State, table: Table, p: RealtimePostgresChangesPayload<R
       const v = patch(s.progress as unknown as Row[], p, same, only(['teen_id', 'module_id', 'attempts', 'best_score', 'last_score', 'passed_at', 'credit_status', 'credit_reason', 'credit_decided_at', 'credits', 'updated_at']))
       return v && { ...s, progress: v as unknown as Progress[] }
     }
+    case 'talks': return null // rare: load the family again
     case 'teens': {
       if (p.eventType !== 'UPDATE') return null // a teen added or removed: refetch
       const v = patch(s.teens as unknown as Row[], p, byId, only(['id', 'nickname', 'age_band', 'avatar', 'username', 'locked_until', 'login_rests_until', 'unlocked_level', 'created_at', 'goal', 'simple_home']))
@@ -210,6 +214,9 @@ function applyChange(s: State, table: Table, p: RealtimePostgresChangesPayload<R
   }
   return null
 }
+
+/** A credit's reason in today's words (rows written before Stage 16 keep the words they were saved with). */
+export const creditWords = (r: string | null | undefined): string => (r ?? '').replace(/^(Module passed|Module): /, 'Lesson: ').replace(/^Level (\d+) milestone approved$/, 'Milestone $1 approved')
 
 export const PROOF_LABEL: Record<Proof, string> = { none: 'No proof', note: 'Note', 'check-in': 'Parent check-in' }
 
@@ -243,7 +250,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
       // app_metadata.demo (set by the demo-login server function).
       isDemo: b.isDemo ?? (!!session?.user.email?.endsWith('@demo.invalid') || session?.user.app_metadata?.demo === true),
       tasks: [], submissions: [],
-      ideas: [], shoutouts: [], ledger: [], balances: {}, progress: [], parentLessons: [], talks: [], autoModuleCredit: true, lessonCredits: 3, sideBySide: false, generalInfoAckAt: null,
+      ideas: [], shoutouts: [], ledger: [], balances: {}, progress: [], parentLessons: [], talks: [], fundNotes: [], autoModuleCredit: true, lessonCredits: 3, sideBySide: false, generalInfoAckAt: null,
     }
   })
   const seenKey = `seenDecisions:${userId}`
@@ -300,6 +307,7 @@ export function FamilyDataProvider({ children }: { children: ReactNode }) {
         progress: d.progress,
         parentLessons: d.parent_lessons ?? [],
         talks: d.talks ?? [],
+        fundNotes: d.fund_notes ?? [],
         autoModuleCredit: d.module_auto_credit ?? true,
         lessonCredits: d.lesson_credits ?? 3,
         sideBySide: !!d.show_side_by_side,

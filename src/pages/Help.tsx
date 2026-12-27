@@ -52,7 +52,7 @@ export default function Help() {
         <li><Link className="row-link" to="/help/ask?about=not_me"><span className="grow"><b>I don’t recognise something</b></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/help/ask?kind=complaint"><span className="grow"><b>Make a complaint</b></span><Icon n="chev" size={18} /></Link></li>
       </ul>
-      {side === 'teen' && <Helplines />}
+      {side === 'teen' ? <Helplines /> : <p className="card soft" id="money-worries"><b>Money worries at home?</b> The National Debt Helpline is free and confidential, on weekdays: <a href="tel:1800007007" className="nowrap">1800 007 007</a>.</p>}
       {me && (
         <div className="help-tour">
           {canResume && <button type="button" className="b pri wide" onClick={() => go(tour!.step, !!tour!.all)} id="resume-tour">Resume tour</button>}

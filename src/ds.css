@@ -471,3 +471,14 @@ html { scroll-padding: 76px 0 150px; }
 .risks { margin: 0; padding: 12px 14px 12px 32px; }
 .risks li + li { margin-top: 8px; }
 .agepick { display: inline-flex; align-items: center; gap: 8px; } .agepick select { min-height: 44px; min-width: 72px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font: inherit; padding: 0 10px; }
+
+/* ---------- why I chose this */
+.whycard { margin-top: 14px; text-align: left; }
+.whycard .h3 { margin: 0 0 8px; }
+.whycard .row { align-items: flex-start; gap: 12px; }
+.whycard .hint { margin: 6px 0 10px; }
+.whytext { margin: 0; flex: 1; font-size: 16px; line-height: 1.4; }
+.whyline { display: flex; gap: 12px; margin: 12px 0; padding: 14px 16px; background: #fff; border-radius: var(--r-m); box-shadow: var(--e1); color: var(--stage); }
+.whyline svg { flex: none; margin-top: 1px; }
+.whyline figcaption { font-size: 14px; font-weight: 600; }
+.whyline blockquote { margin: 2px 0 0; color: var(--ink); font-size: 16.5px; line-height: 1.4; }

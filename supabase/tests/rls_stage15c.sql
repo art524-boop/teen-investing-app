@@ -115,7 +115,7 @@ begin
   insert into public.nominated_accounts (family_id, account_name, bsb, account_last3) values (fa, 'Ann Test', '062000', '123') on conflict do nothing;
   update public.wallets set free_cash = 500 where teen_id = ta;
   perform pg_temp.as_user(cpa);
-  s := pg_temp.says(format('select public.request_withdrawal(%L, 50, ''s15c-key-w1'')', ta));
+  s := pg_temp.says(format('select public.request_withdrawal(%L, 50, ''s15c-key-w1'', ''school'')', ta));
   r := r || pg_temp.res(s like '%paused until%recovery_hold%', 'withdrawals are paused after a recovery · ' || s);
   r := r || pg_temp.res(public.recovery_state() ->> 'hold_until' is not null and public.recovery_state() ->> 'status' = 'none', 'the pause has an end');
   perform pg_temp.as_admin(); update private.money_holds set until = now() - interval '1 minute' where family_id = fa;
@@ -179,7 +179,7 @@ begin
   r := r || pg_temp.res(jsonb_array_length(public.docs_state() -> 'due') = 1 and not (public.account_state() -> 'missing' ? 'documents'), 'the new version is waiting, and set-up still counts as finished');
   s := pg_temp.says(format('select public.invest_now(%L, ''[{"etf_code":"EX07","amount":60}]'', ''s15c-key-i1'')', ta));
   r := r || pg_temp.res(s like '%accept_documents%', 'new investing waits for it · ' || s);
-  s := pg_temp.says(format('select public.request_withdrawal(%L, 20, ''s15c-key-w3'')', ta));
+  s := pg_temp.says(format('select public.request_withdrawal(%L, 20, ''s15c-key-w3'', ''school'')', ta));
   r := r || pg_temp.res(s = 'ran', 'taking money out never does · ' || s);
   perform public.accept_documents(array[(public.docs_state() -> 'due' -> 0 ->> 'id')::uuid]);
   s := pg_temp.says(format('select public.invest_now(%L, ''[{"etf_code":"EX07","amount":60}]'', ''s15c-key-i2'')', ta));

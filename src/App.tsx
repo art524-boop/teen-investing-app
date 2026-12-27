@@ -63,8 +63,6 @@ const ParentTwoStep = screen(() => import('./pages/parent/TwoStep'))
 const ParentForgot = screen(() => import('./pages/parent/Forgot'))
 const ParentReset = screen(() => import('./pages/parent/Reset'))
 const ParentHome = screen(() => import('./pages/p/Home'))
-const ParentIntro = screen(() => import('./pages/Intro').then((m) => ({ default: m.ParentIntro })))
-const TeenIntro = screen(() => import('./pages/Intro').then((m) => ({ default: m.TeenIntro })))
 const Docs = screen(() => import('./pages/p/Account').then((m) => ({ default: m.Docs })))
 const AddTeen = screen(() => import('./pages/parent/AddTeen'))
 const AccountMenu = screen(() => import('./pages/p/Account'))
@@ -147,12 +145,6 @@ function RequireTeen({ children }: { children: ReactNode }) {
  * Signed-in areas share one live copy of the family's data. A screen that is still downloading
  * suspends inside the area (its own Suspense), so the providers and live connections stay put.
  */
-/** Stage 12: first sign-in starts the guided tour on the real screens (TourHost); the old 3-card
- *  intro is no longer shown first (the start cards tell the story). /parent/intro still works. */
-function IntroGate() {
-  return <Outlet />
-}
-
 /**
  * Each screen gets its own loading boundary (keyed by the path). Leaving a screen while its code
  * is still downloading (tap Me, then Back at once) could leave a shared boundary stuck showing
@@ -160,7 +152,7 @@ function IntroGate() {
  */
 function ScreenBoundary() {
   const { pathname } = useLocation()
-  return <Suspense key={pathname} fallback={<Spinner />}><IntroGate /></Suspense>
+  return <Suspense key={pathname} fallback={<Spinner />}><Outlet /></Suspense>
 }
 function ParentArea() {
   return <RequireParent><FamilyDataProvider><InvestProvider><PinGate><TotpGate><ScreenBoundary /><Celebrations /><Suspense fallback={null}><TourHost role="parent" /></Suspense></TotpGate></PinGate></InvestProvider></FamilyDataProvider></RequireParent>
@@ -227,7 +219,7 @@ export default function App() {
           <Route path="/parent/reset" element={<ParentReset />} />
           <Route element={<ParentArea />}>
             <Route path="/parent" element={<ParentHome />} />
-            <Route path="/parent/intro" element={<ParentIntro />} />
+            <Route path="/parent/intro" element={<Navigate to="/parent" replace />} />
             <Route path="/parent/docs" element={<Docs />} />
             <Route path="/parent/approvals" element={<Navigate to="/parent/tasks?s=approve" replace />} />
             <Route path="/parent/tasks" element={<ParentTasks />} />
@@ -285,7 +277,7 @@ export default function App() {
           <Route element={<TeenArea />}>
             <Route path="/teen" element={<Garden />} />
             <Route path="/teen/garden" element={<Garden />} />
-            <Route path="/teen/intro" element={<TeenIntro />} />
+            <Route path="/teen/intro" element={<Navigate to="/teen" replace />} />
             <Route path="/teen/tasks" element={<TeenTasks />} />
             <Route path="/teen/learn" element={<TeenLearn />} />
             <Route path="/teen/learn/course/:n" element={<CoursePage />} />

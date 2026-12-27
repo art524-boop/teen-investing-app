@@ -185,7 +185,7 @@ begin
   r := r || pg_temp.agree(ta, 'part of a fund sold');
   select free_cash into y from public.wallets where teen_id = ta;
   r := r || pg_temp.res(y = w0.free_cash, 'the money isn''t cash yet: it settles first');
-  s := pg_temp.says(format('select public.request_withdrawal(%L, %s, %L)', ta, y + 1, 'wd-00000-1'));
+  s := pg_temp.says(format('select public.request_withdrawal(%L, %s, %L, ''school'')', ta, y + 1, 'wd-00000-1'));
   r := r || pg_temp.res(s like '%free to withdraw%', 'settling money can''t be withdrawn');
   j := public.trade_confirmation(o);
   r := r || pg_temp.res(j ->> 'side' = 'sell' and (j ->> 'amount')::numeric = (q ->> 'gross')::numeric and j ->> 'broker_ref' is null and (j ->> 'settles_on')::date = sd, 'the confirmation says sold, for the same amount, with no stand-in reference');
@@ -284,7 +284,7 @@ begin
 
   -- ------------------------------------------------------------------ withdrawals, bank change, freeze
   perform pg_temp.as_user(cpa);
-  perform public.request_withdrawal(ta, 200, 'wd-00000-2'); perform public.request_withdrawal(ta, 200, 'wd-00000-2');
+  perform public.request_withdrawal(ta, 200, 'wd-00000-2', 'school'); perform public.request_withdrawal(ta, 200, 'wd-00000-2', 'school');
   r := r || pg_temp.agree(ta, 'withdrawal started');
   r := r || pg_temp.res((select count(*) from public.withdrawals where teen_id = ta) = 1, 'a double tap withdraws once');
   perform public.freeze_money_out('not_me');
@@ -297,7 +297,7 @@ begin
   perform pg_temp.as_user(cpa); perform public.unfreeze_money_out();
   perform pg_temp.as_admin(); perform private.payments_tick(); perform private.payments_tick();
   r := r || pg_temp.res((select status from public.withdrawals where teen_id = ta) = 'paid', 'unfrozen: it is paid');
-  perform pg_temp.as_user(cpa); perform public.request_withdrawal(ta, 50.13, 'wd-00000-4');
+  perform pg_temp.as_user(cpa); perform public.request_withdrawal(ta, 50.13, 'wd-00000-4', 'school');
   perform pg_temp.as_admin(); update public.withdrawals set requested_at = now() - interval '2 minutes' where status = 'requested'; perform private.payments_tick(); perform private.payments_tick();
   r := r || pg_temp.agree(ta, 'a withdrawal paid and one returned');
   perform pg_temp.as_user(cold);
@@ -306,7 +306,7 @@ begin
   r := r || pg_temp.res(pg_temp.says(format('select public.request_withdrawal(%L, 10, %L)', ta, 'wd-00000-5')) like '%[bank_hold]', 'after a bank change, withdrawals wait 24 hours');
   perform pg_temp.as_admin(); update public.nominated_accounts set withdraw_from = now() - interval '1 minute', created_at = now() - interval '2 days' where family_id = fa;
   update public.parents set created_at = now() - interval '30 days' where id = pa; insert into public.parent_pins (parent_id, family_id, device_id, pin_hash) values (pa, fa, 'device-0000-0000-0009', 'x');
-  perform pg_temp.as_user(cpa); j := public.request_withdrawal(ta, 1500, 'wd-00000-6');
+  perform pg_temp.as_user(cpa); j := public.request_withdrawal(ta, 1500, 'wd-00000-6', 'school');
   perform pg_temp.as_admin(); update public.withdrawals set requested_at = now() - interval '2 minutes' where status = 'requested'; perform private.payments_tick();
   r := r || pg_temp.res(j ->> 'hold' = 'check' and (select status from public.withdrawals where id = (j ->> 'id')::uuid) = 'requested' and (select count(*) from private.flags where family_id = fa and kind = 'new_phone_new_bank_large') = 1, 'new phone, new bank account and a large withdrawal: it waits for a person');
   perform pg_temp.as_user(cta); r := r || pg_temp.res(pg_temp.refused('select 1 from private.flags') and (select count(*) from public.money_freezes) = 0, 'flags and freezes are never shown to the teen');
@@ -400,7 +400,7 @@ begin
   perform pg_temp.at(pg_temp.business_day(d2 + 25), '11:00'); perform private.ensure_prices(); perform private.settle_tick();
   update public.nominated_accounts set changed_at = null, created_at = now() - interval '30 days' where family_id = fa;
   select * into w from public.wallets where teen_id = ta;
-  perform pg_temp.as_user(cpa); perform public.request_withdrawal(ta, w.free_cash, 'wd-00000-9');
+  perform pg_temp.as_user(cpa); perform public.request_withdrawal(ta, w.free_cash, 'wd-00000-9', 'school');
   perform pg_temp.as_admin(); update public.withdrawals set requested_at = now() - interval '2 minutes' where status = 'requested'; perform private.payments_tick(); perform private.payments_tick();
   r := r || pg_temp.agree(ta, 'everything sold and withdrawn');
   perform pg_temp.as_user(cpa); j := public.confirm_closing(ta);

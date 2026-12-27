@@ -138,9 +138,9 @@ const fail = await rpc(pa, 'request_deposit', { p_teen: teenId, p_amount: 20.13,
 check(fail.body?.status === 'failed' && Number(fail.body.free_cash) === 300, 'a declined PayTo (test amount ending .13) adds nothing')
 const bt = await rpc(pa, 'request_deposit', { p_teen: teenId, p_amount: 75, p_method: 'bank_transfer', p_idempotency_key: key() })
 check(bt.body?.status === 'requested' && /^TI/.test(bt.body.reference ?? ''), 'bank transfer $75: requested, with a reference')
-const wd = await rpc(pa, 'request_withdrawal', { p_teen: teenId, p_amount: 40, p_idempotency_key: key() })
+const wd = await rpc(pa, 'request_withdrawal', { p_teen: teenId, p_amount: 40, p_idempotency_key: key(), p_purpose: 'school' })
 check(wd.status === 200 && wd.body.status === 'requested' && wd.body.account_last3 === '678', 'withdraw $40: requested to the account ending 678', JSON.stringify(wd.body))
-const over = await rpc(pa, 'request_withdrawal', { p_teen: teenId, p_amount: 1e6, p_idempotency_key: key() })
+const over = await rpc(pa, 'request_withdrawal', { p_teen: teenId, p_amount: 1e6, p_idempotency_key: key(), p_purpose: 'school' })
 check(over.status === 400 && /cash account has/i.test(over.body?.message ?? ''), 'withdrawing more than the free cash is refused')
 if (!QUICK) {
   let dep, w
