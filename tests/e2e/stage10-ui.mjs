@@ -285,6 +285,8 @@ try {
   await axe(t, 'lesson result')
   check(coveredMidLesson === 0 && !(await t.locator('.reward[role=dialog]').isVisible().catch(() => false)), 'no reward pop-up covers the lesson or its result', `${coveredMidLesson} screens covered`)
   await t.locator('#lsn-close').click()
+  check(await seen(t.getByRole('heading', { name: 'Money foundations' })), 'closing the lesson leads back to its course')
+  await t.goto(`${APP}/teen/learn`)
   await t.locator('#learn-next').waitFor()
   if (!badgeSeen) {
     const late = await t.locator('.reward.k-badge').first().waitFor({ timeout: 8000 }).then(() => true, () => false)

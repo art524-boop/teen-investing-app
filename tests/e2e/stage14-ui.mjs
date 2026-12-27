@@ -275,7 +275,7 @@ await p.goto(`${APP}/parent`)
 const skip = p.getByRole('button', { name: 'Skip the list and show Home' })
 if (await seen(skip, 8000)) await skip.click()
 await p.goto(`${APP}/parent/invest`)
-check(await seen(p.getByText('Cash account', { exact: true }).first(), 15000), 'Invest: it is called the cash account')
+check(await seen(p.locator('.walletchip', { hasText: 'Cash account' }), 15000), 'Invest: it is called the cash account')
 await shot(p, 'home-cash-chip')
 
 // ---- an order (waits outside market hours) with the $0 fee line

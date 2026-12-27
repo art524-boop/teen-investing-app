@@ -347,9 +347,9 @@ for (const [w, h] of SIZES) {
 
 // ------------------------------------------------------------------ 5. Part G: Add money everywhere, cancel confirm, no limit
 {
-  const { ctx, page } = await open(parent, 390, 844, '/parent')
-  await page.getByRole('button', { name: 'Add money' }).click()
-  check(await seen(page.getByRole('group', { name: 'Keypad' }), 15000) && await page.getByRole('group', { name: 'Quick amounts' }).count() === 0, 'Home → Add money: keypad sheet, no preset amounts')
+  const { ctx, page } = await open(parent, 390, 844, '/parent/invest/money')
+  await page.locator('#money-add').click()
+  check(await seen(page.getByRole('group', { name: 'Keypad' }), 15000) && await page.getByRole('group', { name: 'Quick amounts' }).count() === 0, 'Money in and out → Add money: keypad sheet, no preset amounts')
   const pad = page.getByRole('group', { name: 'Keypad' })
   for (const k of ['7', '5', '0', '0', '0', '0']) await pad.getByRole('button', { name: k, exact: true }).click()
   check(await seen(page.getByText(/Cash account now/)), 'live "Cash account now"')

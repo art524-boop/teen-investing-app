@@ -92,8 +92,8 @@ check(await seen(t.locator('a#step-c2-share')), 'and its first lesson can be ope
 await t.goto(`${APP}/teen/learn`)
 await t.locator('#still-go').click()
 for (let i = 0; i < 3; i++) {
-  await t.locator('#recall-num, .opts .opt').first().waitFor()
-  if (await t.locator('#recall-num').count()) { await t.locator('#recall-num').fill('1'); await t.getByRole('button', { name: 'Check', exact: true }).click() } else await t.locator('.opts .opt').first().click()
+  await t.locator('#recall-num, .quiz .qopt').first().waitFor()
+  if (await t.locator('#recall-num').count()) { await t.locator('#recall-num').fill('1'); await t.getByRole('button', { name: 'Check', exact: true }).click() } else await t.locator('.quiz .qopt').first().click()
   await t.locator('#still-next').click()
 }
 check(await seen(t.locator('#still-done')) && credits() === 9, '"Still got it?": three questions, a result, no credits either way')
