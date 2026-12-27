@@ -102,6 +102,16 @@ begin
   values (v_parent, ''c1-where'', v_family, 1, 9, private.demo_at(16, time ''20:15''), private.demo_at(16, time ''20:15''));
   insert into public.fund_notes (teen_id, etf_code, family_id, parent_id, body, updated_at)
   values (v_teen, ''EX07'', v_family, v_parent, ''It holds companies from lots of countries, so it doesn’t lean on just one.'', private.demo_at(25, time ''18:00''));
+'),
+    ('private.demo_story(uuid, uuid, uuid)', '  -- Alex leaves a note in Jamie''s garden
+', '  -- What the two bells show
+  insert into public.notifications (user_id, family_id, kind, grp, title, body, url, created_at, read_at) values
+    (v_teen, v_family, ''planted'', ''family'', ''Money planted 🌱'', ''Alex planted $200 in your garden.'', ''/teen'', private.demo_at(25, time ''11:01''), private.demo_at(25, time ''16:20'')),
+    (v_parent, v_family, ''deposit'', ''money'', ''Money has arrived'', ''Your payment for Jamie is in the cash account.'', ''/parent/invest/money'', private.demo_at(7, time ''09:00''), private.demo_at(7, time ''12:10'')),
+    (v_teen, v_family, ''approved'', ''family'', ''Task approved'', ''“Mow the lawn” approved: +10 credits.'', ''/teen/tasks?s=done'', private.demo_at(2, time ''19:15''), private.demo_at(2, time ''19:40'')),
+    (v_parent, v_family, ''task_done'', ''family'', ''Task done'', ''Jamie marked “Read for 30 minutes, four times” as done.'', ''/parent/tasks?s=approve'', private.demo_at(1, time ''18:30''), null);
+
+  -- Alex leaves a note in Jamie''s garden
 ')
   ) x(fn, a, b) loop
     v := pg_get_functiondef(f.fn::regprocedure);

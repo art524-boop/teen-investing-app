@@ -51,7 +51,7 @@ export default function ParentLearn() {
             <p className="kick">{teen.nickname}’s next lesson</p>
             <h2 id="next-h">{next.title}</h2>
             <p>{next.blurb}.{mine ? ' You’ve done this one.' : ` Guess before ${teen.nickname} does.`}</p>
-            <Link className="go" id="learn-next" to={`/parent/learn/l/${next.id}`}>{mine ? 'Do it again' : `Do the same lesson, ${next.minutes} minutes`}</Link>
+            <Link className="go" id="learn-next" to={`/parent/learn/l/${next.id}`}>{mine ? 'Do it again' : `Do the same lesson, ${next.minutes} min`}</Link>
           </section>
         ) : <section className="nextcard"><p className="kick">All six courses</p><h2>{teen.nickname} has finished every one</h2><p>Ask for the hardest question in the last course.</p></section>}
         {talks.length > 0 && <TalkList talks={talks} name={teen.nickname} />}
@@ -99,7 +99,7 @@ function Guides() {
   return (
     <>
       <h2 className="sec">Short guides for parents</h2>
-      <ul className="rows card" id="guides">{GUIDES.map((g) => <li key={g.id}><Link className="row-link" to={`/parent/learn/guide/${g.id}`}><span className="grow"><b className="norm">{g.title}</b><span className="muted one">{minutes(g)} minutes</span></span><Icon n="chev" size={18} /></Link></li>)}</ul>
+      <ul className="rows card" id="guides">{GUIDES.map((g) => <li key={g.id}><Link className="row-link" to={`/parent/learn/guide/${g.id}`}><span className="grow"><b className="norm">{g.title}</b><span className="muted one">{minutes(g)} {minutes(g) === 1 ? 'minute' : 'minutes'}</span></span><Icon n="chev" size={18} /></Link></li>)}</ul>
     </>
   )
 }

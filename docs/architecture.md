@@ -57,6 +57,8 @@ is in `private.job_health`.
 |---|---|---|
 | Family and logins | `families`, `parents`, `teens`, `invites`, `parent_pins`, `private.teen_devices` | Until the family is deleted |
 | Learning and tasks | `tasks`, `task_submissions`, `task_ideas`, `shoutouts`, `credit_ledger`, `module_*` | Until the family is deleted |
+| Courses | `modules` (six courses beside the old lessons), `questions`, `question_answers` (never sent to a phone), `private.quiz_runs`, `private.quiz_seen`, `parent_lessons`, `talks`, `fund_notes` | Until the family is deleted |
+| Safety messages | `private.safety_cases`, `private.safety_notes` | Kept, also after the family's data is deleted |
 | Money | `wallets`, `plans`, `orders`, `order_lines`, `milestones`, `deposits`, `withdrawals` | Until the family is deleted |
 | Account opening | `parent_legal`, `teen_legal`, `identity_checks`, `nominated_accounts`, `document_acceptances` | Server-only tables; never a tax file number or a full bank account number |
 | Record of actions | `audit_log` | See below |
@@ -126,6 +128,7 @@ these rules.
 | Supabase function secrets | `TEEN_PIN_SECRET`, `PARENT_PIN_SECRET` | Set only by Yesh |
 | Supabase function secrets | `PROVIDER_<KIND>_WEBHOOK_SECRET` (and `_OLD` while one is being changed) | One per provider, 32 characters or more. None set: every provider message is refused |
 | Supabase function settings | `APP_SITE`, `APP_ORIGINS` | The live address and any other address allowed to call the functions |
+| `public.app_settings` | `ask_details` (0: real families aren't asked for names, birth dates, an address or a bank account), `keep_records_years`, `keep_staff_log_years` | What is asked for and how long it is kept |
 | `public.app_settings` | `min_per_etf`, `demo_enabled`, `signup_requires_code`, `deposits_only`, `error_days`, sign-in limits | Numbers the app or server reads |
 | `private.app_config` | `functions_url` | Where the database sends its push request. Empty: it does nothing |
 | `app.config.json` | App name | One place for the name |
@@ -141,5 +144,9 @@ The names on screen today, for anyone comparing with the first design.
 | Approval log | Activity |
 | Practice wallet | Cash account |
 | My investments | Money |
-| Journey | Me (levels, badges, credits history) |
+| Journey | Me (milestones, badges, credits history) |
+| Level 2 | Milestone 2 |
+| Topic, module | Course, lesson |
+| Quiz | The check |
+| Buy ETFs, extras | Invest now |
 | Family settings | Account menu, Family settings |

@@ -183,7 +183,7 @@ a.row-link.card:hover { background: #fbfdfb; }
 .me-rows .row-link .grow .one, .me-rows .row-static .small { font-size: 13px; }
 .me-head { gap: 16px; margin-bottom: 16px; }
 .me-head .name { font-size: 22px; }
-.me-head .muted { font-size: 14px; }
+.me-head .muted { font-size: 14px; white-space: normal; }
 .me-bar { height: 10px; border-radius: 5px; background: #efe2bd; margin-top: 6px; }
 .me-bar > span { border-radius: 5px; background: linear-gradient(90deg, #ffc83d, #f0ab1c); }
 .me-tile { padding: 12px; border-radius: 16px; }
@@ -328,6 +328,13 @@ html { scroll-padding: 76px 0 150px; }
 .facts.three { grid-template-columns: 1fr 1fr 1fr; margin: 4px 0 6px; padding: 12px 0; border-block: 1px solid var(--line); }
 .facts.three .risk { margin-top: 4px; }
 .risk-line { display: flex; align-items: center; white-space: nowrap; }
+@media (max-width: 359px) {
+  .risk-line .risk { display: none; }
+  .muted.clamp2 { -webkit-line-clamp: 4; }
+  .filters { flex-wrap: wrap; gap: 8px 16px; }
+  .filters .sortsel > span { flex: none; }
+  .acts .b { padding: 0 8px; gap: 4px; white-space: nowrap; }
+}
 .cashline { margin: 0 0 10px; }
 .row.listhead { align-items: center; margin-bottom: 8px; }
 .listhead .sec { margin: 0; }

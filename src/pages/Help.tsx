@@ -26,6 +26,21 @@ const QA: [string, string][] = [
   ['How do I delete everything?', 'Account → Family settings → Delete our family\'s data. You\'ll need your password and an authenticator code.' + (LICENSED ? ' If you ever added money, the money records and who they belong to are locked away for 7 years, the time financial businesses are generally asked to keep records.' : ' Everything about your family is deleted, including the example money. We keep only a note with a random number, the date and how many teens there were, plus any complaint you made.')],
 ]
 
+/** The same kind of list for a teen, in their words. */
+const TEEN_QA: [string, string][] = [
+  ['Whose money is it?', `Yours. Your parent looks after the account until you’re 18, and money can only be taken out for you.${LICENSED ? '' : ' Prices are examples, and no real money moves yet.'}`],
+  ['How do I earn credits?', 'Finish a task and have it approved, send a shout-out your parent rewards, or pass a lesson for the first time. “Not yet” never costs you anything: read the reason and send it again.'],
+  ['What happens when I reach a milestone?', 'Your parent approves it. Then the milestone amount is invested from the cash account, and you see it in your garden and under Money.'],
+  ['Why can’t I choose the funds?', 'Your parent is responsible for the account until you’re 18, so they choose. You can see every fund you hold, what it costs, and why it was chosen if they wrote it down.'],
+  ['What if the value goes down?', 'Prices move every trading day and some years fall. A fund may not recover. “Why it moved” under Money shows what changed. Your plants never shrink: they show time and money put in, not the price.'],
+  ['Can I take money out?', 'Your parent does that, and says what it’s for. It has to be for you. Ask them.'],
+  ['What happens when I turn 18?', 'The account is yours to take over. You set up your own login and move it into your own name. You don’t need anyone’s approval, and nothing is sold.'],
+  ['What can my parent see?', 'Your tasks, lessons, credits and investments. They can’t see your PIN or what you write to us from Help. The full list is under Me, “What your parent can see”.'],
+  ['I forgot my PIN or username.', 'Ask your parent. They can see your username and set a new PIN in Account, Family settings. After 5 wrong tries the log-in locks for 15 minutes.'],
+  ['I lost my phone.', 'Tell your parent straight away. They can log that phone out and give you a new PIN.'],
+  ['Can you delete what you know about me?', 'You can ask us to show, fix or delete it. Tap “Get help” above. You don’t have to ask your parent first.'],
+]
+
 const ANCHOR: Record<string, string> = { 'I forgot my password.': 'forgot-password', 'I lost a phone.': 'lost-phone', 'I lost my authenticator app.': 'lost-authenticator' }
 
 /** Help: the tour again (or resume it), the glossary, and a short FAQ. */
@@ -60,7 +75,8 @@ export default function Help() {
         </div>
       )}
       <button type="button" className="b wide" onClick={() => setWords(true)} style={{ margin: '8px 0 12px' }} id="open-glossary">Words to know (glossary)</button>
-      {QA.map(([q, a]) => (
+      {me && <ul className="rows card"><li><Link className="row-link" to={`${home}/learn/ask`} id="help-ask-money"><span className="grow"><b>Money questions</b><span className="muted" style={{ display: 'block' }}>Shares, funds, tax and what a fall means</span></span><Icon n="chev" size={18} /></Link></li></ul>}
+      {(side === 'teen' ? TEEN_QA : QA).map(([q, a]) => (
         <details className="card" key={q} id={ANCHOR[q]} open={ANCHOR[q] && window.location.hash === `#${ANCHOR[q]}` ? true : undefined}>
           <summary><b>{q}</b></summary>
           <p style={{ marginBottom: 0 }}>{a}</p>

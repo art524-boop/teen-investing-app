@@ -84,3 +84,9 @@ The longer Stage 15 drafts (`stage15_legal_drafts.sql`) are **not** published. T
 - Look at Owner, Today the next two mornings. Turn the nightly fixer on again.
 - Before the first real family: a named person for safety messages and a backup, two different adults, and a review of the money parts with a licensed partner.
 
+## Proof
+Tried on the local copy on 27 December 2026.
+
+- **0.11.0 on the new database.** The version that is live now (commit `302803b`) was built as it is and run against a database with 077 to 082. Fifteen of its own browser suites passed, 913 checks with no fail: sign-up, both log-ins, the private demo, tasks and approvals, milestones, the three ways to invest, orders, deposits and withdrawals, lessons, the garden game and the public pages. One line in the test set-up was changed: a withdrawal now has to say what it's for. The app already asks.
+- **Going back.** So the old deploy can be published again at any point, with the new database underneath.
+- **The legal pages.** `stage16_legal.sql` and then `stage16_legal_undo.sql` were run in a transaction that was rolled back. Each did what it says, and nothing was deleted.

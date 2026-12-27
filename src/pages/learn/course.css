@@ -4,7 +4,7 @@
 .nextcard p { margin: 0; color: #cfe3d8; }
 .nextcard .kick { color: var(--sun); font-size: 14px; font-weight: 500; }
 .nextcard .soft { font-size: 14px; margin-top: 8px; }
-.nextcard .go { display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 16px; border-radius: 14px; background: var(--sun); color: #2e2300; font-weight: 600; font-size: 17px; text-decoration: none; }
+.nextcard .go { display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 16px; padding: 6px 12px; text-align: center; text-wrap: balance; line-height: 1.25; border-radius: 14px; background: var(--sun); color: #2e2300; font-weight: 600; font-size: 17px; text-decoration: none; }
 .nextcard .go:hover { background: #ffd566; }
 .nextcard :focus-visible { outline-color: #9ad2ff; }
 .card.still { display: flex; align-items: center; gap: 14px; }
@@ -19,7 +19,7 @@
 .courses b { font-weight: 600; line-height: 1.3; }
 .courses .muted { font-size: 14px; line-height: 1.4; }
 .courses .cn { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 600; background: var(--teen-soft); color: var(--ink); }
-.parent .courses .cn { background: var(--soft); }
+.parent .courses .cn { background: var(--soft); box-shadow: inset 0 0 0 1.5px var(--line); }
 .courses .now .cn { background: var(--sun); }
 .courses .done .cn { background: var(--leaf-ink); color: #fff; }
 .courses .shut .cn { color: var(--muted); }

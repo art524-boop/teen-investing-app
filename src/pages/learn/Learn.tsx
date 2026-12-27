@@ -25,7 +25,7 @@ const ICON: Record<Kind, string> = {
 }
 const numberWord = (n: number) => ['no', 'one', 'two', 'three', 'four', 'five', 'six'][n] ?? String(n)
 /** "11 minutes, 3 credits when you pass" */
-export const stepLine = (s: Step, credits: number, me: Pick<Learner, 'side'>) => `${s.minutes} minutes${me.side === 'teen' ? (s.kind === 'scenario' ? ', no score' : `, ${plural(credits, 'credit')} when you pass`) : ''}`
+export const stepLine = (s: Step, credits: number, me: Pick<Learner, 'side'>) => `${s.minutes} minutes${me.side === 'teen' ? (s.kind === 'scenario' ? ', no score' : `, ${plural(credits, 'credit').replace(' ', '\u00a0')} when you pass`) : ''}`
 
 /** The next lesson, in the one dark card on the screen. */
 export function NextCard({ me, label, cta, children }: { me: Learner; label: string; cta?: string; children?: ReactNode }) {
@@ -233,7 +233,7 @@ export function QuestionPage() {
     <Flow side={me.side} title={x.q} onBack={back}>
       <section className="card answer" id="answer">{x.a.map((p) => <p key={p}>{p}</p>)}
         <Link className="b wide" to={open ? `${me.base}/l/${lesson.id}` : `${me.base}/course/${lesson.course}`} id="ask-lesson">Lesson: {lesson.title}</Link>
-        {!open && <p className="hint">It’s in course {lesson.course}, which isn’t open yet.</p>}
+        {!open && <p className="hint" style={{ margin: '8px 0 0' }}>It’s in course {lesson.course}, which isn’t open yet.</p>}
       </section>
       {x.cant && <section className="card cant" id="cant"><h2>What we can’t tell you</h2><p>{x.cant}</p></section>}
       {me.side === 'teen' && <SendQuestion me={me} title={x.q} id={x.id} />}
