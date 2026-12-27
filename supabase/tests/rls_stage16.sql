@@ -145,3 +145,100 @@ begin
   return query select unnest(r);
 end $$;
 select * from pg_temp.run_details();
+
+-- ------------------------------------------------------------------ 080: the six courses
+-- Answer a drawn check: `p_wrong` questions wrong, the rest right. `p_hard` false: every stretch question is one of them.
+create or replace function pg_temp.fill(p_teen uuid, p_lesson text, p_wrong integer, p_spare_hard boolean default true) returns void language plpgsql as $$
+begin
+  update private.quiz_runs r set checked = (
+    select jsonb_object_agg(q.id, case when x.n <= p_wrong then case when q.unit is null then q.options[1 + (a.correct_index + 1) % array_length(q.options, 1)] else (a.num * 3 + 999)::text end
+                                       else case when q.unit is null then q.options[a.correct_index + 1] else a.num::text end end)
+      from (select id, row_number() over (order by case when p_spare_hard then level else -level end, id) n from public.questions where id = any (r.questions)) x
+      join public.questions q on q.id = x.id join public.question_answers a on a.question_id = q.id)
+   where r.teen_id = p_teen and r.module_id = p_lesson;
+end $$;
+create or replace function pg_temp.run_courses() returns setof text language plpgsql as $$
+declare r text[] := '{}'; a jsonb := pg_temp.family('coura', true); b jsonb := pg_temp.family('courb', true); j jsonb; k jsonb; t uuid := (a ->> 't')::uuid; q text; ans text; v text; n integer; m record;
+begin
+  perform pg_temp.as_admin(); perform set_config('app.now', '', true);
+  r := r || pg_temp.res((select count(*) from public.modules where course is not null) = 48 and (select count(*) from public.modules where kind = 'case') = 6 and (select count(*) from public.modules where kind = 'scenario') = 12
+     and not exists (select 1 from public.questions x left join public.question_answers y on y.question_id = x.id where y.question_id is null)
+     and not exists (select 1 from public.modules mo where mo.mix is not null and cardinality(private.draw_lesson(null, mo.id)) <> 10)
+     and not exists (select 1 from public.modules mo where mo.kind = 'case' and cardinality(private.draw_lesson(null, mo.id)) <> 6), 'six courses: 30 lessons of ten questions, 6 cases of six, 12 scenarios');
+  perform pg_temp.as_user(a -> 'teen');
+  r := r || pg_temp.res((select count(*) from jsonb_array_elements(public.reference_data() -> 'modules')) = 12, 'the app that is live now still gets its twelve modules');
+  j := public.lesson_start('c1-curve');
+  r := r || pg_temp.res(jsonb_array_length(j -> 'questions') = 10 and j::text not like '%correct%' and j::text not like '%tol%' and j -> 'checked' = '{}' and pg_temp.refused('select 1 from public.question_answers'), 'a check gives ten questions and no answers');
+  r := r || pg_temp.res((public.lesson_start('c1-curve') -> 'questions' -> 0 ->> 'id') = (j -> 'questions' -> 0 ->> 'id'), 'coming back carries on with the same questions');
+  r := r || pg_temp.res(pg_temp.says('select public.lesson_start(''c2-share'')') like '%opens when you finish the one before%' and pg_temp.refused('select public.scenario_played(''c4-calm'')'), 'the second course is closed until the first is finished');
+  r := r || pg_temp.res(pg_temp.says('select public.lesson_finish(''c1-curve'')') like '%Answer every question first%', 'a check can''t be finished half way');
+  q := (select e ->> 'id' from jsonb_array_elements(j -> 'questions') e where e ->> 'unit' is null limit 1); ans := (select e -> 'options' ->> 0 from jsonb_array_elements(j -> 'questions') e where e ->> 'id' = q);
+  k := public.lesson_check('c1-curve', q, ans); v := (select e -> 'options' ->> 1 from jsonb_array_elements(j -> 'questions') e where e ->> 'id' = q);
+  r := r || pg_temp.res(public.lesson_check('c1-curve', q, v) = k and length(k ->> 'why') > 5, 'the first answer is the one that counts');
+  r := r || pg_temp.res(pg_temp.refused('select public.lesson_check(''c1-curve'', ''c1-debt-1'', ''x'')') and pg_temp.refused(format('select public.submit_quiz(%L, ''{}'')', 'c1-curve')), 'a question from another lesson, or the old call, is refused');
+  perform pg_temp.as_admin();
+  r := r || pg_temp.res((select bool_and(z.is_right) from public.questions x join public.question_answers y on y.question_id = x.id cross join lateral private.mark_answer(x.id, case when x.unit is null then x.options[y.correct_index + 1] when x.unit = '$' then '$' || to_char(y.num, 'FM999,999,990.00') else y.num || ' ' || x.unit end) z where x.module_id like 'c%-%'), 'every right answer is marked right, however the number is typed');
+  r := r || pg_temp.res(pg_temp.says('select * from private.mark_answer(''c1-curve-2'', ''lots'')') like '%Type a number%' and (select not z.is_right and z.answer = '$520' from private.mark_answer('c1-curve-2', '20') z), 'words aren''t a number, and a wrong number is told the right one');
+
+  perform pg_temp.fill(t, 'c1-curve', 3); perform pg_temp.as_user(a -> 'teen'); j := public.lesson_finish('c1-curve');
+  r := r || pg_temp.res(not (j ->> 'passed')::boolean and (j ->> 'score')::integer = 7 and j ->> 'credit_status' = 'none', '7 of 10 is not a pass and costs nothing');
+  r := r || pg_temp.res(public.lesson_finish('c1-curve') = j, 'a second tap gets the same result');
+  perform public.lesson_start('c1-curve'); perform pg_temp.as_admin(); perform pg_temp.fill(t, 'c1-curve', 2, false); perform pg_temp.as_user(a -> 'teen'); j := public.lesson_finish('c1-curve');
+  r := r || pg_temp.res((j ->> 'score')::integer = 8 and (j ->> 'hard')::integer = 0 and not (j ->> 'passed')::boolean, '8 of 10 needs one of the harder questions');
+  perform public.lesson_start('c1-curve'); perform pg_temp.as_admin(); perform pg_temp.fill(t, 'c1-curve', 2); perform pg_temp.as_user(a -> 'teen'); j := public.lesson_finish('c1-curve');
+  r := r || pg_temp.res((j ->> 'passed')::boolean and (j ->> 'first_pass')::boolean and (select sum(change) from public.credit_ledger) = (select lesson_credits from public.families) or j ->> 'credit_status' = 'pending', 'a pass gives the family''s lesson credits, or asks the parent');
+  n := coalesce((select sum(change) from public.credit_ledger), 0);
+  perform public.lesson_start('c1-curve'); perform pg_temp.as_admin(); perform pg_temp.fill(t, 'c1-curve', 0); perform pg_temp.as_user(a -> 'teen'); j := public.lesson_finish('c1-curve');
+  r := r || pg_temp.res((j ->> 'score')::integer = 10 and not (j ->> 'first_pass')::boolean and coalesce((select sum(change) from public.credit_ledger), 0) = n, 'passing again gives nothing more');
+  perform public.scenario_played('c1-firstpay');
+  r := r || pg_temp.res(coalesce((select sum(change) from public.credit_ledger), 0) = n and pg_temp.refused('select public.lesson_start(''c1-firstpay'')') and pg_temp.refused('select public.scenario_played(''c1-curve'')'), 'a scenario has no check and no credits');
+
+  perform pg_temp.as_admin();
+  for m in select id, kind from public.modules where course = 1 and kind <> 'scenario' and id <> 'c1-curve' order by kind desc loop
+    r := r || case when private.course_open(t, 2) then array[pg_temp.res(false, 'course 2 opened early')] else '{}' end;
+    perform pg_temp.as_user(a -> 'teen'); perform public.lesson_start(m.id); perform pg_temp.as_admin(); perform pg_temp.fill(t, m.id, 1); perform pg_temp.as_user(a -> 'teen'); j := public.lesson_finish(m.id); perform pg_temp.as_admin();
+  end loop;
+  r := r || pg_temp.res((j ->> 'course_done')::boolean and private.course_open(t, 2) and not private.course_open(t, 3), 'finishing the lessons and the case opens the next course, with no milestone and no money');
+  perform pg_temp.as_user(a -> 'teen'); k := public.garden_state(t); perform pg_temp.as_admin();
+  r := r || pg_temp.res('birdbath' = any (private.garden_unlocks(t)) and k -> 'features' = '[1]' and private.teen_badges(t, private.syd_today()) ? 'cert', 'a finished course adds its garden feature and badge');
+  r := r || pg_temp.res((select (e ->> 'lessons')::integer from jsonb_array_elements(private.weekly_data((a ->> 'f')::uuid, now() - interval '1 day', now() + interval '1 day') -> 'teens') e) = 6, 'the weekly summary counts lessons, not scenarios');
+
+  -- nothing that was open closes
+  insert into public.milestones (teen_id, family_id, level, credits_total, amount, reached_at, approved_at) values ((b ->> 't')::uuid, (b ->> 'f')::uuid, 1, 100, 100, now() - interval '9 days', now() - interval '8 days');
+  update public.teens set unlocked_level = 1 where id = (b ->> 't')::uuid; update public.app_settings set value = extract(epoch from now() - interval '1 day') where key = 'courses_since';
+  r := r || pg_temp.res(private.course_open((b ->> 't')::uuid, 2) and not private.course_open((b ->> 't')::uuid, 3), 'a course opened by an earlier milestone stays open');
+  update public.app_settings set value = extract(epoch from now() - interval '20 days') where key = 'courses_since';
+  r := r || pg_temp.res(not private.course_open((b ->> 't')::uuid, 2), 'a later milestone doesn''t open one');
+  insert into public.module_progress (teen_id, module_id, passed_at) select (b ->> 't')::uuid, id, now() from public.modules where topic_id = 1 and course is null;
+  r := r || pg_temp.res(private.course_open((b ->> 't')::uuid, 2), 'finishing the old lessons of a topic still counts');
+
+  -- parents
+  perform pg_temp.as_user(a -> 'parent'); j := public.lesson_start('c6-worth');
+  r := r || pg_temp.res(jsonb_array_length(j -> 'questions') = 10, 'a parent can take any lesson');
+  select jsonb_object_agg(e ->> 'id', case when e ->> 'unit' is null then e -> 'options' ->> 0 else '1' end) into k from jsonb_array_elements(j -> 'questions') e;
+  j := public.lesson_finish('c6-worth', k);
+  r := r || pg_temp.res((j ->> 'credits')::integer = 0 and (select count(*) from public.parent_lessons) = 1 and pg_temp.refused('select best_score from public.parent_lessons') and pg_temp.refused('update public.parent_lessons set passed_at = now()'), 'a parent''s result is kept, earns nothing and can''t be written by hand');
+  r := r || pg_temp.res(pg_temp.says('select public.lesson_finish(''c6-worth'', ''{}'')') like '%Answer every question first%', 'a parent answers every question too');
+  perform pg_temp.as_user(b -> 'parent');
+  r := r || pg_temp.res((select count(*) from public.parent_lessons) = 0, 'another family sees none of it');
+
+  -- still got it?
+  perform pg_temp.as_user(a -> 'teen'); j := public.recall_start(); q := j -> 0 ->> 'id';
+  r := r || pg_temp.res(jsonb_array_length(j) = 3 and not exists (select 1 from jsonb_array_elements(j) e where e ->> 'id' not like 'c1-%') and public.recall_check(q, coalesce(j -> 0 -> 'options' ->> 0, '1')) ->> 'lesson' like 'c1-%' and pg_temp.refused('select public.recall_check(''c2-share-1'', ''x'')'), 'three questions from lessons already passed');
+
+  -- talking about it
+  j := public.send_talk('explain', 'c1-curve', null, 'Growth earns its own growth, so the start matters.');
+  r := r || pg_temp.res(j ->> 'title' = 'The curve nobody guesses' and pg_temp.refused('select public.send_talk(''explain'', ''c2-share'', null, ''x'')') and pg_temp.refused('insert into public.talks (family_id, teen_id, kind, ref, title) select family_id, id, ''question'', ''x'', ''x'' from public.teens'), 'a teen can explain a lesson they passed, not one they haven''t');
+  perform public.send_talk('question', 'crash', 'What happens when you sell after a fall?');
+  perform pg_temp.as_user(b -> 'parent'); r := r || pg_temp.res((select count(*) from public.talks) = 0, 'another family sees no talks');
+  perform pg_temp.as_user(b -> 'teen'); r := r || pg_temp.res((select count(*) from public.talks) = 0, 'nor does another teen');
+  perform public.talk_seen(gen_random_uuid()) from (select 1) z where false;
+  perform pg_temp.as_user(a -> 'parent'); j := public.family_snapshot();
+  perform public.talk_seen((j -> 'talks' -> 0 ->> 'id')::uuid);
+  r := r || pg_temp.res(jsonb_array_length(j -> 'talks') = 2 and jsonb_array_length(j -> 'parent_lessons') = 1 and j -> 'teens' -> 0 ->> 'learn_level' = '0' and (select count(*) from public.talks where seen_at is not null) = 1 and pg_temp.refused('select public.send_talk(''question'', ''x'', ''x'')'), 'the parent gets both, and can mark one as read');
+  perform set_config('role', 'anon', true); perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  r := r || pg_temp.res(pg_temp.refused('select public.lesson_start(''c1-curve'')') and pg_temp.refused('select 1 from public.talks') and pg_temp.refused('select 1 from public.parent_lessons'), 'nobody without a log-in can use any of it');
+  perform pg_temp.as_admin();
+  return query select unnest(r);
+end $$;
+select * from pg_temp.run_courses();
