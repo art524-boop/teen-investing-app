@@ -8,7 +8,7 @@ import { useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { money, sydDate, whole } from '../../lib/invest'
 import { useGarden } from '../../lib/gardenData'
-import { plural, teenLevel, weekStats } from '../../lib/stats'
+import { lastWeek, plural, sydDay, sydWeek, teenLevel, weekStats } from '../../lib/stats'
 import { Cols, Disclaimer, Icon, LoadProblem } from '../../components/rd'
 import { Spinner } from '../../components/ui'
 import { asksDetails, useAccount } from '../../lib/account'
@@ -159,17 +159,20 @@ function Going({ teen }: { teen: TeenLite }) {
   const fam = useFamily()
   const inv = useInvest()
   const nm = teen.nickname
-  const wk = weekStats(teen.id, { ledger: fam.ledger, submissions: fam.submissions, orders: inv.orders, progress: fam.progress })
+  const all = { ledger: fam.ledger, submissions: fam.submissions, orders: inv.orders, progress: fam.progress }
+  const wk = weekStats(teen.id, all), none = (w: typeof wk) => !w.credits && !w.tasks && !w.lessons
+  // A week starts empty: until something is finished in it, last week's numbers stay up.
+  const early = none(wk), did = early ? weekStats(teen.id, all, lastWeek()) : wk
   const st = teenLevel(teen.id, fam.balances[teen.id] ?? 0, inv.plans, inv.milestones), have = Math.min(st.credits, st.z)
   const last = fam.progress.filter((p) => p.teen_id === teen.id && p.passed_at && !isScenario(p.module_id)).sort((a, b) => b.passed_at!.localeCompare(a.passed_at!))[0]
   const said = fam.talks.filter((t) => t.teen_id === teen.id).slice(0, 1)
   return (
     <section className="card" aria-labelledby="wk" id="going">
       <h2 id="wk" className="h3" style={{ marginTop: 0 }}>How {nm} is going</h2>
-      {!wk.credits && !wk.tasks && !wk.lessons ? <p className="wk-none">No tasks or lessons finished yet this week.</p> : <><p className="muted small wk-l">This week</p><div className="stats3">
-        <div><b>+{wk.credits}</b><span>credits earned</span></div>
-        <div><b>{wk.tasks}</b><span>{wk.tasks === 1 ? 'task' : 'tasks'} approved</span></div>
-        <div><b>{wk.lessons}</b><span>{wk.lessons === 1 ? 'lesson' : 'lessons'} passed</span></div>
+      {none(did) ? <p className="wk-none">No tasks or lessons finished {sydDay(teen.created_at) >= sydWeek(lastWeek()).from ? 'yet' : 'this week or last'}.</p> : <><p className="muted small wk-l">{early ? 'Last week. Nothing finished yet this week.' : 'This week'}</p><div className="stats3">
+        <div><b>+{did.credits}</b><span>credits earned</span></div>
+        <div><b>{did.tasks}</b><span>{did.tasks === 1 ? 'task' : 'tasks'} approved</span></div>
+        <div><b>{did.lessons}</b><span>{did.lessons === 1 ? 'lesson' : 'lessons'} passed</span></div>
       </div></>}
       {(wk.invested > 0 || wk.waitingCount > 0) && <p className="small wk-l">{[wk.invested > 0 && `${money(wk.invested)} invested this week`, wk.waitingCount > 0 && `${money(wk.waiting)} waiting for the market`].filter(Boolean).join(', ')}</p>}
       {!st.pending && <div className="to-next"><span>{have} of {st.z} credits to Milestone {st.done.length + 1}</span><div className="bar" aria-hidden="true"><span style={{ width: `${st.z ? (have / st.z) * 100 : 0}%` }} /></div></div>}

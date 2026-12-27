@@ -259,6 +259,8 @@ begin
      and pg_temp.says('select public.send_talk(''explain'', ''c1-curve'', null, ''he hits me'')') like 'We didn’t send this%', 'words that may be about a teen''s safety are never passed to the parent');
   perform pg_temp.as_admin();
   r := r || pg_temp.res((select count(*) from public.talks where teen_id = (a -> 'teen' ->> 'sub')::uuid) = 2 and not exists (select 1 from public.talks where title ~ 'hits' or body ~ 'hits|safe'), 'and nothing of them is kept');
+  r := r || pg_temp.res((select count(*) from public.notifications where user_id = (a -> 'parent' ->> 'sub')::uuid and url = '/parent/progress?teen=' || (a -> 'teen' ->> 'sub')) = 2, 'the parent''s alert opens on the teen who sent it');
+  r := r || pg_temp.res(not exists (select 1 from public.question_answers ans join public.questions ask on ask.id = ans.question_id join public.modules les on les.id = ask.module_id where les.course is not null and (concat_ws(' ', ask.prompt, ask.options::text, ans.why) ~* '\mcourse [1-6]\M|\m(the|this|next|last) course\M')), 'no question or answer names a course');
   perform pg_temp.as_user(b -> 'parent'); r := r || pg_temp.res((select count(*) from public.talks) = 0, 'another family sees no talks');
   perform pg_temp.as_user(b -> 'teen'); r := r || pg_temp.res((select count(*) from public.talks) = 0, 'nor does another teen');
   perform public.talk_seen(gen_random_uuid()) from (select 1) z where false;

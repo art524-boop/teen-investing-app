@@ -287,7 +287,7 @@ begin
     on conflict (teen_id, kind, ref) do update set title = excluded.title, body = excluded.body, created_at = now(), seen_at = null
     returning * into t;
   perform private.push_parents(v_family, 'shoutout', case when p_kind = 'explain' then 'Explained in their own words' else 'A question to talk about' end,
-    v_nick || case when p_kind = 'explain' then ' explained a lesson to you.' else ' has a money question for you.' end, null, '/parent/progress');
+    v_nick || case when p_kind = 'explain' then ' explained a lesson to you.' else ' has a money question for you.' end, null, '/parent/progress?teen=' || v_teen);
   return to_jsonb(t);
 end $$;
 /** The parent has read it. */
@@ -1070,5 +1070,5 @@ insert into public.question_answers (question_id, correct_index, why, num, tol) 
   ('c6-defend-3', 0, '7% − 30% = −23%, and 23% × $4,000 = $920. Tell Sol this number before starting, in dollars. It’s worth more than any chart.', 920, 5),
   ('c6-defend-4', 1, 'It matches each part to its date, spreads the risk and keeps costs low. Others can be argued: a nervous person might keep more in savings for the first year, and that’s a decent plan too. The first fails on the laptop, the third quietly loses to inflation over 12 years, and the last pays more for a narrower bet.', null, null),
   ('c6-defend-5', 1, 'You don’t know that it will crash, and you can’t prove it was luck. He may be talking himself into his own $30,000, but that’s about him, not the fund. Say what you know, and what you don’t.', null, null),
-  ('c6-defend-6', 1, 'Sol told you so: “I don’t know how I’d feel.” A fix could be a smaller start, or a rule written down now for a 20% fall. If you can find the weak spot in your own plan and patch it, you’ve finished the course.', null, null);
+  ('c6-defend-6', 1, 'Sol told you so: “I don’t know how I’d feel.” A fix could be a smaller start, or a rule written down now for a 20% fall. If you can find the weak spot in your own plan and patch it, you have a plan you can defend.', null, null);
 update public.question_answers set checked_on = '2026-12-25' where question_id like 'c%-%';

@@ -7,7 +7,7 @@ import './lib/guard.mjs'
 import { chromium } from 'playwright'
 import { makeFamily, sql } from './lib/family.mjs'
 import { playLesson } from './lib/lesson.mjs'
-import { signedIn } from './lib/session.mjs'
+import { rpcAs, signedIn } from './lib/session.mjs'
 
 const APP = process.env.APP ?? 'http://localhost:4190'
 let bad = 0
@@ -166,6 +166,20 @@ await par.waitForURL('**/parent/help/ask')
 await par.locator('#ask-text').fill('inflation')
 await par.locator('ul.rows .row-link').first().click()
 check(await seen(par.locator('#answer')) && !(await par.locator('#ask-lesson, #ask-send').count()), 'and so are money questions: an answer, no lesson to take')
+
+/* ------------------------------------------------------------------ two teens, and a week that has just begun */
+const G = await makeFamily({ teens: [{ nickname: 'Mia', age: 14, avatar: 'koala' }, { nickname: 'Leo', age: 15, avatar: 'fox' }] }), leo = G.teens[1]
+sql(`insert into public.module_progress (teen_id, module_id, attempts, best_score, passed_at, credit_status) values ('${leo.id}', 'c1-where', 1, 9, now() - interval '7 days', 'given')`)
+await rpcAs(await G.teenSession(1), 'send_talk', { p_kind: 'explain', p_ref: 'c1-where', p_body: 'Small things add up over a year.' })
+const two = await open(await G.parentSession(), 320, 568)
+await two.goto(`${APP}/parent`)
+check(await seen(two.locator('#going', { hasText: 'How Mia is going' })) && /finished this week or last/.test(await text(two.locator('#going'))), 'two teens: Home opens on Mia, who has done nothing in two weeks')
+await two.goto(`${APP}/parent/alerts`)
+await two.getByText('Leo explained a lesson to you').first().click()
+check(await seen(two.getByRole('heading', { name: 'How Leo is going' })) && await seen(two.locator('#talks', { hasText: 'Small things add up' })), 'the alert about Leo opens Leo’s page, not Mia’s')
+await two.goto(`${APP}/parent`)
+check(await seen(two.locator('#going', { hasText: 'How Leo is going' })) && /Last week\. Nothing finished yet this week\..*1 lesson passed/.test(await text(two.locator('#going'))), 'while this week is empty, last week’s numbers stay up', await text(two.locator('#going')))
+await wide(two, 'Home with two teens')
 
 check(!errs.length, 'no console errors and no sideways scroll, at 320 and 390 px', errs.join(' | '))
 await b.close()

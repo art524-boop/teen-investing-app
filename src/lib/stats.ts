@@ -26,6 +26,9 @@ export function sydWeek(now = Date.now()) {
   return { from, to, label: `Mon ${sameMonth ? Number(from.slice(8, 10)) : dm(from)} – Sun ${dm(to)}` }
 }
 
+/** A moment in last week (Sydney), for weekStats. */
+export const lastWeek = (now = Date.now()) => Date.parse(`${addDays(sydWeek(now).from, -4)}T02:00:00Z`)
+
 export interface Earned { date: string; added: number }
 /** Credits earned in each of the last six weeks (Monday to Sunday, Sydney), from the week the teen was added.
  *  `credits` is the running total by day, as `journey()` returns it. */

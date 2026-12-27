@@ -51,9 +51,9 @@ Everything ran on a local copy, on a database built from nothing by the migratio
 
 | Group | Result |
 |---|---|
-| Browser, 40 suites | 1,979 checks pass, none fail. One test still asked for the old wording and was corrected. After the last small change (the start date on "How Mia is going") the suites that open that page ran again and passed. GitHub runs its three groups on every push |
-| Database, 22 suites | 1,109 checks pass, none fail |
-| Unit | 51 pass |
+| Browser, 40 suites | 1,982 checks pass, none fail. One test still asked for the old wording and was corrected. After the last small change (the start date on "How Mia is going") the suites that open that page ran again and passed. GitHub runs its three groups on every push |
+| Database, 22 suites | 1,111 checks pass, none fail |
+| Unit | 52 pass |
 | Lint, types, notices | Pass |
 | Size | First open 105 KB zipped (limit 120), everything 426 KB (limit 440) |
 | Accessibility | No violation on the screens the suites check with axe, at 320 and 390 px |
