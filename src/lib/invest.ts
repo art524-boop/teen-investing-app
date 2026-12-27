@@ -139,7 +139,7 @@ export function parseAmount(s: string): number {
 }
 
 const SYD_DAY_TIME = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short', hour: 'numeric', minute: '2-digit' })
-/** The same format with and without the year: the year shows when the date is far off (farOff). */
+/** The same format with and without the year: the year shows on an old date in another year (farOff). */
 const withYear = (o: Intl.DateTimeFormatOptions) => {
   const [near, far] = [{}, { year: 'numeric' as const }].map((y) => new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', ...o, ...y }))
   return (d: Date) => (farOff(d) ? far : near).format(d).replace(',', '')

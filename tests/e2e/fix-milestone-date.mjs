@@ -45,7 +45,8 @@ try {
       const page = await ctx.newPage()
       await page.goto(`${APP}/parent/invest/milestones`)
       const t = (await page.locator('.timeline li').first().innerText({ timeout: 20000 }).catch((e) => e.message)).replace(/\s+/g, ' ')
-      check(t.endsWith(`· ${want}`), `approved ${what}, phone in ${timezoneId.split('/')[1]}: "${want}"`, t)
+      // From half a year on, a date in another year says which: "Wed 10 June 2026".
+      check(t.replace(/ 2026$/, '').endsWith(`· ${want}`), `approved ${what}, phone in ${timezoneId.split('/')[1]}: "${want}"`, t)
       await ctx.close()
     }
   }
