@@ -115,6 +115,7 @@ begin
   r := r || pg_temp.res(exists (select 1 from public.orders where teen_id = t), 'and can be invested');
   j := public.save_steady_plan(t, 25, 'weekly', '{"EX01":100}', 100, true);
   r := r || pg_temp.res((select active and paused_reason is null from public.plans where teen_id = t and kind = 'steady'), 'the steady plan starts without a bank account');
+  r := r || pg_temp.res(pg_temp.says(format('select public.request_withdrawal(%L, 50, ''detail-out-0'')', t)) like 'Say what it''s for%', 'money out needs a reason');
   j := public.request_withdrawal(t, 50, 'detail-out-1', 'school');
   r := r || pg_temp.res(j ->> 'status' is not null and exists (select 1 from public.withdrawals where teen_id = t and account_last3 = '000'), 'money can be taken out again, to an example account');
   perform public.set_teen_age(t, 16);
@@ -262,10 +263,8 @@ begin
   perform set_config('role', 'anon', true); perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   r := r || pg_temp.res(pg_temp.refused('select 1 from public.fund_notes') and pg_temp.refused(format('select public.save_fund_note(%L, ''EX07'', ''hello'')', t)), 'nor anyone without a log-in');
   perform pg_temp.as_user(a -> 'parent');
-  r := r || pg_temp.res(public.save_fund_note(t, 'EX07', ' ') is null and (select count(*) from public.fund_notes) = 0, 'an empty line takes it away');
-
-  s := pg_temp.says(format('select public.request_withdrawal(%L, 1, ''names-key-0001'')', t));
-  r := r || pg_temp.res(s like 'Say what it''s for%', 'money out needs a reason · ' || s);
+  j := public.save_fund_note(t, 'EX07', ' ');
+  r := r || pg_temp.res(j is null and (select count(*) from public.fund_notes) = 0, 'an empty line takes it away');
   perform pg_temp.as_admin();
   r := r || pg_temp.res(private.kind_words('milestone', 2) = 'Milestone 2' and private.kind_words('milestone') = 'Milestone' and private.kind_words('now') = 'Invest now', 'orders are named the way the app names them');
   r := r || pg_temp.res(private.pin_guarded('/rpc/set_teen_age'), 'changing a teen''s age needs the parent PIN');
