@@ -66,7 +66,7 @@ jobs:
           - group: accounts
             suites: stage1-ui stage12-signup stage14-api stage14-ui owner-ui stage15 stage1-api
           - group: money
-            suites: stage13-order stage13-three-ways fix- stage12-buy-wait
+            suites: stage13-order stage13-three-ways fix- stage12-buy-wait stage16
           - group: screens
             suites: stage10-ui demo-ui stage13-ui stage13b-game stage12-start
     steps:

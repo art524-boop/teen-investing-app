@@ -17,7 +17,9 @@ const build = () => execSync(`npx vite build --outDir ${OUT} --emptyOutDir`, { s
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 build()
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock', '--outDir', OUT], { stdio: 'ignore' })
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock', '--outDir', OUT], { stdio: 'ignore', detached: true })
+// npx starts another process: stop both, or the next run talks to this one's old build.
+process.on('exit', () => { try { process.kill(-server.pid) } catch { /* already gone */ } })
 for (let i = 0; i < 100; i++) { // wait (up to 20 s) until the preview server answers
   if (await fetch(URL).then((r) => r.ok, () => false)) break
   await sleep(200)

@@ -1,6 +1,6 @@
 # End-to-end tests
 
-All tests run against the real Supabase project:
+Run them on the local copy (`scripts/local-stack/up.sh`, then `npm run build && node scripts/test-e2e.mjs [name]`), never on the live database:
 
 | Test | What it covers | How to run |
 | --- | --- | --- |
@@ -46,6 +46,9 @@ All tests run against the real Supabase project:
 | `supabase/tests/rls_stage13b.sql` | 13b: the PIN check fails closed for a parent with a PIN, never for others; the tasks trigger guards credits and trust; server jobs never asked | run in the SQL editor or via the Supabase MCP (rolls back) |
 | `supabase/tests/rls_stage13b_security.sql` | 13b security tidy-ups: server-only helpers locked, GraphQL refused, the parent PIN try counter (atomic, max 5, never switches back on) | same (rolls back) |
 | `supabase/tests/rls_module_attempts.sql` | Quiz attempts: each family sees only its own, teens and parents can't write scores, signed out sees nothing | same (rolls back) |
+| `supabase/tests/rls_stage16.sql` | Stage 16: safety messages (who can see them, the locked record, deleting a family), the staff log's end date, only the details something needs, the six courses (opening, drawing, marking, retakes, credits, parents), explain-it-back, "Why I chose this", names everywhere | `bash scripts/test-db.sh stage16` |
+| `tests/e2e/stage16-learn.mjs` | The six courses as a teen and a parent: a failed check, a pass, credits, carrying on after closing, a scenario with two endings, the case study, the next course opening, "Still got it?", money questions, helplines, the parent's Learn tab, a parent taking the same lesson. 320 px and 390 px | `node scripts/test-e2e.mjs stage16-learn` |
+| `tests/e2e/stage16-family.mjs` | The three ways page, "Why I chose this" from parent to teen, the Ask your family tasks, a safety message, old links, and old names nowhere | `node scripts/test-e2e.mjs stage16-family` |
 
 All demo tests use a **private copy** of the demo family (Stage 11; 24 hours, made by `demo-login` with `copy: true`), never the shared demo family. Pass `VISIT=` to reuse one copy across runs (there's a limit of 10 new copies per visitor per day). `tests/e2e/lib/session.mjs` opens a copy and signs a browser in; `tests/e2e/lib/events.mjs` makes real garden events in it.
 
