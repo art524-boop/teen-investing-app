@@ -24,7 +24,7 @@ function useSteps(): StepRow[] {
   const together = fam.parentLessons.length > 0 || fam.progress.some((p) => p.passed_at)
   return [
     { k: 'teen', t: 'Add your teen', d: 'Pick a nickname and an animal. You get a code for their phone.', time: 'About 2 minutes', to: '/parent/add-teen', go: 'Add your teen', done: fam.teens.length > 0 },
-    { k: 'lesson', t: 'Do the first lesson together', d: 'Sit side by side and guess what $1,000 could become.', time: 'About 12 minutes', to: '/parent/learn/l/c1-curve', go: 'Start the lesson', done: together },
+    { k: 'lesson', t: 'Do the first lesson together', d: 'Sit side by side and find where $80 a week goes.', time: 'About 10 minutes', to: '/parent/learn/l/c1-where', go: 'Start the lesson', done: together },
     { k: 'ways', t: 'Choose how you’ll invest', d: 'A steady plan, milestones, invest now, or a mix. Nothing is bought until you say so.', time: 'Whenever you’re ready', to: '/parent/invest/ways', go: 'See the three ways', done: inv.plans.some((p) => p.active && Object.keys(p.etf_split ?? {}).length > 0) || inv.orders.some((o) => o.status !== 'cancelled') },
   ]
 }

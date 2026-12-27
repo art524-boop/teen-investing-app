@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { useFamily } from '../../lib/familyData'
 import { soundsUnsafe } from '../../lib/care'
-import { Helplines } from '../../components/Care'
+import { Helplines, StaysHere } from '../../components/Care'
 import type { Step } from '../../courses/index'
 
 export function ExplainBack({ step, parentName, teenId }: { step: Step; parentName: string; teenId: string }) {
@@ -29,8 +29,8 @@ export function ExplainBack({ step, parentName, teenId }: { step: Step; parentNa
       <h2>Explain it back</h2>
       <label htmlFor="explain-text">If you can say it in one sentence, you’ve got it. What would you tell {parentName}?</label>
       <textarea id="explain-text" rows={3} maxLength={300} value={text} onChange={(e) => setText(e.currentTarget.value)} />
-      {soundsUnsafe(text) && <Helplines now />}
-      <button type="button" className="sec2" disabled={busy || !text.trim()} onClick={() => void send()}>{busy ? 'Sending…' : `Send to ${parentName}`}</button>
+      {soundsUnsafe(text) ? <><Helplines now /><StaysHere parentName={parentName} /></>
+        : <button type="button" className="sec2" disabled={busy || !text.trim()} onClick={() => void send()}>{busy ? 'Sending…' : `Send to ${parentName}`}</button>}
       {error && <p className="err" role="alert">{error}</p>}
     </section>
   )

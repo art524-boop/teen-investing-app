@@ -27,10 +27,11 @@ Report, 27 December 2026. Version 0.12.0. **Finished on a branch. Nothing is liv
 - Ten tasks to do together, such as reading a power bill or comparing two quotes.
 
 **Safety, privacy and honest wording**
-- Helplines show before a worrying message is sent, on every box where a teen writes to us. Those messages are kept apart, for named people only.
+- Helplines show before a worrying message is sent, on every box where a teen writes to us. Those messages are kept apart, for named people only. What a teen writes after a lesson or as a money question is not passed to the parent when it may be about safety, because the parent may be who it's about. The app offers our Help instead, and the server refuses to send it.
 - Real families are no longer asked for legal names, birth dates, an address or a bank account while money is only an example.
 - Every finding of the compliance check is built: weather lines, falls, risks on every fund, example documents, answer times that can be kept, open-source notices, quiet nights for teens.
 - A safety message is kept as long as the police or child protection may need it, and the Delete screen, Help and the privacy policy say so. If it wasn't about safety it is deleted like any other.
+- What someone types into Money questions stays out of the phone's history.
 - Dates more than half a year away show their year.
 - The short privacy policy, terms and teen guide that Yesh approved are ready to publish on the day.
 
@@ -43,9 +44,9 @@ Everything ran on a local copy, on a database built from nothing by the migratio
 
 | Group | Result |
 |---|---|
-| Browser, 40 suites | 1,944 checks pass, none fail. One suite (the self-update check) first met a test server left over from an earlier run. The test now stops its own server, and passed 11 of 11. After the last small changes (what is kept of a safety message, and years on old dates) the seven suites that touch them ran again: 379 checks, no fails |
-| Database, 22 suites | 1,108 checks pass, none fail |
-| Unit | 46 pass |
+| Browser, 40 suites | 1,944 checks pass, none fail. One suite (the self-update check) first met a test server left over from an earlier run. The test now stops its own server, and passed 11 of 11. After the last small changes (what is kept of a safety message, and years on old dates) the seven suites that touch them ran again: 379 checks, no fails. After the first findings of the go-live review, four suites: 179 checks, no fails |
+| Database, 22 suites | 1,110 checks pass, none fail |
+| Unit | 47 pass |
 | Lint, types, notices | Pass |
 | Size | First open 105 KB zipped (limit 120), everything 426 KB (limit 440) |
 | Accessibility | No violation on the screens the suites check with axe, at 320 and 390 px |

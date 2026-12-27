@@ -43,6 +43,9 @@ r = await playLesson(t, 'c1-where')
 check(/^10\b/.test(r.score) && await seen(t.locator('.gain', { hasText: '+3 credits' })) && credits() === 3, 'the second try: 10 of 10, "Mastered", +3 credits')
 
 /* ------------------------------------------------------------------ explain it back */
+await t.locator('#explain-text').fill('my dad hits me')
+check(await seen(t.locator('#explain .care.now')) && await seen(t.locator('#explain #stays-here')) && !(await t.locator('#explain').getByRole('button', { name: /^Send/ }).count()), '"Explain it back": worrying words can’t be sent to the parent')
+if (process.env.SHOT) await t.locator('#explain').screenshot({ path: process.env.SHOT })
 await t.locator('#explain-text').fill('A small amount every week is a big amount in a year.')
 await t.locator('#explain').getByRole('button', { name: 'Send to Ann' }).click()
 check(await seen(t.locator('#explain-sent', { hasText: 'You told Ann' })), '"Explain it back" goes to the parent')
@@ -111,6 +114,13 @@ await t.locator('#ask-text').fill('zzz purple')
 check(await seen(t.locator('#ask-none')), 'a question we have no answer to says so')
 await t.locator('#ask-text').fill('i want to die')
 check(await seen(t.locator('.care.now', { hasText: 'Kids Helpline' })), 'words about someone’s safety bring up the helplines')
+check(await seen(t.locator('#stays-here', { hasText: 'This won’t be sent to Ann.' })) && !(await t.locator('#ask-send, #ask-none').count()) && !/die/.test(t.url()), 'they can’t be sent to the parent, and aren’t in the address')
+await t.locator('#stays-here a').click()
+check(await seen(t.locator('#help-form')) && await t.locator('#help-about input[value="unsafe"]').isChecked(), 'the way to us opens with "I don’t feel safe" chosen')
+await t.goto(`${APP}/teen/learn/ask`)
+await t.locator('#ask-text').fill('inflation')
+await t.locator('ul.rows .row-link').first().click(); await t.locator('#answer').waitFor(); await t.goBack()
+check(await seen(t.locator('#ask-text')) && await t.locator('#ask-text').inputValue() === 'inflation' && !/inflation/.test(t.url()), 'Back from an answer keeps what was typed')
 await wide(t, 'Money questions')
 
 /* ------------------------------------------------------------------ the parent's side */

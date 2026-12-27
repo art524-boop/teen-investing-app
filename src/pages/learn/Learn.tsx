@@ -2,14 +2,14 @@
 // questions. Courses open one after the other, by finishing the one before.
 import { useEffect, useState, type ReactNode } from 'react'
 import './course.css'
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from '../../lib/router'
+import { Link, Navigate, useNavigate, useParams } from '../../lib/router'
 import { useFamily } from '../../lib/familyData'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { plural } from '../../lib/stats'
 import { FEATURE_NAME } from '../../lib/garden'
 import { soundsUnsafe } from '../../lib/care'
-import { Helplines } from '../../components/Care'
+import { Helplines, StaysHere } from '../../components/Care'
 import { Flow, Icon, RowsLoading, useBack, useUi } from '../../components/rd'
 import { FirstTip } from '../../components/FirstTip'
 import { TShell } from '../t/common'
@@ -201,20 +201,23 @@ export function StillGotIt() {
 
 /* ------------------------------------------------------------------ money questions */
 
+/** What was typed before opening an answer, so Back brings it back. Never in the address: that stays in the phone's history. */
+let typedBefore = ''
+
 export function Questions() {
   const me = useLearner()
   const back = useBack(me.base)
-  const [qs, setQs] = useSearchParams()
-  const [text, setText] = useState(qs.get('q') ?? '')
-  const typed = text.trim(), found = findQuestions(typed)
-  const type = (v: string) => { setText(v); setQs((p) => { const n = new URLSearchParams(p); if (v.trim()) n.set('q', v); else n.delete('q'); return n }, { replace: true }) }
-  const list = (items: typeof QUESTIONS) => <ul className="rows card">{items.map((x) => <li key={x.id}><Link className="row-link" to={`${me.base}/ask/${x.id}`}><span className="grow"><b className="norm">{x.q}</b></span><Icon n="chev" size={18} /></Link></li>)}</ul>
+  const [text, setText] = useState(typedBefore)
+  useEffect(() => { typedBefore = '' }, [])
+  const typed = text.trim(), found = findQuestions(typed), unsafe = soundsUnsafe(typed), stays = unsafe && me.side === 'teen'
+  const list = (items: typeof QUESTIONS) => <ul className="rows card">{items.map((x) => <li key={x.id}><Link className="row-link" to={`${me.base}/ask/${x.id}`} onClick={() => { typedBefore = unsafe ? '' : typed }}><span className="grow"><b className="norm">{x.q}</b></span><Icon n="chev" size={18} /></Link></li>)}</ul>
   return (
     <Flow side={me.side} title="Money questions" onBack={back}>
-      <label className="askbox" htmlFor="ask-text"><span>What do you want to know?</span><input id="ask-text" type="search" autoComplete="off" maxLength={120} value={text} onChange={(e) => type(e.currentTarget.value)} placeholder="Try “fall”, “fees” or “tax”" /></label>
-      {soundsUnsafe(typed) && <Helplines now />}
+      <label className="askbox" htmlFor="ask-text"><span>What do you want to know?</span><input id="ask-text" type="search" autoComplete="off" maxLength={120} value={text} onChange={(e) => setText(e.currentTarget.value)} placeholder="Try “fall”, “fees” or “tax”" /></label>
+      {unsafe && <Helplines now />}
+      {stays && <StaysHere parentName={me.parentName} />}
       <div aria-live="polite" className="sr-only">{typed && `${plural(found.length, 'answer')} found`}</div>
-      {typed ? (found.length ? list(found) : (
+      {typed ? (found.length ? list(found) : !stays && (
         <section className="card" id="ask-none"><h2 className="h3" style={{ marginTop: 0 }}>No answer to that one yet</h2><p>These answers are written in advance, so there are gaps.{me.side === 'teen' ? ` ${me.parentName} may know.` : ''}</p>{me.side === 'teen' && <SendQuestion me={me} title={typed} id={`own:${typed.toLowerCase().slice(0, 50)}`} />}</section>
       )) : TOPICS.map((t) => <section key={t}><h2 className="sec">{t}</h2>{list(QUESTIONS.filter((x) => x.topic === t))}</section>)}
       <p className="hint">Written and checked by us, not by a chatbot. General information only, not financial advice.</p>

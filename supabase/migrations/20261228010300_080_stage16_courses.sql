@@ -308,11 +308,15 @@ end $$;
 
 /* ------------------------------------------------------------------ talking about it */
 
-/** A teen sends their parent one thing to talk about: a passed lesson in their own words, or a money question. */
+/** A teen sends their parent one thing to talk about: a passed lesson in their own words, or a money question.
+ *  Words that may be about the teen's safety are never passed on: the parent may be who it's about. */
 create or replace function public.send_talk(p_kind text, p_ref text, p_title text default null, p_body text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_teen uuid := private.require_teen(); v_family uuid; v_title text := left(btrim(coalesce(p_title, '')), 160); v_body text := nullif(btrim(coalesce(p_body, '')), ''); t public.talks; v_nick text;
 begin
+  if private.sounds_unsafe(concat_ws(' ', p_ref, p_title, p_body)) then
+    raise exception 'We didn’t send this, so nobody has seen it. If something’s wrong, open Help and choose “I don’t feel safe”. Kids Helpline is free, day and night: 1800 55 1800.';
+  end if;
   select family_id, nickname into v_family, v_nick from public.teens where id = v_teen;
   if p_kind = 'explain' then
     select title into v_title from public.modules where id = p_ref and course is not null

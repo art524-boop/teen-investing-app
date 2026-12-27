@@ -1,6 +1,7 @@
 // Stage 16: help from a person, right where a teen is writing. We aren't a crisis service, so the
 // helplines come first and never depend on us having read anything.
 import { useAuth } from '../lib/auth'
+import { Link } from '../lib/router'
 import { Pic } from '../art/Art'
 
 const Kids = () => <a href="tel:1800551800" className="nowrap">1800 55 1800</a>
@@ -16,6 +17,17 @@ export function Helplines({ now }: { now?: boolean }) {
         <p>Kids Helpline is free, day and night, about anything: <Kids />. In danger now? Call <Triple0 />.</p>
         <p className="muted small">We aren’t a crisis service, and we may not read this straight away.</p>
       </div>
+    </div>
+  )
+}
+
+/** Takes the place of the button that sends a teen's words to their parent, when those words may be about
+ *  their safety: the parent may be who it's about. The server refuses to pass them on too (send_talk). */
+export function StaysHere({ parentName }: { parentName: string }) {
+  return (
+    <div className="card" id="stays-here">
+      <p style={{ margin: '0 0 12px' }}><b>This won’t be sent to {parentName}.</b> If something’s wrong, you can tell us instead. We read messages like that first.</p>
+      <Link className="b wide" to="/help/ask?about=unsafe">I don’t feel safe</Link>
     </div>
   )
 }

@@ -254,6 +254,10 @@ begin
   j := public.send_talk('explain', 'c1-curve', null, 'Growth earns its own growth, so the start matters.');
   r := r || pg_temp.res(j ->> 'title' = 'The curve nobody guesses' and pg_temp.refused('select public.send_talk(''explain'', ''c2-share'', null, ''x'')') and pg_temp.refused('insert into public.talks (family_id, teen_id, kind, ref, title) select family_id, id, ''question'', ''x'', ''x'' from public.teens'), 'a teen can explain a lesson they passed, not one they haven''t');
   perform public.send_talk('question', 'crash', 'What happens when you sell after a fall?');
+  r := r || pg_temp.res(pg_temp.says('select public.send_talk(''question'', ''own:my dad hits me'', ''my dad hits me'')') like 'We didn’t send this%' and pg_temp.says('select public.send_talk(''question'', ''crash'', ''What is a crash?'', ''I don’t feel safe at home'')') like 'We didn’t send this%'
+     and pg_temp.says('select public.send_talk(''explain'', ''c1-curve'', null, ''he hits me'')') like 'We didn’t send this%', 'words that may be about a teen''s safety are never passed to the parent');
+  perform pg_temp.as_admin();
+  r := r || pg_temp.res((select count(*) from public.talks where teen_id = (a -> 'teen' ->> 'sub')::uuid) = 2 and not exists (select 1 from public.talks where title ~ 'hits' or body ~ 'hits|safe'), 'and nothing of them is kept');
   perform pg_temp.as_user(b -> 'parent'); r := r || pg_temp.res((select count(*) from public.talks) = 0, 'another family sees no talks');
   perform pg_temp.as_user(b -> 'teen'); r := r || pg_temp.res((select count(*) from public.talks) = 0, 'nor does another teen');
   perform public.talk_seen(gen_random_uuid()) from (select 1) z where false;
