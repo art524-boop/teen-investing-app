@@ -29,7 +29,7 @@ $t$## Who we are
 - **The start game:** the first name and animal you pick stay on your phone. We count how many people reach each step, without names.
 - **The example family:** you get your own copy for 24 hours.
 - **Security records:** the companies that run our servers keep request records, including internet (IP) addresses. Wrong demo codes and invite codes are counted against a scrambled phone or network address, and deleted after 24 hours.
-- **Messages from Help:** what you write, and the email you give so we can answer. We delete them a year after our last answer. Complaints are kept for 7 years after they close.
+- **Messages from Help:** what you write, and the email you give so we can answer. We delete them a year after our last answer. Complaints are kept for 7 years after they close. A message about someone's safety is kept, with what we did about it, in case the police or child protection need it.
 
 ## If you have a family account
 **About the parent:** name, email, scrambled password, authenticator link, phones you've logged in on, log-in times and IP addresses, and the documents you accepted.

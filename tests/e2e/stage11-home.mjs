@@ -382,7 +382,7 @@ for (const [w, h] of SIZES) {
   } else check(!id, 'the market is open: the order filled at once (nothing to cancel)')
   // the parent's read-only view of the garden, from Home: "Visit Jamie's garden"
   await page.goto(`${APP}/parent`)
-  const visit = page.getByRole('link', { name: /Visit .+'s garden/ })
+  const visit = page.getByRole('link', { name: /Visit .+[’']s garden/ })
   check(await seen(visit, 15000) && !(await page.getByText(/What .+ sees/).count()), 'parent Home: "Visit Jamie\'s garden" (not "What Jamie sees")')
   if (await visit.count()) await visit.first().click(); else await page.goto(`${APP}/parent/teen-view/${teenId}`)
   check(await seen(page.locator('section.gl'), 20000) && await seen(page.getByRole('button', { name: 'Garden notes' })), 'parent sees the same full-screen garden, read-only, with Garden notes')

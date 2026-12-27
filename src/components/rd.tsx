@@ -192,6 +192,8 @@ export function Shell({ side, title, avatar, children, tabs = true, sub, badge }
   const problem = useFamilyProblem()
   return (
     <div className={`rd-app ${side}`}>
+      {/* First in the page, so a keyboard or screen reader meets the menu before the screen, not after all of it. */}
+      {tabs && <TabBar side={side} badge={badge} />}
       <Banner />
       <header className="rd-top">
         <div className="grow">
@@ -201,7 +203,6 @@ export function Shell({ side, title, avatar, children, tabs = true, sub, badge }
         {avatar}
       </header>
       <main className="rd-main" id="main">{showsMoney(pathname) && <ExampleLine />}{problem ?? children}</main>
-      {tabs && <TabBar side={side} badge={badge} />}
       <Toasts />
     </div>
   )

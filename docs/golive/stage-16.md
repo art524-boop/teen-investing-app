@@ -71,6 +71,7 @@ The wording is the text Yesh approved, with these lines changed to match what ve
 | Privacy | "Account details" now says we don't ask for them, and that what was typed into an earlier version is still held | Real families are no longer asked |
 | Privacy | "When you pass a lesson, your family sees that you passed, not your score" | Parents can take the lessons |
 | Privacy | After deleting everything: a note with a random number, the date and how many teens; complaints and our own log for 7 years. The old line said money records are kept even for example money | Nothing is kept from example money |
+| Privacy | "Messages from Help" now says that a message about someone's safety is kept | It is, so that help can be followed up |
 | Teen guide | "Lessons" in place of "quizzes" and "quiz scores"; "anything you choose to send them from a lesson or a money question"; "typed them into an earlier version" | The same changes, in the teen's words |
 
 The longer Stage 15 drafts (`stage15_legal_drafts.sql`) are **not** published. They need a company name and address, and wait until there are some.
