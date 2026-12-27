@@ -380,8 +380,8 @@ function WeekPanel({ teen, model, readOnly, chips }: { teen: TeenLite; model: Ga
 
       {S && S.plants.length === 0 && !waiting.length && (
         <div className="card">
-          <b>Your first plant arrives with your first milestone</b>
-          <p className="muted" style={{ marginBottom: readOnly ? 0 : undefined }}>Earn {model.z} credits from tasks, shout-outs and lessons. When {fam.parentName} approves your milestone, it's invested and your first plant appears.</p>
+          <b>Your first plant arrives when {fam.parentName} first invests for you</b>
+          <p className="muted" style={{ marginBottom: readOnly ? 0 : undefined }}>It can come from a milestone, a steady plan, or a day {fam.parentName} chooses. For a milestone, earn {model.z} credits from tasks, shout-outs and lessons.</p>
           {!readOnly && <Link className="b wide" to="/teen/tasks">See your tasks</Link>}
         </div>
       )}

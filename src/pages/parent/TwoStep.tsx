@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { Field, Spinner } from '../../components/ui'
+import { CopyKey } from '../../components/CopyKey'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { errorText } from '../../lib/api'
@@ -168,8 +169,8 @@ export default function ParentTwoStep() {
             </li>
           </ol>
           <img className="qr" src={mode.qr} alt={`QR code to add ${APP_NAME} to your authenticator app`} />
-          <p className="fine">Can't scan? On this phone, choose “enter a setup key” in the app and type:</p>
-          <p className="secret" aria-label="Setup key">{mode.secret}</p>
+          <p className="fine">Can't scan? On this phone, copy this key, then choose “enter a setup key” in the app:</p>
+          <CopyKey secret={mode.secret} />
           {codeField}
           <p className="fine">Once you’re in, save your backup codes in Account, Security. They let you log in if you lose this phone.</p>
         </>

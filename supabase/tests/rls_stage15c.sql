@@ -1,5 +1,8 @@
 -- Stage 15c checks (migrations 070 and 071): phones, backup codes and recovery, email and identity,
--- new documents, turning 18, help and complaints, emails, and the owner's console. Rolled back.
+-- new documents, turning 18, help and complaints, emails, and the owner's console.
+-- Never run this file by itself: it has no begin and no rollback, and would leave made-up families behind.
+-- scripts/test-db.sh adds them on a local database, scripts/golive/wrap-tests.mjs for the live one.
+do $$ begin if coalesce(current_setting('teen.wrapped', true), '') <> 'yes' then raise exception 'Run this through scripts/test-db.sh or scripts/golive/wrap-tests.mjs. By itself it would leave made-up families behind.'; end if; end $$;
 create or replace function pg_temp.res(ok boolean, what text) returns text language sql as $$
   select case when ok then 'PASS' else 'FAIL' end || ' | ' || what
 $$;

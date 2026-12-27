@@ -214,7 +214,7 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [768, 1024], [844, 390
   const t = await open(teen, 390, 844, '/teen/money/activity', { route: empty })
   const te = t.page.locator('.empty')
   check(await seen(te.getByText('No activity yet')), 'teen Money activity empty: "No activity yet"')
-  check(await seen(te.getByText(/first plant arrives with your first milestone/)), 'teen empty: "your first plant arrives with your first milestone"')
+  check(await seen(te.getByText(/first plant arrives when .+ first invests for you/)), 'teen empty: "your first plant arrives when your parent first invests"')
   check(await te.getByRole('link', { name: 'Earn credits with tasks' }).getAttribute('href') === '/teen/tasks', 'teen activity empty links to Tasks')
   await t.page.screenshot({ path: `${SHOTS}/empty-teen-activity-390.png` })
   await t.ctx.close()

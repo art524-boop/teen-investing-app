@@ -68,6 +68,7 @@ npm ci
 bash scripts/local-stack/up.sh .          # about 2 minutes the first time
 source /tmp/stage15-local/env.sh          # throwaway test settings: never print them
 bash scripts/test-db.sh [name]            # every database suite, a few seconds
+node scripts/golive/wrap-tests.mjs --out <empty folder>   # the same suites for the live database: never run them bare
 npm run build && node scripts/test-e2e.mjs [name]   # browser suites, a few at a time
 ```
 

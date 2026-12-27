@@ -1,6 +1,9 @@
 -- Stage 15b checks (migrations 065 to 069). One made-up family adds money, invests three ways, gets a
 -- distribution, sells, withdraws and closes; then every failure. After each step the records must agree
--- to the cent (private.reconcile_teen finds nothing). Everything is rolled back.
+-- to the cent (private.reconcile_teen finds nothing).
+-- Never run this file by itself: it has no begin and no rollback, and would leave made-up families behind.
+-- scripts/test-db.sh adds them on a local database, scripts/golive/wrap-tests.mjs for the live one.
+do $$ begin if coalesce(current_setting('teen.wrapped', true), '') <> 'yes' then raise exception 'Run this through scripts/test-db.sh or scripts/golive/wrap-tests.mjs. By itself it would leave made-up families behind.'; end if; end $$;
 create or replace function pg_temp.res(ok boolean, what text) returns text language sql as $$
   select case when ok then 'PASS' else 'FAIL' end || ' | ' || what
 $$;

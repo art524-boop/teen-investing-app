@@ -45,7 +45,7 @@ export function SourceSplit({ parts, title = 'How your money was invested', id =
     <section className="card sources" id={id} data-tour="money-sources" aria-labelledby={hid}>
       <h2 className="h3" id={hid} style={{ margin: 0 }}>{title}</h2>
       {rows}
-      {total <= 0 && <p className="hint" style={{ marginBottom: 0 }}>Nothing yet. Your first milestone plants the first fund.</p>}
+      {total <= 0 && <p className="hint" style={{ marginBottom: 0 }}>Nothing yet. The first investment shows here.</p>}
     </section>
   )
 }

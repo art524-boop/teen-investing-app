@@ -149,7 +149,7 @@ export function describeScene(m: M.GardenModel, sc: Scene, time: A.TimeOfDay, ma
   const beds = M.openBeds(m).length
   return [
     `${m.name}, ${M.TIME_WORDS[time]}, ${M.WEATHER_WORDS[m.weather].name.toLowerCase()} month${m.weather === 'rain' ? ' (rain is watering the garden)' : ''}.`,
-    plants.length ? `${plural(plants.length, 'kind')} of plant: ${plants.join('; ')}.` : 'Nothing planted yet: an empty bed waiting for the first milestone.',
+    plants.length ? `${plural(plants.length, 'kind')} of plant: ${plants.join('; ')}.` : 'Nothing planted yet: an empty bed waiting for the first investment.',
     `${plural(beds, 'garden bed')} open${beds < 4 ? `; the next opens at Milestone ${M.BEDS[beds].level}` : ''}.`,
     creatures.length ? `Creatures: ${creatures.join(', ')}.` : '',
     decor.length ? `Decorations: ${decor.join(', ')}.` : '',

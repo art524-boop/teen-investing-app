@@ -32,6 +32,8 @@
 .lsn .body b, .lsn-notes b { font-weight: 600; }
 .lsn .card { background: #fff; border: 0; border-radius: 16px; padding: 16px; margin: 0; box-shadow: none; }
 .lsn .card.good { background: #dff1dd; }
+.lsn .card.care.now { background: #fff1c7; box-shadow: inset 0 0 0 2px #e0b43c; }
+.lsn #stays-here { background: #eff4f0; }
 .lsn .card.good + * { margin-top: 18px; }
 .lsn .card label { display: block; margin-bottom: 10px; }
 .lsn textarea { width: 100%; font: inherit; color: var(--ink); border: 2px solid var(--sand); border-radius: 14px; padding: 12px 14px; background: #fff; resize: vertical; }

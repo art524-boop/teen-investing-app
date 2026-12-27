@@ -44,11 +44,11 @@ Everything ran on a local copy, on a database built from nothing by the migratio
 
 | Group | Result |
 |---|---|
-| Browser, 40 suites | 1,944 checks pass, none fail. One suite (the self-update check) first met a test server left over from an earlier run. The test now stops its own server, and passed 11 of 11. After the last small changes (what is kept of a safety message, and years on old dates) the seven suites that touch them ran again: 379 checks, no fails. After the first findings of the go-live review, four suites: 179 checks, no fails |
+| Browser, 40 suites | 1,944 checks pass, none fail. One suite (the self-update check) first met a test server left over from an earlier run. The test now stops its own server, and passed 11 of 11. After the last small changes (what is kept of a safety message, and years on old dates) the seven suites that touch them ran again: 379 checks, no fails. After each round of the go-live review, the suites its fixes touch ran again and passed. GitHub runs its three groups on every push |
 | Database, 22 suites | 1,110 checks pass, none fail |
 | Unit | 47 pass |
 | Lint, types, notices | Pass |
-| Size | First open 105 KB zipped (limit 120), everything 426 KB (limit 440) |
+| Size | First open 105 KB zipped (limit 120), everything 427 KB (limit 440) |
 | Accessibility | No violation on the screens the suites check with axe, at 320 and 390 px |
 | The live version on the new database | 15 suites, 913 checks, no fails |
 | Every course step | All 48 played from start to end as a teen or a parent, at 320 and 390 px, with no error and no sideways scroll |
@@ -72,11 +72,12 @@ Yesh asked for no decisions to be left waiting. Each of these is easy to change.
 | A withdrawal always says what it's for | The money belongs to the teen |
 | Two separate consent boxes when a teen is added | One is about who you are, one is about information |
 | The first intro cards and the cash chip on Home are gone | Two fewer things to work out |
-| Eight lines of the approved legal pages changed or added to match this version | Listed in the go-live steps |
+| Nine lines of the approved legal pages changed or added to match this version | Listed in the go-live steps |
 | A safety message marked by mistake is deleted like any other. One that is kept comes up for the owner once a year | Nothing should be kept forever by accident |
 
 ## 5. Left for later
 - A person outside the project, and a few teens, should try the courses before anyone says how good they are.
+- A teen's task notes and task ideas go to the parent on purpose. They should show the helplines, and take the same care as "Explain it back" when the words may be about safety.
 - "From Nan" (a grandparent adds a note or a gift) comes after the courses have been used.
 - When a teen takes the account over at 18, their old Help messages stay with the family. They should move.
 - A company, a licence or licensed partner, and everything that needs them, are on hold.

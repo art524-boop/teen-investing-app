@@ -112,7 +112,7 @@ const TEEN: Step[] = [
       {
         path: garden, on: /^\/teen(\/garden)?$/,
         target: (c) => (c.has('button.gi[data-k^="pl-"]') ? 'button.gi[data-k^="pl-"]' : '.gl-bed'),
-        text: (c) => (c.has('button.gi[data-k^="pl-"]') ? 'Tap a plant to see how it grew.' : 'Your first plant arrives with your first milestone.'),
+        text: (c) => (c.has('button.gi[data-k^="pl-"]') ? 'Tap a plant to see how it grew.' : `Your first plant arrives when ${c.parent} first invests for you.`),
         wait: (c) => (c.has('button.gi[data-k^="pl-"]') ? 'click' : 'next'),
       },
     ],
@@ -145,7 +145,7 @@ const TEEN: Step[] = [
   },
   {
     key: 'done', title: 'Your garden is ready', beats: [
-      { path: garden, on: /^\/teen(\/garden)?$/, text: (c) => `Your garden is ready. Come back when ${c.parent} approves your task.`, wait: 'next', reward: 'confetti' },
+      { path: garden, on: /^\/teen(\/garden)?$/, text: (c) => `Your garden is ready. New credits land here when ${c.parent} approves a task.`, wait: 'next', reward: 'confetti' },
     ],
   },
 ]

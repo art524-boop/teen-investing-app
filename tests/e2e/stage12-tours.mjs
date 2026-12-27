@@ -311,7 +311,7 @@ const allTexts = []
   // 8. Finish
   t = await waitText(page, /garden is ready/)
   allTexts.push(t)
-  check(/^Your garden is ready\. Come back when .+ approves your task\.$/.test(t) && /\/teen$/.test(page.url()), `finish in the garden: "${t}"`)
+  check(/^Your garden is ready\. New credits land here when .+ approves a task\.$/.test(t) && /\/teen$/.test(page.url()), `finish in the garden: "${t}"`)
   check(await page.locator('.tour .confetti').count() === 1, 'gentle confetti at the end')
   await pause(page, 1500)
   await next(page)

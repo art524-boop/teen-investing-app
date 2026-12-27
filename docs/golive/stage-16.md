@@ -40,7 +40,9 @@ Apply each file as one transaction and record it under its own number. Run the c
 Things to know:
 - **080** is the longest file. It can be carried over in pieces: `node scripts/golive/together.mjs 080 --commit <the reviewed commit> --out <empty folder>`.
 - **From 080 on**, approving a milestone no longer opens a topic. Nothing already open closes. Between steps 2 and 3 a teen on 0.11.0 sees the topics they had.
-- After 082, run every `supabase/tests/rls_*.sql` file. Each one rolls itself back. Expect no FAIL.
+- **After 082, run the database tests, wrapped and never bare.** `node scripts/golive/wrap-tests.mjs --commit <the reviewed commit> --out <empty folder>` writes one file for each suite: `begin`, the made-up families, the suite, and an error at the end on purpose. Run each file whole. The answer is that error: "Rolled back as planned. rls_stage16: 92 pass, 0 fail." Expect 0 fail in all 22.
+- A file in `supabase/tests/` run by itself would leave made-up families, their orders and a changed legal document on the live database for good. The six newest refuse to run that way.
+- Count before the first and after the last: `select (select count(*) from public.families), (select count(*) from auth.users), (select count(*) from public.legal_documents), (select count(*) from public.families where name like 'E2E%')`. The four numbers must be the same. If one isn't, stop and find out why before step 3.
 - Nothing needs resetting: a new private demo copy tells the new story by itself.
 
 ### Step 3: the app
@@ -74,6 +76,7 @@ The wording is the text Yesh approved, with these lines changed to match what ve
 | Privacy | "Messages from Help" adds: "If a message may be about someone's safety, we keep it and what we did for as long as the police or child protection may need it. If it turns out not to be about safety, it's deleted like any other message." | It is kept, so that help can be followed up |
 | Privacy | "Seeing, fixing or deleting it" adds: "If a message to us may be about someone's safety, we keep it, who it's about and what we did, even after the rest is deleted." The same words are on the Delete, Close and Help pages | Every family reads the same words, so they say nothing about any one family |
 | Teen guide | "Your rights" adds: "If you told us someone may be hurt, we may have to keep that message." | A teen should know before they ask us to delete it |
+| Privacy | The same part ends: "Before a big update we make a backup copy of everything. We only use it to repair the app, and we delete each copy after 30 days." | The copies hold every family until they are deleted, so the page should say so |
 | Teen guide | "Lessons" in place of "quizzes" and "quiz scores"; "anything you choose to send them from a lesson or a money question"; "typed them into an earlier version" | The same changes, in the teen's words |
 
 The longer Stage 15 drafts (`stage15_legal_drafts.sql`) are **not** published. They need a company name and address, and wait until there are some.
@@ -81,7 +84,7 @@ The longer Stage 15 drafts (`stage15_legal_drafts.sql`) are **not** published. T
 **If the old app has to come back after this step:** run `supabase/golive/stage16_legal_undo.sql`, then publish the old deploy.
 
 ## Afterwards
-- Tell Yesh the copies from 25 December are due to be deleted by 24 January 2027. Only Yesh deletes them.
+- Tell Yesh the copies from 25 December are due to be deleted by 24 January 2027, and the copy from the go-live day 30 days after it. The privacy policy now promises it. Only Yesh deletes them. If a copy is ever used, do again every deletion a family made after it.
 - Leave **off**: `ask_details`, `invitations_open`, `stub_distributions`, `identity_months`, `recovery_requests`.
 - Look at Owner, Today the next two mornings. Turn the nightly fixer on again.
 - Before the first real family: a named person for safety messages and a backup, two different adults, and a review of the money parts with a licensed partner.
@@ -91,4 +94,5 @@ Tried on the local copy on 27 December 2026.
 
 - **0.11.0 on the new database.** The version that is live now (commit `302803b`) was built as it is and run against a database with 077 to 082. Fifteen of its own browser suites passed, 913 checks with no fail: sign-up, both log-ins, the private demo, tasks and approvals, milestones, the three ways to invest, orders, deposits and withdrawals, lessons, the garden game and the public pages. One line in the test set-up was changed: a withdrawal now has to say what it's for. The app already asks.
 - **Going back.** So the old deploy can be published again at any point, with the new database underneath.
+- **The database tests leave nothing behind.** All 22 wrapped suites ran on the local copy: 1,110 pass, 0 fail, and each of 150 tables held exactly as many rows afterwards. GitHub checks this on every push.
 - **The legal pages.** `stage16_legal.sql` and then `stage16_legal_undo.sql` were run in a transaction that was rolled back. Each did what it says, and nothing was deleted.

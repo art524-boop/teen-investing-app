@@ -151,7 +151,7 @@ export default function Money() {
           ))}
         </div>
         {more}
-      </> : ti.error ? <LoadProblem retry={inv.reload} /> : <Empty icon="seed" title="No funds yet" text={`Funds are where your money grows. Your first one arrives with your first milestone, when ${fam.parentName} invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
+      </> : ti.error ? <LoadProblem retry={inv.reload} /> : <Empty icon="seed" title="No funds yet" text={`Funds are where your money grows. Your first one arrives when ${fam.parentName} first invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
 
       {!!ti.data?.distributions && <p className="note info" id="money-dist">Your funds have paid {money(ti.data.distributions)} from what the companies in them earn. It’s part of your money here.</p>}
       {!!ti.data?.sales.length && <section id="money-sales"><h2 className="sec">Changed by {fam.parentName}</h2>
@@ -242,6 +242,7 @@ export function TeenFund() {
 interface Row { id: string; at: string; title: string; sub: string | null; amount: string | null; status: string | null }
 export function TeenActivity() {
   const me = useMe()
+  const fam = useFamily()
   const inv = useInvest()
   const back = useBack('/teen/money')
   const teenId = me?.id ?? ''
@@ -265,7 +266,7 @@ export function TeenActivity() {
     <Flow side="teen" title="Activity" onBack={back}>
       {error && <p className="err" role="alert">{error}</p>}
       {!rows && !error && <p className="loading" role="status">Loading…</p>}
-      {rows?.length === 0 && <Empty icon="orders" title="No activity yet" text={`Every deposit, order and milestone shows up here. Nothing has happened yet. Your first plant arrives with your first milestone.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
+      {rows?.length === 0 && <Empty icon="orders" title="No activity yet" text={`Every deposit, order and milestone shows up here. Nothing has happened yet. Your first plant arrives when ${fam.parentName} first invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
       {rows && rows.length > 0 && (
         <ul className="rows card act" id="teen-activity">
           {rows.map((r) => (

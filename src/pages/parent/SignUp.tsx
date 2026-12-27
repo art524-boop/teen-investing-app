@@ -173,7 +173,7 @@ export default function ParentSignUp() {
         )}
         {step === 3 && (
           <>
-            <Field label="Family name" hint="Shown at the top of your teen's app, e.g. “The Nguyens”." error={errs.family}>
+            <Field label="Family name" hint="What your account is called, e.g. “The Nguyens”." error={errs.family}>
               {({ id, describedBy, invalid }) => (
                 <input ref={refs.family} id={id} type="text" autoComplete="family-name" value={family} maxLength={60} aria-describedby={describedBy}
                   aria-invalid={invalid || undefined} onChange={(e) => { setFamily(e.target.value); fix('family') }} required />

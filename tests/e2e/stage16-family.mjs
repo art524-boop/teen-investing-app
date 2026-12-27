@@ -92,6 +92,40 @@ for (const [p, paths] of [[par, ['/parent', '/parent/invest', '/parent/invest/mi
 }
 check(!old.length, 'the old names (Level, Buy a fund, wallet, module, topic, extras) appear nowhere', old.join(' | '))
 
+/* ------------------------------------------------------------------ each way counts its own orders; nothing red before a choice */
+{
+  let slow = 0
+  const p = await open(await F.parentSession())
+  const change = async (route) => {
+    const r = await route.fetch(), j = await r.json()
+    const o = j.orders.find((x) => x.teen_id === kid.id && x.kind !== 'sell')
+    j.orders = [{ ...o, id: '00000000-0000-4000-8000-000000000016', kind: 'milestone', status: 'waiting', amount: 100, filled_at: null }, ...j.orders.filter((x) => x.status === 'filled')]
+    j.milestones = []
+    for (const x of j.plans) if (x.kind === 'milestone') { x.etf_split = {}; x.amount = 100 }
+    if (slow) await new Promise((done) => setTimeout(done, slow))
+    await route.fulfill({ response: r, json: j }).catch(() => {})
+  }
+  await p.context().route(/\/rpc\/family_investments$/, change)
+  await p.goto(`${APP}/parent`)
+  await p.locator('#way-now').waitFor()
+  const now = await text(p.locator('#way-now')), mile = await text(p.locator('#way-milestones'))
+  check(!/waiting to buy/.test(now) && /\$100\.00 waiting to buy/.test(mile), 'Home: a waiting milestone shows on its own row, not under Invest now', `${now} | ${mile}`)
+  await p.goto(`${APP}/parent/invest/milestones`)
+  await p.getByRole('button', { name: 'Set up the milestone plan' }).click()
+  await p.locator('dialog #split-add').waitFor()
+  check(!(await p.locator('dialog[open] .err').count()) && await seen(p.locator('dialog[open]').getByText('Add a fund to finish the plan.')), 'milestone settings opens with the next step, not with errors')
+  slow = 1500
+  await p.goto(`${APP}/parent/invest/order`)
+  let early = ''
+  for (let i = 0; i < 12; i++) { early += await p.locator('body').innerText(); await p.waitForTimeout(100) }
+  check(!/\$0\.00/.test(early), 'the order screen waits for the money before saying what is in the account')
+  await p.setViewportSize({ width: 320, height: 640 })
+  await p.goto(`${APP}/parent/family/file`)
+  await p.locator('#family-file').waitFor()
+  check(await p.evaluate(() => document.documentElement.scrollWidth <= 320 && document.querySelector('.rd-footer').getBoundingClientRect().width <= 320), 'the page to print fits a 320 px phone, button and all')
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT, fullPage: true })
+}
+
 check(!errs.length, 'no console errors', errs.join(' | '))
 await b.close()
 console.log(bad ? `${bad} FAILED` : 'ALL PASS')

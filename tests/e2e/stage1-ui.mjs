@@ -69,6 +69,8 @@ try {
   check(await seen(p.getByRole('img', { name: /QR code/ })), 'first log in shows the authenticator QR code')
   await shot(p, '02-authenticator-setup')
   const secret = (await p.locator('.secret').textContent()).trim()
+  await p.getByRole('button', { name: 'Copy the key' }).click()
+  check(await seen(p.getByText(/^(Copied\.|Couldn’t copy it\.)/)), 'the key has a Copy button, for setting it up on the same phone')
   // Regression: a second copy of the set-up screen (another tab, or the email link opening
   // a new one) must not delete the set-up this screen is showing ("factor not found").
   const p2 = await parentCtx.newPage()

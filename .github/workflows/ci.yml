@@ -52,6 +52,8 @@ jobs:
         run: bash scripts/local-stack/up.sh .
       - name: Database suites
         run: bash scripts/test-db.sh
+      - name: The same suites as they run on live leave nothing behind
+        run: node scripts/golive/wrap-tests.mjs --out /tmp/wrapped --try postgresql://postgres:postgres@127.0.0.1:54322/postgres
       - name: Backup and restore rehearsal
         run: bash scripts/backup/rehearse.sh
 

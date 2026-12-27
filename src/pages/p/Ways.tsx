@@ -2,7 +2,7 @@
 import { Link } from '../../lib/router'
 import { useFamily, type TeenLite } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
-import { buying, money, sydDate, sydDayTime, whole } from '../../lib/invest'
+import { buying, money, sydDate, sydDayTime, whole, type OrderKind } from '../../lib/invest'
 import { teenLevel } from '../../lib/stats'
 import { Disclaimer, Flow, Icon, useBack } from '../../components/rd'
 import { WayPic, type WayKey } from '../../art/WayPic'
@@ -20,19 +20,21 @@ export function useWayStates(teen: TeenLite | undefined): Record<WayKey, { on: b
   const mile = inv.plans.find((p) => p.teen_id === id && p.kind === 'milestone'), set = !!mile && Object.keys(mile.etf_split ?? {}).length > 0
   const st = teenLevel(id, fam.balances[id] ?? 0, inv.plans, inv.milestones)
   const free = inv.wallets[id]?.free_cash ?? 0
-  const out = inv.orders.filter((o) => o.teen_id === id && buying(o)).reduce((a, o) => a + Number(o.amount), 0)
+  // Each way counts only its own waiting orders.
+  const out = (kind: OrderKind) => inv.orders.filter((o) => o.teen_id === id && o.kind === kind && buying(o)).reduce((a, o) => a + Number(o.amount), 0)
+  const waits = (kind: OrderKind) => (out(kind) > 0 ? `${money(out(kind))} waiting to buy, ${sydDayTime(inv.market.nextOpen)}` : '')
   return {
     steady: {
       to: '/parent/invest/steady', on: !!steady?.active,
-      line: steady?.active ? `${money(steady.amount)} ${EACH[steady.frequency ?? 'fortnightly']}${steady.next_due ? `, next on ${sydDate(steady.next_due)}` : ''}` : steady?.paused_reason ? 'Paused' : 'Not set up',
+      line: waits('steady') || (steady?.active ? `${money(steady.amount)} ${EACH[steady.frequency ?? 'fortnightly']}${steady.next_due ? `, next on ${sydDate(steady.next_due)}` : ''}` : steady?.paused_reason ? 'Paused' : 'Not set up'),
     },
     milestones: {
       to: '/parent/invest/milestones', on: set,
-      line: st.pending || st.reached ? `Milestone ${st.pending?.level ?? st.level} reached. It’s waiting for your yes` : set ? `${Math.min(st.credits, st.z)} of ${st.z} credits, then ${whole(st.z)} once you approve` : 'Not set up',
+      line: st.pending || st.reached ? `Milestone ${st.pending?.level ?? st.level} reached. It’s waiting for your yes` : waits('milestone') || (set ? `${Math.min(st.credits, st.z)} of ${st.z} credits, then ${whole(st.z)} once you approve` : 'Not set up'),
     },
     now: {
       to: '/parent/invest/funds', on: inv.orders.some((o) => o.teen_id === id && o.kind === 'now' && o.status !== 'cancelled'),
-      line: out > 0 ? `${money(out)} waiting to buy, ${sydDayTime(inv.market.nextOpen)}` : `${money(free)} in the cash account`,
+      line: waits('now') || `${money(free)} in the cash account`,
     },
   }
 }

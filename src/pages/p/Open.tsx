@@ -8,7 +8,7 @@ import { Flow, Icon, Sheet, useBack } from '../../components/rd'
 import { Field, Spinner } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
-import { LICENSED } from '../../lib/app'
+import { LICENSED, withAppName } from '../../lib/app'
 import { useFamily } from '../../lib/familyData'
 import { IDENTITY_TEXT, NOT_ASKED, STATES, asksDetails, setAccount, useAccount, type AccountState, type ParentLegal } from '../../lib/account'
 import { DocBody, docById, useLegalDocs } from '../../lib/legal'
@@ -314,12 +314,12 @@ function Documents({ acct, ticks, setTicks }: { acct: AccountState; ticks: Recor
       <p className="muted">Open each document to read it, then tick it.{asksDetails(acct) ? '' : ' That’s all there is to do.'}</p>
       {acct.documents.map((d) => (
         <div key={d.id} className="card">
-          <div className="row"><b>{d.title}</b><span className="muted">Version {d.version}</span></div>
-          <p className="muted" style={{ margin: '4px 0 8px' }}>{d.summary}</p>
-          <button type="button" className="b sm" onClick={() => setOpen(d.id)}>Read {d.title}</button>
+          <div className="row"><b>{withAppName(d.title)}</b><span className="muted">Version {d.version}</span></div>
+          <p className="muted" style={{ margin: '4px 0 8px' }}>{withAppName(d.summary)}</p>
+          <button type="button" className="b sm" onClick={() => setOpen(d.id)}>Read {withAppName(d.title)}</button>
           <label className="ack">
             <input type="checkbox" checked={!!ticks[d.id]} disabled={!!d.accepted_at} onChange={(e) => setTicks((x) => ({ ...x, [d.id]: e.target.checked }))} />
-            <span>{d.accepted_at ? `Accepted on ${longDate(d.accepted_at)}.` : `I have read the ${d.title} and accept it.`}</span>
+            <span>{d.accepted_at ? `Accepted on ${longDate(d.accepted_at)}.` : `I have read the ${withAppName(d.title)} and accept it.`}</span>
           </label>
         </div>
       ))}

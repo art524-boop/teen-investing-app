@@ -31,8 +31,8 @@ export default function FamilyFile() {
           <li>Nothing is sold and nobody loses access while we work it out.</li>
         </ol>
         <h3>Our notes</h3>
-        <p>Our solicitor or executor: ______________________________</p>
-        <p>Where our papers are kept: ______________________________</p>
+        <p>Our solicitor or executor: <span className="blank" /></p>
+        <p>Where our papers are kept: <span className="blank" /></p>
       </article>}
       <p className="noprint hint">Changed something? Print it again. <Link to="/help/ask">Ask us a question</Link></p>
     </Flow>

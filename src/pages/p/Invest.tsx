@@ -427,8 +427,9 @@ export function OrderFlow() {
   const setBasket = (b: BasketLine[]) => inv.setBasket(b)
   useLayoutEffect(() => { if (step === 2) { setKey(newKey()); setErr('') } }, [step])
   const close = () => navigate('/parent/invest', { replace: true })
-  // Wait for the family (who the teen is) before deciding there's no teen or no fund chosen.
-  if (!teen && fam.loading) return <Flow side="parent" title="How much?" step={1} of={3} onBack={back}><Spinner /></Flow>
+  // Wait for the family (who the teen is) and for the money before saying there's no teen, no fund or no cash.
+  if ((!teen && fam.loading) || inv.loading) return <Flow side="parent" title="How much?" step={1} of={3} onBack={back}><Spinner /></Flow>
+  if (inv.error && !inv.loaded) return <Flow side="parent" title="How much?" onBack={back}><LoadProblem /></Flow>
   if (!teen) return <NoTeen />
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const free = inv.wallets[teen.id]?.free_cash ?? 0
@@ -568,6 +569,8 @@ export function OrderFlow() {
 
 /* ------------------------------------------------------------------ plan editor (steady plan and milestones) */
 
+/** Nothing is chosen yet: what's next, not a mistake, so it isn't shown as an error. */
+const NO_FUNDS = 'Add a fund to finish the plan.'
 function SplitEditor({ split, onChange, amount, per }: { split: Split; onChange: (s: Split) => void; amount: number; per: string }) {
   const inv = useInvest()
   const [add, setAdd] = useState(false)
@@ -594,7 +597,7 @@ function SplitEditor({ split, onChange, amount, per }: { split: Split; onChange:
       <Sheet open={add} onClose={() => setAdd(false)} title="Add a fund">
         <FundList exclude={ids} pick={(code) => { onChange({ ...split, [code]: ids.length ? 0 : 100 }); setAdd(false) }} />
       </Sheet>
-      <p className={sum === 100 ? 'hint' : 'err'}>{sum === 100 ? 'Adds up to 100%.' : `Adds up to ${sum}%. It must be 100%.`}</p>
+      {ids.length > 0 && <p className={sum === 100 ? 'hint' : 'err'}>{sum === 100 ? 'Adds up to 100%.' : `Adds up to ${sum}%. It must be 100%.`}</p>}
       {bad.length > 0 && <p className="err">{bad.join(', ')} would be under the {whole(inv.minPerEtf)} minimum per fund. Use fewer funds or larger shares.</p>}
     </div>
   )
@@ -625,7 +628,7 @@ export function Steady() {
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const a = parseAmount(d.amount), au = parseAmount(d.auto)
   const { bad } = splitParts(d.split, au > 0 ? au : 0, inv.minPerEtf)
-  const problem = !(a > 0) ? 'Enter how much to add each time.' : !(au >= 100) ? 'The auto-invest amount must be at least $100.' : Object.values(d.split).some((v) => !(v > 0)) ? 'Give each fund a share above 0%, or remove it.' : splitTotal(d.split) !== 100 ? 'The shares must add up to 100%.' : bad.length ? 'A fund would be under the minimum per fund.' : ''
+  const problem = !(a > 0) ? 'Enter how much to add each time.' : !(au >= 100) ? 'The auto-invest amount must be at least $100.' : Object.values(d.split).some((v) => !(v > 0)) ? 'Give each fund a share above 0%, or remove it.' : !Object.keys(d.split).length ? NO_FUNDS : splitTotal(d.split) !== 100 ? 'The shares must add up to 100%.' : bad.length ? 'A fund would be under the minimum per fund.' : ''
   const save = async (active: boolean) => {
     setBusy(true); setErr('')
     if (active) { try { await acks.save() } catch (e) { setBusy(false); setErr(errorText(e)); return } }
@@ -702,7 +705,7 @@ export function Steady() {
         <label className="fld"><span>Invest once it reaches (at least $100)</span><span className="money-in"><span aria-hidden="true">$</span><input inputMode="decimal" value={d.auto} onChange={(e) => setD({ ...d, auto: e.target.value.replace(/[^\d.]/g, '') })} /></span></label>
         <SplitEditor split={d.split} onChange={(split) => setD({ ...d, split })} amount={au > 0 ? au : 0} per={`of each ${whole(au > 0 ? au : 100)}`} />
         {acks.box}
-        {(problem || err) && <p className="err" role="alert">{err || problem}</p>}
+        {err || (problem && problem !== NO_FUNDS) ? <p className="err" role="alert">{err || problem}</p> : problem && <p className="hint">{problem}</p>}
         <button type="button" className="b pri wide" disabled={busy || !!problem || !acks.ok} data-net onClick={() => large.ask(Math.max(a, au), () => void save(true))}>{busy ? 'Saving…' : plan.active ? 'Save plan' : 'Turn on'}</button>
       </Sheet>
       {large.sheet}
@@ -750,7 +753,7 @@ export function Milestones() {
   const byCode = Object.fromEntries(inv.etfs.map((e) => [e.code, e]))
   const a = parseAmount(d.amount)
   const { bad } = splitParts(d.split, a > 0 ? a : 0, inv.minPerEtf)
-  const problem = !(a >= 100) ? 'The milestone amount must be at least $100.' : a !== Math.floor(a) ? 'Use a whole-dollar amount (1 credit stands for $1).' : Object.values(d.split).some((v) => !(v > 0)) ? 'Give each fund a share above 0%, or remove it.' : splitTotal(d.split) !== 100 ? 'The shares must add up to 100%.' : bad.length ? 'A fund would be under the minimum per fund.' : ''
+  const problem = !(a >= 100) ? 'The milestone amount must be at least $100.' : a !== Math.floor(a) ? 'Use a whole-dollar amount (1 credit stands for $1).' : Object.values(d.split).some((v) => !(v > 0)) ? 'Give each fund a share above 0%, or remove it.' : !Object.keys(d.split).length ? NO_FUNDS : splitTotal(d.split) !== 100 ? 'The shares must add up to 100%.' : bad.length ? 'A fund would be under the minimum per fund.' : ''
   const save = async () => {
     setBusy(true); setErr('')
     try { await acks.save() } catch (e) { setBusy(false); setErr(errorText(e)); return }
@@ -784,7 +787,7 @@ export function Milestones() {
         <div className="muted">{due ? '' : `${whole(st.z - Math.min(st.credits, st.z)).replace('$', '')} credits to go. `}Each milestone invests {whole(st.z)} from the cash account, once you approve{plan.perk ? ` · next perk: ${plan.perk}` : '.'}</div>
         {due && <Link className="b pri wide" to={`/parent/invest/milestone?teen=${teen.id}`} style={{ marginTop: 12 }}>Review and approve</Link>}
       </div>
-      {noPlan && <p className="err">No milestone plan yet. Choose the funds each milestone buys.</p>}
+      {noPlan && <p className="note info">No milestone plan yet. Choose the funds each milestone buys.</p>}
       <h2 className="sec">The plan <Info title="Milestones" terms={['milestone', 'credits', 'waiting']}><p>Your teen earns credits from tasks, shout-outs and lessons. When they have enough for the next milestone, you review it. If you approve, the amount is invested in the funds you chose.</p></Info></h2>
       <div className="facts card" data-tour="milestone">
         <div><span>Amount per milestone</span><b>{whole(plan.amount)}</b></div>
@@ -799,7 +802,7 @@ export function Milestones() {
         <label className="fld"><span>Family perk for the next milestone</span><input value={d.perk} maxLength={60} placeholder="For example, movie night" onChange={(e) => setD({ ...d, perk: e.target.value })} /></label>
         <SplitEditor split={d.split} onChange={(split) => setD({ ...d, split })} amount={a > 0 ? a : 0} per="each milestone" />
         {acks.box}
-        {(problem || err) && <p className="err" role="alert">{err || problem}</p>}
+        {err || (problem && problem !== NO_FUNDS) ? <p className="err" role="alert">{err || problem}</p> : problem && <p className="hint">{problem}</p>}
         <button type="button" className="b pri wide" disabled={busy || !!problem || !acks.ok} data-net onClick={() => large.ask(a, () => void save())}>{busy ? 'Saving…' : 'Save'}</button>
       </Sheet>
       {large.sheet}

@@ -286,6 +286,8 @@ a.row-link.card:hover { background: #fbfdfb; }
 a.note { text-decoration: none; }
 .note a { color: inherit; font-weight: 600; }
 .warnbox { background: #fff1c7; border-color: #e6c25a; color: var(--warn-ink); }
+/* A line to write on. A row of underscores is wider than a small phone and pushes the page sideways. */
+.sheet#family-file .blank { display: block; height: 28px; border-bottom: 1px solid var(--ink); }
 .sheet#family-file { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
 .diff ins, .diff del { display: block; text-decoration: none; padding: 4px 8px; margin: 2px 0; border-radius: 6px; font-size: 14px; }
 .diff ins { background: #e4f5e8; color: #1d5a35; } .diff ins::before { content: '+ '; }

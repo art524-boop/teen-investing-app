@@ -53,6 +53,8 @@ You or your teen can ask to see, correct or delete anything we hold, from [Help]
 
 A parent can also delete everything in Account, Family settings. We then keep a note with a random number, the date and how many teens there were. We also keep any complaint, and our own log if one of us opened your family to help, each for 7 years. If a message to us may be about someone's safety, we keep it, who it's about and what we did, even after the rest is deleted.
 
+Before a big update we make a backup copy of everything. We only use it to repair the app, and we delete each copy after 30 days.
+
 ## Complaints
 Tell us from [Help](/help/ask?kind=complaint). We'll answer in writing within 30 days. If you're not happy, you can contact the Office of the Australian Information Commissioner at oaic.gov.au or on 1300 363 992. Some small projects are outside the Privacy Act, so they may not be able to act, but you can always ask.
 
