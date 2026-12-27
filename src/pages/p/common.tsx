@@ -10,6 +10,7 @@ import { errorText } from '../../lib/api'
 import { money, sydDate, type Wallet } from '../../lib/invest'
 import { levelLine, teenLevel } from '../../lib/stats'
 import { Avatar, Bell, Icon, Sheet, Shell } from '../../components/rd'
+import { HelplineLine } from '../../components/Care'
 import { usePin } from '../../lib/pin'
 import { AddMoneySheet, WithdrawSheet } from './cash'
 
@@ -123,6 +124,7 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
     <Sheet open={open} onClose={onClose} title="Send feedback">
       <p className="muted" style={{ marginTop: 0 }}>Tell us what's confusing, broken or great.</p>
       <label className="fld"><span>Your feedback</span><textarea value={text} maxLength={2000} rows={4} onChange={(e) => setText(e.target.value)} /></label>
+      <HelplineLine />
       {msg && <p className={msg.ok ? 'ok-msg' : 'err'} role="status">{msg.text}</p>}
       <button type="button" className="b pri wide" disabled={busy || !text.trim()} onClick={send}>{busy ? 'Sending…' : 'Send'}</button>
     </Sheet>

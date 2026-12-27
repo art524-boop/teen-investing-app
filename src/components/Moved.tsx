@@ -19,13 +19,18 @@ export function MovedList({ list }: { list: MonthWeather['categories'] }) {
   )
 }
 
+/** The link's own height, before it can be tapped. */
+export const WhyMovedPlace = () => <span className="linkish" style={{ visibility: 'hidden', display: 'inline-block' }} aria-hidden="true">Why it moved</span>
+
 /** "Why it moved": a link that opens the list, with the reminder that ups and downs are normal. */
 export function WhyMoved({ teenId }: { teenId: string }) {
   const [open, setOpen] = useState(false)
-  const wx = useGarden(teenId, null).snap?.weather
+  const g = useGarden(teenId, null)
+  const wx = g.snap?.weather
   const list = wx?.categories
   // The month the figures are for, by name: "last month" would be wrong while a month is still running.
   const month = wx?.month ? new Intl.DateTimeFormat('en-AU', { month: 'long', timeZone: 'UTC' }).format(new Date(`${wx.month.slice(0, 7)}-15T00:00:00Z`)) : 'the last month'
+  if (!g.snap && !g.error) return <WhyMovedPlace />
   if (!list?.length) return null
   return (
     <>

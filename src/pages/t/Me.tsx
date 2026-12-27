@@ -68,7 +68,8 @@ export default function Me() {
   const back = useBack('/teen')
   const teenId = me?.id ?? ''
   const st = useLevel(teenId)
-  const invLoading = useInvest().loading
+  // The level needs the family's credits and the milestones: until both are here, no numbers.
+  const invLoading = !useInvest().loaded || fam.loading
   const g = useGarden(teenId, null)
   const { lifetime, loaded } = useLifetime(teenId)
   const sounds = useSounds(teenId, me?.nickname ?? '')
@@ -91,8 +92,9 @@ export default function Me() {
         <Avatar avatar={me.avatar} size={56} />
         <div className="grow">
           <b className="name">{me.nickname}</b>
-          <span className="muted one">{st.pending ? `Level ${st.pending.level} · waiting for approval` : `${have} of ${st.z} to Level ${n + 1}`}</span>
-          {!st.pending && <span className="me-bar" role="progressbar" aria-label={`Progress to Level ${n + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={have} aria-valuetext={`${have} of ${st.z} credits`}><span style={{ width: `${st.z ? (have / st.z) * 100 : 0}%` }} /></span>}
+          {invLoading ? <span className="muted one" aria-hidden="true" id="me-level-loading"><span className="skel in" style={{ width: 130 }} /></span>
+            : <span className="muted one">{st.pending ? `Level ${st.pending.level} · waiting for approval` : `${have} of ${st.z} to Level ${n + 1}`}</span>}
+          {invLoading ? <span className="me-bar" aria-hidden="true" /> : !st.pending && <span className="me-bar" role="progressbar" aria-label={`Progress to Level ${n + 1}`} aria-valuemin={0} aria-valuemax={st.z} aria-valuenow={have} aria-valuetext={`${have} of ${st.z} credits`}><span style={{ width: `${st.z ? (have / st.z) * 100 : 0}%` }} /></span>}
         </div>
         <Link className="b sm" to="/teen/me/edit" id="me-edit">Edit<span className="sr-only"> avatar and nickname</span></Link>
       </div>
@@ -155,8 +157,10 @@ export function MeLevels() {
   const fam = useFamily()
   const back = useBack('/teen/me')
   const st = useLevel(me?.id ?? '')
-  const { orders } = useInvest()
+  const inv = useInvest()
+  const { orders } = inv
   if (!me) return <TeenLoading />
+  if (!inv.loaded || fam.loading) return <Flow side="teen" title="Levels and perks" onBack={back}>{inv.error && !inv.loading ? <LoadProblem retry={inv.reload} /> : <RowsLoading id="levels-loading" label="Loading your levels…" />}</Flow>
   const nextTopic = fam.topics.find((t) => t.unlock_level === st.done.length + 1)
   return (
     <Flow side="teen" title="Levels and perks" onBack={back}>

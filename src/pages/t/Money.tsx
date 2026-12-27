@@ -15,7 +15,7 @@ import { firstFill, usePortfolio, usePortfolioHistory } from '../../lib/portfoli
 import { feeWords, RISK_WORDS, sourceText, useTeenInvestments } from '../../lib/teenInvest'
 import { auDate, heldFor, plural, sydDay } from '../../lib/stats'
 import { Cols, Disclaimer, Empty, Flow, Icon, Info, LoadProblem, MixBar, PlantArt, RangeChips, TimeChart, useBack, useMore, type Range } from '../../components/rd'
-import { WhyMoved } from '../../components/Moved'
+import { WhyMoved, WhyMovedPlace } from '../../components/Moved'
 import { FirstTip } from '../../components/FirstTip'
 import { SourceSplit } from '../../components/SourceSplit'
 import { splitBySource } from '../../lib/sources'
@@ -23,6 +23,9 @@ import { TShell, useMe } from './common'
 
 const rangeWords: Record<Range, string> = { '5D': 'the last 5 trading days', '1M': 'the last month', '6M': 'the last 6 months', '1Y': 'the last year', '5Y': 'the last 5 years', All: 'all time' }
 const SERIES = [{ key: 'value', label: 'Value', colour: '#237a3c', fill: '#2f9a4f18' }, { key: 'put_in', label: 'Money put in', colour: '#8a9a93', dash: true, step: true }]
+
+/** Always there, up or down, so it never pushes the chart when the numbers arrive. */
+const FallsLine = () => <p className="hint">Prices go up and down, and falls are normal. Your plants keep growing.</p>
 
 /** The chart's place while it loads: the chart's own box and legend line, so nothing moves. */
 function ChartLoading() {
@@ -63,7 +66,8 @@ export default function Money() {
   }, [inv.orders, inv.holdings, inv.quotes, teenId, fam.parentName, pf.value])
   // Until the numbers arrive, grey placeholders — never "No funds yet" or $0.00 for a moment.
   const fundsLoading = !ti.data && !ti.error
-  const totalLoading = inv.loading
+  // The family arrives apart from the investments: until both have, whose they are isn't known.
+  const totalLoading = inv.loading || fam.loading || !me
   if (inv.error && !inv.loaded) return <TShell title="Money"><LoadProblem retry={inv.reload} /><Disclaimer /></TShell>
   return (
     <TShell title="Money" own>
@@ -94,12 +98,15 @@ export default function Money() {
           <span className="sr-only" role="status">Loading your money…</span>
           <div className="big" aria-hidden="true"><span className="skel in" style={{ width: 150 }} /></div>
           <div aria-hidden="true"><span className="skel in" style={{ width: 210 }} /></div>
+          <div className="since-day" aria-hidden="true"><span className="skel in" style={{ width: 150 }} /></div>
           <div className="muted small" aria-hidden="true"><span className="skel in" style={{ width: 110 }} /></div>
+          <FallsLine />
+          <WhyMovedPlace />
         </> : <>
           <div className="big" id="money-total">{money(pf.value)}</div>
           <SinceStart pf={pf} />
           <div className="muted small">Money put in {money(pf.put)}</div>
-          {pf.put > pf.value && <p className="hint">Prices go up and down, and falls are normal. Your plants keep growing.</p>}
+          <FallsLine />
           {pf.holdings.length > 0 && <WhyMoved teenId={teenId} />}
         </>}
         {pts.length > 1

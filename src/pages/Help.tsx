@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from '../lib/router'
 import { useAuth } from '../lib/auth'
 import { Flow, GlossarySheet, Icon, useBack, useUi } from '../components/rd'
+import { Helplines } from '../components/Care'
 import { resetTips } from '../components/FirstTip'
 import { resetFirstRun, startTour, useTour } from '../tour/store'
 
@@ -46,7 +47,7 @@ export default function Help() {
         <li><Link className="row-link" to="/help/ask?about=not_me"><span className="grow"><b>I don’t recognise something</b></span><Icon n="chev" size={18} /></Link></li>
         <li><Link className="row-link" to="/help/ask?kind=complaint"><span className="grow"><b>Make a complaint</b></span><Icon n="chev" size={18} /></Link></li>
       </ul>
-      {side === 'teen' && <div className="card soft" id="someone-to-talk-to"><b>Need someone to talk to?</b><p style={{ margin: '4px 0 0' }}>Kids Helpline is free, day and night, about anything: <a href="tel:1800551800">1800 55 1800</a>. In an emergency, call <a href="tel:000">000</a>.</p></div>}
+      {side === 'teen' && <Helplines />}
       {me && (
         <div className="help-tour">
           {canResume && <button type="button" className="b pri wide" onClick={() => go(tour!.step, !!tour!.all)} id="resume-tour">Resume tour</button>}

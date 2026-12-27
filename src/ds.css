@@ -403,6 +403,13 @@ html { scroll-padding: 76px 0 150px; }
 .helphead { display: flex; align-items: center; gap: 14px; margin: -4px 0 14px; }
 .helphead p { margin: 0; }
 .helphead .art-pic { flex: none; }
+/* Stage 16: helplines beside the box where a teen writes to us. */
+.care { display: flex; gap: 12px; align-items: flex-start; }
+.care .art-pic { flex: none; }
+.care p { margin: 4px 0 0; }
+.care a, .care-line a { font-weight: 700; color: inherit; white-space: nowrap; padding: 4px 0; }
+.teen .care.now, .care.now { background: #fff1c7; box-shadow: inset 0 0 0 2px #e0b43c; }
+.care-line { margin: 0 0 12px; }
 .under { margin-top: 10px; }
 .quickfacts { margin: 0 0 14px; padding: 4px 16px; }
 .quickfacts > div { display: grid; grid-template-columns: 116px 1fr; gap: 12px; padding: 10px 0; }
