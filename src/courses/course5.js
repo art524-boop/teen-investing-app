@@ -1,6 +1,7 @@
 // Course 5, Markets and minds. People, shops, funds and offers are made up unless a source is shown.
 // The questions in each check and case are kept on the server with their answers (migration 080); this file
 // has everything up to them. The practice steps here (a guess, a tap, a case) are never scored.
+/* oxlint-disable no-unused-vars -- every picture and sum is handed the same state, whether or not it uses it */
 import { dial, pct, figs, money, SKY, GOLD, CORAL, LEAF, twoBars, done, usd, MOSS, sbars, plain, lines, yrs, plot, $, art, Qn, Guess, near, Model, Src, tbl } from './kit.js'
 
 /* The working models for this course. */

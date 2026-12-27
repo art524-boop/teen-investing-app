@@ -1,6 +1,7 @@
 // Course 6, The analyst’s desk. People, shops, funds and offers are made up unless a source is shown.
 // The questions in each check and case are kept on the server with their answers (migration 080); this file
 // has everything up to them. The practice steps here (a guess, a tap, a case) are never scored.
+/* oxlint-disable no-unused-vars -- every picture and sum is handed the same state, whether or not it uses it */
 import { $, money, twoBars, sweep, FLOW, pv, plot, done, dial, pct, plain, figs, SKY, GOLD, CORAL, lines, yrs, LEAF, sbars, PHI, real, MOSS, short, art, Qn, Guess, near, Model, range, mission, Src, ATO, tbl } from './kit.js'
 
 /* The working models for this course. */

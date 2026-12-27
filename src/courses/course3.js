@@ -1,6 +1,7 @@
 // Course 3, Your working life. People, shops, funds and offers are made up unless a source is shown.
 // The questions in each check and case are kept on the server with their answers (migration 080); this file
 // has everything up to them. The practice steps here (a guess, a tap, a case) are never scored.
+/* oxlint-disable no-unused-vars -- every picture and sum is handed the same state, whether or not it uses it */
 import { dial, plain, money, figs, SKY, GOLD, LEAF, twoBars, CORAL, done, usd, pct, short, sbars, lines, yrs, art, Qn, Guess, near, Model, Src, FW, ATO, tbl } from './kit.js'
 
 /* The working models for this course. */

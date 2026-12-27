@@ -1,6 +1,7 @@
 // Course 4, Risk, measured. People, shops, funds and offers are made up unless a source is shown.
 // The questions in each check and case are kept on the server with their answers (migration 080); this file
 // has everything up to them. The practice steps here (a guess, a tap, a case) are never scored.
+/* oxlint-disable no-unused-vars -- every picture and sum is handed the same state, whether or not it uses it */
 import { $, twoBars, sweep, mixSwing, E1, E2, plot, line, done, dial, pct, figs, CORAL, GOLD, LEAF, money, lines, yrs, PHI, plain, SKY, MOSS, art, Qn, Guess, near, Src, Model, range, mission, tbl } from './kit.js'
 
 /* The working models for this course. */

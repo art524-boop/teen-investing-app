@@ -2,7 +2,7 @@
 // Everything here is derived from real data (garden_state, month_weather, credits, orders,
 // lessons). Plant size comes only from deposits and time held, never from price, so the garden
 // never shrinks. Unlocks come from learning, badges and levels — never from spending.
-import { COURSES, TIPS } from '../courses/index'
+import { COURSES, TIPS } from '../courses/index.ts'
 import type { Cat, Fence, GWeather, TimeOfDay } from './art'
 import type { SourcePart } from '../lib/sources'
 const HM = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })

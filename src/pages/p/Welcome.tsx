@@ -10,7 +10,7 @@ import { useStartTour } from '../../tour/Tour'
 import { CourseList } from '../learn/Learn'
 import { useLearner } from '../learn/common'
 import { PShell } from './common'
-import { WAY_WORDS } from './Ways'
+import { WAYS, WAY_WORDS } from '../../lib/ways'
 import { WayPic } from '../../art/WayPic'
 import './home.css'
 
@@ -66,7 +66,7 @@ export function Welcome() {
       <section className="card first-up"><div className="wait-l">When you’re ready</div><h2>Add your teen</h2><p>A nickname and an animal is all it takes. You get a code for their phone.</p><Link className="b pri wide" id="welcome-add" to="/parent/add-teen" style={{ marginTop: 12 }}>Add your teen</Link></section>
       <h2 className="sec">Three ways to invest</h2>
       <ul className="rows card ways" id="home-ways">
-        {([['steady', 'Steady plan', '/parent/invest/ways'], ['milestones', 'Milestones', '/parent/invest/ways'], ['now', 'Invest now', '/parent/invest/funds']] as const).map(([k, t, to]) => <li key={k}><Link className="row-link" to={to}><WayPic way={k} /><span className="grow"><b>{t}</b><span className="muted">{WAY_WORDS[k].line}</span></span><Icon n="chev" size={18} /></Link></li>)}
+        {WAYS.map((k) => <li key={k}><Link className="row-link" to={k === 'now' ? '/parent/invest/funds' : '/parent/invest/ways'}><WayPic way={k} /><span className="grow"><b>{WAY_WORDS[k].name}</b><span className="muted">{WAY_WORDS[k].line}</span></span><Icon n="chev" size={18} /></Link></li>)}
       </ul>
       <CourseList me={me} heading="What your teen will learn. Try any of it." />
       <button type="button" className="b wide" id="show-me" onClick={() => showMe(0, false)}>Show me around the app</button>

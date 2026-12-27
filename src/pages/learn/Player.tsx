@@ -44,7 +44,7 @@ function Frame({ kick, h, small, stage, children, next, of, at, unit = 'Part', n
   return (
     <div className={`lsn ${cls}`} ref={rootRef}>
       <header className="stage">
-        <div className="bar">
+        <div className="lbar">
           <button type="button" onClick={nav.onBack} aria-label="Back" id="lsn-back"><Line d="M15 5l-7 7 7 7" /></button>
           <div className="segs" role="progressbar" aria-valuemin={1} aria-valuemax={of} aria-valuenow={at + 1} aria-label={`${unit} ${at + 1} of ${of}`}>{Array.from({ length: of }, (_, i) => <i key={i} className={i <= at ? 'on' : ''} />)}</div>
           <button type="button" onClick={nav.onClose} aria-label="Close lesson" id="lsn-close"><Line d="M6 6l12 12M18 6L6 18" /></button>

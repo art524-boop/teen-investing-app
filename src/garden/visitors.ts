@@ -41,7 +41,7 @@ export const MONEY_FACTS: string[] = [
   'An ETF is one fund that holds lots of companies at once.',
   'The ASX in Sydney is Australia’s main stock exchange.',
   'The share market is open 10 am to 4 pm Sydney time, Monday to Friday, but not on public holidays.',
-  'Prices move up and down every day. Nobody can reliably pick the best day.',
+  'Prices move up and down every day. Nobody can tell in advance which days will be good ones.',
   'A budget is simply a plan for your money.',
   'Super is money put aside for later life. Employers pay it on top of wages.',
   'Fees come out every year, so a small difference adds up over a long time.',

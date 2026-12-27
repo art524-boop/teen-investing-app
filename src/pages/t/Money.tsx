@@ -73,7 +73,7 @@ export default function Money() {
   return (
     <TShell title="Money" own>
       {/* Stage 13: at the top from the first paint, so it never pushes the numbers down later. */}
-      <FirstTip id="money" inline target="#money-total" text="Every dollar invested for you is here, and where it came from." />
+      <FirstTip id="money" inline target="#money-total" text="What’s invested for you, what it’s worth today, and which of the three ways put it there." />
       <Cols cash side={<>
       <div className="split2" id="money-cash">
         <div className="card mini" aria-busy={totalLoading}><div className="lbl">Cash</div>{totalLoading

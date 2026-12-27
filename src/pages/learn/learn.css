@@ -8,8 +8,8 @@
 .lsn button { cursor: pointer; }
 .lsn .stage { background: var(--deep); color: #fff; padding: calc(env(safe-area-inset-top) + 10px) 0 22px; }
 .lsn .stage :focus-visible { outline-color: #9ad2ff; }
-.lsn .bar { display: flex; align-items: center; gap: 12px; max-width: 620px; margin: 0 auto; padding: 0 14px; }
-.lsn .bar button { width: 44px; height: 44px; border: 0; background: none; color: #fff; display: grid; place-items: center; border-radius: 50%; flex: none; }
+.lsn .lbar { display: flex; align-items: center; gap: 12px; max-width: 620px; margin: 0 auto; padding: 0 14px; }
+.lsn .lbar button { width: 44px; height: 44px; border: 0; background: none; color: #fff; display: grid; place-items: center; border-radius: 50%; flex: none; }
 .lsn .segs { flex: 1; display: flex; gap: 5px; }
 .lsn .segs i { flex: 1; height: 5px; border-radius: 3px; background: #ffffff2e; }
 .lsn .segs i.on { background: var(--sun); }
@@ -163,7 +163,7 @@
   .lsn { flex-direction: row; }
   .lsn .stage { width: 54%; min-height: 100vh; padding-top: 22px; position: sticky; top: 0; height: 100vh; overflow: auto; }
   .lsn .body { padding-top: 86px; }
-  .lsn .in, .lsn .bar { max-width: 560px; }
+  .lsn .in, .lsn .lbar { max-width: 560px; }
   .lsn .stage .in { padding-top: 28px; }
   .lsn .plot svg { height: 380px; }
   .lsn .nav { left: 54%; }
@@ -172,3 +172,5 @@
   html:not(.rm) .lsn .why { animation: lsn-up .3s ease-out; }
   @keyframes lsn-up { from { opacity: 0; transform: translateY(8px); } }
 }
+/* Names the rest of the app uses too: plain text here. */
+.lsn .note { display: block; padding: 0; border-radius: 0; background: none; }

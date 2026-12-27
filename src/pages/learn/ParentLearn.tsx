@@ -44,7 +44,7 @@ export default function ParentLearn() {
   const talks = fam.talks.filter((t) => t.teen_id === teen.id).slice(0, 4)
   return (
     <PShell title={`Learn with ${teen.nickname}`}>
-      <TeenBar teen={teen} />
+      <TeenBar teen={teen} plain />
       {!me.loaded ? <RowsLoading /> : <>
         {next ? (
           <section className="nextcard" aria-labelledby="next-h">

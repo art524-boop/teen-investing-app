@@ -10,7 +10,7 @@ import { errorText, fmtDate } from '../lib/api'
 
 /** Start screen (Stage 13b): four parent cards, then the teen mini-game steps; the 0.8 card stays listed while it has counts. */
 const START_CARDS: [string, string][] = [
-  ['how', 'Parents: How it works'], ['ways', 'Parents: Three ways to invest'], ['control', 'Parents: You stay in control'], ['watch', 'Parents: Watch it grow'],
+  ['ways', 'Parents: Three ways to invest'], ['learn', 'Parents: Your teen learns'], ['how', 'Parents: Tasks and lessons earn credits'], ['control', 'Parents: You stay in control'],
   ['game-yours', 'Teen game: Make it yours'], ['game-earn', 'Teen game: Earn'], ['game-learn', 'Teen game: Learn'],
   ['game-plant', 'Teen game: Plant'], ['game-grow', 'Teen game: Grow'], ['game-finish', 'Teen game: Finished'],
   ['invest', 'Invest card (0.8)'],

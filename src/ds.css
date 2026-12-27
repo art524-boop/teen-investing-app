@@ -1,6 +1,5 @@
 /* Stage 15 design system. Loaded after styles.css and rd.css, and the last word where they differ.
    See every part with every state at /gallery (development and preview builds only).
-
    Type     --t-xs 12.5 · --t-sm 14 · --t-md 16 · --t-lg 20 · --t-xl 26 · --t-money 38
    Space    4-pixel steps: --s1 4 · --s2 8 · --s3 12 · --s4 16 · --s5 24 · --s6 32 · --s7 48
    Surface  0 the page · 1 a card (white, soft shadow, no border) · 2 raised (sheets, bars, the total)
@@ -140,7 +139,6 @@ a.row-link.card:hover { background: #fbfdfb; }
   .hero { padding: 28px; }
   .hero .big { font-size: 48px; }
   .rd-toast { bottom: 32px; }
-
   /* steps: one centred page */
   .rd-app.flow { max-width: none; }
   .rd-app.flow > :not(.rd-banner) { width: 100%; max-width: 680px; margin-inline: auto; }
@@ -150,14 +148,12 @@ a.row-link.card:hover { background: #fbfdfb; }
   .rd-app.flow.two-pane .rd-footer { padding-inline: 24px; display: flex; flex-wrap: wrap; justify-content: flex-end; }
   .rd-app.flow.two-pane .rd-footer > * { width: 400px; }
   .rd-app.flow .rd-main { padding-inline: 24px; padding-bottom: 24px; flex: none; }
-  .rd-app.flow .flowtop, .flowh { margin-top: 12px; }
+  .flowh { margin-top: 12px; }
   .flowh { font-size: 32px; }
-
   /* sheets become a centred panel */
   .rd-sheet { margin: auto; max-width: 520px; border-radius: var(--r-l); padding: 16px 28px 28px; }
   .rd-sheet .grab { display: none; }
   .rd-sheet[open] { animation-name: pop-in; }
-
   /* sign-in: the garden on the left, the form on the right */
   .app { max-width: 720px; }
   .app .scr { padding-inline: 32px; padding-bottom: 56px; }
@@ -178,8 +174,6 @@ a.row-link.card:hover { background: #fbfdfb; }
 @media print { .rd-tabs, .rd-footer, .rd-flowtop, .rd-banner { display: none !important; } .rd-app, .app { padding: 0 !important; background: #fff; } .card { box-shadow: none; } }
 
 /* ---------- page details */
-.quick .qi { background: #fff; box-shadow: var(--e1); }
-.nlabel { background: none; }
 .card.total .big { font-size: var(--t-money); margin: 2px 0; }
 .teen .rows li + li, .rows li + li { border-color: #1d4a3b14; }
 /* Me: one column of proper rows on a phone (the words never wrap mid-label); two on wide screens. */
@@ -324,14 +318,11 @@ html { scroll-padding: 76px 0 150px; }
 .search input { background: transparent; }
 .big .small { font-size: 16px; letter-spacing: 0; font-weight: 400; }
 /* The path's dots stop at a topic's name instead of running behind it. */
-.nlabel { background: var(--page-teen); border-radius: 10px; padding: 2px 8px; }
-@media (hover: hover) and (pointer: fine) { .touch-only { display: none; } }
+
 @media (max-width: 480px) { .rows .row-link .spark { width: 44px; } .caught { align-items: flex-start; } }
-.lesson-pic { display: block; width: 100%; height: 132px; border-radius: 20px; margin-bottom: 12px; }
-.lesson-pic + .muted + .kp .kpcard p { min-height: 170px; }
+
 /* Beside the words on a wide screen, so the number never covers the picture. */
 @media (min-width: 1000px) { .rd-tabs:not(.glass):not(.rail) a { position: relative; } .rd-tabs:not(.glass):not(.rail) a .ic { position: static; } .rd-tabs:not(.glass):not(.rail) a .dot { top: 50%; right: 12px; left: auto; transform: translateY(-50%); } }
-@media (min-width: 700px) { .lesson-pic { height: 210px; } }
 
 /* ---------- a fund at a glance, and the lists it sits in */
 .facts.three { grid-template-columns: 1fr 1fr 1fr; margin: 4px 0 6px; padding: 12px 0; border-block: 1px solid var(--line); }
@@ -344,18 +335,11 @@ html { scroll-padding: 76px 0 150px; }
 .garden-card img.garden { display: block; width: 100%; height: auto; }
 
 /* ---------- Learn: the next lesson first */
-.nextup { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; margin-bottom: 14px; padding: 12px 14px; }
-.nextup .np { width: 84px; flex: none; }
-.nextup .np svg { display: block; width: 100%; height: auto; }
-.nextup .grow { display: grid; gap: 1px; }
-.nextup b { font-size: 17px; line-height: 1.25; }
-.nextup:hover { background: #fffdf5; }
+
 @media (min-width: 1000px) {
   .fundchips { flex-wrap: wrap; overflow: visible; margin: 0; padding-inline: 0; }
   .options.twoup { grid-template-columns: 1fr 1fr; }
   .rd-app.teen .path { max-width: 520px; margin-inline: auto; }
-  .nextup { max-width: 640px; margin-inline: auto; }
-  .nextup .np { width: 120px; }
 }
 
 /* ---------- the garden's hills, along the bottom of full-screen steps on wide screens */
@@ -398,8 +382,6 @@ html { scroll-padding: 76px 0 150px; }
 #money-moves .pill.st-cleared, #money-moves .pill.st-paid { background: none; color: var(--muted); padding: 0; font-weight: 400; }
 
 /* ---------- round 4 */
-.pathline path { stroke-width: 12px; }
-.nlabel { background: #fff; box-shadow: 0 1px 4px #5a410020; }
 .helphead { display: flex; align-items: center; gap: 14px; margin: -4px 0 14px; }
 .helphead p { margin: 0; }
 .helphead .art-pic { flex: none; }
@@ -439,15 +421,13 @@ html { scroll-padding: 76px 0 150px; }
 .filters { justify-content: flex-start; gap: 16px; }
 #money-moves .row-static { display: flex; align-items: center; gap: 12px; }
 #money-moves .art-pic { flex: none; }
-.teenbar:has(.walletchip) .tb-level, .teenbar:has(.wchip) .tb-level { margin-top: 2px; }
+.teenbar:has(.walletchip) .tb-level { margin-top: 2px; }
 .start-links { font-size: 14px; line-height: 2.1; }
 .st-demo small { font-size: 13px; }
 .timeline .one { text-wrap: balance; }
 .card .muted { text-wrap: pretty; }
 @media (max-width: 999px) { .sticky-cta { margin-inline: -16px; padding: 18px 16px 10px; background: linear-gradient(#eff4f000, var(--page) 34%); bottom: 60px; } }
 .quiz { margin-top: 12px; }
-.flowmain > .lesson-pic:has(+ .quiz) { height: 96px; }
-@media (min-width: 1000px) { .flowmain > .lesson-pic:has(+ .quiz) { height: 150px; } }
 
 /* ---------- round 5 */
 .factmore { grid-column: 1 / -1; width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 48px; border: 0; border-top: 1px solid var(--line); background: none; padding: 8px 0 0; font: inherit; font-weight: 600; color: var(--pri); text-align: left; cursor: pointer; }
@@ -455,7 +435,6 @@ html { scroll-padding: 76px 0 150px; }
 .col-side { display: flex; flex-direction: column; }
 .col-side > * { flex: none; }
 .col-side > .showme { order: 4; }
-.flowmain > .lesson-pic:has(+ .quiz) { width: auto; height: 104px; aspect-ratio: 320 / 132; margin: 0 auto; display: block; }
 .th-btn:has(.penw) { width: auto; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; color: var(--ink); }
 .app:has(.ownergrid) h1 { margin-bottom: 18px; }
 @media (min-width: 1000px) {
@@ -465,14 +444,12 @@ html { scroll-padding: 76px 0 150px; }
   .ownerpane > * { max-width: none; }
   .rd-app.flow .rd-footer { background: linear-gradient(#eff4f000, var(--page) 18px); padding-top: 24px; }
   .rd-app.teen.flow .rd-footer { background: linear-gradient(#fdf6e300, var(--page-teen) 18px); }
-  .flowmain > .lesson-pic:has(+ .quiz) { height: 150px; }
 }
 
 /* ---------- round 6 */
 .backlink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; text-decoration: none; font-weight: 600; }
 .backlink::before { content: ''; width: 9px; height: 9px; border-left: 2.2px solid; border-bottom: 2.2px solid; transform: rotate(45deg); margin-left: 3px; }
 .rd-app select, .app select { appearance: none; padding-right: 38px !important; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9' fill='none' stroke='%233c4c45' stroke-width='2.200' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.500 1.500L7 7l5.500-5.500'/%3E%3C/svg%3E") no-repeat right 13px center !important; }
-.quiztopic { display: flex; align-items: center; gap: 10px; margin: -4px 0 14px; color: var(--muted); font-weight: 600; }
 .mixown { margin-top: 12px; }
 #help-about:has(.opt:only-child) { grid-template-columns: 1fr; }
 #help-other { display: inline-flex; width: auto; padding: 0 4px; text-decoration: underline; text-align: left; }
