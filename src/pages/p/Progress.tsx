@@ -92,8 +92,8 @@ export default function Progress() {
   if (fam.loaded && !teen) return <Navigate to="/parent" replace />
   return (
     <Flow side="parent" title={teen ? `How ${teen.nickname} is going` : 'How your teen is going'} onBack={back}>
-      {/* The teen's name is known from the last visit, before anything about them is: wait for the family too. */}
-      {!teen || !fam.loaded || inv.loading ? (inv.error && !inv.loaded ? <LoadProblem retry={inv.reload} /> : <RowsLoading rows={4} />) : <>
+      {/* The teen's name is known from the last visit, before anything about them is: wait for both answers. */}
+      {!teen || !fam.loaded || !inv.loaded ? (inv.error ? <LoadProblem retry={inv.reload} /> : <RowsLoading rows={4} />) : <>
         {fam.teens.length > 1 && <TeenBar teen={teen} plain />}
         <Body teen={teen} key={teen.id} />
       </>}

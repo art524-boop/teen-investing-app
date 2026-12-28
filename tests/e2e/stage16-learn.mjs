@@ -199,6 +199,13 @@ check(await seen(two.locator('#load-problem')) && !/Nothing yet/.test(await text
 slow = ''
 await two.locator('#load-problem button').click()
 check(await seen(two.locator('#going-lessons', { hasText: '9 of 10' })), '"Try again" brings the real numbers')
+let noMoney = true
+await two.context().route('**/rest/v1/rpc/family_investments', (route) => noMoney ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"no answer"}' }) : route.continue())
+await two.reload()
+check(await seen(two.locator('#load-problem')) && !/Starting out|to Milestone|of 100/.test(await text(two.locator('main'))), 'the investing numbers never come: the page says so, and guesses no milestone')
+noMoney = false
+await two.locator('#load-problem button').click()
+check(await seen(two.locator('#going-lessons', { hasText: '9 of 10' })) && await two.locator('#load-problem').count() === 0, '"Try again" brings those too')
 
 check(!faults().length, 'no console errors and no sideways scroll, at 320 and 390 px', faults().join(' | '))
 await b.close()
