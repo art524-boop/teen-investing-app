@@ -181,7 +181,26 @@ await two.goto(`${APP}/parent`)
 check(await seen(two.locator('#going', { hasText: 'How Leo is going' })) && /Last week\. Nothing finished yet this week\..*1 lesson passed/.test(await text(two.locator('#going'))), 'while this week is empty, last week’s numbers stay up', await text(two.locator('#going')))
 await wide(two, 'Home with two teens')
 
-check(!errs.length, 'no console errors and no sideways scroll, at 320 and 390 px', errs.join(' | '))
+/* ------------------------------------------------------------------ a slow connection: no numbers until they are the real ones */
+let slow = 'held'
+const faults = () => errs.filter((e) => !/status of 500/.test(e)) // the one lost answer below is on purpose
+await two.context().route('**/rest/v1/rpc/family_snapshot', async (route) => {
+  if (slow === 'lost') return route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"no answer"}' })
+  try { const res = await route.fetch(); if (slow === 'held') await new Promise((d) => setTimeout(d, 2500)); await route.fulfill({ response: res }) } catch { /* the page moved on */ }
+})
+await two.addInitScript(() => { window.__early = []; new MutationObserver(() => { const m = /Nothing yet|Up next for|\d+ of 100|Since \d/.exec(document.querySelector('main')?.innerText ?? ''); if (m && !document.querySelector('#going-lessons')) window.__early.push(m[0]) }).observe(document, { subtree: true, childList: true, characterData: true }) })
+await two.goto(`${APP}/parent/progress?teen=${leo.id}`)
+check(await seen(two.getByRole('heading', { name: 'How Leo is going' })) && await seen(two.locator('main [aria-busy=true]'), 2000), 'the family’s data is slow: the page is there, still loading')
+const real = await seen(two.locator('#going-lessons', { hasText: '9 of 10' })), early = await two.evaluate(() => window.__early)
+check(real && !early.length, 'and nothing is said before the real numbers arrive', early.join(', '))
+slow = 'lost'
+await two.reload()
+check(await seen(two.locator('#load-problem')) && !/Nothing yet/.test(await text(two.locator('main'))), 'the family’s data never comes: the page says so')
+slow = ''
+await two.locator('#load-problem button').click()
+check(await seen(two.locator('#going-lessons', { hasText: '9 of 10' })), '"Try again" brings the real numbers')
+
+check(!faults().length, 'no console errors and no sideways scroll, at 320 and 390 px', faults().join(' | '))
 await b.close()
 console.log(bad ? `${bad} FAILED` : 'ALL PASS')
 process.exit(bad ? 1 : 0)
