@@ -52,6 +52,8 @@ jobs:
         run: bash scripts/local-stack/up.sh .
       - name: Database suites
         run: bash scripts/test-db.sh
+      - name: The same suites as they run on live leave nothing behind
+        run: node scripts/golive/wrap-tests.mjs --out /tmp/wrapped --try postgresql://postgres:postgres@127.0.0.1:54322/postgres
       - name: Backup and restore rehearsal
         run: bash scripts/backup/rehearse.sh
 
@@ -66,7 +68,7 @@ jobs:
           - group: accounts
             suites: stage1-ui stage12-signup stage14-api stage14-ui owner-ui stage15 stage1-api
           - group: money
-            suites: stage13-order stage13-three-ways fix- stage12-buy-wait
+            suites: stage13-order stage13-three-ways fix- stage12-buy-wait stage16
           - group: screens
             suites: stage10-ui demo-ui stage13-ui stage13b-game stage12-start
     steps:

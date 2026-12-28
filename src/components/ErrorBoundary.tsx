@@ -11,7 +11,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     return (
       <div className="app"><main className="scr" id="main">
         <h1>Something went wrong</h1>
-        <p>Sorry — this screen hit a problem. We've noted it so we can fix it. Your data is safe.</p>
+        <p>Sorry, this screen hit a problem. We've noted it so we can fix it. Your data is safe.</p>
         <button type="button" className="btn pri wide" onClick={() => window.location.reload()}>Try again</button>
         <a className="btn wide" style={{ marginTop: 8 }} href="/">Go to the start screen</a>
       </main></div>

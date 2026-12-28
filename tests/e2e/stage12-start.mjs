@@ -1,5 +1,5 @@
 // Start screen: first "I'm a parent" / "I'm a teen" (or a demo code); choosing opens the parent tour (four
-// interactive cards) or the teens' garden game (played in full by stage13b-game.mjs) straight away, with
+// cards, the three ways to invest first) or the teens' garden game (played in full by stage13b-game.mjs) straight away, with
 // the ways to join or log in along the bottom. Signed out.
 // Every interaction, swipe, keyboard, screen reader announcements, funnel counts, axe, reduced
 // motion, the phone's Back button, the lazy game, and no sideways scrolling from 320×568 to 1280×800.
@@ -36,6 +36,7 @@ async function open(w, h, opts = {}) {
 }
 const panel = (page, side) => page.locator(`#st-panel-${side}`)
 const card = (page, n, name) => page.getByRole('group', { name: `Card ${n} of 4: ${name}` })
+const NAMES = ['Three ways to invest', 'Your teen learns how it works', 'Tasks and lessons earn credits', 'You stay in control']
 /** Wait until card `key` is the one in view (the others are inert). */
 const current = (page, key, timeout = 4000) => page.waitForFunction((k) => {
   const el = document.querySelector(`[data-card="${k}"]`)
@@ -46,14 +47,17 @@ const current = (page, key, timeout = 4000) => page.waitForFunction((k) => {
 }, key, { timeout }).then(() => true, () => false)
 const live = (page) => page.locator('.st-say[aria-live="polite"]').textContent().then((t) => (t ?? '').trim())
 const waitText = (loc, timeout = 3000) => loc.waitFor({ timeout }).then(() => true, () => false)
-const next = (page) => page.locator('.st-panel .st-next').click()
+const next = (page) => page.locator('.st-panel .st-slide.cur .st-next').click()
 /** Choose "I'm a parent" or "I'm a teen" on the first screen and wait for what it opens. */
 const choose = async (page, who) => {
   await page.getByRole('link', { name: `I'm a ${who}` }).click()
-  await page.locator(who === 'parent' ? '[data-card="how"]' : '#st-panel-teens').waitFor({ timeout: 10000 })
+  await page.locator(who === 'parent' ? '[data-card="ways"]' : '#st-panel-teens').waitFor({ timeout: 10000 })
 }
-/** Back to the first screen. */
-const leave = async (page) => { await page.getByRole('link', { name: 'Back: choose parent or teen' }).click(); await page.locator('.st-choose').waitFor({ timeout: 5000 }) }
+/** Back to the first screen: the Back arrow steps through the parent cards first. */
+const leave = async (page) => {
+  for (let i = 0; i < 5 && !await page.locator('.st-choose').isVisible(); i++) { await page.getByRole('link', { name: 'Back', exact: true }).click(); await page.waitForTimeout(400) }
+  await page.locator('.st-choose').waitFor({ timeout: 5000 })
+}
 const game = (page) => page.locator('#st-panel-teens .gm')
 /** Wait for the lazy-loaded game to show. */
 const gameShown = (page, timeout = 10000) => waitText(game(page), timeout)
@@ -77,7 +81,8 @@ const axe = async (page, what) => {
   // The first screen only asks who is here: no tour and no game until a choice is made.
   check(await page.locator('[data-card], .gm').count() === 0, 'nothing opens before the choice')
   const demo = page.getByRole('link', { name: /I have a demo code/ })
-  check(await demo.getAttribute('href') === '/demo' && /example family/i.test(await demo.textContent() ?? ''), '"I have a demo code" → /demo, "an example family"')
+  check(await demo.getAttribute('href') === '/demo', '"I have a demo code" → /demo')
+  check(/^Parents invest\. Teens learn how it works\.$/.test((await page.getByRole('heading', { level: 1 }).textContent() ?? '').trim()), 'the first line says what the app is')
   check(await page.locator('.st-links a[href="/legal/privacy"]').count() === 1 && await page.locator('a[href="/legal/teen_guide"]').count() === 1 && await page.locator('a[href="/legal"]').count() === 1, 'small links: Privacy policy, Teen guide, Legal documents')
   const small0 = await smallTargets(page)
   check(small0.length === 0, '44 px tap targets (first screen)', small0.join('; '))
@@ -91,20 +96,38 @@ const axe = async (page, what) => {
   check((await joinP.evaluateAll((l) => l.map((x) => `${x.textContent} ${x.getAttribute('href')}`))).join() === 'Create account /parent/signup,Log in /parent/login', 'parent tour: "Create account" and "Log in" are there from the start')
   const deck = panel(page, 'parents').locator('section.st-deck')
   check(await deck.getAttribute('aria-roledescription') === 'carousel' && /for parents/.test(await deck.getAttribute('aria-label') ?? ''), 'the parent cards are a labelled carousel')
-  for (const [n, name] of [[1, 'How it works'], [2, 'Three ways to invest'], [3, 'You stay in control'], [4, 'Watch it grow']]) {
+  for (const [n, name] of NAMES.map((x, i) => [i + 1, x])) {
     const g = card(page, n, name)
     check(await g.count() === 1 && await g.getAttribute('aria-roledescription') === 'card', `parents card ${n}: "Card ${n} of 4: ${name}"`)
   }
-  check(await current(page, 'how'), 'card 1 (How it works) is in view first; the others are inert')
-  await page.waitForTimeout(1200)
-  check(await page.locator('[data-card="ways"] .st-scene-w').getAttribute('data-beat') === '0', 'lazy: the Three ways picture waits (beat 0) while its card is off screen')
+  check(await current(page, 'ways'), 'card 1 (Three ways to invest) is in view first; the others are inert')
 
-  // How it works: approve the task (one tap) → credits fly → jar full; approve the milestone → planted.
-  const H = card(page, 1, 'How it works')
+  // Three ways to invest: all three on one page, each with an example, and nothing to tap to find them.
+  const W = card(page, 1, NAMES[0])
+  check((await W.locator('.st-ways b').allTextContents()).join() === 'Steady plan,Milestones,Invest now', 'Ways: all three show at once')
+  check((await W.locator('.st-ways small').allTextContents()).every((x) => /^Example: \$\d/.test(x)) && await W.locator('.st-ways small').count() === 3, 'Ways: each has an example in dollars')
+  check(/Use one, two or all three\. You choose the funds.*Values can fall\./.test(await W.textContent() ?? '') && await W.getByText(GENERAL_INFO).isVisible(), 'Ways: use any of them, values can fall, the general-information note')
+  const bar = () => page.locator('#st-start a').first().evaluate((e) => e.classList.contains('pri'))
+  check(!await bar() && await page.locator('.st-slide.cur .b.pri').count() === 1, 'one filled button: "Next: what your teen learns"')
+
+  // Your teen learns: one question from the first lesson.
+  await next(page)
+  check(await current(page, 'learn'), 'Next → card 2 (Your teen learns) in view')
+  check(await waitText(page.locator('[data-card="learn"] h2:focus')), 'Next: the new card\'s title takes focus')
+  const L = card(page, 2, NAMES[1])
+  check(!/It’s \$1,170/.test(await L.textContent() ?? ''), 'Learn: the answer is not given away')
+  await L.getByRole('button', { name: '$390' }).click()
+  check(await L.getByText('It’s $1,170.').isVisible() && await L.locator('.st-guess .right').textContent() === '$1,170 is right' && await L.locator('.st-guess .miss').textContent() === '$390', 'Learn: a wrong guess shows the right answer and why')
+  check(/Not quite\. It’s \$1,170 a year/.test(await live(page)), `Learn: announced "${await live(page)}"`)
+  check(/nothing for you to study/.test(await L.textContent() ?? '') && !/\bcourses?\b|\d+ lessons/i.test(await L.textContent() ?? ''), 'Learn: nothing for a parent to study, and no number of courses or lessons')
+
+  // Tasks and lessons earn credits: approve the task (one tap) → credits fly → jar full; approve the milestone → planted.
+  await next(page)
+  check(await current(page, 'how'), 'Next → card 3 (Tasks and lessons earn credits) in view')
+  const H = card(page, 3, NAMES[2])
   check(/Jamie ticked off “Mow the lawn”/.test(await H.locator('.st-note').textContent() ?? ''), 'How: the note says the teen, Jamie, ticked off "Mow the lawn"')
   check(!/Alex/.test(await panel(page, 'parents').textContent() ?? '') && /Jamie/.test(await page.locator('[data-card="control"] .st-prof-t').textContent() ?? ''), 'parent cards: the teen is "Jamie" (no "Alex", the parent\'s name in the demo), and the Control profile reads "Jamie"')
-  check(await H.locator('.st-steps li').count() === 4, 'How: four steps')
-  check(/approve it with one tap/.test(await H.locator('.st-steps li[aria-current="step"]').textContent() ?? ''), 'How: step 2 (you approve) is the current step')
+  check(!/unlock|level/i.test(await H.textContent() ?? ''), 'How: a milestone doesn\'t "unlock" lessons')
   check(await H.locator('.st-count').textContent() === '90 credits', 'How: the jar starts at 90 credits')
   const act = H.locator('.st-act')
   check((await act.textContent())?.trim() === 'Approve “Mow the lawn”', 'How: one button, "Approve “Mow the lawn”"')
@@ -115,65 +138,24 @@ const axe = async (page, what) => {
   check(await H.locator('.st-count').textContent() === '100 credits' && await H.locator('.st-jar-how.full').count() === 1, 'How: the jar is full, 100 credits')
   check(/plus 10 credits/i.test(await live(page)), `How: announced "${await live(page)}"`)
   check((await act.textContent())?.trim() === 'Approve the $100 milestone' && await act.evaluate((e) => e === document.activeElement), 'How: the same button now says "Approve the $100 milestone" and keeps focus')
-  check(await H.locator('.st-steps li.ok').count() === 3, 'How: steps 1–3 ticked')
   await act.click()
   check(await page.locator('[data-card="how"] .st-fly-seed').count() === 1, 'How: a seed flies to the bed')
-  check(await waitText(H.getByText(/^Done: \$100 is invested/)), 'How: "Done: $100 is invested"')
+  check(await waitText(H.getByText('That’s one milestone.')), 'How: "That’s one milestone. Values can fall as well as rise."')
   check(await H.locator('.st-seedling').count() === 1 && await H.locator('.st-tag').textContent() === '$100 invested', 'How: a seedling is planted, tagged "$100 invested"')
-  check(await H.locator('.st-steps li.ok').count() === 4, 'How: all four steps ticked')
   check(await H.locator('.st-count').textContent() === '0 credits' && await H.locator('.st-jar-how').evaluate((j) => { const r = j.querySelector('.st-count').getBoundingClientRect(), c = j.closest('.st-scene').getBoundingClientRect(); return r.left >= c.left && r.right <= c.right }), 'How: the jar starts again for the next level (0 credits, label inside the picture)')
   check(/\$100 is invested/.test(await live(page)), 'How: announced')
-  check(await panel(page, 'parents').locator('.st-next.go').count() === 1, 'Next is emphasised once the card is done')
   await act.click()
   check(await H.locator('.st-count').textContent() === '90 credits' && (await act.textContent())?.trim() === 'Approve “Mow the lawn”', 'How: "See it again" starts from the beginning')
 
-  // Three ways to invest: the steady plan plays on its own; tap Milestones and Invest now.
+  // You stay in control: plain facts, and what the app asks for about a teen.
   await next(page)
-  check(await current(page, 'ways'), 'Next → card 2 (Three ways to invest) in view')
-  const W = card(page, 2, 'Three ways to invest')
-  const beat = () => W.locator('.st-beat').textContent()
-  check(await W.getByRole('button', { name: 'Steady plan' }).getAttribute('aria-pressed') === 'true', 'Ways: Steady plan is shown first')
-  check(await waitText(W.locator('.st-beat').filter({ hasText: 'Week 2: $50 of $100' }), 4000), 'Ways: steady plan builds up week by week ("Week 2: $50 of $100")')
-  check(await waitText(W.locator('.st-beat').filter({ hasText: '$100 invested automatically' }), 6000), 'Ways: at $100 it is "invested automatically"')
-  check(await W.locator('.st-w-grow').count() === 1, 'Ways: a plant grows in the bed')
-  check(await W.getByText('Adds the same amount on a schedule').isVisible(), 'Ways: one plain sentence for the steady plan')
-  check(/Try it: tap Milestones and Invest now/.test(await W.locator('.st-do').textContent() ?? ''), 'Ways: "Try it: tap Milestones and Invest now."')
-  await W.getByRole('button', { name: 'Milestones' }).click()
-  check(await W.getByRole('button', { name: 'Milestones' }).getAttribute('aria-pressed') === 'true' && /0 of 100 credits/.test(await beat() ?? ''), 'Ways: Milestones starts at "0 of 100 credits"')
-  check(await waitText(W.locator('.st-beat').filter({ hasText: 'You approve: $100 invested' }), 6000), 'Ways: milestone → "You approve: $100 invested"')
-  check(await W.getByText('When your teen earns that many credits').isVisible(), 'Ways: one plain sentence for milestones')
-  await W.getByRole('button', { name: 'Invest now' }).click()
-  check(await waitText(W.locator('.st-beat').filter({ hasText: '$50 invested, once' }), 5000), 'Ways: Invest now → "$50 invested, once"')
-  check(await W.getByText('Outside market hours it waits for the next open').isVisible(), 'Ways: Invest now explains market hours')
-  check(await waitText(W.getByText('Use one, two or all three')), 'Ways: done after all three')
-  check(/all three ways/.test(await live(page)), `Ways: announced "${await live(page)}"`)
-  await W.getByRole('button', { name: 'Invest now' }).click()
-  check(/You choose a fund and amount/.test(await beat() ?? ''), 'Ways: tapping the shown way again plays it again')
-
-  // You stay in control: plain facts, what the app keeps and what the parent adds.
-  await next(page)
-  check(await current(page, 'control'), 'Next → card 3 (You stay in control) in view')
-  const C = card(page, 3, 'You stay in control')
-  for (const f of ['You approve every task and every dollar.', 'You can lock the parent side with a PIN.', 'Your teen sees every dollar, but never your bank, tax or legal details.']) check(await C.getByText(f).isVisible(), `Control: "${f}"`)
-  const collect = (await C.getByRole('list', { name: "What your teen's app keeps" }).locator('li').allTextContents()).map((t) => t.trim())
-  check(collect.join() === 'Nickname,Age band,Avatar,Username', `Control: what we collect: ${collect.join(', ')}`)
-  // Stage 14: no "never collect" list; it says what the parent adds to open the account instead.
-  const fromParent = (await C.getByRole('list', { name: 'What you add when you open their account' }).locator('li').allTextContents()).map((t) => t.trim())
-  check(fromParent.join() === 'Legal name,Date of birth,Tax file number: plan to give one or not', `Control: what the parent adds: ${fromParent.join(', ')}`)
-  check(await C.getByText(/never collect/i).count() === 0, 'Control: no "never collect" claim')
-
-  // Watch it grow: the month slider, labelled as an example, with the general-information note.
-  await next(page)
-  check(await current(page, 'watch'), 'Next → card 4 (Watch it grow) in view')
-  const P = card(page, 4, 'Watch it grow')
-  check(await P.getByText('An example, not a promise.').isVisible() && await P.locator('.st-eg-tag').textContent() === 'Example', 'Watch: "An example, not a promise." and an "Example" tag on the picture')
-  check(await P.getByText('Dollar values can go down as well as up.').isVisible(), 'Watch: says dollar values can go down as well as up')
-  check(await P.getByText(GENERAL_INFO).isVisible(), 'Watch: the general-information note')
-  const ps = P.getByRole('slider', { name: /Months: 0–24/ })
-  await ps.fill('24')
-  check((await P.locator('.st-legend li span').allTextContents()).every((v) => v === 'Mature') && await P.locator('.st-pl').count() === 3, 'Watch: month 24 shows three mature plants')
-  check(/in this example/.test(await live(page)), 'Watch: done is announced (as an example)')
-  check((await panel(page, 'parents').locator('.st-next').textContent())?.trim() === 'Done', 'last card: Next becomes "Done"')
+  check(await current(page, 'control'), 'Next → card 4 (You stay in control) in view')
+  const C = card(page, 4, NAMES[3])
+  for (const f of ['Nothing is invested unless you set it up or approve it.', 'Your teen sees every dollar and can’t move any of it.', 'You can lock the parent side with a PIN.', 'No email, phone number, photos or location.']) check(await C.getByText(f).isVisible(), `Control: "${f}"`)
+  const collect = (await C.getByRole('list', { name: 'What we ask for about your teen' }).locator('li').allTextContents()).map((t) => t.trim())
+  check(collect.join() === 'Nickname,Age band,Avatar,Username', `Control: what we ask for: ${collect.join(', ')}`)
+  check(!/tax file number|date of birth|legal name|identity/i.test(await C.textContent() ?? ''), 'Control: no identity details are mentioned')
+  check(await C.locator('.st-next').count() === 0 && await bar(), 'last card: "Create account" is the filled button')
   const words = (await page.locator('main').textContent()) ?? ''
   check(!/buy more|invest more|birthday|streak|leaderboard|No ads|data stays in Australia/i.test(words) && await page.locator('.st-trust').count() === 0, 'no buy-more nudges, streaks or trust slogans')
   await axe(page, 'parents, all four cards played')
@@ -184,8 +166,8 @@ const axe = async (page, what) => {
   await page.waitForTimeout(200)
   let names = events.map((e) => e.p_event + (e.p_step ? `:${e.p_step}` : ''))
   check(names.filter((n) => n === 'start_viewed').length === 1, 'track: start_viewed once')
-  check(['how', 'ways', 'control', 'watch'].every((k) => names.filter((n) => n === `start_card:${k}`).length === 1), 'track: start_card once for each parent card')
-  check(names.filter((n) => n === 'start_cards_done').length === 1, 'track: start_cards_done once (after Watch it grow)')
+  check(['ways', 'learn', 'how', 'control'].every((k) => names.filter((n) => n === `start_card:${k}`).length === 1), 'track: start_card once for each parent card')
+  check(names.filter((n) => n === 'start_cards_done').length === 1, 'track: start_cards_done once (after the last card)')
   check(!names.some((n) => /start_card:game-/.test(n)), 'track: no game steps counted before the game is shown')
   const seconds = (Date.now() - t0) / 1000
   check(seconds < 40, `all four parent cards played in ${seconds.toFixed(1)} s (under 40 s)`)
@@ -217,23 +199,23 @@ const axe = async (page, what) => {
   await game(page).getByRole('button', { name: 'Back to the start' }).click()
   check(await waitText(page.locator('.st-choose')), 'game step 1: Back returns to the choice')
   await choose(page, 'parent')
-  await page.getByRole('button', { name: 'Card 4: Watch it grow' }).click()
-  await current(page, 'watch')
+  await page.getByRole('button', { name: `Card 4: ${NAMES[3]}` }).click()
+  await current(page, 'control')
 
   // Back, dots, and swipes (parents' deck).
-  await page.getByRole('button', { name: 'Back to the previous card' }).click()
-  check(await current(page, 'control'), 'Back → card 3')
-  await page.getByRole('button', { name: 'Card 1: How it works' }).click()
-  check(await current(page, 'how') && await page.getByRole('button', { name: 'Card 1: How it works' }).getAttribute('aria-current') === 'true', 'dot 1 → card 1, marked current')
+  await page.getByRole('link', { name: 'Back', exact: true }).click()
+  check(await current(page, 'how') && await page.locator('.st-choose').count() === 0, 'Back → card 3, not out of the tour')
+  await page.getByRole('button', { name: `Card 1: ${NAMES[0]}` }).click()
+  check(await current(page, 'ways') && await page.getByRole('button', { name: `Card 1: ${NAMES[0]}` }).getAttribute('aria-current') === 'true', 'dot 1 → card 1, marked current')
   await panel(page, 'parents').locator('.st-track').evaluate((t) => t.scrollTo({ left: t.clientWidth, behavior: 'smooth' }))
-  check(await current(page, 'ways'), 'swiping the track moves to the next card')
+  check(await current(page, 'learn'), 'swiping the track moves to the next card')
   const cdp = await ctx.newCDPSession(page)
   const tb = await panel(page, 'parents').locator('.st-track').boundingBox()
   const y = Math.round(tb.y + 60), x0 = Math.round(tb.x + tb.width * 0.8)
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y }] })
   for (let i = 1; i <= 10; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 - i * 25, y }] }); await page.waitForTimeout(16) }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  check(await current(page, 'control', 5000), 'a finger swipe moves to card 3')
+  check(await current(page, 'how', 5000), 'a finger swipe moves to card 3')
   await ctx.close()
 }
 
@@ -245,36 +227,28 @@ const axe = async (page, what) => {
   let reached = await tabTo((t) => document.activeElement?.textContent?.startsWith(t), "I'm a parent")
   check(reached && await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle) !== 'none', 'Tab reaches "I\'m a parent", with a visible focus ring')
   await page.keyboard.press('Enter')
-  check(await current(page, 'how'), 'Enter opens the parent tour')
+  check(await current(page, 'ways'), 'Enter opens the parent tour')
   await axe(page, 'fresh parent tour')
-  check(await tabTo(() => document.activeElement?.classList.contains('st-act')), 'Tab from the heading → the card\'s "Approve" button')
-  await page.keyboard.press('Enter')
-  check(await waitText(card(page, 1, 'How it works').locator('.st-act').filter({ hasText: 'Approve the $100 milestone' })), 'Enter approves the task')
-  check(await page.evaluate(() => document.activeElement?.classList.contains('st-act')), 'focus stays on the button')
-  await page.keyboard.press('Enter')
-  check(await waitText(card(page, 1, 'How it works').getByText(/^Done: \$100 is invested/)), 'Enter approves the milestone')
-  reached = false
-  for (let i = 0; i < 12 && !reached; i++) {
-    await page.keyboard.press('Tab')
-    reached = await page.evaluate(() => document.activeElement?.classList.contains('st-next') ?? false)
-  }
-  check(reached, 'Tab reaches Next')
+  const onNext = () => tabTo(() => document.activeElement?.classList.contains('st-next') ?? false)
+  check(await onNext(), 'Tab from the heading reaches Next')
   check(await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle) !== 'none', 'Next shows a visible focus ring')
   await page.keyboard.press('Enter')
-  check(await current(page, 'ways'), 'Enter on Next → card 2')
+  check(await current(page, 'learn') && await waitText(page.locator('[data-card="learn"] h2:focus')), 'Enter on Next → card 2, focus on its title')
+  check(await tabTo(() => document.activeElement?.closest('.st-guess')), 'Tab → the first guess')
   await page.keyboard.press('Enter')
-  check(await current(page, 'control'), 'Enter again → card 3')
-  check(/Card 3 of 4: You stay in control/.test(await live(page)), `card change announced: "${await live(page)}"`)
+  check(await waitText(card(page, 2, NAMES[1]).getByText('It’s $1,170.')), 'Enter picks a guess')
+  await onNext(); await page.keyboard.press('Enter')
+  check(await current(page, 'how') && await waitText(page.locator('[data-card="how"] h2:focus')), 'Enter → card 3')
+  check(/Card 3 of 4: Tasks and lessons earn credits/.test(await live(page)), `card change announced: "${await live(page)}"`)
+  check(await tabTo(() => document.activeElement?.classList.contains('st-act')), 'Tab → the card\'s "Approve" button')
   await page.keyboard.press('Enter')
-  check(await current(page, 'watch'), 'Enter → card 4')
-  await page.locator('#st-months-p').focus(); await page.keyboard.press('End')
-  check(await page.locator('#st-months-p').inputValue() === '24' && /Two years/.test(await live(page)), 'End on the slider → month 24, done')
-  await page.locator('#st-panel-parents .st-next').focus(); await page.keyboard.press('Enter')
-  check(await page.evaluate(() => document.activeElement?.textContent?.trim()) === 'Create account', 'Done moves focus to the first start button')
-  // The ways buttons and the plants work from the keyboard too.
-  await page.getByRole('button', { name: 'Card 2: Three ways to invest' }).click(); await current(page, 'ways')
-  await page.getByRole('button', { name: 'Milestones' }).focus(); await page.keyboard.press('Enter')
-  check(await page.getByRole('button', { name: 'Milestones' }).getAttribute('aria-pressed') === 'true', 'Enter on "Milestones" shows it')
+  check(await waitText(card(page, 3, NAMES[2]).locator('.st-act').filter({ hasText: 'Approve the $100 milestone' })), 'Enter approves the task')
+  check(await page.evaluate(() => document.activeElement?.classList.contains('st-act')), 'focus stays on the button')
+  await page.keyboard.press('Enter')
+  check(await waitText(card(page, 3, NAMES[2]).getByText('That’s one milestone.')), 'Enter approves the milestone')
+  await onNext(); await page.keyboard.press('Enter')
+  check(await current(page, 'control'), 'Enter → card 4')
+  check(await tabTo((t) => document.activeElement?.textContent === t, 'Create account'), 'Tab → "Create account"')
   // The game's animals work from the keyboard too.
   await leave(page); await choose(page, 'teen'); await gameShown(page)
   await game(page).getByRole('radio', { name: 'Owl' }).focus(); await page.keyboard.press('Space')
@@ -285,15 +259,12 @@ const axe = async (page, what) => {
 // ------------------------------------------------------------------ 3. reduced motion: still pictures, just state changes
 {
   const { ctx, page } = await open(390, 844, { reduced: true })
-  const H = card(page, 1, 'How it works')
+  await next(page); await next(page); await current(page, 'how')
+  const H = card(page, 3, NAMES[2])
   await H.locator('.st-act').click()
   check(await page.locator('.st-fly').count() === 0 && await H.locator('.st-count').textContent() === '100 credits', 'reduced motion: no flying credits; the jar shows 100 straight away')
   await H.locator('.st-act').click()
   check(await page.locator('.st-fly-seed').count() === 0 && await H.locator('.st-seedling').count() === 1, 'reduced motion: the milestone is planted with no flight')
-  await next(page); await current(page, 'ways')
-  check(/\$100 invested automatically/.test(await card(page, 2, 'Three ways to invest').locator('.st-beat').textContent() ?? ''), 'reduced motion: Three ways shows the finished picture straight away')
-  await page.getByRole('button', { name: 'Milestones' }).click()
-  check(/You approve: \$100 invested/.test(await card(page, 2, 'Three ways to invest').locator('.st-beat').textContent() ?? ''), 'reduced motion: Milestones, finished picture')
   const a1 = await anims(page, '.st-panel *')
   check(a1 === 0, `reduced motion: nothing loops (parents) (${a1})`)
   await leave(page); await choose(page, 'teen'); await gameShown(page)
@@ -327,12 +298,6 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
     }
     return out
   }
-  if (sticky && h >= 380) {
-    // The first card's main button is on screen at the start, above the button bar.
-    const a = await page.locator('[data-card="how"] .st-act').boundingBox()
-    const bar = await page.locator('#st-start').boundingBox()
-    check(a && bar && a.y >= 0 && a.y + a.height <= bar.y + 0.5, `${w}×${h}: "Approve “Mow the lawn”" is on screen without scrolling`, JSON.stringify({ a, bar }))
-  }
   let vis = await inView()
   check(vis.every(Boolean), `${w}×${h}: both buttons fully on screen${sticky ? ' without scrolling' : ' after scrolling'}, 44 px tall`, vis.join())
   await page.evaluate(() => scrollTo(0, 0))
@@ -351,13 +316,13 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
     check(!hidden, `${w}×${h}: scrolled down, the whole card clears the button bar`)
     await page.evaluate(() => scrollTo(0, 0))
   }
-  const cardW = await page.locator('[data-card="how"] .st-card').evaluate((e) => e.getBoundingClientRect().width)
-  const centred = await page.locator('[data-card="how"] .st-card').evaluate((e) => { const r = e.getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - innerWidth / 2) < 2 })
+  const cardW = await page.locator('[data-card="ways"] .st-card').evaluate((e) => e.getBoundingClientRect().width)
+  const centred = await page.locator('[data-card="ways"] .st-card').evaluate((e) => { const r = e.getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - innerWidth / 2) < 2 })
   // From 1000 px wide the cards sit beside the welcome picture instead of in the middle.
   if (w >= 700 && h >= 700) check(cardW <= 540 && (centred || w >= 1000), `${w}×${h}: cards ${w >= 1000 ? 'beside the picture' : 'centred'}, ${Math.round(cardW)} px wide (≤ 540)`)
   if (w > h && h <= 520) {
-    const row = await page.locator('[data-card="how"] .st-card').evaluate((e) => getComputedStyle(e).flexDirection)
-    check(row === 'row', `${w}×${h}: landscape cards put the picture beside the words`)
+    const beside = await page.locator('[data-card="how"] .st-card').evaluate((e) => e.querySelector('.st-scene').getBoundingClientRect().right <= e.querySelector('.st-body').getBoundingClientRect().left + 1)
+    check(beside, `${w}×${h}: landscape cards put the picture beside the words`)
   }
   // Every card's words stay inside the card (both sides), and the How note fits its picture.
   for (const side of ['parents']) {
@@ -370,8 +335,9 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
     for (let i = 0; clip.length && i < 16; i++) { await page.waitForTimeout(250); clip = await clipped() }
     check(clip.length === 0, `${w}×${h}: ${side}' card words stay inside their cards`, clip.slice(0, 5).join('; '))
   }
-  await card(page, 1, 'How it works').locator('.st-act').click()
-  check(await waitText(card(page, 1, 'How it works').locator('.st-count').filter({ hasText: '100 credits' })), `${w}×${h}: How it works plays`)
+  await page.getByRole('button', { name: `Card 3: ${NAMES[2]}` }).click(); await current(page, 'how')
+  await card(page, 3, NAMES[2]).locator('.st-act').click()
+  check(await waitText(card(page, 3, NAMES[2]).locator('.st-count').filter({ hasText: '100 credits' })), `${w}×${h}: the credits card plays`)
   // The teens' game fits too (its own sizes test is in stage13b-game.mjs).
   await leave(page); await choose(page, 'teen')
   check(await gameShown(page), `${w}×${h}: the game shows`)
@@ -392,8 +358,9 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
   await leave(page); await choose(page, 'teen'); await gameShown(page)
   await leave(page); await choose(page, 'parent')
   await ctx.setOffline(true)
-  await card(page, 1, 'How it works').locator('.st-act').click()
-  check(await waitText(card(page, 1, 'How it works').locator('.st-count').filter({ hasText: '100 credits' })), 'offline: the parent cards still work')
+  await next(page); await next(page); await current(page, 'how')
+  await card(page, 3, NAMES[2]).locator('.st-act').click()
+  check(await waitText(card(page, 3, NAMES[2]).locator('.st-count').filter({ hasText: '100 credits' })), 'offline: the parent cards still work')
   await leave(page); await choose(page, 'teen')
   await game(page).getByRole('radio', { name: 'Koala' }).click()
   await game(page).getByRole('button', { name: 'Next' }).click()
@@ -452,8 +419,9 @@ for (const [w, h] of [[320, 568], [390, 844], [430, 932], [844, 390], [568, 320]
   const ms = Date.now() - t
   check(ms < 2500, `slow server: the choice shows in ${ms} ms (it doesn't wait for the server)`)
   await choose(page, 'parent')
-  await card(page, 1, 'How it works').locator('.st-act').click()
-  check(await waitText(card(page, 1, 'How it works').locator('.st-count').filter({ hasText: '100 credits' })), 'slow server: the cards play')
+  await page.getByRole('button', { name: `Card 3: ${NAMES[2]}` }).click(); await current(page, 'how')
+  await card(page, 3, NAMES[2]).locator('.st-act').click()
+  check(await waitText(card(page, 3, NAMES[2]).locator('.st-count').filter({ hasText: '100 credits' })), 'slow server: the cards play')
   await ctx.close()
 }
 

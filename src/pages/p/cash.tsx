@@ -2,7 +2,7 @@
 // withdraw to the family's nominated bank account. Both go through the payments provider (a stub
 // until the licensed partner is connected): requested → pending → cleared/paid, or failed.
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { useNavigate } from '../../lib/router'
+import { Link, useNavigate } from '../../lib/router'
 import { tourEvent } from '../../tour/store'
 import { useInvest } from '../../lib/investData'
 import { supabase } from '../../lib/supabase'
@@ -15,7 +15,7 @@ import { LICENSED } from '../../lib/app'
 import { Field } from '../../components/ui'
 import { useAmountCheck, useSafety } from './checks'
 import type { TeenLite } from '../../lib/familyData'
-import { TRANSFER_TO, bsbText, setAccount, useAccount, type AccountState } from '../../lib/account'
+import { TRANSFER_TO, asksDetails, bsbText, setAccount, useAccount, type AccountState } from '../../lib/account'
 
 export type DepositStatus = 'requested' | 'pending' | 'cleared' | 'failed'
 export type WithdrawalStatus = 'requested' | 'pending' | 'paid' | 'failed'
@@ -87,7 +87,10 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
   useLayoutEffect(() => { if (open) { setKey(newKey()); setErr(''); a.reset(); setDone(null) } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const ok = a.n > 0 && a.n < 1e9
   const problem = !a.typed ? '' : !(a.n > 0) ? 'Enter an amount in dollars, like 250 or 99.50.' : a.n >= 1e9 ? 'That is more than one payment can hold. Add it in parts, or contact us from Help.' : ''
-  const needBank = method === 'payto' && acct && !acct.demo && !acct.bank
+  const ask = asksDetails(acct)
+  const needBank = method === 'payto' && acct && !acct.demo && ask && !acct.bank
+  // Only the documents are needed first, so say it before an amount is typed.
+  const needDocs = !!acct && !ask && !acct.complete
   const add = async () => {
     if (!ok || busy) return
     if (needBank) { setBank(true); return }
@@ -119,7 +122,13 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
   return (
     <Sheet open={open} onClose={onClose} title={title}>
       <ExampleLine />
-      {done ? (
+      {needDocs && !done ? (
+        <div id="money-docs">
+          <p style={{ marginTop: 0 }}><b>First, read and accept our documents.</b> They say how the account works, what it costs and how we look after your information. It takes about 5 minutes, once.</p>
+          <Link className="b pri wide" to="/parent/open?then=money" onClick={onClose}>Read the documents</Link>
+          <button type="button" className="b ghost wide" onClick={onClose}>Not now</button>
+        </div>
+      ) : done ? (
         <div className="am-done" data-tour="money-done" id="deposit-result">
           {done.status === 'cleared' && (
             <div className="coin-drop" aria-hidden="true">
@@ -165,8 +174,8 @@ export function AddMoneySheet({ open, onClose, teen, onInvest }: { open: boolean
             </div>
           </fieldset>
           <p className="hint" style={{ marginTop: 0 }}>{method === 'payto'
-            ? acct?.bank ? `From ${acct.bank.account_name} · BSB ${bsbText(acct.bank.bsb)} · ending ${acct.bank.account_last3}. The first time, you approve it in your banking app.` : `PayTo ${LICENSED ? 'takes' : 'will take'} the money straight from your bank account. Add your bank account first.`
-            : 'You transfer the money from your bank. We show you the details next.'}</p>
+            ? !ask ? 'PayTo takes money straight from a bank account. This one is an example, so nothing leaves your bank and we don’t need its details.' : acct?.bank ? `From ${acct.bank.account_name} · BSB ${bsbText(acct.bank.bsb)} · ending ${acct.bank.account_last3}. The first time, you approve it in your banking app.` : `PayTo ${LICENSED ? 'takes' : 'will take'} the money straight from your bank account. Add your bank account first.`
+            : ask ? 'You transfer the money from your bank. We show you the details next.' : 'You’d transfer the money from your bank. We show you how that looks next. Please don’t send any.'}</p>
           {!acct?.own_name && <p className="hint" id="gift-line">Money you add is a gift to {teen.nickname}. It’s theirs, and you look after it.</p>}
           <Keypad a={a} describedBy="addmoney-after addmoney-hint" onEnter={() => { if (ok) large.ask(a.n, () => void add()) }} />
           <p className="center am-after" id="addmoney-after" aria-live="polite">Cash account now {money(free)}</p>
@@ -208,13 +217,15 @@ export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; 
   const purpose = why === 'other' ? other.trim() : why
   const ok = a.n > 0 && a.n <= free && (!trust || purpose.length > 1)
   const problem = !a.typed ? '' : !(a.n > 0) ? 'Enter an amount in dollars.' : a.n > free ? `The cash account has ${money(free)} free to withdraw.` : ''
-  const teenOpen = !!acct?.teens.find((t) => t.teen_id === teen.id)?.tfn_choice
+  const ask = asksDetails(acct)
+  const canPay = !!acct?.bank || !ask
+  const teenOpen = !ask || !!acct?.teens.find((t) => t.teen_id === teen.id)?.tfn_choice
   const { data: safety } = useSafety(open && !!acct && !acct.demo, open ? key : '')
-  const blocked = !acct ? '' : safety?.frozen ? 'Money out is frozen, so nothing can be withdrawn. You can unfreeze it in Money in and out.' : safety?.withdraw_from ? `Your bank account changed, so withdrawals start again on ${sydWhen(safety.withdraw_from)}. This keeps your money safe.` : acct.demo ? 'The demo family can’t withdraw money.' : acct.identity !== 'verified' ? 'Withdrawals open once your identity check is complete.'
+  const blocked = !acct ? '' : safety?.frozen ? 'Money out is frozen, so nothing can be withdrawn. You can unfreeze it in Money in and out.' : safety?.withdraw_from ? `Your bank account changed, so withdrawals start again on ${sydWhen(safety.withdraw_from)}. This keeps your money safe.` : acct.demo ? 'The demo family can’t withdraw money.' : !ask ? (acct.complete ? '' : 'Read and accept our documents first, in Account, Investment account.') : acct.identity !== 'verified' ? 'Withdrawals open once your identity check is complete.'
     : !teenOpen ? `Withdrawals open once ${teen.nickname}’s account details are complete.` : ''
   const go = async () => {
     if (!ok || busy || blocked) return
-    if (!acct?.bank) { setBank(true); return }
+    if (!canPay) { setBank(true); return }
     setBusy(true); setErr('')
     const { data, error } = await supabase.rpc('request_withdrawal', { p_teen: teen.id, p_amount: a.n, p_idempotency_key: key, ...(trust ? { p_purpose: purpose } : {}) })
     setBusy(false)
@@ -232,7 +243,7 @@ export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; 
         <div className="am-done" id="withdraw-result">
           <p className="am-big">{money(done.amount)}</p>
           <p className="center"><span className={`pill st-${done.status}`}>{WD_STATUS[done.status]}</span></p>
-          <p className="center muted">To {done.account_name} · BSB {bsbText(done.bsb)} · ending {done.account_last3}. {done.hold ? 'We’re checking this one before it leaves, because it’s large and some of your details changed recently. It usually takes less than a business day.' + (LICENSED ? '' : ' This is an example. No money is sent to your bank.') : LICENSED ? 'It usually arrives within 1–2 business days.' : 'This is an example. No money is sent to your bank.'}</p>
+          <p className="center muted">{ask ? `To ${done.account_name} · BSB ${bsbText(done.bsb)} · ending ${done.account_last3}. ` : ''}{done.hold ? 'We’re checking this one before it leaves, because it’s large and some of your details changed recently. It usually takes less than a business day.' + (LICENSED ? '' : ' This is an example. No money is sent to your bank.') : LICENSED ? 'It usually arrives within 1–2 business days.' : 'This is an example. No money is sent to your bank.'}</p>
           <button type="button" className="b pri wide" onClick={onClose}>Done</button>
         </div>
       ) : blocked ? (
@@ -242,11 +253,11 @@ export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; 
         </>
       ) : (
         <>
-          <p className="hint" style={{ marginTop: 0 }}>{acct?.bank ? `To ${acct.bank.account_name} · BSB ${bsbText(acct.bank.bsb)} · ending ${acct.bank.account_last3}.` : 'Money goes to your nominated bank account. Add it first.'}</p>
+          <p className="hint" style={{ marginTop: 0 }}>{!ask ? 'This shows how taking money out will work. No money is sent to your bank.' : acct?.bank ? `To ${acct.bank.account_name} · BSB ${bsbText(acct.bank.bsb)} · ending ${acct.bank.account_last3}.` : 'Money goes to your nominated bank account. Add it first.'}</p>
           <Keypad a={a} describedBy="withdraw-after withdraw-hint" onEnter={() => { if (ok) large.ask(a.n, () => void go()) }} />
           <p className="center am-after" id="withdraw-after" aria-live="polite">Free to withdraw: {money(free)}</p>
           <p className={problem ? 'err' : 'hint'} id="withdraw-hint" role={problem ? 'alert' : undefined}>{problem || (w?.settling_cash ? `Only free cash can be withdrawn. ${money(w.settling_cash)} from a sale is still settling.` : 'Only cash that isn’t invested can be withdrawn.')}</p>
-          {trust && acct?.bank && <>
+          {trust && canPay && <>
             <label className="fld" htmlFor="withdraw-why"><span>What is it for?</span></label>
             <select id="withdraw-why" value={why} onChange={(e) => setWhy(e.target.value)}>
               <option value="">Choose one</option>
@@ -257,7 +268,7 @@ export function WithdrawSheet({ open, onClose, teen, onDone }: { open: boolean; 
             <p className="hint" id="withdraw-trust">This money belongs to {teen.nickname}, so take it out only for them, not for things you’d pay for anyway, like food and housing. We keep your answer with the record.</p>
           </>}
           {err && <p className="err" role="alert">{err}</p>}
-          <button type="button" className="b pri wide" id="withdraw-go" data-net disabled={busy || (!ok && !!acct?.bank)} onClick={() => (acct?.bank ? large.ask(a.n, () => void go()) : setBank(true))}>{busy ? 'Sending…' : !acct?.bank ? 'Add your bank account' : ok ? `Withdraw ${money(a.n)}` : 'Withdraw'}</button>
+          <button type="button" className="b pri wide" id="withdraw-go" data-net disabled={busy || (!ok && canPay)} onClick={() => (canPay ? large.ask(a.n, () => void go()) : setBank(true))}>{busy ? 'Sending…' : !canPay ? 'Add your bank account' : ok ? `Withdraw ${money(a.n)}` : 'Withdraw'}</button>
         </>
       )}
       <BankSheet open={bank} onClose={() => setBank(false)} />

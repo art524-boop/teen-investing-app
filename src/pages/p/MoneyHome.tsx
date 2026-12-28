@@ -11,7 +11,7 @@ import { useFamily } from '../../lib/familyData'
 import { useInvest } from '../../lib/investData'
 import { usePaged } from '../../lib/paged'
 import { FREQ, longDate, money, sydDate, sydWhen } from '../../lib/invest'
-import { bsbText } from '../../lib/account'
+import { asksDetails, bsbText, useAccount } from '../../lib/account'
 import { rpc, useCached } from '../../lib/cache'
 import { Cols, Flow, Icon, Info, LoadProblem, RowsLoading, Sheet, useBack, useUi } from '../../components/rd'
 import { AddMoneySheet, DEP_STATUS, METHOD, WD_STATUS, WithdrawSheet, type DepositStatus, type WithdrawalStatus } from './cash'
@@ -26,6 +26,7 @@ const AG_STATUS: Record<Agreement['status'], string> = { awaiting: 'Waiting for 
 
 function Agreements({ teenId, stamp }: { teenId: string; stamp: string }) {
   const { say } = useUi()
+  const { acct } = useAccount()
   const [rows, setRows] = useState<Agreement[] | null>(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState<Agreement | null>(null)
@@ -47,6 +48,8 @@ function Agreements({ teenId, stamp }: { teenId: string; stamp: string }) {
     say(action === 'pause' ? 'PayTo agreement paused.' : action === 'resume' ? 'PayTo agreement on again.' : 'PayTo agreement cancelled.')
     void load()
   }
+  // No bank details asked for means no agreement to show.
+  if (acct && !asksDetails(acct) && !rows?.length) return null
   const live = rows?.filter((a) => a.status !== 'cancelled' && a.status !== 'declined') ?? []
   const old = rows?.filter((a) => a.status === 'declined' || a.status === 'cancelled').slice(0, 3) ?? []
   const what = (a: Agreement) => (a.purpose === 'steady' ? 'Steady plan' : 'Adding money')

@@ -10,7 +10,7 @@ import { errorText, fmtDate } from '../lib/api'
 
 /** Start screen (Stage 13b): four parent cards, then the teen mini-game steps; the 0.8 card stays listed while it has counts. */
 const START_CARDS: [string, string][] = [
-  ['how', 'Parents: How it works'], ['ways', 'Parents: Three ways to invest'], ['control', 'Parents: You stay in control'], ['watch', 'Parents: Watch it grow'],
+  ['ways', 'Parents: Three ways to invest'], ['learn', 'Parents: Your teen learns'], ['how', 'Parents: Tasks and lessons earn credits'], ['control', 'Parents: You stay in control'],
   ['game-yours', 'Teen game: Make it yours'], ['game-earn', 'Teen game: Earn'], ['game-learn', 'Teen game: Learn'],
   ['game-plant', 'Teen game: Plant'], ['game-grow', 'Teen game: Grow'], ['game-finish', 'Teen game: Finished'],
   ['invest', 'Invest card (0.8)'],
@@ -149,7 +149,7 @@ export default function Owner() {
             <div><span>Deletions</span><b>{stats.deletions}</b></div>
             <div><span>Steady plan</span><b>{stats.families_steady_plan}</b></div>
             <div><span>Invest now</span><b>{stats.families_invest_now}</b></div>
-            <div><span>Modules / teen</span><b>{stats.modules_passed_per_teen ?? '—'}</b></div>
+            <div><span>Lessons / teen</span><b>{stats.modules_passed_per_teen ?? '—'}</b></div>
             <div><span>Decision time</span><b>{stats.avg_decision_hours != null ? `${stats.avg_decision_hours} h` : '—'}</b></div>
             <div><span>Feedback (open)</span><b>{stats.feedback_total} ({stats.feedback_open})</b></div>
             <div><span>Errors 7 days</span><b>{stats.errors_7d}</b></div>

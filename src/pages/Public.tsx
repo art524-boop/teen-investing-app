@@ -14,7 +14,7 @@ import './public.css'
 
 const PAGES: [string, string][] = [['/how-it-works', 'How it works'], ['/safety', 'Safety'], ['/cost', 'What it costs'], ['/about', 'About us'], ['/help', 'Help']]
 // The company details are filled in when "licensed" is switched on in app.config.json. Until then families read plain words, not a blank.
-const LICENCE = !LICENSED ? `${APP_NAME} doesn’t hold an Australian financial services licence yet. Until a licence is in place, prices are examples and no real money moves.` : '[Licensee name, Australian financial services licence (AFSL) number and contact details to be inserted once licensing is in place.]'
+const LICENCE = !LICENSED ? `${APP_NAME} is an early project. It doesn’t hold an Australian financial services licence. A version with real money would need one, or a licensed partner. For now, prices are examples and no real money moves.` : '[Licensee name, Australian financial services licence (AFSL) number and contact details to be inserted once licensing is in place.]'
 
 function Page({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
   const { pathname } = useLocation()
@@ -43,14 +43,14 @@ export function How() {
       <ol className="pub-steps">
         <Step n={1} t="You open the account">It’s in your name, held in trust for your teen. Money you add is a gift to them. You choose the funds and you’re the only one who can move money.</Step>
         <Step n={2} t="Your teen earns credits">They do tasks you set and pass short lessons. One credit stands for $1 of the milestone amount you choose.</Step>
-        <Step n={3} t="A level is reached">You say yes, and the amount you chose is invested from the cash account. It isn’t extra money: the level decides when it’s invested. Nothing is ever invested without you.</Step>
+        <Step n={3} t="A milestone is reached">You say yes, and the amount you chose is invested from the cash account. It isn’t extra money: the milestone decides when it’s invested. Nothing is ever invested without you.</Step>
         <Step n={4} t="Their garden grows">Each fund is a plant. It grows with money put in and time, never with prices, and it never shrinks. The dollar value is always one tap away.</Step>
         <Step n={5} t="At 18, it’s theirs">From their 18th birthday they can move the account into their own name, with its history. They don’t need your approval.</Step>
       </ol>
       <h2>What makes it different</h2>
       <p>Your teen has their own login and sees every dollar, up or down. They can’t buy, sell or withdraw. There are no streaks, prizes or leaderboards.</p>
       <h2>What could go wrong</h2>
-      <p>Funds hold real businesses and bonds, so their value moves every day. Some years fall. Money you’ll need within a few years is usually better kept in a bank.</p>
+      <p>Funds hold real businesses and bonds, so their value moves every day. Some years fall. A fall can take years to recover, so think about when your teen will need the money.</p>
       <p className="pub-act"><Link className="b pri" to="/parent/signup">I have an invite code</Link> <Link className="b" to="/safety">How it’s kept safe</Link></p>
     </Page>
   )
@@ -73,12 +73,12 @@ export function Safety() {
       <ul>
         <li>Parents log in with a password and a code from an app. You can add a PIN that’s asked before every money move, and we suggest you do.</li>
         <li>A teen’s login can look, learn and send you requests. It can’t move money, whatever happens to the phone.</li>
-        <li>Withdrawals go only to one bank account you nominate. Changing it pauses withdrawals for a while.</li>
+        {LICENSED && <li>Withdrawals go only to one bank account you nominate. Changing it pauses withdrawals for a while.</li>}
         <li>Every approval and money action is written down and can’t be edited.</li>
       </ul>
       <h2>Who holds what</h2>
       <p>{LICENCE}</p>
-      <p>The legal documents will name who holds the money and the investments before you add any.</p>
+      {LICENSED && <p>The legal documents name who holds the money and the investments.</p>}
       <h2>What isn’t guaranteed</h2>
       <ul>
         <li>The value of a fund. It can fall, and nobody covers the loss.</li>
@@ -115,7 +115,7 @@ export function About() {
         <li>Bad news is shown as plainly as good news.</li>
         <li>Leaving is as easy as joining.</li>
       </ul>
-      <h2>The company</h2>
+      <h2>{LICENSED ? 'The company' : 'Where things stand'}</h2>
       <p>{LICENCE}</p>
       <h2>Talk to us</h2>
       <p>No login needed: <Link to="/help/ask">ask for help or make a complaint</Link>.</p>

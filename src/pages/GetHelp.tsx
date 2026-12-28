@@ -9,6 +9,9 @@ import { sydDate } from '../lib/invest'
 import { Flow, LoadProblem, RowsLoading, useBack } from '../components/rd'
 import { Pic } from '../art/Art'
 import { Field, Spinner } from '../components/ui'
+import { HelplineLine, Helplines } from '../components/Care'
+import { soundsUnsafe } from '../lib/care'
+import { ANSWERS, LICENSED } from '../lib/app'
 
 type Kind = 'help' | 'complaint' | 'privacy'
 export interface Case {
@@ -18,10 +21,10 @@ export interface Case {
 export const ABOUT: Record<string, string> = {
   money: 'Money in or out', orders: 'Orders and investments', tasks: 'Tasks, lessons or credits', login: 'Logging in', account: 'My account details', not_me: 'I don’t recognise something',
   lost_phone: 'I lost a phone', cant_login: 'I can’t log in', other: 'Something else', complaint: 'A complaint', see: 'See my information', correct: 'Fix something that’s wrong', delete: 'Delete my information',
-  question: 'A privacy question', lost_authenticator: 'Replacing your authenticator',
+  question: 'A privacy question', unsafe: 'I don’t feel safe', lost_authenticator: 'Replacing your authenticator',
 }
 const CHOICES: Record<'parent' | 'teen' | 'visitor', string[]> = {
-  parent: ['not_me', 'lost_phone', 'money', 'orders', 'tasks', 'account', 'login', 'other'], teen: ['not_me', 'tasks', 'orders', 'login', 'other'], visitor: ['cant_login', 'not_me', 'lost_phone', 'other'],
+  parent: ['not_me', 'lost_phone', 'money', 'orders', 'tasks', 'account', 'login', 'other'], teen: ['unsafe', 'not_me', 'tasks', 'orders', 'login', 'other'], visitor: ['cant_login', 'not_me', 'lost_phone', 'other'],
 }
 const PRIVACY = ['see', 'correct', 'delete', 'question']
 
@@ -42,6 +45,7 @@ export default function GetHelp() {
   const [error, setError] = useState('')
   const [ref, setRef] = useState('')
   const teen = who === 'teen'
+  const care = teen && (about === 'unsafe' || soundsUnsafe(body))
   const mine = teen ? '/teen/help/messages' : '/parent/help/messages'
 
   const send = async (e: FormEvent) => {
@@ -67,17 +71,22 @@ export default function GetHelp() {
   const side = teen ? 'teen' : 'parent'
   if (ref) return (
     <Flow side={side} title="We have your message" onBack={back}>
-      <div id="help-sent"><p className="okbox" role="status">Your reference is <b id="help-ref">{ref}</b>.</p>
-        <p>{kind === 'complaint' ? 'We’ll confirm we have it within 1 working day and answer within 30 days.' : kind === 'privacy' ? 'We’ll answer within 30 days, usually sooner.' : 'We answer within 2 working days. Urgent messages come first.'} {who === 'visitor' ? 'The answer goes to the email you gave.' : 'The answer appears in your messages, and we’ll tell you when it’s there.'}</p>
+      {care ? <div id="help-sent"><p style={{ marginTop: 0 }}><b>Thank you for telling us.</b> We read messages like yours first, and only the person here who looks after safety can open them. We’ll write back in your messages.</p>
+        <p>We can’t always keep it secret. If you or someone else might get hurt, we have to tell people who can help. We’ll try to tell you first.</p>
+        <Helplines now />
+        <Link className="b pri wide" to={mine}>See my messages</Link>
+        <p className="hint">Your reference is <b id="help-ref">{ref}</b>.</p>
+      </div> : <div id="help-sent"><p className="okbox" role="status">Your reference is <b id="help-ref">{ref}</b>.</p>
+        <p>{kind === 'complaint' ? ANSWERS.complaint : kind === 'privacy' ? 'We’ll answer within 30 days, usually sooner.' : ANSWERS.help} {who === 'visitor' ? 'The answer goes to the email you gave.' : 'The answer appears in your messages, and we’ll tell you when it’s there.'}</p>
         {who === 'visitor' ? <Link className="b pri wide" to="/">Done</Link> : <Link className="b pri wide" to={mine}>See my messages</Link>}
-      </div>
+      </div>}
     </Flow>
   )
   return (
     <Flow side={side} title={title} onBack={back}>
-      {kind === 'help' && <div className="helphead"><Pic n="help" size={56} /><p className="muted">You’re not on your own. We read every message and answer within 2 working days, urgent ones first.</p></div>}
+      {kind === 'help' && <div className="helphead"><Pic n="help" size={56} /><p className="muted">You’re not on your own. {ANSWERS.help}</p></div>}
       {kind === 'complaint' && <Complaints teen={teen} />}
-      {kind === 'privacy' && <p className="muted" style={{ marginTop: -6 }}>{teen ? 'You can ask to see what we know about you, fix it, or have it deleted. We answer within 30 days.' : 'You can ask to see, fix or delete personal information. We answer within 30 days. We keep money records for 7 years, the time financial businesses are generally asked to keep records.'}</p>}
+      {kind === 'privacy' && <p className="muted" style={{ marginTop: -6 }}>{teen ? 'You can ask to see what we know about you, fix it, or have it deleted. We answer within 30 days.' : 'You can ask to see, fix or delete personal information. We answer within 30 days.' + (LICENSED ? ' We keep money records for 7 years, the time financial businesses are generally asked to keep records.' : '')}</p>}
       <form onSubmit={(e) => void send(e)} noValidate id="help-form">
         {list.length > 0 && <fieldset className="field" style={{ border: 0, padding: 0 }}>
           <legend className="lbl">{kind === 'privacy' ? 'What would you like?' : 'What is it about?'}</legend>
@@ -88,7 +97,8 @@ export default function GetHelp() {
           {kind === 'help' && about && <div className="under"><Urgent about={about} who={who} /></div>}
         </fieldset>}
         {who === 'visitor' && <Field label="Your email" hint="We’ll answer here.">{({ id, describedBy }) => <input id={id} type="email" inputMode="email" autoComplete="email" aria-describedby={describedBy} value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>}
-        <Field label={kind === 'complaint' ? 'What went wrong, and what would put it right?' : 'Tell us more'} hint="Never send a password, PIN or code.">
+        {(teen || who === 'visitor') && <Helplines now={care} />}
+        <Field label={kind === 'complaint' ? 'What went wrong, and what would put it right?' : 'Tell us more'} hint={teen ? 'Your parent can’t see what you write here. Never send your PIN.' : 'Never send a password, PIN or code.'}>
           {({ id, describedBy }) => <textarea id={id} rows={5} maxLength={4000} aria-describedby={describedBy} value={body} onChange={(e) => setBody(e.target.value)} />}
         </Field>
         {error && <p className="err" role="alert">{error}</p>}
@@ -106,7 +116,7 @@ export default function GetHelp() {
 /** What to do right now, before anyone answers. */
 function Urgent({ about, who }: { about: string; who: string }) {
   const box = (children: ReactNode) => <div className="note warn" id="urgent" role="status"><span>{children}</span></div>
-  if (who === 'teen') return about === 'not_me' ? box(<><b>Tell your parent now.</b> They can change your PIN and log out other phones.</>) : about === 'login' ? box(<>Your parent can see your username and set a new PIN for you.</>) : null
+  if (who === 'teen') return about === 'unsafe' ? box(<><b>You’re not in trouble, and it isn’t your fault.</b> If you can, tell an adult you trust, like a teacher or a relative. Only the person here who looks after safety can open this message.</>) : about === 'not_me' ? box(<><b>Tell your parent now.</b> They can change your PIN and log out other phones.</>) : about === 'login' ? box(<>Your parent can see your username and set a new PIN for you.</>) : null
   if (who === 'visitor') {
     if (about === 'cant_login') return box(<><b>Try these first.</b> <Link to="/parent/forgot">Reset your password</Link>. If your authenticator is gone, log in with your password and tap “Lost your authenticator?”</>)
     if (about === 'lost_phone') return box(<><b>Log in on another phone or computer.</b> In Account, Security you can log out the lost phone. No authenticator? Log in with your password and tap “Lost your authenticator?”</>)
@@ -120,7 +130,7 @@ function Urgent({ about, who }: { about: string; who: string }) {
 function Complaints({ teen }: { teen: boolean }) {
   return teen ? <p>Something not fair or not working? Tell us here. You can ask a parent or another adult to help. You won’t get in trouble, and it’s free.</p> : (
     <div className="card soft" id="complaints-how"><b>How we handle complaints</b>
-      <ol className="plain-steps"><li>You get a reference straight away, and we confirm within 1 working day.</li><li>Someone looks into it and answers in writing within 30 days.</li><li>If you disagree with our answer, our <Link to="/legal/fsg">Financial Services Guide</Link> says who you can go to next.</li></ol>
+      <ol className="plain-steps"><li>You get a reference straight away{LICENSED ? ', and we confirm within 1 working day' : ''}.</li><li>Someone looks into it and answers in writing within 30 days.</li><li>{LICENSED ? <>If you disagree with our answer, our <Link to="/legal/fsg">Financial Services Guide</Link> says who you can go to next.</> : 'If you disagree, write back and say why, and we’ll look at it again. About privacy, you can also contact the Office of the Australian Information Commissioner at oaic.gov.au. No real money moves, so we aren’t in an outside money complaints scheme.'}</li></ol>
       <p className="muted" style={{ margin: 0 }}>It’s free, and it never affects your account.</p>
     </div>
   )
@@ -171,6 +181,7 @@ function CaseCard({ c, open, onSent }: { c: Case; open: boolean; onSent: (l: Cas
       {c.outcome && <p className="hint"><b>How it ended:</b> {c.outcome}</p>}
       <form onSubmit={(e) => void send(e)}>
         <label className="fld"><span>{c.status === 'closed' ? 'Not sorted? Write back to open it again' : 'Add something'}</span><textarea rows={3} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} /></label>
+        <HelplineLine />
         {error && <p className="err" role="alert">{error}</p>}
         <button type="submit" className="b wide" disabled={busy || !body.trim()}>{busy ? 'Sending…' : 'Send'}</button>
       </form>

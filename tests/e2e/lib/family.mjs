@@ -108,7 +108,7 @@ export async function moneyFamily() {
   sql(`update public.distributions set status = 'announced' where etf_code = 'EX07' and ex_date = '2026-10-01'`) // paid once already for another made-up family
   f.tick('2026-10-16 09:05', ['distribution_tick'])
   f.tick('2026-11-30 09:05')
-  f.act('2026-12-16 11:20', [['invest_now', [mia, [{ etf_code: 'EX13', amount: 60.17 }], k()]], ['request_withdrawal', [mia, 60, k()]]])
+  f.act('2026-12-16 11:20', [['invest_now', [mia, [{ etf_code: 'EX13', amount: 60.17 }], k()]], ['request_withdrawal', [mia, 60, k(), 'School camp']]])
   f.tick('2026-12-16 15:00', ['payments_tick', 'payments_tick'])
   for (const d of ['2026-10-01', '2026-11-01', '2026-12-01']) f.tick(`${d} 07:30`, ['statement_tick'])
   f.act('2026-12-21 11:05', [['request_deposit', [leo, 70.13, 'payto', k()]], ['request_deposit', [leo, 250, 'payto', k()]], ['invest_now', [leo, [{ etf_code: 'EX08', amount: 120 }], k()]]])

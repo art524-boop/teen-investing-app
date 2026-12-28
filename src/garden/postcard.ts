@@ -38,7 +38,7 @@ export async function postcard(m: M.GardenModel, time: A.TimeOfDay): Promise<str
   let g = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${M.W} ${M.H + 70}" width="1200" height="${(M.H + 70) * 2}">${drawing(m, time)}`
   const when = new Date().toLocaleDateString('en-AU', { month: 'long', year: 'numeric' })
   const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!)
-  g += `<rect y="${M.H}" width="${M.W}" height="70" fill="#fffdf5"/><text x="24" y="${M.H + 32}" font-family="system-ui, sans-serif" font-size="22" font-weight="700" fill="#13201b">${esc(m.name)}</text><text x="24" y="${M.H + 56}" font-family="system-ui, sans-serif" font-size="14" fill="#5b6b64">${when} · ${plural(m.plants.length, 'kind')} of plant · Level ${m.level}</text>`
+  g += `<rect y="${M.H}" width="${M.W}" height="70" fill="#fffdf5"/><text x="24" y="${M.H + 32}" font-family="system-ui, sans-serif" font-size="22" font-weight="700" fill="#13201b">${esc(m.name)}</text><text x="24" y="${M.H + 56}" font-family="system-ui, sans-serif" font-size="14" fill="#5b6b64">${when} · ${plural(m.plants.length, 'kind')} of plant · Milestone ${m.level}</text>`
   g += `<rect x="4" y="4" width="${M.W - 8}" height="${M.H + 62}" fill="none" stroke="#fff" stroke-width="8" rx="10"/></svg>`
   const img = new Image()
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(g)}`

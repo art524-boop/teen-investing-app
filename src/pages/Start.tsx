@@ -6,7 +6,9 @@ import { lastSide, useAuth } from '../lib/auth'
 import { track } from '../lib/track'
 import { GENERAL_INFO } from '../lib/glossary'
 import { AVATARS } from '../lib/avatars'
-import { CAN_SVG, POT_SVG, SPECIES, STAGE_NAMES, bedSVG, jarSVG, plantSVG, SEED_SVG, type Cat } from '../garden/art'
+import { bedSVG, jarSVG, plantSVG, SEED_SVG, type Cat } from '../garden/art'
+import { WayPic } from '../art/WayPic'
+import { WAYS, WAY_WORDS } from '../lib/ways'
 import './start.css'
 import { APP_NAME } from '../lib/app'
 import { ExampleLine } from '../components/ExampleLine'
@@ -27,7 +29,7 @@ function gameLoader(retry: () => void) {
 }
 
 /** Start screen: first "I'm a parent" / "I'm a teen" (or a demo code). Choosing opens the parent tour
- *  (four interactive cards) or the teens' one-minute "build your garden" game straight away, with the
+ *  (four cards, the three ways to invest first) or the teens' one-minute "build your garden" game straight away, with the
  *  ways to join or log in always along the bottom. The choice lives in the address (/?for=parents or
  *  /?for=teens), so the phone's Back button goes back to the choice and a link can open a side.
  *  Nothing is signed in or saved; it works offline. */
@@ -53,10 +55,10 @@ const SIDES: Record<Side, { title: string; join: { to: string; label: string }; 
 
 const DECKS = {
   parents: [
-    { key: 'how', name: 'How it works' },
-    { key: 'ways', name: 'Three ways to invest' },
-    { key: 'control', name: 'You stay in control' },
-    { key: 'watch', name: 'Watch it grow' },
+    { key: 'ways', name: 'Three ways to invest', next: 'Next: what your teen learns' },
+    { key: 'learn', name: 'Your teen learns how it works', next: 'Next: how credits work' },
+    { key: 'how', name: 'Tasks and lessons earn credits', next: 'Next: what you control' },
+    { key: 'control', name: 'You stay in control', next: '' },
   ],
 } as const
 type Key = (typeof DECKS)['parents'][number]['key']
@@ -103,13 +105,13 @@ function StartScreen() {
 
 /** The first screen: who is here? */
 function Choose({ heading, deleted }: { heading: Ref<HTMLHeadingElement>; deleted: boolean }) {
-  const garden = useMemo(() => gardenSVG(24, new Set()), [])
+  const garden = useMemo(gardenSVG, [])
   return (
     <>
       <div className="st-top">
         {deleted && <p className="okbox" role="status">Your family's data has been deleted and you've been signed out.</p>}
         <div className="brand st-brand"><Logo size={34} />{APP_NAME}</div>
-        <h1 className="st-h" ref={heading} tabIndex={-1}>Earn. Learn. Invest. Grow.</h1>
+        <h1 className="st-h" ref={heading} tabIndex={-1}>Parents invest. Teens learn how it works.</h1>
         <p className="st-sub">A family investing app for Australian teens.</p>
         <ExampleLine />
       </div>
@@ -118,9 +120,9 @@ function Choose({ heading, deleted }: { heading: Ref<HTMLHeadingElement>; delete
         <svg className="st-sky st-art" viewBox="0 0 360 210" preserveAspectRatio="xMidYMax meet" focusable="false" dangerouslySetInnerHTML={{ __html: garden }} />
       </div>
       <div className="start-btns st-choose">
-        <Link className="b pri wide st-who" to="/?for=parents"><span>I'm a parent</span><small>take the tour</small></Link>
+        <Link className="b pri wide st-who" to="/?for=parents"><span>I'm a parent</span><small>see how it works</small></Link>
         <Link className="b wide teenbtn st-who" to="/?for=teens"><span>I'm a teen</span><small>play the garden game</small></Link>
-        <Link className="b ghost wide st-demo" to="/demo"><span>I have a demo code</span><small>look around with an example family</small></Link>
+        <Link className="st-demo" to="/demo">I have a demo code</Link>
       </div>
     </>
   )
@@ -131,6 +133,8 @@ function SideView({ side, heading, onFinished }: { side: Side; heading: Ref<HTML
   const navigate = useNavigate()
   const { title, join, login } = SIDES[side]
   const [say, setSay] = useState('')
+  const [last, setLast] = useState(false) // the parent tour is on its last card
+  const back_ = useRef<(() => boolean) | null>(null) // the tour's own Back: true when it had a card to go back to
   const [tries, setTries] = useState(0)
   const Game = useMemo(() => gameLoader(() => setTries((t) => t + 1)), [tries])
   // Someone who has logged in on this phone before gets "Log in" first.
@@ -140,18 +144,18 @@ function SideView({ side, heading, onFinished }: { side: Side; heading: Ref<HTML
   return (
     <>
       <div className="st-top st-in">
-        <Link className="icon-btn st-in-back" to="/" aria-label="Back: choose parent or teen"><Icon n="back" /></Link>
+        <Link className="icon-btn st-in-back" to="/" aria-label="Back" onClick={(e) => { if (back_.current?.()) e.preventDefault() }}><Icon n="back" /></Link>
         <h1 className="st-in-h" ref={heading} tabIndex={-1}>{title}</h1>
         <ExampleLine />
       </div>
       <div id={`st-panel-${side}`} className="st-panel">
         {side === 'parents'
-          ? <Story shown say={setSay} onFinished={onFinished} />
+          ? <Story shown say={setSay} onFinished={onFinished} back={back_} onLast={setLast} />
           : <Suspense fallback={<div className="st-game-wait"><Spinner /></div>}><Game shown onExit={() => navigate('/')} onFinished={onFinished} /></Suspense>}
       </div>
       <p className="sr-only st-say" aria-live="polite" aria-atomic="true">{say}</p>
       <div className="start-btns st-btns" id="st-start">
-        {links.map((l, i) => <Link key={l.key} className={`b wide${i ? '' : ' pri'}`} to={l.to}>{l.label}</Link>)}
+        {links.map((l, i) => <Link key={l.key} className={`b wide${!i && (side === 'teens' || last) ? ' pri' : ''}`} to={l.to}>{l.label}</Link>)}
       </div>
     </>
   )
@@ -177,7 +181,7 @@ function flight(scene: HTMLElement | null, from: HTMLElement | null, to: HTMLEle
 
 interface CardProps { shown: boolean; done: boolean; onDone: (msg: string) => void; say: (m: string) => void }
 
-function Story({ shown, say, onFinished }: { shown: boolean; say: (m: string) => void; onFinished: () => void }) {
+function Story({ shown, say, onFinished, back, onLast }: { shown: boolean; say: (m: string) => void; onFinished: () => void; back: { current: (() => boolean) | null }; onLast: (last: boolean) => void }) {
   const side = 'parents'
   const cards = DECKS[side]
   const n = cards.length
@@ -185,6 +189,7 @@ function Story({ shown, say, onFinished }: { shown: boolean; say: (m: string) =>
   const [idx, setIdx] = useState(0)
   const [done, setDone] = useState<Partial<Record<Key, boolean>>>({})
   const seen = useRef(new Set<string>())
+  const going = useRef<number | null>(null)
 
   // Count each card the first time it is shown.
   useEffect(() => {
@@ -205,11 +210,16 @@ function Story({ shown, say, onFinished }: { shown: boolean; say: (m: string) =>
       raf = requestAnimationFrame(() => {
         const w = t.clientWidth
         if (!w) return // hidden deck
+        // On its way to a card that Next, Back or a dot asked for: the cards it passes don't count.
+        if (going.current !== null) { if (Math.abs(t.scrollLeft - going.current * w) > 2) return; going.current = null }
         setIdx(Math.max(0, Math.min(n - 1, Math.round(t.scrollLeft / w))))
       })
     }
+    const mine = () => { going.current = null }
     t.addEventListener('scroll', onScroll, { passive: true })
-    return () => { t.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf) }
+    t.addEventListener('touchstart', mine, { passive: true })
+    t.addEventListener('wheel', mine, { passive: true })
+    return () => { t.removeEventListener('scroll', onScroll); t.removeEventListener('touchstart', mine); t.removeEventListener('wheel', mine); cancelAnimationFrame(raf) }
   }, [n])
 
   // Keep the current card lined up when the screen size or orientation changes, or the deck is shown again.
@@ -227,6 +237,7 @@ function Story({ shown, say, onFinished }: { shown: boolean; say: (m: string) =>
     const t = track_.current
     if (!t) return
     const k = Math.max(0, Math.min(n - 1, i))
+    going.current = Math.abs(t.scrollLeft - k * t.clientWidth) > 2 ? k : null
     t.scrollTo({ left: k * t.clientWidth, behavior: reducedMotion() ? 'auto' : 'smooth' })
     setIdx(k)
     say(`Card ${k + 1} of ${n}: ${cards[k].name}`)
@@ -240,11 +251,17 @@ function Story({ shown, say, onFinished }: { shown: boolean; say: (m: string) =>
   // One stable onDone per card (cards use it in effects).
   const onDone = useMemo(() => Object.fromEntries(cards.map((c) => [c.key, (m: string) => finish(c.key, m)])) as Record<Key, (m: string) => void>, [cards, finish])
   const last = idx === n - 1
-  const next = () => {
-    if (!last) return goTo(idx + 1)
-    const b = document.querySelector<HTMLAnchorElement>('#st-start a')
-    b?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' })
-    b?.focus({ preventScroll: true })
+  useEffect(() => { onLast(last) }, [last, onLast])
+  useEffect(() => { back.current = () => { if (!idx) return false; goTo(idx - 1); return true } })
+  useEffect(() => () => { back.current = null }, [back])
+  // Next: the new card's title takes focus, so the keyboard and a screen reader carry on from there.
+  const next = (i: number) => {
+    goTo(i + 1)
+    window.setTimeout(() => {
+      document.querySelector<HTMLElement>(`[data-card="${cards[i + 1].key}"] h2`)?.focus({ preventScroll: true })
+      const top = track_.current?.getBoundingClientRect().top ?? 0
+      if (top < 0) track_.current?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' })
+    }, 60)
   }
   const props = (k: Key, i: number): CardProps => ({ shown: shown && i === idx, done: !!done[k], onDone: onDone[k], say })
 
@@ -253,21 +270,22 @@ function Story({ shown, say, onFinished }: { shown: boolean; say: (m: string) =>
       <div className="st-track" ref={track_}>
         {cards.map((c, i) => (
           <div key={c.key} className={`st-slide${i === idx ? ' cur' : ''}`} role="group" aria-roledescription="card" aria-label={`Card ${i + 1} of ${n}: ${c.name}`} data-card={c.key} inert={i !== idx}>
-            {c.key === 'how' && <HowCard {...props(c.key, i)} />}
-            {c.key === 'ways' && <WaysCard {...props(c.key, i)} />}
-            {c.key === 'control' && <ControlCard {...props(c.key, i)} />}
-            {c.key === 'watch' && <GrowCard {...props(c.key, i)} forParents />}
+            <div className={`st-card st-card-${c.key}`}>
+              {c.key === 'ways' && <WaysCard {...props(c.key, i)} />}
+              {c.key === 'learn' && <LearnCard {...props(c.key, i)} />}
+              {c.key === 'how' && <HowCard {...props(c.key, i)} />}
+              {c.key === 'control' && <ControlCard {...props(c.key, i)} />}
+              {c.next && <button type="button" className="b pri wide st-next" onClick={() => next(i)}>{c.next}</button>}
+            </div>
           </div>
         ))}
       </div>
       <div className="st-nav">
-        <button type="button" className="icon-btn st-back" onClick={() => goTo(idx - 1)} disabled={idx === 0} aria-label="Back to the previous card"><Icon n="back" /></button>
         <div className="st-dots">
           {cards.map((c, i) => (
             <button key={c.key} type="button" className={`st-dot${i === idx ? ' on' : ''}${done[c.key] ? ' ok' : ''}`} onClick={() => goTo(i)} aria-label={`Card ${i + 1}: ${c.name}`} aria-current={i === idx ? 'true' : undefined}><i /></button>
           ))}
         </div>
-        <button type="button" className={`b sm st-next${done[cards[idx].key] ? ' go' : ''}`} onClick={next}>{last ? 'Done' : 'Next'}</button>
       </div>
     </section>
   )
@@ -326,20 +344,14 @@ function Bed({ planted, tag, bedRef }: { planted: boolean; tag: string; bedRef?:
 }
 
 const Body = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div className="st-body"><h2>{title}</h2>{children}</div>
+  <div className="st-body"><h2 tabIndex={-1}>{title}</h2>{children}</div>
 )
 const Status = ({ done, children }: { done: boolean; children: ReactNode }) => <p className={`st-do${done ? ' ok' : ''}`}>{children}</p>
 
 /* ================================================================== parent cards */
 
-/* ------------------------------------------------------------------ P1. How it works */
+/* ------------------------------------------------------------------ Tasks and lessons earn credits */
 
-const HOW_STEPS = [
-  'Your teen ticks off a task.',
-  'You approve it with one tap.',
-  'Credits fill their jar. 1 credit = $1 of the milestone amount you choose.',
-  'Milestones invest it. Values can fall.',
-]
 const KANGAROO = AVATARS.find((a) => a.key === 'kangaroo') ?? AVATARS[0]
 
 function HowCard({ done, onDone, say }: CardProps) {
@@ -361,7 +373,7 @@ function HowCard({ done, onDone, say }: CardProps) {
     setPhase(1); setCoins(f); later(land, 850)
   }
   const approveMilestone = () => {
-    const land = () => { setSeed(null); setPhase(4); onDone('Milestone approved: $100 is invested and a plant starts growing. Next card: Three ways to invest.') }
+    const land = () => { setSeed(null); setPhase(4); onDone('Milestone approved: $100 is invested and a plant starts growing.') }
     const f = flight(scene.current, jar.current, bed.current, 0.25, 0.55)
     if (!f) return land()
     setPhase(3); setSeed(f); later(land, 800)
@@ -372,11 +384,10 @@ function HowCard({ done, onDone, say }: CardProps) {
     else if (phase === 2) approveMilestone()
     else { setPhase(0); setPop(false); say('From the start: your teen has ticked off a task.') }
   }
-  const now = [2, 3, 4, 4, 5][phase] // the step happening now (5: all done)
-  const msg = [<><b>Jamie</b> ticked off “Mow the lawn”</>, <><b>Approved:</b> +10 credits</>, <><b>Jar full:</b> milestone reached</>, <><b>Approved:</b> $100 milestone</>, <><b>$100 invested</b> · in Jamie's funds</>][phase]
+  const msg = [<><b>Jamie</b> ticked off “Mow the lawn”</>, <><b>Approved:</b> +10 credits</>, <><b>Jar full:</b> milestone reached</>, <><b>Approved:</b> $100 milestone</>, <><b>$100 invested</b> in the funds you chose</>][phase]
   const label = phase <= 1 ? 'Approve “Mow the lawn”' : phase <= 3 ? 'Approve the $100 milestone' : 'See it again'
   return (
-    <div className="st-card">
+    <>
       <div className="st-scene st-scene-how" ref={scene}>
         <Sky />
         <div className={`st-note${phase >= 4 ? ' ok' : ''}`} ref={note} aria-hidden="true">
@@ -393,135 +404,84 @@ function HowCard({ done, onDone, say }: CardProps) {
         <Coins fly={coins} />
         <FlyingSeed fly={seed} />
       </div>
-      <Body title="How it works">
-        <ol className="st-steps">
-          {HOW_STEPS.map((t, i) => {
-            const k = i + 1, ok = k < now
-            return <li key={k} className={ok ? 'ok' : k === now ? 'now' : ''} aria-current={k === now ? 'step' : undefined}><span className="st-step-n" aria-hidden="true">{ok ? '✓' : k}</span><span>{t}{ok && <span className="sr-only"> Done.</span>}</span></li>
-          })}
-        </ol>
-        {phase >= 4 && <Status done>Done: $100 is invested, and the next learning topic unlocks.</Status>}
-        <button type="button" className={`b sm st-act ${phase >= 4 ? 'ghost' : 'sample'}`} onClick={act} aria-disabled={busy || undefined}>{label}</button>
+      <Body title="Tasks and lessons earn credits">
+        <p>You approve a task, and credits fill the jar. At the number you set, you approve the milestone and that amount is invested from the cash account.</p>
+        <button type="button" className={`b st-act ${phase >= 4 ? 'ghost' : 'sample'}`} onClick={act} aria-disabled={busy || undefined}>{label}</button>
+        {phase >= 4 && <Status done>That’s one milestone. Values can fall as well as rise.</Status>}
       </Body>
-    </div>
+    </>
   )
 }
 
-/* ------------------------------------------------------------------ P2. Three ways to invest */
+/* ------------------------------------------------------------------ Three ways to invest: all on one page */
 
-type Way = 'steady' | 'milestone' | 'now'
-const WAYS: { v: Way; label: string; text: string; beats: string[]; told: string }[] = [
-  {
-    v: 'steady', label: 'Steady plan',
-    text: 'Adds the same amount on a schedule (weekly, fortnightly or monthly) and invests it automatically once it reaches your auto-invest amount.',
-    beats: ['$25 added each week', 'Week 1: $25 of $100', 'Week 2: $50 of $100', 'Week 3: $75 of $100', 'Week 4: $100 reached', '$100 invested automatically'],
-    told: 'Steady plan: $25 is added each week. At $100 it is invested automatically and a plant grows.',
-  },
-  {
-    v: 'milestone', label: 'Milestones',
-    text: 'You set an amount (at least $100). When your teen earns that many credits, you approve and that amount is invested.',
-    beats: ['0 of 100 credits', '35 of 100 credits', '70 of 100 credits', '100 credits: milestone', 'You approve: $100 invested'],
-    told: 'Milestones: your teen earns 100 credits, you approve, and $100 is invested. A plant grows.',
-  },
-  {
-    v: 'now', label: 'Invest now',
-    text: 'Invest cash from the cash account in a fund you choose, whenever you like (at least $50 a fund). Outside market hours it waits for the next open.',
-    beats: ['You choose a fund and amount', 'Buying at the market price', '$50 invested, once'],
-    told: 'Invest now: you choose a fund and an amount, and it is invested once. A plant grows.',
-  },
-]
-
-/** The mini garden for one way at beat `n` (0 … last). Only the piece added at this beat animates. */
-function waysSVG(way: Way, n: number, last: number): string {
-  const G = 178
-  let s = lawn(G - 8) + `<g transform="translate(252 ${G})">${bedSVG(100, true)}</g>`
-  if (n >= last) s += `<g transform="translate(252 ${G}) scale(.6)"><g class="st-w-new st-w-grow">${plantSVG('gl', 2)}</g></g>`
-  if (way === 'steady') {
-    const fill = n >= last ? 0 : Math.min(4, n) // quarters of the bucket; it empties when invested
-    s += `<g transform="translate(46 96) rotate(45) scale(1.45)">${CAN_SVG}</g>`
-    // The bucket holds the plan's money until it reaches the auto-invest amount.
-    const B = 'M-26-52h52l-6 52h-40Z'
-    s += `<g transform="translate(118 ${G})"><path d="${B}" fill="#eef7f9" stroke="#8fb3bd" stroke-width="2.5"/>`
-    if (fill) s += `<clipPath id="st-bk"><path d="${B}"/></clipPath><rect x="-30" y="${-13 * fill}" width="60" height="${13 * fill}" fill="#7cc3e0" clip-path="url(#st-bk)"/>`
-    for (let i = 1; i < 4; i++) s += `<path d="M14 ${-13 * i}h8" stroke="#8fb3bd" stroke-width="2" stroke-linecap="round"/>`
-    s += '</g>'
-    if (n >= 1 && n <= 4) s += `<g transform="translate(106 92)"><g class="st-w-new st-w-drop"><path d="M0-9Q7 0 7 4A7 7 0 0 1-7 4Q-7 0 0-9Z" fill="#6cc3e6"/></g></g>`
-    if (n === 4) s += `<g transform="translate(118 ${G - 70})"><g class="st-w-new st-w-pop"><circle r="10" fill="#ffc83d"/><path d="M-4.5 0l3 3.2 6-6.4" stroke="#6e5100" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></g>`
-  } else if (way === 'milestone') {
-    const p = [0, 0.35, 0.7, 1, 0][Math.min(n, 4)] // the jar starts again once the milestone is invested
-    s += `<g transform="translate(84 ${G - 90})">${jarSVG(p, n === 3).replace(/jarclip/g, 'jarclip-ways')}</g>`
-  } else if (n === 0) {
-    s += `<g transform="translate(112 ${G})"><g class="st-w-new st-w-pop"><g transform="scale(2.4)">${POT_SVG}</g></g></g>`
-  } else if (n === 1) {
-    // One pot, carried to the bed in one go.
-    s += `<g transform="translate(252 ${G - 4})"><g class="st-w-new st-w-carry"><g transform="scale(2.4)">${POT_SVG}</g></g></g>`
-  }
-  return s
+/** Reading a card is the whole card: it counts as done once shown (quietly). */
+function useRead({ shown, done, onDone }: CardProps) {
+  useEffect(() => { if (shown && !done) onDone('') }, [shown, done, onDone])
 }
 
-function WaysCard({ shown, done, onDone, say }: CardProps) {
-  const later = useLater()
-  const [way, setWay] = useState<Way>('steady')
-  const [beat, setBeat] = useState(0)
-  const [run, setRun] = useState(0) // bumps to play the same way again
-  const [seen, setSeen] = useState<Set<Way>>(() => new Set())
-  const cur = WAYS.find((w) => w.v === way)!
-  const lastBeat = cur.beats.length - 1
-  // Play the beats only while this card is on screen. Reduced motion: the finished picture straight away.
-  useEffect(() => {
-    if (!shown) return
-    if (reducedMotion()) { setBeat(lastBeat); return }
-    setBeat(0)
-    let alive = true
-    const step = (b: number) => later(() => { if (!alive) return; setBeat(b); if (b < lastBeat) step(b + 1) }, b === 1 ? 600 : 800)
-    step(1)
-    return () => { alive = false }
-  }, [shown, run, lastBeat, later])
-  // A way counts as seen once its last beat has shown.
-  useEffect(() => {
-    if (!shown || beat !== lastBeat || seen.has(way)) return
-    const s = new Set(seen).add(way)
-    setSeen(s)
-    if (s.size === WAYS.length && !done) onDone(`${cur.told} That's all three ways. Next card: You stay in control.`)
-    else say(cur.told)
-  }, [beat, lastBeat, shown, way, seen, done, onDone, say, cur.told])
-  const pick = (w: Way) => {
-    setWay(w)
-    setBeat(reducedMotion() ? WAYS.find((x) => x.v === w)!.beats.length - 1 : 0) // never show a beat the new way doesn't have
-    setRun((r) => r + 1)
-  }
-  const html = useMemo(() => waysSVG(way, beat, lastBeat), [way, beat, lastBeat])
-  const left = WAYS.filter((w) => !seen.has(w.v) && w.v !== way).map((w) => w.label)
+function WaysCard(p: CardProps) {
+  useRead(p)
   return (
-    <div className="st-card">
-      <div className="st-scene st-scene-w" data-way={way} data-beat={beat}>
-        <Sky />
-        <svg key={`${way}-${run}`} className="st-sky st-art" viewBox="0 0 360 200" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: html }} />
-        <span className={`st-month st-beat${beat === lastBeat ? ' ok' : ''}`} aria-hidden="true">{cur.beats[Math.min(beat, lastBeat)]}</span>
+    <Body title="Three ways to invest for your teen">
+      <ul className="st-ways">
+        {WAYS.map((k) => (
+          <li key={k}>
+            <WayPic way={k} size={76} />
+            <span><b>{WAY_WORDS[k].name}</b><span>{WAY_WORDS[k].line}</span><small>Example: {WAY_WORDS[k].eg}</small></span>
+          </li>
+        ))}
+      </ul>
+      <p>Use one, two or all three. You choose the funds, and you can stop at any time. Values can fall.</p>
+      <p className="st-gi">{GENERAL_INFO}</p>
+    </Body>
+  )
+}
+
+/* ------------------------------------------------------------------ Your teen learns: one question from the first lesson */
+
+const GUESSES = [390, 780, 1170], REAL = 1170
+const usd = (n: number) => `$${n.toLocaleString('en-AU')}`
+
+function LearnCard({ onDone }: CardProps) {
+  const [pick, setPick] = useState<number | null>(null)
+  const choose = (g: number) => {
+    if (pick !== null) return
+    setPick(g)
+    onDone(`${g === REAL ? 'Right.' : 'Not quite.'} It’s ${usd(REAL)} a year.`)
+  }
+  const bars: [string, string, number, string][] = [['$22.50', 'A week', 3, 'w'], [pick ? usd(pick) : '?', 'Your guess', ((pick ?? 520) / REAL) * 62, 'g'], [pick ? usd(REAL) : '', 'A year', pick ? 62 : 0, 'y']]
+  return (
+    <>
+      <div className="st-scene st-scene-q">
+        <p className="st-q"><small>Try a question</small>Three bubble teas a week, $7.50 each. What’s that in a year?</p>
+        <div className="st-bars" aria-hidden="true">
+          {bars.map(([v, l, h, k]) => <span key={k} className={`st-bar ${k}`}><b>{v}</b><i style={{ height: `${h}%` }} /><small>{l}</small></span>)}
+        </div>
       </div>
-      <Body title="Three ways to invest">
-        <div className="st-ways" role="group" aria-label="Show me">
-          {WAYS.map((w) => (
-            <button key={w.v} type="button" className={`st-way${w.v === way ? ' on' : ''}${seen.has(w.v) ? ' seen' : ''}`} aria-pressed={w.v === way} onClick={() => pick(w.v)}>{w.label}</button>
+      <Body title="Your teen learns how it works">
+        <div className="st-guess" role="group" aria-label="Your guess">
+          {GUESSES.map((g) => (
+            <button key={g} type="button" className={pick !== null && g === REAL ? 'right' : pick === g ? 'miss' : ''} aria-pressed={pick === g} aria-disabled={pick !== null || undefined} onClick={() => choose(g)}>
+              {usd(g)}{pick !== null && g === REAL && <span className="sr-only"> is right</span>}
+            </button>
           ))}
         </div>
-        <p className="st-way-t">{cur.text}</p>
-        <Status done={done}>{done ? 'Use one, two or all three. Each one plants money in the same garden.' : `Try it: tap ${left.join(' and ') || 'the other ways'}.`}</Status>
+        {pick !== null && <p><b>{pick === REAL ? 'Right.' : `It’s ${usd(REAL)}.`}</b> 3 × $7.50 is $22.50 a week, and there are 52 weeks. Small costs feel like their weekly price.</p>}
+        <p>Short lessons and stories, from a first budget to working out what a business is worth. There’s nothing for you to study: you just see how they’re going.</p>
       </Body>
-    </div>
+    </>
   )
 }
 
-/* ------------------------------------------------------------------ P3. You stay in control */
+/* ------------------------------------------------------------------ You stay in control */
 
 const COLLECT = ['Nickname', 'Age band', 'Avatar', 'Username']
-const FROM_PARENT = ['Legal name', 'Date of birth', 'Tax file number: plan to give one or not']
 
-function ControlCard({ shown, done, onDone }: CardProps) {
-  // Reading it is the whole card: it counts as done once shown (quietly).
-  useEffect(() => { if (shown && !done) onDone('') }, [shown, done, onDone])
+function ControlCard(p: CardProps) {
+  useRead(p)
   return (
-    <div className="st-card st-card-ctl">
+    <>
       <div className="st-scene st-scene-ctl">
         <Sky />
         <div className="st-profile" aria-hidden="true">
@@ -532,81 +492,25 @@ function ControlCard({ shown, done, onDone }: CardProps) {
       </div>
       <Body title="You stay in control">
         <ul className="st-facts">
-          <li>You approve every task and every dollar.</li>
+          <li>You choose the funds, the amounts and what a milestone takes.</li>
+          <li>Nothing is invested unless you set it up or approve it.</li>
+          <li>Your teen sees every dollar and can’t move any of it.</li>
           <li>You can lock the parent side with a PIN.</li>
-          <li>Your teen sees every dollar, but never your bank, tax or legal details.</li>
         </ul>
-        <h3 className="st-h3" id="st-collect">What your teen's app keeps</h3>
+        <h3 className="st-h3" id="st-collect">What we ask for about your teen</h3>
         <ul className="st-chips" aria-labelledby="st-collect">
           {COLLECT.map((k) => <li key={k}>{k}</li>)}
         </ul>
-        <h3 className="st-h3" id="st-parent">What you add when you open their account</h3>
-        <ul className="st-chips st-never" aria-labelledby="st-parent">
-          {FROM_PARENT.map((k) => <li key={k}>{k}</li>)}
-        </ul>
-        <p className="st-fine" style={{ fontSize: 13, margin: "6px 0 0" }}>We’ll need these to open an investment account. Your teen never sees them. The privacy policy lists everything we collect.</p>
+        <p className="st-fine">No email, phone number, photos or location.</p>
       </Body>
-    </div>
+    </>
   )
 }
 
-/* ------------------------------------------------------------------ Grow (teens) and Watch it grow (parents) */
+/* ------------------------------------------------------------------ the first screen's garden */
 
-/** Three plants, each planted by a deposit (months 0, 6 and 12), growing with time. */
-const PLANTS: { c: Cat; at: number; x: number }[] = [{ c: 'gl', at: 0, x: 72 }, { c: 'au', at: 6, x: 184 }, { c: 'pr', at: 12, x: 292 }]
-/** Visual stage after `e` months: seedling, sprout, young, mature. */
-const stageAt = (e: number) => (e < 0 ? -1 : e < 3 ? 0 : e < 7 ? 1 : e < 12 ? 2 : 3)
-const K = 0.6, GROUND = 186
-const stageName = (v: number) => (STAGE_NAMES as readonly string[])[v] ?? ''
-
-function gardenSVG(month: number, grew: Set<number>) {
-  let s = lawn(GROUND - 8)
-  PLANTS.forEach((p, i) => {
-    s += `<g transform="translate(${p.x} ${GROUND})">${bedSVG(78, true)}</g>`
-    const vs = stageAt(month - p.at)
-    if (vs >= 0) s += `<g transform="translate(${p.x} ${GROUND}) scale(${vs <= 1 ? 0.8 : K})"><g class="st-pl${grew.has(i) ? ' grew' : ''}">${plantSVG(p.c, vs)}</g></g>`
-  })
-  return s
-}
-
-function GrowCard({ done, onDone, forParents = false }: CardProps & { forParents?: boolean }) {
-  const [month, setMonth] = useState(0)
-  const prev = useRef<number[]>(PLANTS.map((p) => stageAt(0 - p.at)))
-  const stages = PLANTS.map((p) => stageAt(month - p.at))
-  const grew = new Set<number>()
-  stages.forEach((v, i) => { if (v > prev.current[i]) grew.add(i) })
-  useEffect(() => { prev.current = stages })
-  const html = gardenSVG(month, grew)
-  const desc = (i: number) => (stages[i] < 0 ? 'not planted yet' : stageName(stages[i]).toLowerCase())
-  const text = `Month ${month}: ` + PLANTS.map((p, i) => `${SPECIES[p.c].name.toLowerCase()} ${desc(i)}`).join(', ')
-  const change = (m: number) => {
-    setMonth(m)
-    if (m >= 24 && !done) onDone(forParents ? 'Two years on, in this example: every plant has grown. Choose how to join below.' : 'Two years on: every plant has grown. Choose how to join below.')
-  }
-  const id = forParents ? 'st-months-p' : 'st-months'
-  return (
-    <div className="st-card">
-      <div className="st-scene st-scene-g">
-        <Sky h={210} />
-        <svg className="st-sky st-art" viewBox="0 0 360 210" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: html }} />
-        <span className="st-month" aria-hidden="true">{forParents && <span className="st-eg-tag">Example</span>}Month {month}</span>
-      </div>
-      <Body title={forParents ? 'Watch it grow' : 'Grow'}>
-        {forParents
-          ? <p><b>An example, not a promise.</b> Plants grow with deposits and time and never shrink. Dollar values can go down as well as up.</p>
-          : <p className="st-rule">Plants grow with deposits and time — never shrink.</p>}
-        <ul className="st-legend" aria-label={forParents ? 'Plants in this example' : 'Your plants'}>
-          {PLANTS.map((p, i) => (
-            <li key={p.c} className={stages[i] < 0 ? 'wait' : ''}><b>{SPECIES[p.c].name}</b><span>{stages[i] < 0 ? `From month ${p.at}` : stageName(stages[i])}</span></li>
-          ))}
-        </ul>
-        <div className="st-range">
-          <span className="st-range-l"><label htmlFor={id}>Months: 0–24</label><output htmlFor={id} aria-hidden="true">{month} {month === 1 ? 'month' : 'months'}</output></span>
-          <input id={id} type="range" min={0} max={24} step={1} value={month} onChange={(e) => change(Number(e.target.value))} aria-valuetext={text} />
-        </div>
-        <Status done={done}>{done ? (forParents ? 'Two years of deposits and time, in this example.' : 'Two years of deposits and time: a garden in full leaf.') : 'Try it: slide to 24 months.'}</Status>
-        {forParents && <p className="st-gi">{GENERAL_INFO}</p>}
-      </Body>
-    </div>
-  )
+const PLANTS: { c: Cat; stage: number; x: number }[] = [{ c: 'gl', stage: 3, x: 72 }, { c: 'au', stage: 3, x: 184 }, { c: 'pr', stage: 3, x: 292 }]
+const GROUND = 186
+function gardenSVG() {
+  return lawn(GROUND - 8) + PLANTS.map((p) => `<g transform="translate(${p.x} ${GROUND})">${bedSVG(78, true)}</g><g transform="translate(${p.x} ${GROUND}) scale(.6)">${plantSVG(p.c, p.stage)}</g>`).join('')
 }

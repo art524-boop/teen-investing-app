@@ -8,11 +8,11 @@ export default function ArrangePanel({ m, fence, picked, count, onFence, onDone 
 }) {
   return (
     <div className="gl-arrange" role="group" aria-label="Arrange decorations">
-      <p>{picked ? <>Moving <b>{M.DECOR.find((x) => x.id === picked)?.name}</b>: tap a <b>+</b> spot, or drag it.</> : count ? 'Tap a decoration, then a spot. Or drag it.' : 'Decorations arrive as you finish topics and reach levels.'}</p>
+      <p>{picked ? <>Moving <b>{M.DECOR.find((x) => x.id === picked)?.name}</b>: tap a <b>+</b> spot, or drag it.</> : count ? 'Tap a decoration, then a spot. Or drag it.' : 'Decorations arrive as you learn and reach milestones.'}</p>
       <div className="chips" role="radiogroup" aria-label="Fence">
         {(['rustic', 'picket', 'hedge'] as Fence[]).map((f) => {
           const ok = M.fenceOptions(m).find((o) => o.id === f)
-          return <button key={f} type="button" role="radio" aria-checked={fence === f} disabled={!ok} onClick={() => onFence(f)}>{f === 'rustic' ? 'Rustic fence' : f === 'picket' ? 'Picket fence' : 'Hedge'}{!ok && <span className="lk"> · {f === 'picket' ? '6 months' : 'Level 5'}</span>}</button>
+          return <button key={f} type="button" role="radio" aria-checked={fence === f} disabled={!ok} onClick={() => onFence(f)}>{f === 'rustic' ? 'Rustic fence' : f === 'picket' ? 'Picket fence' : 'Hedge'}{!ok && <span className="lk"> · {f === 'picket' ? '6 months' : 'Milestone 5'}</span>}</button>
         })}
       </div>
       <button type="button" className="b pri wide" onClick={onDone}>Done</button>

@@ -5,6 +5,7 @@
 // localStorage (try/catch; a blocked store falls back to memory for this visit). The first time a
 // phone opens the garden, everything already there is marked as seen quietly. Selling and
 // cancelling are never celebrated: only filled orders make a reaction.
+import { isScenario, lessonTitle } from '../courses/index'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useFamily, type TeenLite } from '../lib/familyData'
 import { useInvest } from '../lib/investData'
@@ -74,8 +75,8 @@ export function useGardenEvents(teen: TeenLite | undefined, on: boolean) {
       add({ id: `shout:${s.id}`, k: 'task', title: 'Shout-out' }, s.decided_at)
     }
     for (const p of fam.progress) {
-      if (p.teen_id !== teenId || !p.passed_at) continue
-      add({ id: `mod:${p.module_id}`, k: 'module', title: fam.modules.find((m) => m.id === p.module_id)?.title ?? 'Lesson' }, p.passed_at)
+      if (p.teen_id !== teenId || !p.passed_at || isScenario(p.module_id)) continue
+      add({ id: `mod:${p.module_id}`, k: 'module', title: lessonTitle(p.module_id) }, p.passed_at)
     }
     for (const m of inv.milestones) {
       if (m.teen_id !== teenId || !m.approved_at) continue
@@ -89,7 +90,7 @@ export function useGardenEvents(teen: TeenLite | undefined, on: boolean) {
       add({ id: `ord:${o.id}`, k: 'plant', amount: Number(o.amount), funds, cat: (byCode[lines[0]?.etf_code ?? '']?.category ?? 'gl') as Cat, who: fam.parentName, level: o.kind === 'milestone' ? o.milestone_level ?? undefined : undefined }, o.filled_at)
     }
     return out.sort((a, b) => a.at - b.at)
-  }, [on, teenId, fam.loading, inv.loading, fam.submissions, fam.shoutouts, fam.tasks, fam.progress, fam.modules, fam.parentName, inv.milestones, inv.orders, inv.etfs])
+  }, [on, teenId, fam.loading, inv.loading, fam.submissions, fam.shoutouts, fam.tasks, fam.progress, fam.parentName, inv.milestones, inv.orders, inv.etfs])
 
   const [ver, setVer] = useState(0)
   // The first time this phone opens the garden for this teen: what's already there is seen.

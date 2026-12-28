@@ -41,7 +41,7 @@ export default function Gallery() {
           <Part t="Lists">
             <ul className="rows card">
               <li><button type="button" className="row-link"><span className="ri"><Icon n="repeat" size={20} /></span><span className="grow"><b>A row</b><span className="muted one">With a second line</span></span><Icon n="chev" size={18} /></button></li>
-              <li><button type="button" className="row-link gold"><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>Needs you</b><span className="muted one">Gold means credits and levels</span></span><Icon n="chev" size={18} /></button></li>
+              <li><button type="button" className="row-link gold"><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>Needs you</b><span className="muted one">Gold means credits and milestones</span></span><Icon n="chev" size={18} /></button></li>
               <li><span className="row-static"><span className="grow"><b>World Shares</b><span className="muted one">0.18% fee · Higher risk</span></span><Spark values={[1, 3, 2, 5, 4, 6]} /><span className="num"><b>$25.34</b><span className="up">+6.0% 1Y</span></span></span></li>
             </ul>
           </Part>

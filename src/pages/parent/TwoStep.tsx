@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from '../../lib/router'
 import { Layout } from '../../components/Layout'
 import { Field, Spinner } from '../../components/ui'
+import { CopyKey } from '../../components/CopyKey'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { errorText } from '../../lib/api'
@@ -96,7 +97,7 @@ export default function ParentTwoStep() {
         setMode(await setupOnce(true))
         return setError(`That set-up had expired, so here is a new QR code. In your authenticator app, delete the old “${APP_NAME}” entry, scan this new code, then enter its 6-digit code.`)
       }
-      return setError(error.code === 'mfa_verification_failed' ? 'That code didn’t match. Codes change every 30 seconds — try the current one.' : errorText(error))
+      return setError(error.code === 'mfa_verification_failed' ? 'That code didn’t match. Codes change every 30 seconds, so try the current one.' : errorText(error))
     }
     pending = null
     if (mode.kind === 'enroll' && role !== 'owner') track('twostep_done', 'parent')
@@ -168,8 +169,8 @@ export default function ParentTwoStep() {
             </li>
           </ol>
           <img className="qr" src={mode.qr} alt={`QR code to add ${APP_NAME} to your authenticator app`} />
-          <p className="fine">Can't scan? On this phone, choose “enter a setup key” in the app and type:</p>
-          <p className="secret" aria-label="Setup key">{mode.secret}</p>
+          <p className="fine">Can't scan? On this phone, copy this key, then choose “enter a setup key” in the app:</p>
+          <CopyKey secret={mode.secret} />
           {codeField}
           <p className="fine">Once you’re in, save your backup codes in Account, Security. They let you log in if you lose this phone.</p>
         </>

@@ -55,7 +55,7 @@ try {
     const plants = await page.locator('ul.rows .row-link svg.fplant').count()
     check(rows >= 6 && plants === rows, `fund list: every fund shows its plant (${plants}/${rows})`)
     const exp = page.locator('#how-now')
-    check(/Buy a fund once, with money from the cash account\./.test(await exp.innerText()), 'Invest now: one plain sentence at the top')
+    check(/One amount, whenever you decide\./.test(await exp.innerText()), 'Invest now: one plain sentence at the top')
     await page.screenshot({ path: `${SHOTS}/a1-fund-picker.png` })
     await exp.getByRole('button', { name: 'How this works' }).click()
     const sh = page.getByRole('dialog', { name: 'How Invest now works' })
@@ -206,7 +206,7 @@ try {
     await page.getByRole('button', { name: /Confirm/ }).click()
     const msg = await page.locator('#order-problem').innerText({ timeout: 15000 }).catch(() => '')
     check(re.test(msg.trim()), `failed order (${what}): calm and says nothing was bought ("${msg.trim().split('\n')[0].slice(0, 90)}")`)
-    if (what === 'wallet too short') check(await page.locator('#order-problem').getByRole('button', { name: 'Add money' }).isVisible(), 'failed order (cash too short): offers "Add e money"')
+    if (what === 'wallet too short') check(await page.locator('#order-problem').getByRole('button', { name: 'Add money' }).isVisible(), 'failed order (cash too short): offers "Add money"')
     check(await page.locator('h1').innerText() === 'Check and confirm' && await page.locator('.confetti').count() === 0, `failed order (${what}): stays on the review, no celebration`)
     if (what === 'no connection') await page.screenshot({ path: `${SHOTS}/a6-failed-offline.png` })
     await ctx.close()
@@ -214,8 +214,8 @@ try {
 
   // ------------------------------------------------------------------ C2 + C3: steady plan and milestones explained; Show me saves nothing
   for (const [path, id, sentence, title, show] of [
-    ['/parent/invest/steady', 'steady', /^Adds the same amount on a schedule and invests it automatically\.$/, 'How the steady plan works', 'Show me how it builds up'],
-    ['/parent/invest/milestones', 'milestones', new RegExp(`^Invests a set amount each time ${T.nickname} earns enough credits\\.$`), 'How milestones work', 'See how a level works'],
+    ['/parent/invest/steady', 'steady', /^The same amount, on a schedule\.$/, 'How the steady plan works', 'Show me how it builds up'],
+    ['/parent/invest/milestones', 'milestones', new RegExp(`^A set amount, each time ${T.nickname} earns it\\.$`), 'How milestones work', 'See how a milestone works'],
   ]) {
     const writes = []
     const { ctx, page } = await open(parent, path, { route: (c) => c.route(/rpc\/(save_|approve_|invest_now|request_deposit|cancel_)/, (r) => { writes.push(r.request().url()); return r.continue() }) })
@@ -301,6 +301,18 @@ try {
     fail = false
     await page.locator('#load-problem').getByRole('button', { name: 'Try again' }).click()
     check(await seen(page.locator('#how-milestones'), 20000) && await page.locator('#load-problem').count() === 0, 'Try again loads the screen once the server answers')
+    // A refresh that fails later, with everything already on the screen, takes nothing away: not even an open sheet.
+    for (const [path, stays] of [['/parent/invest?add=1', '#addmoney-go'], ['/parent/invest/holdings', '.rd-main h1, h1'], ['/parent/invest/funds', 'h1'], ['/parent/invest/etf/EX07', 'h1']]) {
+      fail = false
+      await page.goto(`${APP}${path}`)
+      await page.locator(stays).first().waitFor({ timeout: 20000 })
+      await sleep(1200) // the refresh that follows the live connection
+      fail = true
+      const again = page.waitForResponse((r) => /family_investments|invest_snapshot/.test(r.url()) && r.status() === 500, { timeout: 10000 })
+      await page.evaluate(() => window.dispatchEvent(new Event('online')))
+      await again; await sleep(400)
+      check(await page.locator('#load-problem').count() === 0 && await page.locator(stays).first().isVisible(), `${path}: a refresh that fails later leaves the screen as it was`)
+    }
     await ctx.close()
   }
 
@@ -311,7 +323,7 @@ try {
     await card.waitFor({ timeout: 20000 })
     await sleep(800)
     const labels = await card.locator('li .grow').allInnerTexts()
-    check(labels[0] === 'Invested at milestones' && labels[1] === 'Steady plan' && /^Extras from (?!your parent)\S/.test(labels[2]), `Money: split into ${labels.join(' · ')} (the parent's name, never "your parent" for a moment)`)
+    check(labels.join(' · ') === 'Milestones · Steady plan · Invest now', `Money: split into the three ways (${labels.join(' · ')})`)
     const vals = await card.locator('li .num b').allInnerTexts()
     const sum = vals.reduce((a, v) => a + Number(v.replace(/[$,]/g, '')), 0)
     const total = Number((await page.locator('#money-total').innerText()).replace(/[$,]/g, ''))
@@ -330,7 +342,7 @@ try {
     const fl = await fed.locator('li .grow').allInnerTexts()
     check(JSON.stringify(fl) === JSON.stringify(labels), `plant sheet: the same three sources as Money (${fl.join(' · ')})`)
     const rows = await page.locator('dialog[open] .ps-fed li .grow').allInnerTexts()
-    check(rows.length > 0 && rows.every((r) => /^(Invested at |Steady plan|Extra from )/.test(r)), `plant sheet: each deposit is labelled by source (${rows.map((r) => r.split('\n')[0]).join(', ')})`)
+    check(rows.length > 0 && rows.every((r) => /^(Milestone \d|Steady plan|Invest now)/.test(r)), `plant sheet: each deposit is labelled by source (${rows.map((r) => r.split('\n')[0]).join(', ')})`)
     await page.locator('dialog[open] h3').first().scrollIntoViewIfNeeded()
     await sleep(300)
     await page.screenshot({ path: `${SHOTS}/c5-plant-how-it-was-fed.png` })

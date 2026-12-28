@@ -80,7 +80,7 @@ export default function Demo() {
       <Layout side="neutral" title="Demo family">
         <div className="demo-loading">
           <Spinner label="Setting up the demo family…" />
-          <p className="fine">Opening as {busy === 'teen' ? 'Jamie (teen)' : 'Alex (parent)'}. {visit ? 'Opening your copy.' : 'Making your own copy — this takes a few seconds.'}</p>
+          <p className="fine">Opening as {busy === 'teen' ? 'Jamie (teen)' : 'Alex (parent)'}. {visit ? 'Opening your copy.' : 'Making your own copy. This takes a few seconds.'}</p>
         </div>
       </Layout>
     )
@@ -107,13 +107,13 @@ export default function Demo() {
       {visit && (
         <div className="card" style={{ marginTop: 16 }}>
           <p style={{ marginTop: 0 }}><b>Your copy</b>{visit.expires_at ? ` · kept until ${new Date(visit.expires_at).toLocaleString('en-AU', { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : ''}</p>
-          <p className="fine">On a second phone, open this link to see the same copy (parent on one, teen on the other — changes show within seconds):</p>
+          <p className="fine">On a second phone, open this link to see the same copy (parent on one, teen on the other). Changes show within seconds:</p>
           <SecondPhone code={code.trim()} visit={visit.visit} />
           <button type="button" className="btn" onClick={() => { try { localStorage.removeItem(VISIT) } catch { /* private mode */ } setVisit(null) }}>Start a fresh copy</button>
         </div>
       )}
       {session && <p className="fine">Opening the demo logs this phone out of any other account first.</p>}
-      <p className="fine">The demo family, its money and its numbers are examples. The demo code opens only the demo family, never a real one.</p>
+      <p className="fine">The demo family, its money and its numbers are examples. It’s made up, so please don’t type real names, bank details or anything private. The demo code opens only the demo family, never a real one.</p>
     </Layout>
   )
 }

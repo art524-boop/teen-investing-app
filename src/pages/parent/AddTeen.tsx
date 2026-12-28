@@ -6,6 +6,7 @@ import { InviteCard, type Invite } from './InviteCard'
 import { callFn, errorText } from '../../lib/api'
 import { useFamily } from '../../lib/familyData'
 import { tourEvent } from '../../tour/store'
+import { APP_NAME } from '../../lib/app'
 
 const AGES = [13, 14, 15, 16, 17]
 
@@ -14,6 +15,7 @@ export default function AddTeen() {
   const [nickname, setNickname] = useState('')
   const [age, setAge] = useState<number | null>(null)
   const [avatar, setAvatar] = useState('')
+  const [guardian, setGuardian] = useState(false)
   const [consent, setConsent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -25,7 +27,8 @@ export default function AddTeen() {
     if (!nickname.trim()) return setError('Please enter a nickname.')
     if (!age) return setError('Please choose an age.')
     if (!avatar) return setError('Please choose an avatar.')
-    if (!consent) return setError('Please tick the box to confirm you are the parent or guardian.')
+    if (!guardian) return setError('Please tick the box to confirm you are their parent or legal guardian.')
+    if (!consent) return setError('Please tick the box to agree to us using your teen’s details.')
     setBusy(true)
     try {
       const r = await callFn<{ teen: { nickname: string }; invite: Invite }>('create-teen', {
@@ -55,7 +58,7 @@ export default function AddTeen() {
     <Layout side="parent" title="Add a teen">
       <p><Link className="backlink" to="/parent">Home</Link></p>
       <h1>Add a teen</h1>
-      <p className="lead">Your teen gets a nickname, avatar, username and PIN. When you open their account you add their legal name and date of birth; your teen never sees those.</p>
+      <p className="lead">A nickname, an age and an animal are all we need. You get a code for their phone, and they choose a username and PIN.</p>
       <form onSubmit={submit} noValidate data-tour="teen-form">
         <Field label="Nickname" hint="What your teen likes to be called.">
           {({ id, describedBy }) => (
@@ -72,9 +75,14 @@ export default function AddTeen() {
         </div>
         <AvatarPicker value={avatar} onChange={setAvatar} />
         <label className="chk">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>I am this teen's parent or guardian and I agree to the <Link to="/legal/privacy" target="_blank">privacy policy<span className="sr-only"> (opens in a new tab)</span></Link> (teen version: <Link to="/legal/teen_guide" target="_blank">teen guide<span className="sr-only"> (opens in a new tab)</span></Link>).</span>
+          <input type="checkbox" id="is-guardian" checked={guardian} onChange={(e) => setGuardian(e.target.checked)} />
+          <span>I’m {nickname.trim() || 'this teen'}’s parent or legal guardian.</span>
         </label>
+        <label className="chk">
+          <input type="checkbox" id="agree-details" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <span>I agree to {APP_NAME} collecting and using {nickname.trim() ? `${nickname.trim()}’s` : 'their'} details to run their space.</span>
+        </label>
+        <p className="hint" id="consent-why">That’s their nickname, age, animal, username, a scrambled PIN and what they do in the app. No ads, no trackers. You can stop at any time and have it deleted. Read the <Link to="/legal/privacy" target="_blank">privacy policy<span className="sr-only"> (opens in a new tab)</span></Link> and the <Link to="/legal/teen_guide" target="_blank">teen guide<span className="sr-only"> (opens in a new tab)</span></Link>.</p>
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn pri wide" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add teen and get invite code'}</button>
       </form>

@@ -7,10 +7,11 @@ export interface TourCtx {
   teen: string
   teenId: string | null
   parent: string
-  /** Credits per level (= dollars per milestone). */
+  /** Credits per milestone (= the dollars each one invests). */
   z: number
   nextLevel: number
-  moduleId: string | null
+  /** The teen's next lesson. */
+  lesson: string | null
   /** The teen chose the plainer home, so the garden is on its own screen. */
   plain: boolean
   /** The last tour event's details (e.g. the order just placed). */
@@ -54,18 +55,18 @@ const PARENT: Step[] = [
   {
     // Stage 13: each of the three ways to invest has a "Show me" on its real screen (nothing is saved).
     key: 'milestone', title: 'Set the milestone', beats: [
-      { path: '/parent/invest/milestones', on: /^\/parent\/invest\/milestones$/, target: '[data-tour="milestone-show"]', text: 'Tap Show me to watch a level fill up. Nothing is saved.', wait: 'milestone-shown', orEvent: 'milestone-saved' },
+      { path: '/parent/invest/milestones', on: /^\/parent\/invest\/milestones$/, target: '[data-tour="milestone-show"]', text: 'Tap Show me to watch a milestone fill up. Nothing is saved.', wait: 'milestone-shown', orEvent: 'milestone-saved' },
       { on: /^\/parent\/invest\/milestones$/, target: '[data-tour="milestone"]', text: (c) => `Every ${c.z} credits, you invest $${c.z}.`, wait: 'next', orEvent: 'milestone-saved' },
     ],
   },
   {
     key: 'money', title: 'Add money', beats: [
       { path: '/parent/invest?add=1', on: /^\/parent\/invest$/, target: '[data-tour="keypad"]', text: 'Type any amount, then add it.', wait: 'money-added' },
-      { on: /^\/parent\/invest$/, target: '[data-tour="money-done"]', text: 'Money on its way to the cash account. Now you can try an investment.', wait: 'next', reward: 'coin' },
+      { on: /^\/parent\/invest$/, target: '[data-tour="money-done"]', text: 'Money on its way to the cash account. Next: Invest now.', wait: 'next', reward: 'coin' },
     ],
   },
   {
-    key: 'invest', title: 'Try an investment', beats: [
+    key: 'invest', title: 'Invest now', beats: [
       { path: '/parent/invest/funds', on: /^\/parent\/invest\/funds$/, target: '[data-tour="fund"]', text: 'Pick a fund to see what is inside.', wait: 'click' },
       { on: /^\/parent\/invest\/etf\//, target: '[data-tour="buy"]', text: (c) => `Tap Buy to plant a seed in ${c.teen}'s garden.`, wait: 'click' },
       { on: /^\/parent\/invest\/order$/, target: '[data-tour="order-amount"]', text: 'Type an amount. The seed shows what you would plant.', wait: 'next' },
@@ -73,7 +74,7 @@ const PARENT: Step[] = [
       {
         on: /^\/parent/, reward: 'seed', wait: 'next',
         text: (c) => c.last.status === 'waiting'
-          ? `It buys ${String(c.last.opens ?? 'when the market opens')} — ${c.teen} sees a seedling now.`
+          ? `It buys ${String(c.last.opens ?? 'when the market opens')}. ${c.teen} sees a seedling now.`
           : `Bought! ${c.teen}'s garden has a new plant.`,
       },
     ],
@@ -86,7 +87,7 @@ const PARENT: Step[] = [
   },
   {
     key: 'visit', title: 'See what your teen sees', beats: [
-      { path: (c) => (c.teenId ? `/parent/teen-view/${c.teenId}` : null), on: /^\/parent\/teen-view\//, target: '.gl-jar', text: (c) => `${c.teen}'s seed jar fills with credits toward the next level.`, wait: 'next' },
+      { path: (c) => (c.teenId ? `/parent/teen-view/${c.teenId}` : null), on: /^\/parent\/teen-view\//, target: '.gl-jar', text: (c) => `${c.teen}'s seed jar fills with credits toward the next milestone.`, wait: 'next' },
       { on: /^\/parent\/teen-view\//, target: (c) => (c.has('button.gi[data-k^="pl-"]') ? 'button.gi[data-k^="pl-"]' : c.has('button.gi[data-k="tray"]') ? 'button.gi[data-k="tray"]' : null), text: 'Each fund grows as a plant. The garden never shrinks.', wait: 'next' },
     ],
   },
@@ -103,7 +104,7 @@ const TEEN: Step[] = [
   },
   {
     key: 'jar', title: 'Meet the seed jar', beats: [
-      { path: garden, on: /^\/teen(\/garden)?$/, target: '.gl-jar', text: (c) => `Every credit is a seed. Fill the jar to reach Level ${c.nextLevel}.`, wait: 'next' },
+      { path: garden, on: /^\/teen(\/garden)?$/, target: '.gl-jar', text: (c) => `Credits fill your jar. ${c.z} of them reach Milestone ${c.nextLevel}.`, wait: 'next' },
     ],
   },
   {
@@ -111,7 +112,7 @@ const TEEN: Step[] = [
       {
         path: garden, on: /^\/teen(\/garden)?$/,
         target: (c) => (c.has('button.gi[data-k^="pl-"]') ? 'button.gi[data-k^="pl-"]' : '.gl-bed'),
-        text: (c) => (c.has('button.gi[data-k^="pl-"]') ? 'Tap a plant to see how it grew.' : 'Your first plant arrives with your first milestone.'),
+        text: (c) => (c.has('button.gi[data-k^="pl-"]') ? 'Tap a plant to see how it grew.' : `Your first plant arrives when ${c.parent} first invests for you.`),
         wait: (c) => (c.has('button.gi[data-k^="pl-"]') ? 'click' : 'next'),
       },
     ],
@@ -134,18 +135,17 @@ const TEEN: Step[] = [
         text: (c) => (c.has('[data-tour="todo"]') ? 'Done it in real life? Tap it, then Mark done.' : `No tasks yet. ${c.parent} adds them for you.`),
         wait: (c) => (c.has('[data-tour="todo"]') ? 'task-submitted' : 'next'),
       },
-      { on: /^\/teen/, text: (c) => `Sent! ${c.parent} will check it — you'll see the seeds land.`, wait: 'next', reward: 'check', skip: (c) => c.last.name !== 'task-submitted' },
+      { on: /^\/teen/, text: (c) => `Sent! ${c.parent} will check it, and you'll see the credits land.`, wait: 'next', reward: 'check', skip: (c) => c.last.name !== 'task-submitted' },
     ],
   },
   {
     key: 'lesson', title: 'Your first lesson', beats: [
-      { path: (c) => (c.moduleId ? `/teen/learn/m/${c.moduleId}` : '/teen/learn'), on: /^\/teen\/learn/, target: '[data-tour="lesson-card"]', text: 'Lessons are short cards. Read the key point.', wait: 'next' },
-      { on: /^\/teen\/learn/, text: "Pass this lesson's quiz to earn more seeds.", wait: 'next', cta: { label: 'Start', to: (c) => (c.moduleId ? `/teen/learn/quiz/${c.moduleId}` : '/teen/learn') } },
+      { path: '/teen/learn', on: /^\/teen\/learn$/, target: '#learn-next', text: 'Your next lesson is always here. Guess first, then find out.', wait: 'next', cta: { label: 'Start', to: (c) => (c.lesson ? `/teen/learn/l/${c.lesson}` : '/teen/learn') } },
     ],
   },
   {
     key: 'done', title: 'Your garden is ready', beats: [
-      { path: garden, on: /^\/teen(\/garden)?$/, text: (c) => `Your garden is ready. Come back when ${c.parent} approves your task.`, wait: 'next', reward: 'confetti' },
+      { path: garden, on: /^\/teen(\/garden)?$/, text: (c) => `Your garden is ready. New credits land here when ${c.parent} approves a task.`, wait: 'next', reward: 'confetti' },
     ],
   },
 ]

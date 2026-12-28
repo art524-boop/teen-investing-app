@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/auth-js'
 import { supabase } from './supabase'
 import { deviceId } from './api'
@@ -44,7 +44,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading: true, session: null, role: null, familyId: null, aal: null, hasFactor: false,
   })
 
+  // Logging out on purpose: the screen stays as it is until the page reloads, so a log-in form can't
+  // show for a moment and then lose what someone has started to type in it.
+  const leaving = useRef(false)
   const load = async (session: Session | null) => {
+    if (leaving.current) return
     const d = await describe(session)
     setState({ loading: false, session, ...d })
     if (d.role) {
@@ -74,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const signOut = async (to: string) => {
+    leaving.current = true
     await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
     clearPhone()
     window.location.replace(to)

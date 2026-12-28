@@ -166,6 +166,7 @@ await p.getByLabel('Don’t provide a TFN').check()
 await shot(p, 'open-5-tfn')
 await p.getByRole('button', { name: 'Continue' }).click()
 check(await seen(p.getByRole('heading', { name: 'Read and accept' }), 15000), 'step 6: documents')
+check(!/\{\{/.test(await p.locator('main').innerText()), 'the documents name the app, with no gaps left to fill')
 check(await p.getByText('Financial Services Guide').count() === 0, 'no licence yet: the FSG isn’t asked for')
 await p.getByRole('button', { name: /^Read Terms and conditions/ }).click()
 check(await seen(p.getByRole('dialog', { name: 'Terms and conditions' }).locator('.docbody h3')), 'the terms open in a sheet')
@@ -269,12 +270,13 @@ check(!/Requested|Pending/.test(states), `the payments job finishes them, with n
 }
 await shot(p, 'money-9-list-settled', true)
 
-// ---- Home cash chip
+// ---- the cash account, on Invest
 await p.goto(`${APP}/parent`)
 // a new family starts on the getting-started list; skip it to see the usual Home
 const skip = p.getByRole('button', { name: 'Skip the list and show Home' })
 if (await seen(skip, 8000)) await skip.click()
-check(await seen(p.locator('#wallet-chip', { hasText: 'Cash' }), 15000), 'Home: the chip says Cash')
+await p.goto(`${APP}/parent/invest`)
+check(await seen(p.locator('.walletchip', { hasText: 'Cash account' }), 15000), 'Invest: it is called the cash account')
 await shot(p, 'home-cash-chip')
 
 // ---- an order (waits outside market hours) with the $0 fee line
@@ -282,7 +284,7 @@ await p.goto(`${APP}/parent/invest/etf/EX07`)
 check(await seen(p.locator('#fund-docs a[href="/legal/fund/EX07/pds"]'), 15000) && await seen(p.locator('#fund-docs a[href="/legal/fund/EX07/tmd"]')), 'fund page: PDS and TMD links')
 await noPractice(p, 'fund page')
 await p.locator('#fund-docs a[href="/legal/fund/EX07/pds"]').click()
-check(await seen(p.getByRole('heading', { name: /EX07: Product Disclosure Statement/ })), 'PDS page for the fund')
+check(await seen(p.getByRole('heading', { name: 'EX07: what a PDS tells you' })), 'PDS page for the fund')
 await shot(p, 'fund-pds')
 await p.goto(`${APP}/parent/invest/etf/EX07`)
 await p.getByRole('button', { name: 'Buy' }).click()

@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent } from 'react'
 import { Link } from '../../lib/router'
 import { Layout } from '../../components/Layout'
-import { currentTopic, useFamily } from '../../lib/familyData'
+import { useFamily } from '../../lib/familyData'
+import { useInvest } from '../../lib/investData'
 import { Avatar, Field, PinInput, Sheet, Spinner } from '../../components/ui'
 import { InviteCard, type Invite } from './InviteCard'
 import { supabase } from '../../lib/supabase'
 import { callFn, errorText, fmtTime } from '../../lib/api'
 import { weakPin } from '../../lib/avatars'
+import { asksDetails, useAccount } from '../../lib/account'
 
 interface Teen {
   id: string
@@ -25,6 +27,8 @@ interface Row extends Teen {
 /** Teens: each teen's sign-in status, Reset PIN and New invite code, and Add a teen. */
 export default function Teens() {
   const fam = useFamily()
+  const { setTeenId } = useInvest()
+  const { acct } = useAccount()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [familyName, setFamilyName] = useState('')
@@ -81,6 +85,14 @@ export default function Teens() {
     }
   }
 
+  const setAge = async (row: Row, age: number) => {
+    setBusyId(row.id); setNotice('')
+    const { error: e } = await supabase.rpc('set_teen_age', { p_teen: row.id, p_age: age })
+    if (e) setNotice(errorText(e))
+    else await Promise.all([load(), fam.reload()])
+    setBusyId('')
+  }
+
   const unlock = async (row: Row) => {
     setBusyId(row.id)
     setNotice('')
@@ -118,7 +130,9 @@ export default function Teens() {
                   <Avatar avatar={row.avatar} size={48} />
                   <div style={{ flex: 1 }}>
                     <h3>{row.nickname}</h3>
-                    <div className="lbl">Age {row.age_band}</div>
+                    {acct && !asksDetails(acct) && !fam.isDemo
+                      ? <label className="agepick"><span className="lbl">Age</span> <select id={`age-${row.id}`} value={row.age_band} disabled={busyId === row.id} onChange={(e) => void setAge(row, Number(e.target.value))}>{[13, 14, 15, 16, 17].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+                      : <div className="lbl">Age {row.age_band}</div>}
                   </div>
                   {row.username
                     ? <span className={`chip ${locked ? 'no' : 'ok'}`}>{locked ? 'Resting' : 'Joined'}</span>
@@ -132,16 +146,7 @@ export default function Teens() {
                       : <span className="lbl">Nothing waiting</span>}
                   </div>
                 )}
-                {row.username && (() => {
-                  const ft = fam.teens.find((x) => x.id === row.id)
-                  const passedN = fam.progress.filter((x) => x.teen_id === row.id && x.passed_at).length
-                  const cur = ft ? currentTopic(ft, fam.topics, fam.modules, fam.progress) : undefined
-                  return (
-                    <p className="fine" style={{ marginTop: 6 }}>
-                      Learning: {passedN} of {fam.modules.length} modules passed{cur ? ` · current topic: ${cur.title}` : ''}
-                    </p>
-                  )
-                })()}
+                {row.username && <Link className="fine" to="/parent/progress" onClick={() => setTeenId(row.id)} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>See how {row.nickname} is going</Link>}
                 {locked && (
                   <div className="warn">
                     <p style={{ marginTop: 0 }}>{row.nickname}'s login is resting until {fmtTime(until)} after 5 wrong PINs. If that wasn't {row.nickname}, reset the PIN.</p>

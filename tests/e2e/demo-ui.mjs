@@ -17,7 +17,7 @@ let t0 = Date.now()
 await p.goto(`${APP}/demo?code=${CODE}${process.env.VISIT ? `&visit=${process.env.VISIT}` : ''}&as=parent`) // VISIT reuses a private copy made earlier
 await p.getByRole('heading', { name: /^Hi Alex/ }).waitFor({ timeout: 30000 })
 ok(true, `parent link opens straight into Home as Alex (${Date.now() - t0} ms)`)
-ok(await p.locator('.hero', { hasText: "Jamie's investments" }).waitFor({ timeout: 10000 }).then(() => true, () => false), 'parent Home shows Jamie\'s investments')
+ok(await p.locator('.hero', { hasText: /Jamie[’']s investments/ }).waitFor({ timeout: 10000 }).then(() => true, () => false), 'parent Home shows Jamie\'s investments')
 t0 = Date.now()
 // Stage 11: the parent link made a private copy; the teen phone opens the same copy (never the shared demo).
 const visit = await p.evaluate(() => JSON.parse(localStorage.getItem('demoVisit') ?? '{}').visit)

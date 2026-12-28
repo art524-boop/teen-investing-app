@@ -79,7 +79,7 @@ export default function TeenTasks() {
             })}
           </ul>
           {moreTodo}
-        </> : <Empty icon="sprig" title="Nothing to do right now" text={`Tasks earn you credits toward your next milestone. None are open yet — ask ${parentName} for one, or suggest your own.`} action={<button type="button" className="b pri wide" onClick={() => setSheet('idea')}>Suggest your own task</button>} />)}
+        </> : <Empty icon="sprig" title="Nothing to do right now" text={`Tasks earn you credits toward your next milestone. None are open yet. Ask ${parentName} for one, or suggest your own.`} action={<button type="button" className="b pri wide" onClick={() => setSheet('idea')}>Suggest your own task</button>} />)}
 
         {seg === 'wait' && (waitN ? (
           <ul className="tcards" id="wait-list">
@@ -116,11 +116,11 @@ function NextLevel({ worth }: { worth: number }) {
   const inv = useInvest()
   if (inv.loading || !me) return <div className="nextlevel skel-block" aria-hidden="true"><span className="skel" style={{ width: '60%' }} /><span className="skel" style={{ width: '100%', height: 14 }} /></div>
   const have = Math.min(st.credits, st.z), next = st.done.length + 1
-  if (st.pending || st.reached) return <section className="nextlevel" id="next-level"><b>Level {st.pending?.level ?? next} reached</b><span className="muted one">Waiting for the okay from home. Credits you earn now count toward the next one.</span></section>
+  if (st.pending || st.reached) return <section className="nextlevel" id="next-level"><b>Milestone {st.pending?.level ?? next} reached</b><span className="muted one">Waiting for the okay from home. Credits you earn now count toward the next one.</span></section>
   const left = st.z - have
   return (
-    <section className="nextlevel" id="next-level" aria-label={`Level ${next}: ${have} of ${st.z} credits`}>
-      <div className="row"><b>{left} credits to Level {next}</b><span className="muted">{have} of {st.z}</span></div>
+    <section className="nextlevel" id="next-level" aria-label={`Milestone ${next}: ${have} of ${st.z} credits`}>
+      <div className="row"><b>{left} credits to Milestone {next}</b><span className="muted">{have} of {st.z}</span></div>
       <div className="lvlbar" aria-hidden="true"><span style={{ width: `${(have / st.z) * 100}%` }} />{worth > 0 && <i style={{ left: `${(have / st.z) * 100}%`, width: `${(Math.min(worth, left) / st.z) * 100}%` }} />}</div>
       {worth > 0 && <span className="muted one">Your open tasks are worth {worth}{worth >= left ? ', enough to get there' : ''}.</span>}
     </section>

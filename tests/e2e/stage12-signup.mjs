@@ -95,7 +95,7 @@ const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png`, ful
   check(await page.getByText('Step 3 of 4', { exact: true }).isVisible(), 'step 2: "Step 3 of 4"')
   check(await stepNames(page) === 'Step 3 of 4: Your family', 'step names: "Step 3 of 4: Your family"')
   check(await focusedIsHeading(page, 'Your family'), 'focus moves to the "Your family" heading')
-  check(await page.getByText('Shown at the top of your teen\'s app', { exact: false }).isVisible(), 'why-we-ask: Family name')
+  check(await page.getByText('What your account is called', { exact: false }).isVisible(), 'why-we-ask: Family name')
   check(await page.locator('a[target=_blank]').first().evaluate((a) => a.textContent.includes('opens in a new tab')), 'privacy link says it opens in a new tab')
   await axe(page, 'sign-up step 2')
   await page.getByRole('button', { name: 'Next' }).click()

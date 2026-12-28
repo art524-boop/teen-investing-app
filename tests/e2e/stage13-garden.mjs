@@ -172,7 +172,7 @@ let levelNow = 0
   const hit = await waitFx(page, /gl-kooka/, { from, shot: 'reaction-level-kookaburra', after: 2400, ms: 40000 })
   const said = await toastText(page)
   check(!!hit, `level approved (${what}): a kookaburra lands and laughs`, said)
-  levelNow = Number(/Level (\d+) approved/.exec(said)?.[1] ?? 0)
+  levelNow = Number(/Milestone (\d+) approved/.exec(said)?.[1] ?? 0)
   check(/kookaburra is laughing/.test(said), `"${said.split(' | ')[0]}"`)
   // The "ha ha" never covers the seedling tray's tag (orders ready to plant), sampled as it laughs.
   let overlaps = 0, tagSeen = false
@@ -323,8 +323,8 @@ for (const [w, h] of [[320, 568], [844, 390]]) {
   await page.locator('.vis-list').first().waitFor({ timeout: 10000 }).catch(() => {})
   const here = await page.locator('[aria-labelledby="vis-here"] li').allInnerTexts()
   const next = await page.locator('[aria-labelledby="vis-next"] li').allInnerTexts()
-  check(here.length === n && here.every((t) => /Arrived at Level \d+ — earned with \d+ credits/.test(t)), `arrived: ${here.length} (${(here[0] ?? '').split('\n').slice(0, 2).join(' · ')})`)
-  check(next.length === 8 - n && next.every((t) => /Arrives at Level \d+/.test(t)), `still to come: ${next.length} as silhouettes ("${(next[0] ?? '').split('\n')[0]}")`)
+  check(here.length === n && here.every((t) => /Arrived at Milestone \d+, earned with \d+ credits/.test(t)), `arrived: ${here.length} (${(here[0] ?? '').split('\n').slice(0, 2).join(' · ')})`)
+  check(next.length === 8 - n && next.every((t) => /Arrives at Milestone \d+/.test(t)), `still to come: ${next.length} as silhouettes ("${(next[0] ?? '').split('\n')[0]}")`)
   check(await page.locator('.vis-pic.dim').count() === next.length && await page.locator('.vis-pic.dim svg').first().evaluate((el) => getComputedStyle(el).filter.includes('brightness(0)')).catch(() => next.length === 0), 'upcoming visitors are silhouettes (no name until they arrive)')
   check(await page.getByText(/never bought/).count() > 0, 'says visitors are earned, never bought')
   await page.screenshot({ path: `${SHOTS}/visitors-list.png`, fullPage: true })

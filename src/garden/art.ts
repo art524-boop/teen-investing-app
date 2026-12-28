@@ -486,7 +486,7 @@ export function bedSVG(w: number, open: boolean): string {
 }
 /** A bed's sign post; the live garden shows its "Level n" board as a 12 px+ overlay label. */
 export const LOCK_POST_SVG = `<rect x="-2" y="-30" width="4" height="30" fill="${woodDk}"/><ellipse cx="0" cy="0" rx="6" ry="2" fill="#173a1c" opacity=".2"/>`
-export const lockSignSVG = (lvl: number) => `<rect x="-1.5" y="-26" width="3" height="26" fill="${woodDk}"/><rect x="-22" y="-44" width="44" height="20" rx="3" fill="#fffdf5" stroke="#b9925c" stroke-width="1.5"/><text x="0" y="-30" text-anchor="middle" font-family="Lexend, system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#5a3a1e">Level ${lvl}</text>`
+export const lockSignSVG = (lvl: number) => `<rect x="-1.5" y="-26" width="3" height="26" fill="${woodDk}"/><rect x="-22" y="-44" width="44" height="20" rx="3" fill="#fffdf5" stroke="#b9925c" stroke-width="1.5"/><text x="0" y="-30" text-anchor="middle" font-family="Lexend, system-ui, sans-serif" font-size="10.5" font-weight="700" fill="#5a3a1e">Milestone ${lvl}</text>`
 export const STONES = (pts: [number, number][]) => pts.map(([x, y], i) => `<ellipse cx="${x}" cy="${y + 2}" rx="13" ry="5.5" fill="#9e968a"/><ellipse cx="${x}" cy="${y}" rx="13" ry="5.5" fill="${i % 2 ? '#d2cbbf' : '#c6bfb2'}"/>`).join('')
 
 /** Foreground grass tufts and wildflowers (the fastest parallax layer). */

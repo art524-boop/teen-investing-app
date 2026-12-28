@@ -252,20 +252,15 @@ if (PIN_ON) {
   await p.goto(`${APP}/parent?weekly=1`)
   await pauseTourIfAny()
   const card = p.locator('#weekly-card')
-  const skip = p.getByRole('button', { name: 'Skip the list and show Home' })
-  if (await seen(skip, 6000)) await skip.click()
   const shown = await seen(card, 15000)
+  check(shown, 'parent Home shows "Your week" with a conversation starter')
   if (shown) {
-    check(true, 'parent Home shows "Your week" with a conversation starter')
     check(await seen(card.getByText('Robin: +12 credits')), 'the summary shows each teen\'s week')
     check(await card.getByText(/practice money/i).count() === 0, 'weekly card: no "practice money" wording')
     await card.scrollIntoViewIfNeeded()
     await shot(p, 'weekly-card')
     await card.getByRole('button', { name: 'Got it' }).click()
     check(await card.isHidden(), '"Got it" hides the card')
-  } else {
-    const checklist = await p.getByText(/of \d done/).count()
-    check(checklist > 0, 'weekly card waits until the getting-started list is done (Home shows the list instead)')
   }
   await p.unroute('**/rest/v1/rpc/weekly_summary')
 }

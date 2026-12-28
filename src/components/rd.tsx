@@ -192,6 +192,8 @@ export function Shell({ side, title, avatar, children, tabs = true, sub, badge }
   const problem = useFamilyProblem()
   return (
     <div className={`rd-app ${side}`}>
+      {/* First in the page, so a keyboard or screen reader meets the menu before the screen, not after all of it. */}
+      {tabs && <TabBar side={side} badge={badge} />}
       <Banner />
       <header className="rd-top">
         <div className="grow">
@@ -201,7 +203,6 @@ export function Shell({ side, title, avatar, children, tabs = true, sub, badge }
         {avatar}
       </header>
       <main className="rd-main" id="main">{showsMoney(pathname) && <ExampleLine />}{problem ?? children}</main>
-      {tabs && <TabBar side={side} badge={badge} />}
       <Toasts />
     </div>
   )
@@ -213,14 +214,14 @@ export function Bell({ to }: { to: string }) {
   return <Link to={to} className="icon-btn bell" id="alerts-open" aria-label={n ? `Alerts, ${n} new` : 'Alerts'}><Icon n="bell" />{n > 0 && <span className="dot" aria-hidden="true" data-n={n > 9 ? '9+' : n} />}</Link>
 }
 
-const PARENT_TABS = [['/parent', 'Home', 'home'], ['/parent/tasks', 'Tasks', 'tasks'], ['/parent/invest', 'Invest', 'invest'], ['/parent/activity', 'Activity', 'activity']]
-const TEEN_TABS = [['/teen', 'Garden', 'garden'], ['/teen/tasks', 'Tasks', 'tasks'], ['/teen/learn', 'Learn', 'learn'], ['/teen/money', 'Money', 'money']]
+const PARENT_TABS = [['/parent', 'Home', 'home'], ['/parent/tasks', 'Tasks', 'tasks'], ['/parent/invest', 'Invest', 'invest']]
+const TEEN_TABS = [['/teen', 'Garden', 'garden'], ['/teen/learn', 'Learn', 'learn'], ['/teen/tasks', 'Tasks', 'tasks'], ['/teen/money', 'Money', 'money']]
 /** The tab bar. `glass`: see-through over the garden; `rail`: down the left side (landscape garden). */
 export function TabBar({ side, badge, variant }: { side: 'parent' | 'teen'; badge?: number; variant?: 'glass' | 'rail' }) {
   const { pathname } = useLocation()
   const plain = !!useFamilyMaybe()?.teens[0]?.simple_home && side === 'teen'
   const tabs = side === 'parent' ? PARENT_TABS : plain ? TEEN_TABS.map((t) => (t[0] === '/teen' ? ['/teen', 'Home', 'home'] : t)) : TEEN_TABS
-  const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || (pathname === '/teen/garden' && to === '/teen') || (pathname.startsWith('/parent/teen-view') && to === '/parent') : (to === '/parent/invest' && pathname.startsWith('/parent/statements')) || pathname === to || pathname.startsWith(`${to}/`))
+  const active = (to: string) => (to === '/parent' || to === '/teen' ? pathname === to || (pathname === '/teen/garden' && to === '/teen') || (/^\/parent\/(teen-view|progress)/.test(pathname) && to === '/parent') : (to === '/parent/invest' && pathname.startsWith('/parent/statements')) || pathname === to || pathname.startsWith(`${to}/`))
   return (
     <nav className={`rd-tabs ${variant ?? ''}`} aria-label="Main">
       {!variant && <span className="rail-brand" aria-hidden="true"><Logo size={34} />{APP_NAME}</span>}
@@ -665,7 +666,7 @@ export function MovingRing({ from, to, max, level, size = 120 }: { from: number;
   const [v, setV] = useState(from)
   useEffect(() => { const t = window.setTimeout(() => setV(to), 350); return () => clearTimeout(t) }, [to])
   const shown = Math.min(v, max)
-  return <Ring value={shown} max={max} size={size} stroke={size / 11} label={`${Math.min(to, max)} of ${max} credits to Level ${level}`}><b className="ringnum">{shown}</b><span className="ringof">/ {max}</span></Ring>
+  return <Ring value={shown} max={max} size={size} stroke={size / 11} label={`${Math.min(to, max)} of ${max} credits to Milestone ${level}`}><b className="ringnum">{shown}</b><span className="ringof">/ {max}</span></Ring>
 }
 
 /** `live`: the teen's level right now, so a credits ring ends on the real balance even when the

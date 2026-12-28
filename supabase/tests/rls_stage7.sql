@@ -156,7 +156,7 @@ begin
     j := public.activity_feed(null, 'all', null, null, 40);
     r := r || pg_temp.res(jsonb_array_length(j -> 'rows') >= 4 and not exists (select 1 from jsonb_array_elements(j -> 'rows') e where e ->> 'kind' <> 'money'),
                           'teen activity: money items only (' || jsonb_array_length(j -> 'rows') || ' rows)');
-    r := r || pg_temp.res(j::text ilike '%Waiting%' and j::text ilike '%Deposit · To wallet%' and j::text ilike '%Milestone approved · Level 1%', 'teen activity: deposit, milestone and the waiting order');
+    r := r || pg_temp.res(j::text ilike '%Waiting%' and j::text ilike '%Deposit · Cash account%' and j::text ilike '%Milestone 1 approved%', 'teen activity: deposit, milestone and the waiting order');
     r := r || pg_temp.res(not (j::text ilike '%EX13%') and not (j::text ilike '%Leo%'), 'teen activity: nothing of Leo''s');
     j := public.activity_feed(null, 'tasks', null, null, 40);
     r := r || pg_temp.res(not exists (select 1 from jsonb_array_elements(j -> 'rows') e where e ->> 'kind' <> 'money'), 'teen asking for other kinds still gets money items only');

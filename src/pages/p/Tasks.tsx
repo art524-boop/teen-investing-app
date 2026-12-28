@@ -3,45 +3,13 @@ import { tourEvent } from '../../tour/store'
 import { Link, useNavigate, useParams, useSearchParams } from '../../lib/router'
 import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
-import { PROOF_LABEL, useFamily, type Idea, type Module, type Progress, type Proof, type Shoutout, type Submission, type Task, type TeenLite } from '../../lib/familyData'
+import { PROOF_LABEL, useFamily, type Idea, type Progress, type Proof, type Shoutout, type Submission, type Task } from '../../lib/familyData'
 import { auDate, dueWords, sydDay, plural } from '../../lib/stats'
 import { Avatar, Coin, Empty, Flow, Icon, Segments, Sheet, useBack, useMore, useUi } from '../../components/rd'
+import { From, LessonCard, Reasons, SHOUT_REASONS, TaskCard, useDecide, useTeenName } from './approve'
 import { PShell, TeenBar, useLevelsWaiting, useTeen } from './common'
 import { whole } from '../../lib/invest'
 import { Spinner } from '../../components/ui'
-
-// Quick reasons from v6 (weekly wording: tasks repeat weekly here).
-const TASK_REASONS = ['Nearly there, finish it off', "Let's chat about it", 'Have another go this week']
-const SHOUT_REASONS = ['Thanks for telling me. Not this time, but keep it up.', "Let's chat about it"]
-const MODULE_REASONS = ["Let's go over it together first", 'Read the key points again with me']
-
-const ago = (iso: string) => {
-  const m = Math.round((Date.now() - Date.parse(iso)) / 60000)
-  if (m < 1) return 'just now'
-  if (m < 60) return `${m} min ago`
-  const h = Math.round(m / 60)
-  if (h < 24) return `${h} h ago`
-  const d = Math.round(h / 24)
-  return d === 1 ? 'yesterday' : d < 7 ? `${d} days ago` : auDate(sydDay(iso))
-}
-
-/** Run a decision; on success a toast (screen readers hear it too) and a refresh. */
-function useDecide() {
-  const { reload } = useFamily()
-  const { say } = useUi()
-  const [busy, setBusy] = useState<string | null>(null)
-  const run = async (id: string, fn: string, args: Record<string, unknown>, done: string) => {
-    if (busy) return false
-    setBusy(id)
-    const { error } = await supabase.rpc(fn, args)
-    setBusy(null)
-    if (error) { say(errorText(error)); return false }
-    say(done)
-    await reload()
-    return true
-  }
-  return { busy, run }
-}
 
 type Seg = 'approve' | 'tasks' | 'ideas'
 
@@ -87,7 +55,7 @@ function ToApprove() {
   const [list, more] = useMore(items)
   if (fam.loading) return <Spinner />
   const levels = lv.map((l) => (
-    <Link key={l.teen.id} className="card row-link gold levelcard" to={`/parent/invest/milestone?teen=${l.teen.id}`}><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>{l.teen.nickname} reached Level {l.level}</b><span className="muted one">Review it, then {whole(l.amount)} is invested</span></span><Icon n="chev" size={18} /></Link>
+    <Link key={l.teen.id} className="card row-link gold levelcard" to={`/parent/invest/milestone?teen=${l.teen.id}`}><span className="ri"><Icon n="star" size={20} /></span><span className="grow"><b>{l.teen.nickname} reached Milestone {l.level}</b><span className="muted one">Review it, then {whole(l.amount)} is invested</span></span><Icon n="chev" size={18} /></Link>
   ))
   if (!items.length && levels.length) return <>{levels}</>
   if (!items.length) return <Caught />
@@ -98,7 +66,7 @@ function ToApprove() {
       {subs.length >= 2 && <ApproveAll subs={subs} />}
       {list.map((it) => it.kind === 'task'
         ? <TaskCard key={it.sub.id} sub={it.sub} />
-        : <ModuleCard key={`${it.prog.teen_id}-${it.prog.module_id}`} prog={it.prog} module={fam.modules.find((m) => m.id === it.prog.module_id)} />)}
+        : <LessonCard key={`${it.prog.teen_id}-${it.prog.module_id}`} prog={it.prog} />)}
       {more}
       <p className="hint">“Not yet” never costs your teen anything. They see your reason and can try again.</p>
     </>
@@ -149,85 +117,6 @@ function ApproveAll({ subs }: { subs: Submission[] }) {
         <button type="button" className="b ghost wide" onClick={() => setOpen(false)}>Cancel</button>
       </Sheet>
     </>
-  )
-}
-
-function useTeenName() {
-  const fam = useFamily()
-  return (id: string): [string, TeenLite | undefined] => { const t = fam.teens.find((x) => x.id === id); return [t?.nickname ?? 'your teen', t] }
-}
-
-function From({ teen, what, at }: { teen: TeenLite | undefined; what: string; at: string }) {
-  return <div className="from">{teen && <Avatar avatar={teen.avatar} size={24} />}<span className="muted">{what} · {teen?.nickname ?? 'Your teen'} · {ago(at)}</span></div>
-}
-
-function Reasons({ reasons, name, busy, onPick, onCancel }: { reasons: string[]; name: string; busy: boolean; onPick: (r: string) => void; onCancel: () => void }) {
-  const [own, setOwn] = useState('')
-  return (
-    <div className="reasons">
-      <div className="lbl">Pick a kind reason {name} will see:</div>
-      {reasons.map((r) => <button key={r} type="button" className="b sm" disabled={busy} onClick={() => onPick(r)}>{r}</button>)}
-      <label className="fld"><span>Or write your own</span><input value={own} maxLength={200} onChange={(e) => setOwn(e.target.value)} /></label>
-      <div className="two">
-        <button type="button" className="b sm ghost" onClick={onCancel}>Cancel</button>
-        <button type="button" className="b sm" disabled={busy || !own.trim()} onClick={() => onPick(own.trim())}>Send</button>
-      </div>
-    </div>
-  )
-}
-
-function TaskCard({ sub }: { sub: Submission }) {
-  const fam = useFamily()
-  const nameOf = useTeenName()
-  const { busy, run } = useDecide()
-  const [asking, setAsking] = useState(false)
-  const task = fam.tasks.find((t) => t.id === sub.task_id)
-  const [name, teen] = nameOf(sub.teen_id)
-  const credits = task?.credits ?? 0
-  return (
-    <article className="card task-card">
-      <From teen={teen} what="Task" at={sub.submitted_at} />
-      <div className="row"><b>{task?.title ?? 'Task'}</b><Coin n={credits} /></div>
-      {task?.proof_type === 'check-in' && <div className="muted small">You said you'd check this one in person.</div>}
-      {sub.note && <p className="quote">“{sub.note}”</p>}
-      {asking ? (
-        <Reasons reasons={TASK_REASONS} name={name} busy={!!busy} onCancel={() => setAsking(false)}
-          onPick={(r) => void run(sub.id, 'decide_submission', { p_id: sub.id, p_decision: 'not_yet', p_reason: r }, `Sent back kindly. ${name} can try again.`)} />
-      ) : (
-        <div className="acts">
-          <button type="button" className="b ok" disabled={!!busy} onClick={() => void run(sub.id, 'decide_submission', { p_id: sub.id, p_decision: 'approve' }, `+${credits} credits sent to ${name}`)}>
-            <Icon n="check" size={18} />{busy ? 'Saving…' : `Approve +${credits}`}
-          </button>
-          <button type="button" className="b" disabled={!!busy} onClick={() => setAsking(true)}>Not yet</button>
-        </div>
-      )}
-    </article>
-  )
-}
-
-function ModuleCard({ prog, module }: { prog: Progress; module: Module | undefined }) {
-  const nameOf = useTeenName()
-  const { busy, run } = useDecide()
-  const [asking, setAsking] = useState(false)
-  const [name, teen] = nameOf(prog.teen_id)
-  const credits = prog.credits ?? module?.credits ?? 3
-  const id = `${prog.teen_id}-${prog.module_id}`
-  const args = { p_teen: prog.teen_id, p_module: prog.module_id }
-  return (
-    <article className="card task-card">
-      <From teen={teen} what="Lesson passed" at={prog.updated_at} />
-      <div className="row"><b>{module?.title ?? 'Lesson'}</b><Coin n={credits} /></div>
-      <div className="muted small">Passed with {prog.best_score}/10</div>
-      {asking ? (
-        <Reasons reasons={MODULE_REASONS} name={name} busy={!!busy} onCancel={() => setAsking(false)}
-          onPick={(r) => void run(id, 'decide_module_credit', { ...args, p_decision: 'not_yet', p_reason: r }, `Sent back kindly. ${name} can pass it again to ask again.`)} />
-      ) : (
-        <div className="acts">
-          <button type="button" className="b ok" disabled={!!busy} onClick={() => void run(id, 'decide_module_credit', { ...args, p_decision: 'approve' }, `+${credits} credits sent to ${name}`)}><Icon n="check" size={18} />Approve +{credits}</button>
-          <button type="button" className="b" disabled={!!busy} onClick={() => setAsking(true)}>Not yet</button>
-        </div>
-      )}
-    </article>
   )
 }
 
@@ -366,6 +255,20 @@ const EARNING: typeof TEMPLATES = [
   { title: 'Sell something you no longer use', credits: 10, repeats: 'none', proof: 'note', category: 'Earning' },
   { title: 'Check a payslip: hours, pay, tax and super', credits: 5, repeats: 'none', proof: 'note', category: 'Earning' },
 ]
+/** Ten questions to ask someone at home. The credits are for asking and writing down what they heard. */
+const ASK: typeof TEMPLATES = [
+  'Ask a grandparent what their first job paid',
+  'Ask what our biggest bill is, and why',
+  'Ask what someone saved up for at your age',
+  'Ask what a loaf of bread cost when they were 14',
+  'Ask what they wish they’d known about money at 18',
+  'Ask how our family decides on a big purchase',
+  'Ask about a money mistake and what it taught them',
+  'Ask what super is, and look at a statement together',
+  'Ask how our power or phone plan was chosen',
+  'Ask someone who runs a business what it costs to run',
+].map((title) => ({ title, credits: 5, repeats: 'none' as const, proof: 'note' as const, category: 'Ask your family' }))
+const PACKS = { home: TEMPLATES, ask: ASK, earn: EARNING }
 const PROOFS: [Proof, string, string][] = [
   ['none', 'No proof', 'It goes straight to your approval list'],
   ['check-in', 'I’ll check in person', 'You look, then approve'],
@@ -407,7 +310,7 @@ export function AddTaskFlow() {
   useEffect(() => { if (!teenId && current) setTeenId(current.id) }, [current, teenId])
   const teen = fam.teens.find((t) => t.id === teenId)
   const [step, setStep] = useState(1)
-  const [pack, setPack] = useState<'home' | 'earn'>('home')
+  const [pack, setPack] = useState<keyof typeof PACKS>('home')
   const [t, setT] = useState({ title: '', credits: 10, repeats: 'weekly' as 'none' | 'weekly', proof: 'none' as Proof, due: '', category: 'Home' })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -420,7 +323,7 @@ export function AddTaskFlow() {
     setBusy(false)
     if (error) { setErr(errorText(error)); return }
     await fam.reload()
-    say(`Task added — ${teen.nickname} can see it now`)
+    say(`Task added. ${teen.nickname} can see it now`)
     tourEvent('task-added')
     close()
     // The form is gone: keyboard and screen-reader users land on the list's heading, not at the top of the page.
@@ -441,10 +344,11 @@ export function AddTaskFlow() {
           )}
           <label className="fld"><span>Task name</span><input value={t.title} onChange={(e) => setT({ ...t, title: e.target.value })} placeholder="e.g. Wash the dishes" maxLength={80} /></label>
           <div className="lbl" style={{ marginTop: 18 }}>Or start from an idea</div>
-          <Segments label="Ideas" value={pack} onChange={setPack} items={[{ v: 'home', label: 'Home and study' }, { v: 'earn', label: 'Earning' }]} />
+          <Segments label="Ideas" value={pack} onChange={setPack} items={[{ v: 'home', label: 'At home' }, { v: 'ask', label: 'Ask family' }, { v: 'earn', label: 'Earning' }]} />
+          {pack === 'ask' && <p className="hint">Something to talk about at dinner. They write down what they heard.</p>}
           {pack === 'earn' && <p className="hint">First steps to earning outside the family. The credits are for the effort, not for what they make.</p>}
           <div className="tpl" data-tour="templates">
-            {(pack === 'earn' ? EARNING : TEMPLATES).map((x) => (
+            {PACKS[pack].map((x) => (
               <button key={x.title} type="button" aria-pressed={t.title === x.title} onClick={() => setT({ ...t, title: x.title, credits: x.credits, repeats: x.repeats, proof: x.proof, category: x.category })}>
                 <span>{x.title}</span><Coin n={x.credits} />
               </button>

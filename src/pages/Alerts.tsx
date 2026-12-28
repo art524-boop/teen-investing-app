@@ -43,6 +43,7 @@ export default function Alerts() {
   return (
     <Flow side={teen ? 'teen' : 'parent'} title="Alerts" onBack={back}>
       {!teen && <div className="chipsx" role="group" aria-label="Kind of alert">{GROUPS.map(([v, l]) => <button key={v} type="button" aria-pressed={grp === v} onClick={() => setGrp(v)}>{l}</button>)}</div>}
+      {!teen && <Link className="row-link card" to="/parent/activity" id="open-activity"><span className="ri"><Icon n="activity" size={20} /></span><span className="grow"><b>Activity</b><span className="muted one">Everything your family has done, with the details</span></span><Icon n="chev" size={18} /></Link>}
       <div className="row alertbar"><Link to={settings}>Choose your alerts</Link>{unread && <button type="button" className="linkish" id="alerts-read" onClick={() => void read(null)}>Mark all as read</button>}</div>
       {error && !list ? <LoadProblem retry={() => load()} /> : !list ? <RowsLoading label="Loading alerts…" /> : !list.length ? (
         <div className="card soft" id="alerts-none"><b>Nothing here yet</b><p className="muted" style={{ margin: '4px 0 0' }}>{teen ? 'When a task is approved or money is planted, you’ll see it here.' : 'Approvals, money in and out, and security alerts appear here.'}</p></div>

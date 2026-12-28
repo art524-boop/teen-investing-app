@@ -1,0 +1,54 @@
+/* The parent's Home, the welcome and the three ways to invest. */
+.card.first-up { background: var(--gold); border-color: var(--gold-line); }
+.first-up h2 { font-size: 18px; font-weight: 600; line-height: 1.3; margin: 2px 0; }
+.first-up p { margin: 0; color: #5b4a17; }
+.first-up .acts, .first-up .reasons { margin-top: 12px; }
+.wait-l { font-size: 14px; font-weight: 600; color: #6e5100; }
+.way-pic { display: block; flex: none; border-radius: 12px; }
+.ways .row-link { min-height: 76px; }
+.ways b, .ways .muted { display: block; }
+.talks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.talks li + li { border-top: 1px solid var(--line-soft); padding-top: 12px; }
+.talks p { margin: 0; overflow-wrap: anywhere; }
+.talks small { color: var(--muted); font-size: 14px; }
+.newdot { display: inline-block; background: var(--sun); color: #3d2f00; border-radius: 8px; padding: 0 8px; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.talks p { font-weight: 500; }
+#going .talks { margin: 12px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line-soft); }
+#going .b { margin-top: 14px; }
+.to-next { margin-top: 12px; font-size: 14px; color: var(--muted); }
+.to-next .bar { margin-top: 5px; }
+.learned { margin: 12px 0 0; }
+.learned b { font-weight: 600; }
+.stats4 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 10px; }
+.stats4 div { display: flex; flex-direction: column-reverse; justify-content: flex-end; background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: var(--e1); }
+.stats4 dd { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stats4 dt { color: var(--muted); font-size: 14px; }
+.weeks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; align-items: end; }
+.weeks li { display: grid; justify-items: center; gap: 4px; }
+.weeks b { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.weeks i { display: block; width: 100%; max-width: 44px; border-radius: 4px 4px 0 0; background: #8fb9a6; }
+.weeks .now i { background: var(--leaf-ink); }
+.weeks small { font-size: 12.5px; color: var(--muted); text-align: center; line-height: 1.2; min-height: 2.4em; }
+.hero + .card { margin-top: 14px; }
+.wk-l { margin: 4px 0 0; }
+.cans { list-style: none; margin: 0; padding: 0; }
+.cans.card { margin-bottom: 14px; padding: 6px 16px; }
+.card .h3 { margin-top: 0; }
+.cans li { display: flex; gap: 10px; padding: 9px 0; line-height: 1.4; }
+.cans svg { flex: none; margin-top: 2px; color: var(--leaf-ink); }
+.waylist { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 12px; }
+.waycard { display: flex; gap: 14px; margin: 0; }
+.waycard h2 { font-size: 18px; font-weight: 600; margin: 0 0 2px; }
+.waycard p { margin: 0 0 6px; }
+.waycard .b { margin-top: 4px; }
+.steps3 { list-style: none; margin: 0; padding: 0; }
+.steps3 li { display: flex; gap: 12px; padding: 12px 0; }
+.steps3 li + li { border-top: 1px solid var(--line-soft); }
+.steps3 .n { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--soft); font-weight: 600; }
+.steps3 .next .n, .steps3 .done .n { background: var(--leaf-ink); color: #fff; }
+.steps3 b, .steps3 .grow > span, .steps3 small { display: block; }
+.steps3 .grow > span { color: var(--muted); line-height: 1.4; }
+.steps3 small { margin-top: 3px; font-size: 14px; }
+.welcome { max-width: 560px; }
+.welcome .b.wide + .b.wide { margin-top: 8px; }
+@media (min-width: 900px) { .waylist { grid-template-columns: repeat(3, 1fr); } .waycard { flex-direction: column; } }

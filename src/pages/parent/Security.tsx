@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { Link } from '../../lib/router'
 import { Cols, Flow, Icon, LoadProblem, RowsLoading, Sheet, useBack, useUi } from '../../components/rd'
 import { Field } from '../../components/ui'
+import { CopyKey } from '../../components/CopyKey'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { useFamily } from '../../lib/familyData'
@@ -265,7 +266,8 @@ function AddSheet({ open, onClose, onDone }: { open: boolean; onClose: () => voi
       {asked && !f && !error && <RowsLoading rows={2} label="Getting ready…" />}
       {f && <form onSubmit={(e) => void go(e)} noValidate>
         <img className="qr" src={f.qr} alt={`QR code to add ${APP_NAME} to a second authenticator app`} />
-        <p className="hint">Can’t scan? Type this key: <span className="secret" style={{ display: 'block' }}>{f.secret}</span></p>
+        <p className="hint">Can’t scan? Use this key:</p>
+        <CopyKey secret={f.secret} className="b sm" />
         <Field label="Code from the second authenticator">{({ id }) => <input id={id} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />}</Field>
         <button className="b pri wide" type="submit" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : 'Add it'}</button>
       </form>}

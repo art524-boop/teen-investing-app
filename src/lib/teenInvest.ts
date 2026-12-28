@@ -55,13 +55,13 @@ export function useTeenInvestments(teenId: string) {
   return { data: data ?? null, error }
 }
 
-/** "Invested at your Level 2 milestone" / "From your steady plan" / "Your parent invested". */
+/** "Milestones 1 and 2 · Steady plan · Invest now". */
 export function sourceText(sources: FundSource[]) {
   const out: string[] = []
   const lv = sources.filter((s) => s.kind === 'milestone' && s.level != null).map((s) => s.level as number).sort((a, b) => a - b)
-  if (lv.length) out.push(`Invested at your Level ${lv.length > 1 ? `${lv.slice(0, -1).join(', ')} and ${lv[lv.length - 1]}` : lv[0]} milestone${lv.length > 1 ? 's' : ''}`)
-  if (sources.some((s) => s.kind === 'steady')) out.push('From your steady plan')
-  if (sources.some((s) => s.kind === 'now')) out.push('Your parent invested')
+  if (lv.length) out.push(lv.length > 1 ? `Milestones ${lv.slice(0, -1).join(', ')} and ${lv[lv.length - 1]}` : `Milestone ${lv[0]}`)
+  if (sources.some((s) => s.kind === 'steady')) out.push('Steady plan')
+  if (sources.some((s) => s.kind === 'now')) out.push('Invest now')
   return out.join(' · ')
 }
 
@@ -74,5 +74,5 @@ export const RISK_WORDS: Record<Fund['risk'], string> = {
   Lower: 'Lower risk: usually moves only a little.',
   Medium: 'Medium risk: goes up and down a fair bit over a year.',
   Higher: 'Higher risk: can rise or fall a lot in a year.',
-  Highest: 'Highest risk: can swing a lot, sometimes quickly. Best held for many years.',
+  Highest: 'Highest risk: can swing a lot, sometimes quickly. A fall can take years to recover, or may not.',
 }

@@ -78,17 +78,17 @@ export function MilestoneShowMe({ credits, z, level, teen, funds }: { credits: n
   const tasks = Math.ceil((need - lesson) * 0.6)
   const shout = need - lesson - tasks
   const steps: [string, number][] = ([[`Tasks approved`, tasks], ['A lesson passed', lesson], ['A shout-out', shout]] as [string, number][]).filter(([, n]) => n > 0)
-  const finals = [`Level ${level} reached: you review it`, `You approve: ${whole(z)} invested in ${funds || 'the milestone funds'}`, `${teen}'s next learning topic unlocks`]
+  const finals = [`Milestone ${level} reached: you review it`, `You approve: ${whole(z)} invested in ${funds || 'the milestone funds'}`, `A plant comes up in ${teen}'s garden`]
   const { shown, play, playing } = usePlay(steps.length + finals.length, () => tourEvent('milestone-shown'))
   const at = Math.min(Math.max(shown, 0), steps.length)
   const now = from + steps.slice(0, at).reduce((s, [, n]) => s + n, 0)
   const done = shown >= steps.length + finals.length
   return (
     <div className="showme" id="milestone-showme">
-      <button type="button" className="b ghost wide" onClick={play} disabled={playing} data-tour="milestone-show" aria-controls={shown >= 0 ? 'milestone-demo' : undefined}>{shown < 0 ? 'See how a level works' : 'Show me again'}</button>
+      <button type="button" className="b ghost wide" onClick={play} disabled={playing} data-tour="milestone-show" aria-controls={shown >= 0 ? 'milestone-demo' : undefined}>{shown < 0 ? 'See how a milestone works' : 'Show me again'}</button>
       {shown >= 0 && (
-        <div className="showme-panel" id="milestone-demo" role="group" aria-label="Example: how a milestone level works">
-          <div className="row"><span className="lbl">Credits toward Level {level}</span><b>{Math.min(now, z)} of {z}</b></div>
+        <div className="showme-panel" id="milestone-demo" role="group" aria-label="Example: how a milestone works">
+          <div className="row"><span className="lbl">Credits toward Milestone {level}</span><b>{Math.min(now, z)} of {z}</b></div>
           <div className="showme-bar" aria-hidden="true"><span style={{ transform: `scaleX(${Math.min(1, now / z)})` }} /></div>
           <ol>
             {steps.map(([t, n], i) => <li key={t} className={i < at ? 'on' : ''}><span className="smd" aria-hidden="true">{i < at ? '+' : ''}</span><span className="grow">{t}</span><b>+{n}</b></li>)}

@@ -2,6 +2,7 @@
 // Everything here is derived from real data (garden_state, month_weather, credits, orders,
 // lessons). Plant size comes only from deposits and time held, never from price, so the garden
 // never shrinks. Unlocks come from learning, badges and levels — never from spending.
+import { COURSES, TIPS } from '../courses/index.ts'
 import type { Cat, Fence, GWeather, TimeOfDay } from './art'
 import type { SourcePart } from '../lib/sources'
 const HM = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -36,7 +37,7 @@ export interface GardenModel {
   /** The teen's own few words, on the sign under the garden's name. */
   goal?: string
   plants: GPlant[]
-  /** Topic sort_orders with every lesson passed. */
+  /** Topics learned. */
   features: number[]
   badges: Partial<Record<'task' | 'mod' | 'mile' | 'dip' | 'six' | 'cert', string>>
   /** Milestone levels approved so far. */
@@ -61,8 +62,8 @@ export interface GardenModel {
   /** Bumped by the server job on each steady-plan deposit day (watering can). */
   steadyTick: number
   steadyAmount: number
-  /** The teen's current topic (creature tips come from it). */
-  topic: number
+  /** The course the teen is in (creature tips come from it). */
+  course: number
 }
 
 /** Reactions to a parent's note: stored as words, shown as emoji. */
@@ -104,7 +105,7 @@ export function nextStage(p: GPlant, now: number) {
 }
 export function growText(p: GPlant, now: number) {
   const n = nextStage(p, now)
-  if (n.vs >= 4) return 'Flourishing — fully grown. It keeps flowering with every deposit.'
+  if (n.vs >= 4) return 'Flourishing, fully grown. It keeps flowering with every deposit.'
   const t = n.days < 14 ? `${n.days} days` : n.days < 70 ? `${Math.round(n.days / 7)} weeks` : `${Math.round(n.days / 30)} months`
   return `Next stage with the next deposit, or in about ${t} as it grows over time.`
 }
@@ -141,53 +142,44 @@ export const SPOTS: { id: string; size: 's' | 'l'; x: number; y: number; name: s
 /* ------------------------------------------------------------------ unlocks */
 
 export interface DecorDef { id: string; name: string; size: 's' | 'l'; why: string; has: (m: GardenModel) => boolean; def: string }
-export const TOPIC_NAMES: Record<number, string> = { 1: 'Money basics', 2: 'Earning and banking', 3: 'Investing basics', 4: 'Risk and diversification', 5: 'Markets and behaviour', 6: 'Costs and the long term' }
-const topic = (t: number) => (m: GardenModel) => m.features.includes(t)
+const course = (t: number) => (m: GardenModel) => m.features.includes(t)
 /** Decorations the teen can move in Arrange mode. */
 export const DECOR: DecorDef[] = [
-  { id: 'birdbath', name: 'Bird bath', size: 's', why: `finished ${TOPIC_NAMES[1]}`, has: topic(1), def: 'S2' },
-  { id: 'bench', name: 'Garden bench', size: 'l', why: `finished ${TOPIC_NAMES[2]}`, has: topic(2), def: 'L1' },
-  { id: 'pond', name: 'Pond', size: 'l', why: `finished ${TOPIC_NAMES[4]}`, has: topic(4), def: 'L2' },
-  { id: 'birdhouse', name: 'Birdhouse', size: 's', why: `finished ${TOPIC_NAMES[5]}`, has: topic(5), def: 'S4' },
-  { id: 'flowers', name: 'Flower bed', size: 'l', why: `finished ${TOPIC_NAMES[6]}`, has: topic(6), def: 'L4' },
+  { id: 'birdbath', name: 'Bird bath', size: 's', why: `you learned ${COURSES[1 - 1].title}`, has: course(1), def: 'S2' },
+  { id: 'bench', name: 'Garden bench', size: 'l', why: `you learned ${COURSES[2 - 1].title}`, has: course(2), def: 'L1' },
+  { id: 'pond', name: 'Pond', size: 'l', why: `you learned ${COURSES[4 - 1].title}`, has: course(4), def: 'L2' },
+  { id: 'birdhouse', name: 'Birdhouse', size: 's', why: `you learned ${COURSES[5 - 1].title}`, has: course(5), def: 'S4' },
+  { id: 'flowers', name: 'Flower bed', size: 'l', why: `you learned ${COURSES[6 - 1].title}`, has: course(6), def: 'L4' },
   { id: 'letterbox', name: 'Letterbox', size: 's', why: 'your first task was approved', has: (m) => !!m.badges.task, def: 'S1' },
   { id: 'hammock', name: 'Hammock', size: 'l', why: 'you held an investment for 3 months', has: (m) => !!m.badges.dip, def: 'L3' },
-  { id: 'veggies', name: 'Veggie patch', size: 'l', why: 'you reached Level 4', has: (m) => m.level >= 4, def: 'L4' },
+  { id: 'veggies', name: 'Veggie patch', size: 'l', why: 'you reached Milestone 4', has: (m) => m.level >= 4, def: 'L4' },
 ]
 /** Fixed extras (not movable). */
 export const EXTRAS = {
-  stones: { name: 'Stepping stones', why: 'your first milestone (Level 1)', has: (m: GardenModel) => !!m.badges.mile || m.level >= 1 },
-  lights: { name: 'Fairy lights', why: 'you reached Level 3', has: (m: GardenModel) => m.level >= 3 },
+  stones: { name: 'Stepping stones', why: 'your first milestone', has: (m: GardenModel) => !!m.badges.mile || m.level >= 1 },
+  lights: { name: 'Fairy lights', why: 'you reached Milestone 3', has: (m: GardenModel) => m.level >= 3 },
 }
-/** Fence styles: rustic to start, a white picket fence after six months planted, a hedge at Level 5. */
+/** Fence styles: rustic to start, a white picket fence after six months planted, a hedge at Milestone 5. */
 export function fenceOptions(m: GardenModel): { id: Fence; name: string; why: string }[] {
   const out: { id: Fence; name: string; why: string }[] = [{ id: 'rustic', name: 'Rustic fence', why: 'your first garden' }]
   if (m.badges.six) out.push({ id: 'picket', name: 'Picket fence', why: 'six months since your first plant' })
-  if (m.level >= 5) out.push({ id: 'hedge', name: 'Hedge', why: 'you reached Level 5' })
+  if (m.level >= 5) out.push({ id: 'hedge', name: 'Hedge', why: 'you reached Milestone 5' })
   return out
 }
 
-export interface CreatureDef { id: string; name: string; topic: number; night?: boolean }
-/** Creatures arrive as topics are finished. */
+export interface CreatureDef { id: string; name: string; course: number; night?: boolean }
+/** Creatures arrive as topics are learned. */
 export const CREATURES: CreatureDef[] = [
-  { id: 'rosella', name: 'Crimson rosella', topic: 1 },
-  { id: 'kookaburra', name: 'Kookaburra', topic: 2 },
-  { id: 'bee', name: 'Bees', topic: 3 },
-  { id: 'lizard', name: 'Blue-tongue lizard', topic: 4 },
-  { id: 'possum', name: 'Brushtail possum', topic: 5, night: true },
-  { id: 'echidna', name: 'Echidna', topic: 6 },
+  { id: 'rosella', name: 'Crimson rosella', course: 1 },
+  { id: 'kookaburra', name: 'Kookaburra', course: 2 },
+  { id: 'bee', name: 'Bees', course: 3 },
+  { id: 'lizard', name: 'Blue-tongue lizard', course: 4 },
+  { id: 'possum', name: 'Brushtail possum', course: 5, night: true },
+  { id: 'echidna', name: 'Echidna', course: 6 },
 ]
-/** One-line tips per topic (the same lesson lines as the weekly money tip). */
-export const TOPIC_TIPS: Record<number, { module: string; lesson: string; text: string }[]> = {
-  1: [{ module: 'm1', lesson: 'Needs, wants and budgets', text: 'a budget is a plan for your money: needs first, then saving, then wants.' }, { module: 'm2', lesson: 'Saving and interest', text: 'interest on savings grows faster over time, because you earn interest on your interest too.' }],
-  2: [{ module: 'm3', lesson: 'Earning money and payslips', text: 'a payslip shows what you earned and what was taken out, like tax and super.' }, { module: 'm4', lesson: 'Banks, cards and staying safe', text: 'never share a PIN or code, even with someone who says they’re from the bank.' }],
-  3: [{ module: 'm5', lesson: 'What is investing?', text: 'investing means buying something you hope grows over many years. It can also go down.' }, { module: 'm6', lesson: 'Shares and ETFs', text: 'an ETF holds lots of companies at once, so one fund spreads your money widely.' }],
-  4: [{ module: 'm7', lesson: 'Risk and return', text: 'higher possible returns usually come with bigger ups and downs along the way.' }, { module: 'm8', lesson: 'Diversification', text: 'spreading money across many companies means one bad day matters less.' }],
-  5: [{ module: 'm9', lesson: 'How markets move', text: 'prices go up and down every day. Time in the market usually matters more than timing it.' }, { module: 'm10', lesson: 'Thinking clearly about money', text: 'when prices fall, feeling worried is normal. A plan made on a calm day helps.' }],
-  6: [{ module: 'm11', lesson: 'Fees and costs', text: 'fees come out every year. A small difference adds up over a long time.' }, { module: 'm12', lesson: 'Super and the long term', text: 'super is money invested for when you retire. Starting early gives it the longest time to grow.' }],
-}
-export function creatureTip(c: CreatureDef, topicNow: number) {
-  const list = TOPIC_TIPS[topicNow] ?? TOPIC_TIPS[1]
+/** A creature's one-line tip, from what the teen is learning. */
+export function creatureTip(c: CreatureDef, courseNow: number) {
+  const list = TIPS.filter((t) => t.course === courseNow)
   const t = list[CREATURES.indexOf(c) % list.length]
   return { ...t, line: `The ${c.name.toLowerCase().replace('bees', 'bee')} says: ${t.text}` }
 }
@@ -224,8 +216,8 @@ export function decorPlaces(m: GardenModel): { d: DecorDef; spot: (typeof SPOTS)
 export const WEATHER_WORDS: Record<GWeather, { name: string; line: string }> = {
   sun: { name: 'Sunny', line: 'Prices rose a little so far this month. Sunshine and butterflies.' },
   part: { name: 'Mostly sunny', line: 'Prices barely moved so far this month.' },
-  cloud: { name: 'Cloudy', line: 'Markets moved around so far this month. Clouds pass, and your plants keep growing.' },
-  rain: { name: 'Rainy', line: 'Prices fell a little so far this month. Rain waters the garden — your plants keep growing with time.' },
+  cloud: { name: 'Cloudy', line: 'Prices slipped a little so far this month. Clouds pass, but nobody knows when.' },
+  rain: { name: 'Rainy', line: 'Prices fell this month, so the investments may be worth less today. Plants show time and money put in, so they don’t shrink.' },
   rainbow: { name: 'Rainbow', line: 'After last month’s rain, prices picked up again. A rainbow over the garden.' },
 }
 export const TIME_WORDS: Record<TimeOfDay, string> = { morning: 'morning', day: 'daytime', golden: 'golden hour', evening: 'evening', night: 'night, with stars' }

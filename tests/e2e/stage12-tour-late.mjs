@@ -1,9 +1,9 @@
-// Stage 12 browser test: a guided tour that starts late never takes the parent off a screen.
+// Browser test: a tour never takes anyone off a screen.
 //
-// The tour-progress check is held back 20 seconds on purpose. Meanwhile the new parent goes to
-// Add teen and starts typing. Checks: they stay on Add teen with their typing kept and no tour;
-// the tour starts once they are back on Home; and with unsaved input the tour never changes
-// screens by itself (it offers "Back to the tour" instead).
+// Teen: the check for "have they seen the tour?" is held back 8 seconds on purpose. Meanwhile the teen
+// opens Tasks. The offer waits for the garden, "Not now" is remembered, and nothing starts by itself.
+// Parent: they start the tour themselves ("Show me around the app"). With unsaved input it stays on
+// the screen they are using and offers "Back to the tour".
 //
 // Needs a confirmed parent with no authenticator yet (a fictional e2e-…@example.com test parent):
 //   APP_URL (default http://localhost:4173), E2E_PASSWORD, E2E_PARENT_C, PW_CHROMIUM (optional), SHOTS (optional)
@@ -11,12 +11,15 @@ import './lib/guard.mjs'
 import { chromium, devices } from '@playwright/test'
 import { createHmac } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
+import { makeFamily, sql } from './lib/family.mjs'
+import { signedIn } from './lib/session.mjs'
+import { noTour } from './lib/tour.mjs'
 
 const APP = process.env.APP_URL ?? 'http://localhost:4173'
 const PW = process.env.E2E_PASSWORD
 const EMAIL = process.env.E2E_PARENT_C
 const SHOTS = process.env.SHOTS
-const DELAY = 20_000
+const DELAY = 8_000
 if (!PW || !EMAIL) throw new Error('Set E2E_PASSWORD and E2E_PARENT_C')
 if (!/^e2e-.+@example\.com$/.test(EMAIL)) throw new Error('E2E_PARENT_C must be a fictional e2e-…@example.com test parent')
 if (SHOTS) mkdirSync(SHOTS, { recursive: true })
@@ -46,25 +49,45 @@ const path = (pg) => new URL(pg.url()).pathname
 
 const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined
 const browser = await chromium.launch({ proxy, executablePath: process.env.PW_CHROMIUM || undefined })
-const ctx = await browser.newContext({ ...devices['iPhone 13'] })
-await ctx.addInitScript(() => { try { localStorage.setItem('intro-seen:parent', '1') } catch { /* private mode */ } })
-const p = await ctx.newPage()
 const errors = []
-p.on('pageerror', (e) => errors.push(e.message))
-
-// Hold back every read of the tour progress by 20 seconds (writes go through as normal).
-const held = { asked: 0, answered: 0, lastAnswer: 0 }
-await ctx.route(/\/rest\/v1\/tour_progress/, async (route) => {
-  if (route.request().method() !== 'GET') return route.continue()
-  held.asked++
-  await new Promise((r) => setTimeout(r, DELAY))
-  await route.continue().catch(() => {})
-  held.answered++
-  held.lastAnswer = Date.now()
-})
 
 try {
-  // ---------------- a new parent signs in (no teens yet: the tour is due)
+  // ---------------- a new teen, with the tour check held back
+  const fam = await makeFamily()
+  sql(`delete from public.tour_progress where user_id = '${fam.teens[0].id}'`)
+  const tctx = await signedIn(browser, await fam.teenSession(), { ...devices['Pixel 7'] })
+  const held = { asked: 0, answered: 0 }
+  await tctx.route(/\/rest\/v1\/tour_progress/, async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    held.asked++
+    await new Promise((r) => setTimeout(r, DELAY))
+    await route.continue().catch(() => {})
+    held.answered++
+  })
+  const t = await tctx.newPage()
+  t.on('pageerror', (e) => errors.push(`teen: ${e.message}`))
+  await t.goto(`${APP}/teen`)
+  await t.getByRole('heading', { name: "Mia's garden" }).waitFor({ timeout: 20000 })
+  await t.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Tasks/ }).click()
+  await t.getByRole('tab', { name: /To do/ }).waitFor()
+  check(held.asked > 0 && held.answered === 0, 'teen: the tour check is still held back while they are on Tasks', JSON.stringify(held))
+  const t0 = Date.now()
+  while (held.answered === 0 && Date.now() - t0 < DELAY + 15000) await t.waitForTimeout(250)
+  await t.waitForTimeout(1500)
+  check(path(t) === '/teen/tasks' && await t.locator('.tour-offer, .tour-bubble').count() === 0, 'teen: a late answer changes nothing on Tasks (no offer, no tour)', path(t))
+  await t.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Garden/ }).click()
+  check(await seen(t.locator('#tour-no'), 8000), 'teen: back in the garden, a look around is offered')
+  await shot(t, 'late-1-offer')
+  await t.locator('#tour-no').click()
+  await t.reload()
+  await t.getByRole('heading', { name: "Mia's garden" }).waitFor({ timeout: 20000 })
+  await noTour(t, 'teen, after "Not now" and a reload', check, 3000)
+  await tctx.close()
+
+  // ---------------- a new parent signs in: nothing starts by itself
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] })
+  const p = await ctx.newPage()
+  p.on('pageerror', (e) => errors.push(`parent: ${e.message}`))
   await p.goto(`${APP}/parent/login`)
   await p.getByLabel('Email').fill(EMAIL)
   await p.getByLabel('Password').fill(PW)
@@ -73,27 +96,10 @@ try {
   await p.getByLabel(/6-digit code/).fill(totp((await p.locator('.secret').textContent()).trim()))
   await p.getByRole('button', { name: 'Continue' }).click()
   await p.getByRole('heading', { name: /^Welcome, Sam/ }).waitFor({ timeout: 20000 })
-
-  // ---------------- before the late answer arrives, they go to Add teen and start typing
-  await p.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Invest/ }).click()
-  await p.getByRole('link', { name: 'Add a teen' }).click()
-  await p.getByRole('textbox', { name: 'Nickname', exact: true }).waitFor()
-  await p.getByRole('textbox', { name: 'Nickname', exact: true }).fill('Ava')
-  check(held.asked > 0 && held.answered === 0, 'the tour check is still held back while the parent is on Add teen', JSON.stringify(held))
-  const t0 = Date.now()
-  while (held.answered === 0 && Date.now() - t0 < DELAY + 15000) await p.waitForTimeout(250)
-  check(held.answered > 0, 'the held-back tour check is answered (late)', JSON.stringify(held))
-  await p.waitForTimeout(4000)
-  await shot(p, 'late-1-still-on-add-teen')
-  check(path(p) === '/parent/add-teen', 'a late tour does not move the parent off Add teen', path(p))
-  check(await p.getByRole('textbox', { name: 'Nickname', exact: true }).inputValue() === 'Ava', 'what they typed is still there')
-  check(await p.getByRole('button', { name: X }).count() === 0 && await p.getByRole('button', { name: 'Back to the tour' }).count() === 0, 'no tour on Add teen (it waits for Home)')
-
-  // ---------------- back on Home, the tour starts
-  await p.getByRole('link', { name: 'Home', exact: true }).click()
-  const started = await seen(p.getByRole('button', { name: X }), 15000)
-  check(started, 'the tour starts once the parent is back on Home')
-  check(await seen(p.locator('.tour', { hasText: 'Step 1 of 7' })), 'it starts at step 1 (Add your teen)')
+  await noTour(p, 'parent', check)
+  await p.locator('#look-around').click()
+  await p.locator('#show-me').click()
+  check(await seen(p.locator('.tour', { hasText: 'Step 1 of 7' }), 15000), '"Show me around the app" starts at step 1 (Add your teen)')
   await shot(p, 'late-2-tour-started')
 
   // ---------------- with unsaved input, the tour never changes screens by itself
@@ -119,7 +125,6 @@ try {
   check(await p.locator('.tour-bubble, .tour-pill, .tour-hole').count() === 0, 'the tour can still be paused')
   check(errors.length === 0, 'no page errors', errors.join(' | '))
 } catch (e) {
-  await shot(p, 'zz-error')
   check(false, 'browser flow crashed', e.message.split('\n')[0])
 }
 

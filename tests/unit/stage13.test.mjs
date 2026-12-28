@@ -66,27 +66,17 @@ test('money split by source adds up to the total', () => {
     { teen_id: 'other', kind: 'now', etf_code: 'EX15', units: 5, cost: 100 },
   ]
   const px = { EX07: 84, EX21: 89.5, EX15: 23.11 }
-  const parts = splitBySource(orders, 't', (c) => px[c], 'Alex')
-  assert.deepEqual(parts.map((p) => p.label), ['Invested at milestones', 'Steady plan', 'Extras from Alex'])
+  const parts = splitBySource(orders, 't', (c) => px[c])
+  assert.deepEqual(parts.map((p) => p.label), ['Milestones', 'Steady plan', 'Invest now'])
   assert.deepEqual(parts.map((p) => p.putIn), [100, 100, 200])
   assert.equal(parts[2].value, 207.99)
   const total = Math.round((0.6 * 84 + 0.55 * 89.5 + 1.2 * 84 + 9 * 23.11) * 100) / 100 + 0.01
-  const fixed = splitBySource(orders, 't', (c) => px[c], 'Alex', { total })
+  const fixed = splitBySource(orders, 't', (c) => px[c], { total })
   assert.equal(Math.round(fixed.reduce((a, p) => a + p.value, 0) * 100) / 100, total)
   // Reinvested distributions are a part of their own, shown only once there are any.
-  const re = splitBySource([...orders, { teen_id: 't', kind: 'reinvest', etf_code: 'EX07', units: 0.1, cost: 8 }], 't', (c) => px[c], 'Alex')
+  const re = splitBySource([...orders, { teen_id: 't', kind: 'reinvest', etf_code: 'EX07', units: 0.1, cost: 8 }], 't', (c) => px[c])
   assert.deepEqual(re.map((p) => p.kind), ['milestone', 'steady', 'now', 'reinvest'])
   // One plant (World shares only).
-  const gl = splitBySource(orders, 't', (c) => px[c], 'Alex', { only: (c) => c === 'EX07' })
+  const gl = splitBySource(orders, 't', (c) => px[c], { only: (c) => c === 'EX07' })
   assert.deepEqual(gl.map((p) => p.putIn), [50, 100, 0])
-})
-
-// Loop 3: replaying the tour after every lesson is passed still opens a lesson (the first in learning order).
-test('firstModule: a caught-up teen falls back to the first lesson in learning order', async () => {
-  const { firstModule } = await import('../../src/lib/learnOrder.ts')
-  const topics = [{ id: 't2', sort_order: 2, unlock_level: 1 }, { id: 't1', sort_order: 1, unlock_level: 0 }]
-  const modules = [{ id: 'm3', topic_id: 't2', sort_order: 1 }, { id: 'm2', topic_id: 't1', sort_order: 2 }, { id: 'm1', topic_id: 't1', sort_order: 1 }]
-  assert.equal(firstModule(topics, modules)?.id, 'm1')
-  assert.equal(firstModule([], modules)?.id, 'm3') // unknown topics sort last, then by lesson order
-  assert.equal(firstModule(topics, []), undefined)
 })

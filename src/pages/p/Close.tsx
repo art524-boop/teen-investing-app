@@ -80,8 +80,10 @@ export default function Close() {
       ) : s.status === 'cooling' ? (
         <>
           <div className="note warn" id="close-cooling" role="status"><Icon n="clock" size={20} /><span><b>{teen ? `${teen.nickname}’s account` : 'Your account'} closes on {fmtDate(s.closes_at!)}.</b> You can stop it any time before then.</span></div>
-          <p id="close-kept"><b>What we keep for {s.keep_years} years:</b> orders, deposits, withdrawals, statements and the documents you accepted. With them we keep who they belong to: legal names, birth dates, your home address, and the BSB and last 3 digits of your bank account. That’s the time financial businesses are generally asked to keep records. They sit in a locked place the app can’t read.</p>
-          <p><b>What we delete:</b> logins, email, mobile number, nicknames, tasks, notes, lessons and the garden.</p>
+          {s.keep_years ? <p id="close-kept"><b>What we keep for {s.keep_years} years:</b> orders, deposits, withdrawals, statements and the documents you accepted. With them we keep who they belong to: legal names, birth dates, your home address, and the BSB and last 3 digits of your bank account. That’s the time financial businesses are generally asked to keep records. They sit in a locked place the app can’t read.</p>
+            : <p id="close-kept"><b>What we keep:</b> a note with a random number and the date. The money here is an example, so there are no money records to keep.</p>}
+          <p>If a message to us may be about someone’s safety, we keep it, who it’s about and what we did, even after the rest is deleted.</p>
+          <p><b>What we delete:</b> logins, email{s.keep_years ? ', mobile number' : ''}, nicknames, tasks, notes, lessons and the garden.</p>
           <p><Link to="/parent/statements/download">Download your records</Link> before that day. You can’t get them from the app afterwards.</p>
           {err && <p className="err" role="alert">{err}</p>}
           <button type="button" className="b pri wide" id="close-stop" disabled={busy} onClick={() => void run('stop_closing', 'Closing stopped. The account stays open.')}>{busy ? 'One moment…' : 'Keep the account open'}</button>
@@ -101,7 +103,7 @@ export default function Close() {
         </>
       )}
       <Sheet open={sure} onClose={() => setSure(false)} title={`Close ${what}?`}>
-        <p style={{ marginTop: 0 }}>In {s?.cooling_days} days {teen ? `${teen.nickname}’s sign-in, tasks, credits and garden are` : 'every sign-in, task, credit and garden in your family is'} deleted for good. Money records, with your names, birth dates and home address, are kept for {s?.keep_years} years.</p>
+        <p style={{ marginTop: 0 }}>In {s?.cooling_days} days {teen ? `${teen.nickname}’s sign-in, tasks, credits and garden are` : 'every sign-in, task, credit and garden in your family is'} deleted for good. {!!s?.keep_years && <> Money records, with your names, birth dates and home address, are kept for {s.keep_years} years.</>}</p>
         {err && <p className="err" role="alert">{err}</p>}
         <button type="button" className="b danger wide" id="close-sure" data-net disabled={busy} onClick={() => void run('confirm_closing')}>{busy ? 'One moment…' : 'Yes, close it'}</button>
         <button type="button" className="b wide" style={{ marginTop: 8 }} onClick={() => setSure(false)}>Not now</button>

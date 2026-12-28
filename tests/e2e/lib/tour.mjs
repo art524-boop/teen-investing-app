@@ -1,22 +1,22 @@
-// Stage 12: a new parent (no teens yet) and a new teen see the guided tour on first sign-in.
-// Tests that are not about the tour pause it with × ("resume it from Help") and carry on.
+// Stage 16: nobody is put into a tour. A new teen is offered a one-minute look around in the garden
+// ("Not now" is remembered); a new parent is offered nothing and starts it from Home or Help.
 
 const X = 'Pause the tour (resume it from Help)'
 
-/** Waits for the tour, pauses it with ×, and checks that nothing of it is left on screen. */
-export async function pauseTour(page, who, check, timeout = 15000) {
-  const x = page.getByRole('button', { name: X }).first()
-  const shown = await x.waitFor({ state: 'visible', timeout }).then(() => true, () => false)
-  check(shown, `${who}: the guided tour starts on first sign-in`)
+/** The teen's offer: shown once, and "Not now" puts it away for good. */
+export async function declineTour(page, who, check, timeout = 15000) {
+  const no = page.locator('#tour-no')
+  const shown = await no.waitFor({ state: 'visible', timeout }).then(() => true, () => false)
+  check(shown, `${who}: the first visit offers a look around, and doesn't start one`)
   if (!shown) return false
-  await x.click()
-  const gone = await page.locator('.tour-bubble, .tour-pill, .tour-hole').first().waitFor({ state: 'hidden', timeout: 5000 }).then(() => true, () => false)
-  check(gone, `${who}: × pauses the tour (no tip or spotlight left)`)
+  await no.click()
+  const gone = await page.locator('.tour-offer, .tour-bubble').first().waitFor({ state: 'hidden', timeout: 5000 }).then(() => true, () => false)
+  check(gone, `${who}: "Not now" puts it away`)
   return gone
 }
 
-/** After a pause the tour must not start again by itself (e.g. on the next sign-in). */
+/** No tour, no offer of one. */
 export async function noTour(page, who, check, wait = 2500) {
   await page.waitForTimeout(wait)
-  check((await page.getByRole('button', { name: X }).count()) === 0, `${who}: a paused tour stays paused after signing in again`)
+  check((await page.getByRole('button', { name: X }).count()) + (await page.locator('.tour-offer').count()) === 0, `${who}: no tour opens by itself`)
 }

@@ -153,7 +153,8 @@ const own18 = part('turning 18', async () => {
   const n = await open(null); await n.goto(link(await mail(email)) || APP); await n.waitForTimeout(500)
   await n.context().clearCookies(); await n.evaluate(() => localStorage.clear()); await logIn(n, email, mypw); await setUpCodes(n)
   check(await seen(n.locator('#new-owner')), 'their Home lists what is left', await text(n))
-  check(/legal|name/i.test(await go(n, '/parent/open')), 'the same account opening as any parent')
+  const opening = await go(n, '/parent/open')
+  check(/Open each document to read it, then tick it/.test(opening), 'the same account opening as any parent', opening)
   const ya = sql(`select id from auth.users where email = '${email}'`)
   sql(`insert into public.parent_legal (parent_id, family_id, legal_first_name, legal_last_name, date_of_birth, address_line1, suburb, state, postcode, mobile, tax_resident_au) select id, family_id, 'Mia', 'Test', (private.syd_today() - interval '18 years')::date, '1 Test Street', 'Sydney', 'NSW', '2000', '0400000000', true from public.parents where id = '${ya}';
     insert into public.identity_checks (parent_id, family_id, status, method, decided_at) select id, family_id, 'verified', 'stub_auto', now() from public.parents where id = '${ya}' on conflict (family_id) do update set status = 'verified';

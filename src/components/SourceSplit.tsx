@@ -16,8 +16,8 @@ export function SourceSplit({ parts, title = 'How your money was invested', id =
     <section className="card sources" id={id} aria-hidden="true">
       <h2 className="h3" style={{ margin: 0 }}>{title}</h2>
       <div className="srcbar skel" />
-      <ul>{['Invested at milestones', 'Steady plan', 'Extras from'].map((label) => (
-        <li key={label}><span className="srcsw skel" /><span className="grow">{label}{label === 'Extras from' && <> <span className="skel in" style={{ width: 48 }} /></>}</span>
+      <ul>{['Milestones', 'Steady plan', 'Invest now'].map((label) => (
+        <li key={label}><span className="srcsw skel" /><span className="grow">{label}</span>
           <span className="num"><b><span className="skel in" style={{ width: 64 }} /></b><span className="muted"><span className="skel in" style={{ width: 84 }} /></span></span></li>
       ))}</ul>
     </section>
@@ -45,7 +45,7 @@ export function SourceSplit({ parts, title = 'How your money was invested', id =
     <section className="card sources" id={id} data-tour="money-sources" aria-labelledby={hid}>
       <h2 className="h3" id={hid} style={{ margin: 0 }}>{title}</h2>
       {rows}
-      {total <= 0 && <p className="hint" style={{ marginBottom: 0 }}>Nothing yet. Your first milestone plants the first fund.</p>}
+      {total <= 0 && <p className="hint" style={{ marginBottom: 0 }}>Nothing yet. The first investment shows here.</p>}
     </section>
   )
 }

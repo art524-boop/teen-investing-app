@@ -98,7 +98,7 @@ export function buildScene(m: M.GardenModel, night: boolean, s: number): Scene {
   // Resting creatures, then bees by the biggest plant, then butterflies in the sky band.
   const creatures: SceneThing[] = []
   for (const c of M.CREATURES) {
-    if (!m.features.includes(c.topic) || (c.night && !night)) continue
+    if (!m.features.includes(c.course) || (c.night && !night)) continue
     if (c.id === 'bee') {
       const cand: [number, number][] = []
       for (const q of [...plants].sort((a, b) => b.p.steps - a.p.steps)) cand.push([q.x, q.y - Math.min(110, q.h * 0.55)], [q.x, q.y - q.h + 26], [q.x + q.w * 0.45, q.y - q.h * 0.7])
@@ -149,11 +149,11 @@ export function describeScene(m: M.GardenModel, sc: Scene, time: A.TimeOfDay, ma
   const beds = M.openBeds(m).length
   return [
     `${m.name}, ${M.TIME_WORDS[time]}, ${M.WEATHER_WORDS[m.weather].name.toLowerCase()} month${m.weather === 'rain' ? ' (rain is watering the garden)' : ''}.`,
-    plants.length ? `${plural(plants.length, 'kind')} of plant: ${plants.join('; ')}.` : 'Nothing planted yet: an empty bed waiting for the first milestone.',
-    `${plural(beds, 'garden bed')} open${beds < 4 ? `; the next opens at Level ${M.BEDS[beds].level}` : ''}.`,
+    plants.length ? `${plural(plants.length, 'kind')} of plant: ${plants.join('; ')}.` : 'Nothing planted yet: an empty bed waiting for the first investment.',
+    `${plural(beds, 'garden bed')} open${beds < 4 ? `; the next opens at Milestone ${M.BEDS[beds].level}` : ''}.`,
     creatures.length ? `Creatures: ${creatures.join(', ')}.` : '',
     decor.length ? `Decorations: ${decor.join(', ')}.` : '',
-    m.pending ? `Seed jar full: Level ${m.level + 1} reached, waiting for ${m.parent} to approve.` : `Seed jar: ${m.credits} of ${m.z} seeds to Level ${m.level + 1}.`,
+    m.pending ? `Seed jar full: Milestone ${m.level + 1} reached, waiting for ${m.parent} to approve.` : `Seed jar: ${m.credits} of ${m.z} credits to Milestone ${m.level + 1}.`,
     m.waiting.length ? `Seedling tray: ${m.waiting.map((w) => `${w.title} ${money(w.amount)}, ${marketOpen ? 'planting now' : `ready to plant when the market opens ${arrives(w.opensAt)}`}`).join('; ')}.` : '',
     m.notes.length ? `A wooden sign with a note from ${m.parent}.` : '',
   ].filter(Boolean).join(' ')

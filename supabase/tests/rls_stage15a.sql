@@ -1,7 +1,9 @@
 -- Stage 15a checks (migrations 062 and 063): jobs, steady-plan dates, fund quotes, teen login limits,
 -- settings in the audit log, app errors, test clean-up, and the access tests that were missing.
--- Made-up families only (supabase/tests/fixtures/families.sql); everything is rolled back.
-
+-- Made-up families only (supabase/tests/fixtures/families.sql).
+-- Never run this file by itself: it has no begin and no rollback, and would leave made-up families behind.
+-- scripts/test-db.sh adds them on a local database, scripts/golive/wrap-tests.mjs for the live one.
+do $$ begin if coalesce(current_setting('teen.wrapped', true), '') <> 'yes' then raise exception 'Run this through scripts/test-db.sh or scripts/golive/wrap-tests.mjs. By itself it would leave made-up families behind.'; end if; end $$;
 create or replace function pg_temp.res(ok boolean, what text) returns text language sql as $$
   select case when ok then 'PASS' else 'FAIL' end || ' | ' || what
 $$;

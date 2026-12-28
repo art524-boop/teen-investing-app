@@ -12,5 +12,10 @@ export const withAppName = (text: string) => text.replaceAll('{{app_name}}', APP
 export const LICENSED: boolean = __LICENSED__
 export const EXAMPLE_LINE = 'Example prices. No real money moves yet.'
 const MONEY = /^\/(parent(\/(invest|open|activity|statements|documents|teen-view|account\/(investing|own-name|close))(\/.*)?)?|teen\/(money(\/.*)?|me\/(own-name|levels)))$/
+/** How soon a person answers. One person reads every message until a licensed company is behind the app, so
+ *  the promise is one that a single person can keep. */
+export const ANSWERS = LICENSED
+  ? { help: 'We answer within 2 working days. Urgent messages come first.', short: 'We answer within 2 working days', complaint: 'We’ll confirm we have it within 1 working day and answer within 30 days.' }
+  : { help: 'We read every message and aim to answer within 5 working days. Urgent messages come first.', short: 'We aim to answer within 5 working days', complaint: 'We answer within 30 days.' }
 /** Does this address show money? Its screen carries the line. */
 export const showsMoney = (path: string) => !LICENSED && MONEY.test(path)

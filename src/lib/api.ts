@@ -1,3 +1,4 @@
+import { farOff } from './dates'
 import { SUPABASE_KEY, askPin, functionUrl, supabase } from './supabase'
 import { OFFLINE_WORDS, offline } from './net'
 import { reportError } from './errors'
@@ -79,10 +80,12 @@ export function errorText(e: unknown): string {
 /** Older server messages say "wallet"; the app calls it the cash account. */
 const words = (m: string) => m.replace(/\bThe wallet\b/g, 'The cash account').replace(/\bthe wallet\b/g, 'the cash account')
 
-export const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleString('en-AU', {
-    timeZone: 'Australia/Sydney', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+export const fmtDate = (iso: string) => {
+  const d = new Date(iso)
+  return d.toLocaleString('en-AU', {
+    timeZone: 'Australia/Sydney', weekday: 'short', day: 'numeric', month: 'short', ...(farOff(d) && { year: 'numeric' }), hour: 'numeric', minute: '2-digit',
   })
+}
 
 export const fmtTime = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-AU', { timeZone: 'Australia/Sydney', hour: 'numeric', minute: '2-digit' })

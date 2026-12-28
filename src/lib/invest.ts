@@ -1,5 +1,7 @@
 // Stage 4 helpers: types, money formatting, the market countdown and v6's milestone accounting.
 
+import { farOff } from './dates.ts'
+
 export interface Etf {
   code: string
   name: string
@@ -13,7 +15,7 @@ export interface Etf {
   former_code?: string | null
   documents_version?: number
 }
-export interface EtfCategory { code: string; title: string; purpose: string; moves: string; sort_order: number }
+export interface EtfCategory { code: string; title: string; purpose: string; moves: string; risks?: string[]; sort_order: number }
 export interface PricePoint { date: string; price: number }
 /** One ETF's latest price (etf_quotes): the same price and date everywhere in the app. */
 export interface Quote { etf_code: string; date: string; price: number; m1Pct: number | null; y1Pct: number | null; spark: number[]; sparkY1?: number[]; firstDate?: string | null }
@@ -137,13 +139,18 @@ export function parseAmount(s: string): number {
 }
 
 const SYD_DAY_TIME = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short', hour: 'numeric', minute: '2-digit' })
-const SYD_DATE = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short', day: 'numeric', month: 'short' })
-const SYD_DATE_TIME = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+/** The same format with and without the year: the year shows on an old date in another year (farOff). */
+const withYear = (o: Intl.DateTimeFormatOptions) => {
+  const [near, far] = [{}, { year: 'numeric' as const }].map((y) => new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', ...o, ...y }))
+  return (d: Date) => (farOff(d) ? far : near).format(d).replace(',', '')
+}
+const SYD_DATE = withYear({ weekday: 'short', day: 'numeric', month: 'short' })
+const SYD_DATE_TIME = withYear({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 /** "Mon 10:00 am" in Sydney time */
 export const sydDayTime = (ms: number) => SYD_DAY_TIME.format(new Date(ms)).replace(',', '')
-/** "Tue 2 Dec" for a plain date (yyyy-mm-dd) */
-export const sydDate = (d: string) => SYD_DATE.format(new Date(`${d}T12:00:00+10:00`)).replace(',', '')
-export const sydWhen = (iso: string) => SYD_DATE_TIME.format(new Date(iso)).replace(',', '')
+/** "Tue 2 Dec" for a plain date (yyyy-mm-dd), "Tue 2 Dec 2025" when that is long ago */
+export const sydDate = (d: string) => SYD_DATE(new Date(`${d}T12:00:00+10:00`))
+export const sydWhen = (iso: string) => SYD_DATE_TIME(new Date(iso))
 const LONG_DATE = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'long', year: 'numeric' })
 /** "19 December 2026" for a plain date (yyyy-mm-dd) or a timestamp */
 export const longDate = (d: string) => LONG_DATE.format(new Date(d.length === 10 ? `${d}T12:00:00+10:00` : d))

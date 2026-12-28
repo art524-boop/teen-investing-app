@@ -6,13 +6,14 @@ import { bought, milestoneMoneyWord, money } from '../lib/invest'
 import { FLORA } from '../lib/garden'
 import { useGarden } from '../lib/gardenData'
 import { BADGES, plural, teenLevel } from '../lib/stats'
+import { isScenario, lessonTitle } from '../courses/index'
 import { RewardOverlay, useUi, type Reward } from './rd'
 
 /**
  * Stage 10 rewards. Each event is celebrated once per phone (remembered in localStorage) and only
  * if it happened in the last 3 days; the first time a phone opens the app, what's already there is
  * marked as seen quietly. Teens get the reward overlay (built from real data: the actual task, fund,
- * plant, perk and next topic). Three or more small rewards at once are combined into one; milestones
+ * plant and perk). Three or more small rewards at once are combined into one; milestones
  * and new plants always show on their own. Parents get a short toast. The overlay fades instead of
  * moving with reduced motion, vibrates where supported and is read out by screen readers (UiProvider).
  */
@@ -74,26 +75,24 @@ export function Celebrations() {
         '')
     }
     for (const p of fam.progress) {
-      if (!p.passed_at) continue
-      const m = fam.modules.find((x) => x.id === p.module_id)
-      const c = p.credit_status === 'given' ? (p.credits ?? m?.credits ?? 3) : 0
-      add(`mod:${p.teen_id}:${p.module_id}`, p.passed_at, { kind: 'module', title: 'Lesson passed!', sub: `${m?.title ?? 'Lesson'} · ${p.best_score}/10${c ? ` · +${c} credits` : ''}`, credits: c, ...(c ? ring(p.teen_id, c) : {}) },
-        `${name(p.teen_id)} passed ${m?.title ?? 'a lesson'}`)
-      // Module credits approved later by the parent: their own small reward.
+      if (!p.passed_at || isScenario(p.module_id)) continue
+      const title = lessonTitle(p.module_id)
+      const c = p.credit_status === 'given' ? (p.credits ?? 0) : 0
+      add(`mod:${p.teen_id}:${p.module_id}`, p.passed_at, { kind: 'module', title: 'Lesson passed!', sub: `${title}${c ? ` · +${c} credits` : ''}`, credits: c, ...(c ? ring(p.teen_id, c) : {}) },
+        `${name(p.teen_id)} passed ${title}`)
+      // Lesson credits approved later by the parent: their own small reward.
       if (p.credit_status === 'given' && p.credit_decided_at && p.credit_decided_at !== p.passed_at) {
-        add(`modc:${p.teen_id}:${p.module_id}`, p.credit_decided_at, { kind: 'credits', title: `+${c} credits`, sub: `${m?.title ?? 'Lesson'} · approved by ${fam.parentName}`, credits: c, ...ring(p.teen_id, c) },
+        add(`modc:${p.teen_id}:${p.module_id}`, p.credit_decided_at, { kind: 'credits', title: `+${c} credits`, sub: `${title} · approved by ${fam.parentName}`, credits: c, ...ring(p.teen_id, c) },
           '')
       }
     }
     for (const ms of inv.milestones) {
-      add(`mile:${ms.id}`, ms.reached_at, { kind: 'milestone', title: `Level ${ms.level} reached!`, sub: `${fam.parentName} will approve it, then ${money(Number(ms.amount))} from the cash account is invested.` },
-        `${name(ms.teen_id)} reached Level ${ms.level}`, true)
+      add(`mile:${ms.id}`, ms.reached_at, { kind: 'milestone', title: `Milestone ${ms.level} reached!`, sub: `${fam.parentName} will approve it, then ${money(Number(ms.amount))} from the cash account is invested.` },
+        `${name(ms.teen_id)} reached Milestone ${ms.level}`, true)
       if (ms.approved_at) {
-        const topic = fam.topics.find((t) => t.unlock_level === ms.level)
         const lines = [`${money(Number(ms.amount))} ${milestoneMoneyWord(ms, inv.orders)}`]
         if (ms.perk) lines.push(`Perk: ${ms.perk}`)
-        if (topic) lines.push(`New topic: ${topic.title}`)
-        add(`mileok:${ms.id}`, ms.approved_at, { kind: 'milestone', title: `Level ${ms.level} approved!`, sub: `${fam.parentName} approved your milestone.`, lines },
+        add(`mileok:${ms.id}`, ms.approved_at, { kind: 'milestone', title: `Milestone ${ms.level} approved!`, sub: `${fam.parentName} approved your milestone.`, lines },
           '', true)
       }
     }
@@ -124,7 +123,7 @@ export function Celebrations() {
       if (when) add(`badge:${b.key}`, `${when.slice(0, 10)}T12:00:00+10:00`, { kind: 'badge', badge: b.pic, title: `Badge: ${b.name}`, sub: `${b.how}: done!` }, '')
     }
     return out.sort((a, b) => a.at - b.at)
-  }, [fam.loading, inv.loading, fam.submissions, fam.shoutouts, fam.tasks, fam.progress, fam.modules, fam.topics, fam.balances, fam.parentName, inv.milestones, inv.orders, inv.etfs, inv.plans, badges]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fam.loading, inv.loading, fam.submissions, fam.shoutouts, fam.tasks, fam.progress, fam.balances, fam.parentName, inv.milestones, inv.orders, inv.etfs, inv.plans, badges]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const key = seenKey(session?.user.id ?? '')
   const [, setTick] = useState(0)

@@ -2,7 +2,7 @@
 // hills, lawn, beds, plants, creatures, decorations) where every real action shows up: credits drop
 // seeds into the jar, a full jar waits for the parent, approval plants the milestone, waiting orders
 // sit in the seedling tray and are planted when they fill, steady-plan days bring the watering can,
-// and finished topics bring decorations and creatures.
+// and topics learned bring decorations and creatures.
 //
 // Layout: the host says how much room its floating controls take on each side (`insets`). The
 // scene is scaled so every tappable thing sits between them, and the ground is drawn as wide as the
@@ -13,6 +13,7 @@
 // when the screen is hidden or the garden is off screen; reduced motion shows a still scene.
 // Every tappable thing is a real <button> whose tap pad sits above all the artwork (scene.ts keeps
 // pads apart), so nothing can ever cover something you can tap.
+import { COURSES } from '../courses/index'
 import { ExampleLine } from '../components/ExampleLine'
 import { Link } from '../lib/router'
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -58,6 +59,8 @@ export interface GardenProps {
   onRename?: (name: string) => void
   onReact?: (noteId: string, emoji: string) => void
   onFund?: (code: string) => void
+  /** Why a parent chose the funds in a plant, when they've said. */
+  why?: (codes: string[]) => ReactNode
   onLesson?: (id: string) => void
   /** Per-render ids so two gardens on one page don't share gradient ids. */
   idPrefix?: string
@@ -167,7 +170,7 @@ const Svg = ({ svg, w, h, vb, className, style }: { svg: string; w: number; h: n
 /* ------------------------------------------------------------------ events (what changed since the last data) */
 type Ev =
   | { t: 'credits'; n: number } | { t: 'lesson' } | { t: 'full' } | { t: 'approve'; cats: A.Cat[]; bed: boolean }
-  | { t: 'fill'; w: M.GWaiting; grew: boolean } | { t: 'water' } | { t: 'topic'; topic: number } | { t: 'note' }
+  | { t: 'fill'; w: M.GWaiting; grew: boolean } | { t: 'water' } | { t: 'course'; course: number } | { t: 'note' }
 
 /** `early`: plants that grew (in the last two minutes) while the level stayed the same and no order
  *  filled. The garden's plants and its level come from two answers; when the plants land first, the
@@ -188,7 +191,7 @@ function diff(a: M.GardenModel, b: M.GardenModel, early: Map<A.Cat, number> = ne
     for (const c of grown) if (!filled.has(c)) early.set(c, Date.now())
   }
   if (b.steadyTick > a.steadyTick) ev.push({ t: 'water' })
-  for (const t of b.features) if (!a.features.includes(t)) ev.push({ t: 'topic', topic: t })
+  for (const t of b.features) if (!a.features.includes(t)) ev.push({ t: 'course', course: t })
   if (b.notes.length > a.notes.length) ev.push({ t: 'note' })
   return ev
 }
@@ -483,7 +486,7 @@ export function LiveGarden(props: GardenProps) {
     const sounds2 = propsRef.current.sounds
     if (e.k === 'task') {
       // A finch carries a seed into the jar.
-      const line = n > 1 ? `${n} tasks and shout-outs approved — a finch brought your seeds` : `${e.title === 'Shout-out' ? 'Shout-out' : `“${e.title}”`} approved — a finch brought a seed to your jar`
+      const line = n > 1 ? `${n} tasks and shout-outs approved. A finch brought your seeds` : `${e.title === 'Shout-out' ? 'Shout-out' : `“${e.title}”`} approved. A finch brought a seed to your jar`
       const j = jarPx(), fw = 34 * k * 1.9, fh = 24 * k * 1.9
       if (reduced) { void still(A.REACT_SVG.finch.svg, A.REACT_SVG.finch.vb, j.x + 30, j.y - 40, fw, fh); flash(line); await sleep(1200); return }
       const sx = W2 + fw, sy = clamp(j.y - 230, 90, j.y - 60)
@@ -509,7 +512,7 @@ export function LiveGarden(props: GardenProps) {
     }
     if (e.k === 'module') {
       // An owl lands on the fence nearby, looks around, blinks and flies off.
-      const line = n > 1 ? `${n} lessons passed — an owl came to see` : `Lesson passed: ${e.title} — an owl came to see`
+      const line = n > 1 ? `${n} lessons passed. An owl came to see` : `Lesson passed: ${e.title}. An owl came to see`
       const v = view(), x = clamp(v.c - 60, v.l + 40, v.r - 40), at = toPx(x, M.FENCE_Y - 28)
       const ow = 40 * k * 1.25, oh = 44 * k * 1.25, y = at.y - oh / 2 + 4
       if (reduced) { void still(A.REACT_SVG.owl.svg, A.REACT_SVG.owl.vb, at.x, y, ow, oh); flash(line); await sleep(1200); return }
@@ -534,7 +537,7 @@ export function LiveGarden(props: GardenProps) {
       // visitor flies in.
       const lv = e.level ?? d.level
       const vis = visitorForLevel(lv)
-      const line = `Level ${lv} approved — the kookaburra is laughing${vis ? `. A ${vis.name.toLowerCase()} came to stay!` : '!'}`
+      const line = `Milestone ${lv} approved. The kookaburra is laughing${vis ? `. A ${vis.name.toLowerCase()} came to stay!` : '!'}`
       const v = view(), kw = 48 * k * 1.2, kh = 50 * k * 1.2
       const at = toPx(clamp(v.c + 70, v.l + 40, v.r - 40), M.FENCE_Y - 28), y = at.y - kh / 2 + 4
       // Keep the bird and its "ha ha" (which drift up and to the right) clear of the seedling
@@ -672,7 +675,7 @@ export function LiveGarden(props: GardenProps) {
           // Stage 13: the owl comes to see (its line says the lesson was passed).
           const owl = reacts.current.find((x) => x.k === 'module')
           if (owl) { const g = take(owl); await playReaction(g[0], g.length) } else {
-            flash('Lesson passed — 3 seeds for your jar')
+            flash('Lesson passed. More credits for your jar')
             if (sounds) chime(880)
             await sleep(500)
           }
@@ -691,10 +694,10 @@ export function LiveGarden(props: GardenProps) {
           if (sounds) for (let i = 0; i < n; i++) setTimeout(() => chime(700 + i * 40, 0.12), 560 + i * 90)
           await Promise.all(drops)
           setDisp((x) => ({ ...x, credits: target.credits }))
-          setSay(`${plural(e.n, 'seed')} in the jar: ${target.credits} of ${target.z} to Level ${target.level + 1}.`)
+          setSay(`${plural(e.n, 'credit')} in the jar: ${target.credits} of ${target.z} to Milestone ${target.level + 1}.`)
         } else if (e.t === 'full') {
           setDisp((x) => ({ ...x, credits: target.credits, pending: true }))
-          flash(`Level ${target.level + 1} reached — waiting for ${target.parent}`)
+          flash(`Milestone ${target.level + 1} reached. Waiting for ${target.parent}`)
           if (sounds) chime(990, 0.5)
           await sleep(900)
         } else if (e.t === 'approve') {
@@ -725,8 +728,8 @@ export function LiveGarden(props: GardenProps) {
           const lead = e.cats.find((c) => !d.plants.some((p) => p.category === c)) ?? e.cats[0]
           const lp = lead ? plantAt(target, lead) : null
           if (lead && lp) spotlight(lp, spotLine(lead, !d.plants.some((p) => p.category === lead)))
-          setToast(`Level ${target.level}!${names ? '' : ` ${APPROVED_WAITING}.`}${e.bed ? ' A new garden bed opened.' : ''}`)
-          setSay(`Level ${target.level}! ${names ? `Your milestone was planted in ${names}` : APPROVED_WAITING}.${e.bed ? ' A new garden bed opened.' : ''}`)
+          setToast(`Milestone ${target.level}!${names ? '' : ` ${APPROVED_WAITING}.`}${e.bed ? ' A new garden bed opened.' : ''}`)
+          setSay(`Milestone ${target.level}! ${names ? `Your milestone was planted in ${names}` : APPROVED_WAITING}.${e.bed ? ' A new garden bed opened.' : ''}`)
           await sleep(2200)
         } else if (e.t === 'fill') {
           const p = plantAt({ ...d, plants: target.plants, level: target.level }, e.w.category)
@@ -747,11 +750,11 @@ export function LiveGarden(props: GardenProps) {
           if (!reacting) mark(setGrow, [e.w.category])
           if (p && !reacting) { const q = toPx(p.x, p.top); sparkle(q.x, q.y); spotlight(p, spotLine(e.w.category, !d.plants.some((q2) => q2.category === e.w.category))) }
           if (sounds) chime(784, 0.35)
-          setSay(after ? `${e.w.title} arrived — your ${A.SPECIES[e.w.category].name.toLowerCase()} is ${STAGE_IS[M.visualStage(after)]} now` : `${e.w.title} was planted`)
+          setSay(after ? `${e.w.title} arrived. Your ${A.SPECIES[e.w.category].name.toLowerCase()} is ${STAGE_IS[M.visualStage(after)]} now` : `${e.w.title} was planted`)
           await sleep(2000)
         } else if (e.t === 'water') {
           const cats = target.steady.filter((c) => target.plants.some((p) => p.category === c))
-          flash(`Steady plan day: ${money(target.steadyAmount)} added — watering ${cats.map((c) => target.plants.find((p) => p.category === c)!.title).join(' and ')}`)
+          flash(`Steady plan day: ${money(target.steadyAmount)} added. Watering ${cats.map((c) => target.plants.find((p) => p.category === c)!.title).join(' and ')}`)
           for (const c of cats) {
             const p = plantAt(target, c)
             if (!p) continue
@@ -766,22 +769,22 @@ export function LiveGarden(props: GardenProps) {
             mark(setGrow, [c], 900)
           }
           setDisp((x) => ({ ...x, steadyTick: target.steadyTick }))
-        } else if (e.t === 'topic') {
+        } else if (e.t === 'course') {
           const decor = M.DECOR.find((x) => x.has(target) && !x.has(d) )
-          const cr = M.CREATURES.find((c) => c.topic === e.topic)
-          setDisp((x) => ({ ...x, features: [...new Set([...x.features, e.topic])] }))
+          const cr = M.CREATURES.find((c) => c.course === e.course)
+          setDisp((x) => ({ ...x, features: [...new Set([...x.features, e.course])] }))
           const keys = [cr ? `cr-${cr.id}` : '', decor ? `de-${decor.id}` : ''].filter(Boolean)
           mark(setEntering, keys, 2200)
           const spot = decor ? M.decorPlaces(target).find((x) => x.d.id === decor.id)?.spot : null
           if (spot) { await panTo(spot.x); const q = toPx(spot.x, spot.y - 20); setTimeout(() => sparkle(q.x, q.y), 350) }
           if (sounds) { chime(700); setTimeout(() => chime(940, 0.4), 160) }
-          flash(`Topic finished: ${M.TOPIC_NAMES[e.topic]}${decor ? ` — a ${decor.name.toLowerCase()} appeared` : ''}${cr ? `${decor ? ' and' : ' —'} ${cr.night ? 'a possum visits at night' : `a ${cr.name.toLowerCase()} moved in`}` : ''}.`)
+          flash(`You learned ${COURSES[e.course - 1].title}${decor ? `. A ${decor.name.toLowerCase()} appeared` : ''}${cr ? `${decor ? ' and' : ','} ${cr.night ? 'a possum visits at night' : `a ${cr.name.toLowerCase()} moved in`}` : ''}.`)
           await sleep(1600)
         } else if (e.t === 'note') {
           setDisp((x) => ({ ...x, notes: target.notes }))
           mark(setEntering, ['note'], 1800)
           await panTo(M.NOTE_AT[0])
-          flash(`New note from ${target.parent} — tap the wooden sign`)
+          flash(`New note from ${target.parent}. Tap the wooden sign`)
           await sleep(900)
         }
       }
@@ -802,18 +805,18 @@ export function LiveGarden(props: GardenProps) {
       setDisp(model)
       const keys: string[] = []
       for (const e of evs) {
-        if (e.t === 'topic') { const cr = M.CREATURES.find((c) => c.topic === e.topic); if (cr) keys.push(`cr-${cr.id}`); M.DECOR.filter((x) => x.has(model) && !x.has(prev)).forEach((x) => keys.push(`de-${x.id}`)) }
+        if (e.t === 'course') { const cr = M.CREATURES.find((c) => c.course === e.course); if (cr) keys.push(`cr-${cr.id}`); M.DECOR.filter((x) => x.has(model) && !x.has(prev)).forEach((x) => keys.push(`de-${x.id}`)) }
         if (e.t === 'note') keys.push('note')
         if (e.t === 'approve') { keys.push(...e.cats.map((c) => `pl-${c}`)); if (e.bed) keys.push(`bed-${M.openBeds(model).slice(-1)[0].id}`) }
         if (e.t === 'fill') keys.push(`pl-${e.w.category}`)
       }
       mark(setEntering, keys, 900)
       const e = evs[evs.length - 1]
-      flash(e.t === 'credits' ? `${plural(e.n, 'seed')} in the jar: ${model.credits} of ${model.z} to Level ${model.level + 1}.`
-        : e.t === 'full' ? `Level ${model.level + 1} reached — waiting for ${model.parent}`
-        : e.t === 'approve' ? `Level ${model.level}! ${e.cats[0] ? spotLine(e.cats[0], !prev.plants.some((p) => p.category === e.cats[0])) : `${APPROVED_WAITING}.`}` : e.t === 'fill' ? `${e.w.title} arrived. ${spotLine(e.w.category, !prev.plants.some((p) => p.category === e.w.category))}`
-        : e.t === 'water' ? `Steady plan day: ${money(model.steadyAmount)} added.` : e.t === 'topic' ? `Topic finished: ${M.TOPIC_NAMES[e.topic]}.`
-        : e.t === 'lesson' ? 'Lesson passed — 3 seeds for your jar' : `New note from ${model.parent}`)
+      flash(e.t === 'credits' ? `${plural(e.n, 'credit')} in the jar: ${model.credits} of ${model.z} to Milestone ${model.level + 1}.`
+        : e.t === 'full' ? `Milestone ${model.level + 1} reached. Waiting for ${model.parent}`
+        : e.t === 'approve' ? `Milestone ${model.level}! ${e.cats[0] ? spotLine(e.cats[0], !prev.plants.some((p) => p.category === e.cats[0])) : `${APPROVED_WAITING}.`}` : e.t === 'fill' ? `${e.w.title} arrived. ${spotLine(e.w.category, !prev.plants.some((p) => p.category === e.w.category))}`
+        : e.t === 'water' ? `Steady plan day: ${money(model.steadyAmount)} added.` : e.t === 'course' ? `You learned ${COURSES[e.course - 1].title}.`
+        : e.t === 'lesson' ? 'Lesson passed. More credits for your jar' : `New note from ${model.parent}`)
       return
     }
     // Keep what the animation will reveal; everything else (weather, name, layout) changes now.
@@ -948,7 +951,7 @@ export function LiveGarden(props: GardenProps) {
   const decorEls = scene.decor.map(({ d, spot }) => {
     const art = A.DECOR_SVG[d.id]
     return item(`de-${d.id}`, spot.x, spot.y, art.w, art.h, <Svg svg={art.svg} w={art.w} h={art.h} vb={`${-art.w / 2} ${-art.h + 4} ${art.w} ${art.h}`} />,
-      arranging ? `${d.name}, ${spot.name}. ${picked === d.id ? 'Selected — now choose a spot' : 'Select to move'}` : `${d.name}. What unlocked it`,
+      arranging ? `${d.name}, ${spot.name}. ${picked === d.id ? 'Selected. Now choose a spot' : 'Select to move'}` : `${d.name}. What unlocked it`,
       () => (arranging ? setPicked(picked === d.id ? null : d.id) : open({ k: 'decor', id: d.id })), undefined, `${arranging ? 'movable' : ''} ${picked === d.id ? 'picked' : ''}`)
   })
   const spotEls = arranging && picked ? M.SPOTS.filter((sp) => sp.size === M.DECOR.find((x) => x.id === picked)!.size).map((sp) => {
@@ -1031,7 +1034,7 @@ export function LiveGarden(props: GardenProps) {
     )
   })
   const lockEls = scene.locks.map(({ b }) => item(`lock-${b.id}`, b.x, b.y - 4, 46, 46, <Svg svg={A.LOCK_POST_SVG} w={46} h={46} vb="-23 -46 46 48" />,
-    `Garden bed: opens at Level ${b.level}`, () => open({ k: 'bed', level: b.level })))
+    `Garden bed: opens at Milestone ${b.level}`, () => open({ k: 'bed', level: b.level })))
   const extraEls: ReactNode[] = []
   if (scene.stones) extraEls.push(item('ex-stones', STONES_PAD[0], STONES_PAD[1], 40, 24, null, 'Stepping stones. What unlocked them', () => open({ k: 'extra', id: 'stones' }), 5, 'ghost'))
   if (scene.lights) extraEls.push(item('ex-lights', LIGHTS_PAD[0], LIGHTS_PAD[1], 40, 24, null, 'Fairy lights. What unlocked them', () => open({ k: 'extra', id: 'lights' }), 6, 'ghost'))
@@ -1048,9 +1051,9 @@ export function LiveGarden(props: GardenProps) {
 
   const jar = !arranging && (
     <button ref={jarRef} type="button" className={`gl-jar ${m.pending ? 'full' : ''} ${jarTip ? 'tip' : ''} ${paused ? 'paused' : ''}`} onClick={() => open({ k: 'jar' })} id={`${pre}-jar`}
-      aria-label={m.pending ? `Level ${m.level + 1} reached waiting for ${m.parent}. Your seed jar is full` : `${m.credits} of ${m.z} to Level ${m.level + 1}. Your seed jar`}>
+      aria-label={m.pending ? `Milestone ${m.level + 1} reached waiting for ${m.parent}. Your seed jar is full` : `${m.credits} of ${m.z} to Milestone ${m.level + 1}. Your seed jar`}>
       <span className="jar-art"><Svg svg={A.jarSVG(m.pending ? 1 : pctNext, m.pending)} w={70} h={95} vb="0 0 70 95" /></span>
-      <span className="jar-lbl" aria-hidden="true">{m.pending ? <><b>Level {m.level + 1} reached</b>{' '}<span>waiting for {m.parent}</span></> : <><b>{m.credits} of {m.z}</b>{' '}<span>to Level {m.level + 1}</span></>}</span>
+      <span className="jar-lbl" aria-hidden="true">{m.pending ? <><b>Milestone {m.level + 1} reached</b>{' '}<span>waiting for {m.parent}</span></> : <><b>{m.credits} of {m.z}</b>{' '}<span>to Milestone {m.level + 1}</span></>}</span>
     </button>
   )
 
@@ -1091,7 +1094,7 @@ export function LiveGarden(props: GardenProps) {
         {readOnly
           ? <div className="gl-lbl gate" data-x={M.GATE[0]} data-y={GATE_LABEL_Y} role="img" aria-label={`Garden sign: ${m.name}${goalSay}`}><span>{m.name}{goalLine}</span></div>
           : <button type="button" className="gl-lbl gate" data-x={M.GATE[0]} data-y={GATE_LABEL_Y} onClick={() => open({ k: 'name' })} aria-label={`Garden sign: ${m.name}${goalSay}. Change your sign`}><span>{m.name}{goalLine}</span></button>}
-        {scene.locks.map(({ b }) => <div key={b.id} className="gl-lbl lock" data-x={b.x} data-y={b.y - 30} aria-hidden="true"><svg width="11" height="12" viewBox="0 0 11 12"><path d="M3 5V3.4a2.5 2.5 0 0 1 5 0V5" fill="none" stroke="currentColor" strokeWidth="1.6" /><rect x="1.2" y="5" width="8.6" height="6.4" rx="1.4" fill="currentColor" /></svg> New bed at Level {b.level}</div>)}
+        {scene.locks.map(({ b }) => <div key={b.id} className="gl-lbl lock" data-x={b.x} data-y={b.y - 30} aria-hidden="true"><svg width="11" height="12" viewBox="0 0 11 12"><path d="M3 5V3.4a2.5 2.5 0 0 1 5 0V5" fill="none" stroke="currentColor" strokeWidth="1.6" /><rect x="1.2" y="5" width="8.6" height="6.4" rx="1.4" fill="currentColor" /></svg> New bed at Milestone {b.level}</div>)}
         {m.waiting.length > 0 && (
           <div className="gl-tag" data-x={M.TRAY[0]} data-y={M.TRAY[1] - 68} data-lean="0.6" aria-hidden="true">
             <b>{m.waiting.length === 1 ? m.waiting[0].title : `${m.waiting.length} orders`}</b>
@@ -1131,7 +1134,8 @@ export function LiveGarden(props: GardenProps) {
                 <p className="small muted" style={{ margin: '6px 0 0' }}>{M.growText(plantSel, now)}</p>
               </div>
             </div>
-            <p className="small muted">Plants grow with deposits and time held — never with price, so your garden never shrinks.</p>
+            <p className="small muted">Plants grow with deposits and time held, never with price, so your garden never shrinks.</p>
+            {props.why?.(plantSel.etfs)}
             {plantSel.held === false && <p className="note info" id="plant-not-held">This fund isn’t held any more. The plant stays, with everything it grew.</p>}
             <ExampleLine />
             <ul className="rows ps-rows">
@@ -1145,7 +1149,7 @@ export function LiveGarden(props: GardenProps) {
               {plantSel.fed.length > 12 && <p className="small muted" style={{ margin: '6px 0 0' }}>and {plural(plantSel.fed.length - 12, 'earlier deposit')}. Every order is in Money.</p>}
               {plantSel.sold && <p className="small muted" id="plant-sold" style={{ margin: '6px 0 0' }}>{money(plantSel.sold)} of this fund was sold later, so less is held now. The plant keeps its size.</p>}</>}
             <div className="ps-actions">
-              {plantSel.lesson && <button type="button" className="b wide" onClick={() => { setSheet(null); props.onLesson?.(plantSel.lesson!.id) }}>Learn about this fund</button>}
+              {plantSel.lesson && props.onLesson && <button type="button" className="b wide" onClick={() => { setSheet(null); props.onLesson!(plantSel.lesson!.id) }}>Learn about this fund</button>}
               {plantSel.etfs[0] && <button type="button" className="b pri wide" onClick={() => { setSheet(null); props.onFund?.(plantSel.etfs[0]) }}>See fund</button>}
             </div>
             <p className="hint">{plantSel.fund ?? plantSel.etfs.join(', ')}: general information, not advice.</p>
@@ -1160,31 +1164,31 @@ export function LiveGarden(props: GardenProps) {
           const name = animalName(sheet.id)
           return <>
             <div className="cr-say"><span className="cr-art"><Svg svg={art.svg} w={art.w} h={art.h} vb={`${-art.w / 2} ${-art.h + 4} ${art.w} ${art.h}`} /></span><p className="bubble" aria-live="polite"><span className="sr-only">{`The ${name.toLowerCase().replace(/^bees$/, 'bee')} says: `}</span>{sheet.fact}</p></div>
-            <p className="small muted">{vis ? `Arrived at Level ${vis.level} — earned with your milestone.` : sheet.id === 'butterfly' ? `Butterflies visit sunny gardens with more kinds of plant — you have ${plural(m.plants.length, 'kind')}.` : cr ? `Arrived when you finished ${M.TOPIC_NAMES[cr.topic]}.${cr.id === 'possum' ? ' Possums only come out at night.' : ''}` : ''}</p>
+            <p className="small muted">{vis ? `Arrived at Milestone ${vis.level}, earned with your milestone.` : sheet.id === 'butterfly' ? `Butterflies visit sunny gardens with more kinds of plant. You have ${plural(m.plants.length, 'kind')}.` : cr ? `Arrived when you learned ${COURSES[cr.course - 1].title}.${cr.id === 'possum' ? ' Possums only come out at night.' : ''}` : ''}</p>
             <p className="hint">Tap any animal for another money fact. General information, not advice.</p>
           </>
         })()}
       </GSheet>
       <GSheet open={sheet?.k === 'decor' || sheet?.k === 'extra'} title={sheet?.k === 'decor' ? M.DECOR.find((d) => d.id === sheet.id)!.name : sheet?.k === 'extra' ? M.EXTRAS[sheet.id].name : ''} onClose={() => setSheet(null)}>
         {sheet?.k === 'decor' && (() => { const d = M.DECOR.find((x) => x.id === sheet.id)!; return <>
-          <p>{d.name} — unlocked because {d.why}.</p>
-          <p className="small muted">Decorations come from learning, badges and levels. They're never bought.</p>
+          <p>{d.name}, unlocked because {d.why}.</p>
+          <p className="small muted">Decorations come from learning, badges and milestones. They're never bought.</p>
           {!readOnly && <button type="button" className="b wide" onClick={() => { setSheet(null); props.onArrange?.(true); setPicked(d.id) }}>Move it</button>}
         </> })()}
-        {sheet?.k === 'extra' && <p>{M.EXTRAS[sheet.id].name} — unlocked by {M.EXTRAS[sheet.id].why}.</p>}
+        {sheet?.k === 'extra' && <p>{M.EXTRAS[sheet.id].name}, unlocked by {M.EXTRAS[sheet.id].why}.</p>}
       </GSheet>
-      <GSheet open={sheet?.k === 'bed'} title={sheet?.k === 'bed' ? `New bed at Level ${sheet.level}` : ''} onClose={() => setSheet(null)}>
-        {sheet?.k === 'bed' && <><p>This bed opens at Level {sheet.level}, with room for more kinds of plant.</p><p className="small muted">Different kinds of plant are like different kinds of fund: when one has a quiet season, others can still grow. You're on Level {m.level}.</p></>}
+      <GSheet open={sheet?.k === 'bed'} title={sheet?.k === 'bed' ? `New bed at Milestone ${sheet.level}` : ''} onClose={() => setSheet(null)}>
+        {sheet?.k === 'bed' && <><p>This bed opens at Milestone {sheet.level}, with room for more kinds of plant.</p><p className="small muted">Different kinds of plant are like different kinds of fund: when one has a quiet season, others can still grow. {m.level ? `You've reached Milestone ${m.level}.` : 'Your first milestone is on its way.'}</p></>}
       </GSheet>
       <GSheet open={sheet?.k === 'jar'} title="Seed jar" onClose={() => setSheet(null)}>
         {sheet?.k === 'jar' && <>
           <div className="jar-big"><Svg svg={A.jarSVG(m.pending ? 1 : pctNext, m.pending)} w={70} h={95} vb="0 0 70 95" /></div>
-          <p className="center"><b>{m.pending ? `Level ${m.level + 1} reached` : `${m.credits} of ${m.z} seeds`}</b><br /><span className="muted">{m.pending ? `Waiting for ${m.parent} to approve` : `to Level ${m.level + 1}`}</span></p>
+          <p className="center"><b>{m.pending ? `Milestone ${m.level + 1} reached` : `${m.credits} of ${m.z} credits`}</b><br /><span className="muted">{m.pending ? `Waiting for ${m.parent} to approve` : `to Milestone ${m.level + 1}`}</span></p>
           <p className="small muted">Every credit you earn from tasks, shout-outs and lessons is a seed. When the jar is full, {m.parent} approves your milestone and the jar plants {money(m.z)} in your garden. 1 credit stands for $1 of the milestone amount your parent chooses.</p>
         </>}
       </GSheet>
       <GSheet open={sheet?.k === 'weather'} title={`${M.WEATHER_WORDS[m.weather].name} this month`} onClose={() => setSheet(null)}>
-        {sheet?.k === 'weather' && <><p className="muted">{m.weatherLine || M.WEATHER_WORDS[m.weather].line} The weather is set on the 1st from how markets moved in {m.monthLabel || 'the month before'}, then stays the same all month. Your plants keep growing either way — the garden never shrinks.</p>{props.weatherExtra}<p className="hint">Example market notes. General information, not advice.</p></>}
+        {sheet?.k === 'weather' && <><p className="muted">{m.weatherLine || M.WEATHER_WORDS[m.weather].line} The weather is set on the 1st from how markets moved in {m.monthLabel || 'the month before'}, then stays the same all month. Your plants keep growing either way, and the garden never shrinks.</p>{props.weatherExtra}<p className="hint">Example market notes. General information, not advice.</p></>}
       </GSheet>
       <GSheet open={sheet?.k === 'tray'} title="Seedling tray" onClose={() => setSheet(null)}>
         {sheet?.k === 'tray' && <>
@@ -1240,7 +1244,7 @@ export function NameSheet({ open, name, onClose, onSave }: { open: boolean; name
 export function DiversityCard({ m }: { m: M.GardenModel }) {
   const [open, setOpen] = useState(false)
   const n = m.plants.length
-  const line = n === 0 ? m.waiting?.length ? 'Your first plant is on its way' : 'No plants yet. Your first comes with your first investment' : n === 1 ? '1 kind of plant so far' : `${n} kinds of plant — ${n >= 4 ? 'bees love variety' : n >= 3 ? 'more variety, more visitors' : 'a good start'}`
+  const line = n === 0 ? m.waiting?.length ? 'Your first plant is on its way' : 'No plants yet. Your first comes with your first investment' : n === 1 ? '1 kind of plant so far' : `${n} kinds of plant: ${n >= 4 ? 'bees love variety' : n >= 3 ? 'more variety, more visitors' : 'a good start'}`
   return (
     <section className="card gl-div" aria-labelledby="div-h">
       <div className="row"><h2 id="div-h" className="h3" style={{ margin: 0 }}>Garden variety</h2><button type="button" className="info-btn" onClick={() => setOpen(true)} aria-label="About garden variety"><span aria-hidden="true">i</span></button></div>
@@ -1251,8 +1255,8 @@ export function DiversityCard({ m }: { m: M.GardenModel }) {
       })}{Array.from({ length: Math.max(0, 4 - n) }, (_, i) => <span key={i} className="div-p empty" />)}</div>
       <p className="small" style={{ margin: '6px 0 0' }}><b>{line}</b></p>
       <GSheet open={open} title="Why variety?" onClose={() => setOpen(false)}>
-        <p>Each kind of plant is a different kind of fund. Spreading money across different kinds means one quiet season for one kind matters less — that's called diversification.</p>
-        <p className="small muted">More kinds of plant also bring more creatures to your garden. This is general information to learn from — it never suggests a particular fund.</p>
+        <p>Each kind of plant is a different kind of fund. Spreading money across different kinds means one quiet season for one kind matters less. That's called diversification.</p>
+        <p className="small muted">More kinds of plant also bring more creatures to your garden. This is general information to learn from. It never suggests a particular fund.</p>
         <WordsToKnow terms={['diversification', 'etf', 'weather']} />
       </GSheet>
     </section>

@@ -63,8 +63,6 @@ const ParentTwoStep = screen(() => import('./pages/parent/TwoStep'))
 const ParentForgot = screen(() => import('./pages/parent/Forgot'))
 const ParentReset = screen(() => import('./pages/parent/Reset'))
 const ParentHome = screen(() => import('./pages/p/Home'))
-const ParentIntro = screen(() => import('./pages/Intro').then((m) => ({ default: m.ParentIntro })))
-const TeenIntro = screen(() => import('./pages/Intro').then((m) => ({ default: m.TeenIntro })))
 const Docs = screen(() => import('./pages/p/Account').then((m) => ({ default: m.Docs })))
 const AddTeen = screen(() => import('./pages/parent/AddTeen'))
 const AccountMenu = screen(() => import('./pages/p/Account'))
@@ -85,10 +83,13 @@ const TeenLogin = screen(() => import('./pages/teen/Login'))
 const Garden = screen(() => import('./pages/t/Garden'))
 const WhatTeenSees = screen(() => import('./pages/t/Garden').then((m) => ({ default: m.WhatTeenSees })))
 const TeenTasks = screen(() => import('./pages/t/Tasks'))
-const Learn = screen(() => import('./pages/t/Learn'))
-const Topic = screen(() => import('./pages/t/Learn').then((m) => ({ default: m.TopicScreen })))
-const ModuleCards = screen(() => import('./pages/t/Learn').then((m) => ({ default: m.ModuleCards })))
-const Quiz = screen(() => import('./pages/t/Learn').then((m) => ({ default: m.QuizScreen })))
+const Player = screen(() => import('./pages/learn/Player'))
+const TeenLearn = screen(() => import('./pages/learn/Learn'))
+const StillGotIt = screen(() => import('./pages/learn/Learn').then((m) => ({ default: m.StillGotIt })))
+const Questions = screen(() => import('./pages/learn/Learn').then((m) => ({ default: m.Questions })))
+const QuestionPage = screen(() => import('./pages/learn/Learn').then((m) => ({ default: m.QuestionPage })))
+/** Links to a lesson from an earlier version. */
+const OldLesson = screen(() => import('./pages/learn/Learn').then((m) => ({ default: m.OldLesson })))
 const Money = screen(() => import('./pages/t/Money'))
 const TeenFund = screen(() => import('./pages/t/Money').then((m) => ({ default: m.TeenFund })))
 const TeenActivity = screen(() => import('./pages/t/Money').then((m) => ({ default: m.TeenActivity })))
@@ -99,11 +100,14 @@ const MeCredits = screen(() => import('./pages/t/Me').then((m) => ({ default: m.
 const MeEdit = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeEdit })))
 const MeGardenName = screen(() => import('./pages/t/Me').then((m) => ({ default: m.MeGardenName })))
 const MeVisitors = screen(() => import('./pages/t/Visitors'))
+const ParentProgress = screen(() => import('./pages/p/Progress'))
+const GuidePage = screen(() => import('./pages/p/Guides'))
 const ParentTasks = screen(() => import('./pages/p/Tasks'))
 const AddTask = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.AddTaskFlow })))
 const TaskScreen = screen(() => import('./pages/p/Tasks').then((m) => ({ default: m.TaskScreen })))
 const FamilySettings = screen(() => import('./pages/p/Family'))
 const Invest = screen(() => import('./pages/p/Invest'))
+const Ways = screen(() => import('./pages/p/Ways'))
 const Holdings = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Holdings })))
 const Funds = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.Funds })))
 const EtfDetail = screen(() => import('./pages/p/Invest').then((m) => ({ default: m.FundPage })))
@@ -140,12 +144,6 @@ function RequireTeen({ children }: { children: ReactNode }) {
  * Signed-in areas share one live copy of the family's data. A screen that is still downloading
  * suspends inside the area (its own Suspense), so the providers and live connections stay put.
  */
-/** Stage 12: first sign-in starts the guided tour on the real screens (TourHost); the old 3-card
- *  intro is no longer shown first (the start cards tell the story). /parent/intro still works. */
-function IntroGate() {
-  return <Outlet />
-}
-
 /**
  * Each screen gets its own loading boundary (keyed by the path). Leaving a screen while its code
  * is still downloading (tap Me, then Back at once) could leave a shared boundary stuck showing
@@ -153,7 +151,7 @@ function IntroGate() {
  */
 function ScreenBoundary() {
   const { pathname } = useLocation()
-  return <Suspense key={pathname} fallback={<Spinner />}><IntroGate /></Suspense>
+  return <Suspense key={pathname} fallback={<Spinner />}><Outlet /></Suspense>
 }
 function ParentArea() {
   return <RequireParent><FamilyDataProvider><InvestProvider><PinGate><TotpGate><ScreenBoundary /><Celebrations /><Suspense fallback={null}><TourHost role="parent" /></Suspense></TotpGate></PinGate></InvestProvider></FamilyDataProvider></RequireParent>
@@ -220,14 +218,19 @@ export default function App() {
           <Route path="/parent/reset" element={<ParentReset />} />
           <Route element={<ParentArea />}>
             <Route path="/parent" element={<ParentHome />} />
-            <Route path="/parent/intro" element={<ParentIntro />} />
+            <Route path="/parent/intro" element={<Navigate to="/parent" replace />} />
             <Route path="/parent/docs" element={<Docs />} />
             <Route path="/parent/approvals" element={<Navigate to="/parent/tasks?s=approve" replace />} />
             <Route path="/parent/tasks" element={<ParentTasks />} />
             <Route path="/parent/tasks/new" element={<AddTask />} />
             <Route path="/parent/tasks/:id" element={<TaskScreen />} />
             <Route path="/parent/family" element={<FamilySettings />} />
+            <Route path="/parent/progress" element={<ParentProgress />} />
+            <Route path="/parent/help/ask" element={<Questions />} />
+            <Route path="/parent/help/ask/:id" element={<QuestionPage />} />
+            <Route path="/parent/help/guide/:id" element={<GuidePage />} />
             <Route path="/parent/invest" element={<Invest />} />
+            <Route path="/parent/invest/ways" element={<Ways />} />
             <Route path="/parent/invest/funds" element={<Funds />} />
             <Route path="/parent/invest/holdings" element={<Holdings />} />
             <Route path="/parent/invest/etf/:code" element={<EtfDetail />} />
@@ -270,13 +273,17 @@ export default function App() {
           <Route element={<TeenArea />}>
             <Route path="/teen" element={<Garden />} />
             <Route path="/teen/garden" element={<Garden />} />
-            <Route path="/teen/intro" element={<TeenIntro />} />
+            <Route path="/teen/intro" element={<Navigate to="/teen" replace />} />
             <Route path="/teen/tasks" element={<TeenTasks />} />
-            <Route path="/teen/learn" element={<Learn />} />
-            <Route path="/teen/learn/topic/:id" element={<Topic />} />
-            <Route path="/teen/learn/m/:id" element={<ModuleCards />} />
-            <Route path="/teen/learn/quiz/:id" element={<Quiz />} />
-            <Route path="/teen/learn/:id" element={<ParamRedirect to="/teen/learn/m/:id" />} />
+            <Route path="/teen/learn" element={<TeenLearn />} />
+            <Route path="/teen/learn/l/:id" element={<Player />} />
+            <Route path="/teen/learn/still" element={<StillGotIt />} />
+            <Route path="/teen/learn/ask" element={<Questions />} />
+            <Route path="/teen/learn/ask/:id" element={<QuestionPage />} />
+            <Route path="/teen/learn/topic/:id" element={<Navigate to="/teen/learn" replace />} />
+            <Route path="/teen/learn/m/:id" element={<OldLesson />} />
+            <Route path="/teen/learn/quiz/:id" element={<OldLesson />} />
+            <Route path="/teen/learn/:id" element={<OldLesson />} />
             <Route path="/teen/money" element={<Money />} />
             <Route path="/teen/money/activity" element={<TeenActivity />} />
             <Route path="/teen/money/fund/:code" element={<TeenFund />} />

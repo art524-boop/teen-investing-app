@@ -103,8 +103,8 @@ begin
                           and j -> 'rows' -> 0 ->> 'amount' = '$100.00',
                           'activity: Money + search "EX07" finds the filled $100.00 order (' || coalesce(j -> 'rows' -> 0 ->> 'title', 'none') || ')');
     j := public.activity_feed(null, 'all', '500', null, 10);
-    r := r || pg_temp.res(jsonb_array_length(j -> 'rows') = 1 and j -> 'rows' -> 0 ->> 'title' = 'Deposit · To wallet' and j -> 'rows' -> 0 ->> 'who' = 'Sam',
-                          'activity: search by amount finds "Deposit · To wallet" by Sam');
+    r := r || pg_temp.res(jsonb_array_length(j -> 'rows') = 1 and j -> 'rows' -> 0 ->> 'title' = 'Deposit · Cash account' and j -> 'rows' -> 0 ->> 'who' = 'Sam',
+                          'activity: search by amount finds "Deposit · Cash account" by Sam');
     j := public.activity_feed(null, 'tasks', null, null, 40);
     r := r || pg_temp.res(not (j::text ilike '%Deposit%'), 'activity: Tasks chip leaves out deposits');
     j := public.activity_feed(ta2, 'all', null, null, 40);

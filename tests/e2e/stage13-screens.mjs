@@ -18,7 +18,7 @@ const check = (ok, name, info = '') => {
 
 const SIZES = (process.env.SIZES ?? '320x568,360x740,390x844,430x932,568x320,844x390,768x1024,1280x800')
   .split(',').map((s) => s.split('x').map(Number))
-const PARENT = ['/parent', '/parent/approvals', '/parent/tasks', '/parent/invest', '/parent/invest/holdings', '/parent/invest/steady',
+const PARENT = ['/parent', '/parent/approvals', '/parent/tasks', '/parent/progress', '/parent/invest', '/parent/invest/holdings', '/parent/invest/steady',
   '/parent/invest/milestones', '/parent/activity', '/parent/account', '/parent/account/notifications', '/parent/family']
 const TEEN = ['/teen', '/teen/tasks', '/teen/learn', '/teen/money', '/teen/money/activity', '/teen/journey', '/teen/me', '/teen/me/notifications', '/teen/me/badges']
 

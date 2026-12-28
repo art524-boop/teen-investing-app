@@ -77,23 +77,74 @@ interface OCase {
   id: string; ref: string; kind: string; category: string; who: string; family: string | null; family_id: string | null; urgent: boolean; status: string; created_at: string
   ack_due: string | null; acked_at: string | null; due_on: string; closed_at: string | null; outcome: string | null; by_email: boolean; write_to?: string | null; messages: { us: boolean; body: string; at: string }[]
 }
-interface Cases { counts: { waiting: number; late: number; complaints: number; to_acknowledge: number }; cases: OCase[] }
+interface Cases { counts: { waiting: number; late: number; complaints: number; to_acknowledge: number; safety: number | null }; cases: OCase[] }
+interface SafetyCase extends OCase { how: 'chosen' | 'words' | 'staff'; check_due: boolean; age: number | null; state: string | null; notes: { body: string; at: string }[] }
 export function OwnerCases({ openFamily }: { openFamily: (id: string) => void }) {
   const [show, setShow] = useState('waiting')
-  const { data, error, busy, run } = useOwner<Cases>('owner_cases', useMemo(() => ({ p_status: show }), [show]))
+  const { data, error, busy, run } = useOwner<Cases>('owner_cases', useMemo(() => ({ p_status: show === 'safety' ? 'waiting' : show }), [show]))
+  const safety = data?.counts.safety
   return (
     <div id="owner-cases">
       <Err text={error} />
       {!data ? !error && <Spinner /> : <>
         <div className="kv"><div><span>Waiting</span><b>{data.counts.waiting}</b></div><div><span>Late</span><b>{data.counts.late}</b></div><div><span>Open complaints</span><b>{data.counts.complaints}</b></div><div><span>To acknowledge</span><b>{data.counts.to_acknowledge}</b></div></div>
-        <div className="seg" role="group" aria-label="Which messages">{[['waiting', 'Waiting'], ['complaints', 'Complaints register'], ['closed', 'Closed'], ['all', 'All']].map(([v, l]) => <button key={v} type="button" aria-pressed={show === v} onClick={() => setShow(v)}>{l}</button>)}</div>
+        {!!safety && show !== 'safety' && <div className="card warnbox" role="alert" id="safety-first"><b>{safety === 1 ? 'One message' : `${safety} messages`} may be about a teen’s safety</b><p className="fine">Open this before anything else.</p><button type="button" className="btn pri" onClick={() => setShow('safety')}>Open the safety list</button></div>}
+        <div className="seg" role="group" aria-label="Which messages">{[...(safety == null ? [] : [['safety', `Safety${safety ? ` (${safety})` : ''}`]]), ['waiting', 'Waiting'], ['complaints', 'Complaints register'], ['closed', 'Closed'], ['all', 'All']].map(([v, l]) => <button key={v} type="button" aria-pressed={show === v} onClick={() => setShow(v)}>{l}</button>)}</div>
+        {show === 'safety' ? <SafetyList openFamily={openFamily} changed={() => void run('owner_cases', {})} /> : <>
         {!data.cases.length && <p className="fine">Nothing here.</p>}
-        {data.cases.map((c) => <OneCase key={c.id} c={c} busy={busy} openFamily={openFamily} send={(body, close, outcome) => run('owner_case_reply', { p_id: c.id, p_body: body, p_close: close, p_outcome: outcome || null })} />)}
+        {data.cases.map((c) => <OneCase key={c.id} c={c} busy={busy} openFamily={openFamily} mark={() => run('owner_safety_mark', { p_id: c.id, p_on: true })} send={(body, close, outcome) => run('owner_case_reply', { p_id: c.id, p_body: body, p_close: close, p_outcome: outcome || null })} />)}</>}
       </>}
     </div>
   )
 }
-function OneCase({ c, busy, send, openFamily }: { c: OCase; busy: boolean; send: (body: string, close: boolean, outcome: string) => Promise<boolean>; openFamily: (id: string) => void }) {
+
+/** The answer to send first, from the steps in the safety plan. */
+const FIRST_ANSWER = 'Thank you for telling us. I believe you, and it isn’t your fault. I’m not able to keep this just between us, because I want you to be safe. I’m going to tell people whose job is to help. If you’re in danger now, call 000. You can talk to Kids Helpline any time on 1800 55 1800. Is it safe for us to write back to you here?'
+/** Child protection by state (AIFS, read 25 December 2026; check every 3 months). */
+const CHILD_LINES: [string, string][] = [['NSW', '13 21 11'], ['VIC', '13 12 78 after hours; in hours, North and west metro 1300 664 977, South 1300 655 795, East 1300 360 391, West rural 1800 075 599'], ['QLD', '1800 811 810, after hours 1800 177 135'], ['SA', '13 14 78'], ['WA', '1800 273 889, after hours 1800 199 008'], ['TAS', '1800 000 123'], ['ACT', '1300 556 729'], ['NT', '1800 700 250']]
+
+/** Messages that may be about someone's safety: read only by the safety contact, with a record that can only be added to. Kept ones are looked at once a year. */
+function SafetyList({ openFamily, changed }: { openFamily: (id: string) => void; changed: () => void }) {
+  const { data, error, busy, run } = useOwner<SafetyCase[]>('owner_safety')
+  return (
+    <div id="safety-list">
+      <details className="card" open><summary><b>What to do</b></summary>
+        <ol className="plain-steps">
+          <li><b>Danger now: call 000.</b> Someone may be hurt today, or a teen says they may end their life.</li>
+          <li><b>Within the hour, answer the teen.</b> Use the ready answer. Don’t ask for details or promise to keep it secret.</li>
+          <li><b>The same day, report it.</b> A crime, including any sexual abuse: police on 131 444. Harm at home: child protection in the teen’s state.</li>
+          <li><b>Don’t tell the parent first,</b> and don’t close or delete anything, until police or child protection say so.</li>
+          <li><b>Write down</b> who you called, when, and the reference number.</li>
+        </ol>
+        <details><summary>Child protection numbers</summary><ul className="plain-steps">{CHILD_LINES.map(([s, n]) => <li key={s}><b>{s}</b> {n}</li>)}</ul></details>
+      </details>
+      <Err text={error} />
+      {!data ? !error && <Spinner /> : !data.length ? <p className="fine">Nothing here.</p> : data.map((c) => (
+        <OneCase key={c.id} c={c} busy={busy} openFamily={openFamily} ready={FIRST_ANSWER}
+          extra={<SafetyRecord c={c} busy={busy} note={(t) => run('owner_safety_note', { p_id: c.id, p_body: t }, true)} off={(why) => run('owner_safety_mark', { p_id: c.id, p_on: false, p_why: why }).then((ok) => { if (ok) changed(); return ok })} />}
+          send={(body, close, outcome) => run('owner_case_reply', { p_id: c.id, p_body: body, p_close: close, p_outcome: outcome || null }).then((ok) => { if (ok) changed(); return ok })} />))}
+    </div>
+  )
+}
+function SafetyRecord({ c, busy, note, off }: { c: SafetyCase; busy: boolean; note: (t: string) => Promise<boolean>; off: (why: string) => Promise<boolean> }) {
+  const [text, setText] = useState('')
+  const [why, setWhy] = useState('')
+  return (
+    <div className="card soft safety-record">
+      <b>Locked record</b>
+      <p className="fine">{c.age ? `Teen, ${c.age}` : 'Teen'}{c.state ? `, ${c.state}` : ''}. {c.how === 'chosen' ? 'They chose “I don’t feel safe”.' : c.how === 'words' ? 'Their words suggested it.' : 'Marked by a person here.'} Lines can be added, never changed.</p>
+      <ol className="talk">{c.notes.map((n, i) => <li key={i} className="us"><span className="lbl">{fmtDate(n.at)}</span><p>{n.body}</p></li>)}</ol>
+      {c.check_due && <div className="card warnbox" id="safety-year"><b>Nobody has looked at this for a year</b><p className="fine">Might the police or child protection still need it? If it was never about safety, move it back below.</p>
+        <button type="button" className="btn sm" disabled={busy} onClick={() => void note('Looked at again: still needed.')}>Still needed</button></div>}
+      <label className="fld"><span>What happened, who you called, and the reference number</span><textarea rows={2} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} /></label>
+      <button type="button" className="btn" disabled={busy || text.trim().length < 5} onClick={() => void note(text).then((ok) => { if (ok) setText('') })}>Add to the record</button>
+      <details><summary>This isn’t about safety</summary>
+        <label className="fld"><span>Why not (written in the record)</span><input maxLength={300} value={why} onChange={(e) => setWhy(e.target.value)} /></label>
+        <button type="button" className="btn sm" disabled={busy || why.trim().length < 10} onClick={() => void off(why)}>Move back to the normal list</button><p className="fine">It is then deleted like any other message, with this record, a year after the last answer.</p></details>
+    </div>
+  )
+}
+function OneCase({ c, busy, send, openFamily, mark, ready, extra }: { c: OCase; busy: boolean; send: (body: string, close: boolean, outcome: string) => Promise<boolean>; openFamily: (id: string) => void; mark?: () => Promise<boolean>; ready?: string; extra?: ReactNode }) {
   const [body, setBody] = useState('')
   const [outcome, setOutcome] = useState('')
   return (
@@ -101,9 +152,12 @@ function OneCase({ c, busy, send, openFamily }: { c: OCase; busy: boolean; send:
       <summary><span className="grow"><b>{ABOUT[c.category] ?? words(c.category)}</b><span className="lbl" style={{ display: 'block' }}>{c.ref} · {words(c.who)}{c.family ? ` · family ${c.family}` : ''} · {fmtDate(c.created_at)}</span></span>
         {c.urgent && c.status !== 'closed' && <span className="chip no">Urgent</span>} <span className={`chip ${c.status === 'open' ? 'wait' : ''}`}>{c.status === 'closed' ? 'Closed' : `Due ${sydDate(c.due_on)}`}</span></summary>
       {c.kind === 'complaint' && <p className="fine">Complaint. {c.acked_at ? `Acknowledged ${fmtDate(c.acked_at)}.` : `Acknowledge by ${sydDate(c.ack_due ?? c.due_on)}.`} Answer by {sydDate(c.due_on)}.</p>}
-      <ol className="talk">{c.messages.map((m, i) => <li key={i} className={m.us ? 'us' : ''}><span className="lbl">{m.us ? 'Us' : 'Them'} · {fmtDate(m.at)}</span><p>{m.body}</p></li>)}</ol>
+      <ol className="talk">{(c.messages ?? []).map((m, i) => <li key={i} className={m.us ? 'us' : ''}><span className="lbl">{m.us ? 'Us' : 'Them'} · {fmtDate(m.at)}</span><p>{m.body}</p></li>)}</ol>
       {c.outcome && <p className="fine"><b>How it ended:</b> {c.outcome}</p>}
-      {c.family_id && <button type="button" className="btn sm" onClick={() => openFamily(c.family_id!)}>Open the family</button>}
+      {extra}
+      <div className="row gap">{c.family_id && <button type="button" className="btn sm" onClick={() => openFamily(c.family_id!)}>Open the family</button>}
+        {mark && <button type="button" className="btn sm" disabled={busy} onClick={() => void mark()}>This is about safety</button>}
+        {ready && c.status !== 'closed' && <button type="button" className="btn sm" onClick={() => setBody(ready)}>Use the ready answer</button>}</div>
       {c.status !== 'closed' && <>
         <label className="fld"><span>Your answer{c.by_email || c.kind === 'recovery' ? ' (sent by email)' : ''}</span><textarea rows={3} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} /></label>
         {c.write_to && <p className="warn">No email service is connected, so this answer won’t be sent. Write to <b>{c.write_to}</b> from your own mailbox, then save the same answer here.</p>}
@@ -224,7 +278,8 @@ export function OwnerDocuments() {
   useEffect(() => { const s = draft ?? latest; if (s) setD({ title: s.title, summary: s.summary, body: s.body, changes: draft?.changes ?? '' }); setSure(false) }, [kind, draft?.saved_at, latest?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const diff = useMemo(() => (latest && d.body !== latest.body ? lineDiff(latest.body, d.body).filter((l) => l.t !== ' ' && l.s.trim()) : []), [latest, d.body])
   if (!data) return error ? <Err text={error} /> : <Spinner />
-  const holes = ([d.title, d.summary, d.changes, d.body].join('\n').match(/\[[^\]]{3,}\]/g) ?? []).length
+  // Words in brackets that people fill in themselves (a form to copy, a button's name) aren't blanks.
+  const holes = ([d.title, d.summary, d.changes, d.body].join('\n').match(/\[[^\]]{3,}\]/g) ?? []).filter((h) => !/^\[(your .*|make a complaint)\]$/i.test(h)).length
   // The server refuses these too (owner_document_publish); here Publish says so before it's tapped.
   const unfilled = draft ? [draft.title, draft.summary, draft.changes, draft.body].join('\n').split(/\[fill in/i).length - 1 : 0
   return (

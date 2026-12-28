@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from '../../lib/router'
 import { callFn, errorText } from '../../lib/api'
 import { longDate } from '../../lib/invest'
+import { LICENSED } from '../../lib/app'
 import { Flow, LoadProblem, RowsLoading, useBack } from '../../components/rd'
 import { Field } from '../../components/ui'
 import { handover, Steps, type Handover } from '../p/OwnName'
@@ -18,7 +19,7 @@ export function MePrivacy() {
       <h2 style={{ marginTop: 0 }}>They can see</h2>
       <ul className="plain-steps" id="parent-sees">
         <li>Your tasks, notes, ideas and shout-outs</li>
-        <li>Your credits, lessons and quiz scores</li>
+        <li>Your credits and lesson results</li>
         <li>Your garden and what you write on its sign, and the money in your account. They can leave you a short note there, and you can answer with an emoji</li>
         <li>Your username, and which phones you’re logged in on</li>
       </ul>
@@ -30,7 +31,7 @@ export function MePrivacy() {
         <li>Messages you send us from Get help</li>
       </ul>
       <h2>What we know about you</h2>
-      <p>Your nickname{me ? ` (${me.nickname})` : ''}, age, animal, username and what you do in this app. Your parent also gave us your legal name and birth date to open the account.</p>
+      <p>Your nickname{me ? ` (${me.nickname})` : ''}, age, animal, username and what you do in this app. {LICENSED ? 'Your parent also gave us your legal name and birth date to open the account.' : 'We don’t ask for your real name, birth date, photo, phone or email.'}</p>
       <h2>It’s your information</h2>
       <ul className="rows card">
         {row('/help/ask?kind=privacy&about=see', 'See what you have about me')}
@@ -39,7 +40,7 @@ export function MePrivacy() {
         {row('/help/ask?kind=privacy&about=question', 'Ask a question')}
         {row('/help/ask?kind=complaint', 'Tell us something isn’t right')}
       </ul>
-      <p className="hint">We keep money records for 7 years, the time financial businesses are generally asked to keep records. More in the <Link to="/legal/teen_guide">teen guide</Link>.</p>
+      <p className="hint">{LICENSED ? 'We keep money records for 7 years, the time financial businesses are generally asked to keep records. ' : ''}More in the <Link to="/legal/teen_guide">teen guide</Link>.</p>
     </Flow>
   )
 }
@@ -63,7 +64,7 @@ export function MeOwnName() {
         <p>Your investments belong to you. Your parent looks after them until you’re 18. From your birthday you can move them into your own name.</p>
         <ol className="plain-steps"><li>You make your own login, with your email.</li><li>You check who you are, and accept the documents yourself.</li><li>Your investments move across. You don’t need your parent’s approval. Nothing is sold, and your garden stays.</li></ol>
         <button type="button" className="b pri wide" id="own-name-start" disabled={!h.can_start} onClick={() => setForm(true)}>Start moving my account</button>
-        <p className="hint center">{h.can_start ? 'It takes about 10 minutes. You’ll need your ID.' : h.day18 ? `This opens on ${longDate(h.day18)}, your 18th birthday. We’ll remind you and your parent.` : 'This opens on your 18th birthday. We’ll remind you and your parent.'}</p>
+        <p className="hint center">{h.can_start ? 'It takes about 10 minutes. You’ll need your ID.' : h.day18 ? `This opens on ${longDate(h.day18)}, your 18th birthday. We’ll remind you and your parent.` : h.details === false ? 'This opens on your 18th birthday. We don’t ask for your birth date yet, because no real money moves.' : 'This opens on your 18th birthday. We’ll remind you and your parent.'}</p>
       </>}
       {h && form && !h.steps?.email && <NewLogin name={me?.nickname ?? ''} onDone={() => { setForm(false); void load() }} />}
       {h && started && h.status === 'started' && !form && <>

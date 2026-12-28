@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { errorText } from '../../lib/api'
 import { priceHistory, useCached } from '../../lib/cache'
 import { useFamily } from '../../lib/familyData'
+import { learning, openLesson, teenPassed } from '../../courses/index'
 import { useInvest } from '../../lib/investData'
 import { FREQ, buying, money, signed, sydDate, units as fmtUnits } from '../../lib/invest'
 import { FLORA } from '../../lib/garden'
@@ -15,14 +16,18 @@ import { firstFill, usePortfolio, usePortfolioHistory } from '../../lib/portfoli
 import { feeWords, RISK_WORDS, sourceText, useTeenInvestments } from '../../lib/teenInvest'
 import { auDate, heldFor, plural, sydDay } from '../../lib/stats'
 import { Cols, Disclaimer, Empty, Flow, Icon, Info, LoadProblem, MixBar, PlantArt, RangeChips, TimeChart, useBack, useMore, type Range } from '../../components/rd'
-import { WhyMoved } from '../../components/Moved'
+import { WhyMoved, WhyMovedPlace } from '../../components/Moved'
 import { FirstTip } from '../../components/FirstTip'
 import { SourceSplit } from '../../components/SourceSplit'
 import { splitBySource } from '../../lib/sources'
+import { WhyLine } from '../../components/WhyNote'
 import { TShell, useMe } from './common'
 
 const rangeWords: Record<Range, string> = { '5D': 'the last 5 trading days', '1M': 'the last month', '6M': 'the last 6 months', '1Y': 'the last year', '5Y': 'the last 5 years', All: 'all time' }
 const SERIES = [{ key: 'value', label: 'Value', colour: '#237a3c', fill: '#2f9a4f18' }, { key: 'put_in', label: 'Money put in', colour: '#8a9a93', dash: true, step: true }]
+
+/** Always there, up or down, so it never pushes the chart when the numbers arrive. */
+const FallsLine = ({ down }: { down: boolean }) => <p className="hint" id="falls-line">{down ? 'Right now it’s worth less than the money put in. Prices go up and down, and a fall can last a while. Your plants show time and money put in, not price.' : 'Prices go up and down, and a fall can last a while. Your plants show time and money put in, not price.'}</p>
 
 /** The chart's place while it loads: the chart's own box and legend line, so nothing moves. */
 function ChartLoading() {
@@ -59,16 +64,17 @@ export default function Money() {
   // Stage 13: the total split by where it came from (milestones, steady plan, extras from the parent).
   const parts = useMemo(() => {
     const px = (code: string) => inv.holdings.find((h) => h.teen_id === teenId && h.etf_code === code)?.price ?? inv.quotes[code]?.price ?? 0
-    return splitBySource(inv.sources, teenId, px, fam.parentName, { total: pf.value })
+    return splitBySource(inv.sources, teenId, px, { total: pf.value })
   }, [inv.orders, inv.holdings, inv.quotes, teenId, fam.parentName, pf.value])
   // Until the numbers arrive, grey placeholders — never "No funds yet" or $0.00 for a moment.
   const fundsLoading = !ti.data && !ti.error
-  const totalLoading = inv.loading
+  // The family arrives apart from the investments: until both have, whose they are isn't known.
+  const totalLoading = inv.loading || fam.loading || !me
   if (inv.error && !inv.loaded) return <TShell title="Money"><LoadProblem retry={inv.reload} /><Disclaimer /></TShell>
   return (
     <TShell title="Money" own>
       {/* Stage 13: at the top from the first paint, so it never pushes the numbers down later. */}
-      <FirstTip id="money" inline target="#money-total" text="Every dollar invested for you is here, and where it came from." />
+      <FirstTip id="money" inline target="#money-total" text="What’s invested for you, what it’s worth today, and how it got there." />
       <Cols cash side={<>
       <div className="split2" id="money-cash">
         <div className="card mini" aria-busy={totalLoading}><div className="lbl">Cash</div>{totalLoading
@@ -94,12 +100,15 @@ export default function Money() {
           <span className="sr-only" role="status">Loading your money…</span>
           <div className="big" aria-hidden="true"><span className="skel in" style={{ width: 150 }} /></div>
           <div aria-hidden="true"><span className="skel in" style={{ width: 210 }} /></div>
+          <div className="since-day" aria-hidden="true"><span className="skel in" style={{ width: 150 }} /></div>
           <div className="muted small" aria-hidden="true"><span className="skel in" style={{ width: 110 }} /></div>
+          <FallsLine down={false} />
+          <WhyMovedPlace />
         </> : <>
           <div className="big" id="money-total">{money(pf.value)}</div>
           <SinceStart pf={pf} />
           <div className="muted small">Money put in {money(pf.put)}</div>
-          {pf.put > pf.value && <p className="hint">Prices go up and down, and falls are normal. Your plants keep growing.</p>}
+          <FallsLine down={pf.value < pf.put} />
           {pf.holdings.length > 0 && <WhyMoved teenId={teenId} />}
         </>}
         {pts.length > 1
@@ -142,7 +151,7 @@ export default function Money() {
           ))}
         </div>
         {more}
-      </> : ti.error ? <LoadProblem retry={inv.reload} /> : <Empty icon="seed" title="No funds yet" text={`Funds are where your money grows. Your first one arrives with your first milestone, when ${fam.parentName} invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
+      </> : ti.error ? <LoadProblem retry={inv.reload} /> : <Empty icon="seed" title="No funds yet" text={`Funds are where your money grows. Your first one arrives when ${fam.parentName} first invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
 
       {!!ti.data?.distributions && <p className="note info" id="money-dist">Your funds have paid {money(ti.data.distributions)} from what the companies in them earn. It’s part of your money here.</p>}
       {!!ti.data?.sales.length && <section id="money-sales"><h2 className="sec">Changed by {fam.parentName}</h2>
@@ -194,8 +203,7 @@ export function TeenFund() {
   }, [all, f, inv.orders, teenId, code])
   const sales = inv.orders.filter((o) => o.teen_id === teenId && o.kind === 'sell' && o.status === 'filled' && o.filled_at && o.lines.some((l) => l.etf_code === code))
   if (ti.data && !f) return <Navigate to="/teen/money" replace />
-  const mod = fam.modules.find((m) => m.id === f?.learn_module)
-  const modOpen = !!mod && (fam.topics.find((t) => t.id === mod.topic_id)?.unlock_level ?? 99) <= (me?.unlocked_level ?? 0)
+  const les = openLesson(learning(teenPassed(teenId, fam.progress), me?.learn_level ?? 0), f?.learn_module)
   const stage = g.snap?.state.plants.find((p) => p.category === f?.category)?.stage ?? 2
   return (
     <Flow side="teen" title={f?.short_name ?? 'Fund'} onBack={back}>
@@ -208,6 +216,7 @@ export function TeenFund() {
             <div className="muted">Your {(f.plant || FLORA[f.category]?.plant || 'plant').toLowerCase()} · {f.code}</div>
           </div>
         </div>
+        <WhyLine teenId={teenId} codes={[f.code]} />
         {pts.length > 1 && <div className="card"><div className="lbl">Since you first bought it</div>
           <TimeChart data={pts} series={SERIES} summary={`${f.short_name} from ${auDate(pts[0].date)} (${money(pts[0].value)}) to ${auDate(pts[pts.length - 1].date)} (${money(pts[pts.length - 1].value)}).`} />
           {sales.map((o) => <p className="hint" key={o.id}>{fam.parentName} sold {money(o.amount)} on {auDate(sydDay(o.filled_at!))}. That’s the step down on the chart, not a fall in price.</p>)}</div>}
@@ -217,10 +226,10 @@ export function TeenFund() {
           <div><span>Ups and downs</span><b className="row gap">{f.risk}{cat && <Info title={`How ${cat.title.toLowerCase()} move`} terms={['etf', 'diversification']}><p>{RISK_WORDS[f.risk]}</p><p>{cat.purpose}</p><p>{cat.moves}</p></Info>}</b></div>
           <div><span>Held for</span><b>{heldFor(f.first_bought)}</b></div>
           <div><span>Units</span><b>{fmtUnits(f.units)}</b></div>
-          <div className="wide"><span>Where it came from</span><b className="norm">{sourceText(f.sources).replace('Your parent', fam.parentName) || '—'}</b></div>
+          <div className="wide"><span>Where it came from</span><b className="norm">{sourceText(f.sources) || '—'}</b></div>
           <div className="wide"><span>Yearly fee</span><b className="norm">{feeWords(f.fee)}</b></div>
         </div>
-        {mod && <Link className="row-link card" style={{ marginTop: 12 }} to={`/teen/learn/m/${mod.id}`}><span className="ri"><Icon n="learn" size={20} /></span><span className="grow"><b>Lesson: {mod.title}</b><span className="muted one">{modOpen ? 'Learn how funds like this work' : 'Read the key points now'}</span></span><Icon n="chev" size={18} /></Link>}
+        {les && <Link className="row-link card" style={{ marginTop: 12 }} to={`/teen/learn/l/${les.id}`}><span className="ri"><Icon n="learn" size={20} /></span><span className="grow"><b>Lesson: {les.title}</b><span className="muted one">Learn how funds like this work</span></span><Icon n="chev" size={18} /></Link>}
         <p className="hint">Price for {auDate(f.price_date)}: {money(f.price)} a unit. One price per trading day. Past performance is not a reliable indicator of future performance.</p>
       </>}
       <Disclaimer />
@@ -233,6 +242,7 @@ export function TeenFund() {
 interface Row { id: string; at: string; title: string; sub: string | null; amount: string | null; status: string | null }
 export function TeenActivity() {
   const me = useMe()
+  const fam = useFamily()
   const inv = useInvest()
   const back = useBack('/teen/money')
   const teenId = me?.id ?? ''
@@ -256,7 +266,7 @@ export function TeenActivity() {
     <Flow side="teen" title="Activity" onBack={back}>
       {error && <p className="err" role="alert">{error}</p>}
       {!rows && !error && <p className="loading" role="status">Loading…</p>}
-      {rows?.length === 0 && <Empty icon="orders" title="No activity yet" text={`Every deposit, order and milestone shows up here. Nothing has happened yet — your first plant arrives with your first milestone.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
+      {rows?.length === 0 && <Empty icon="orders" title="No activity yet" text={`Every deposit, order and milestone shows up here. Nothing has happened yet. Your first plant arrives when ${fam.parentName} first invests for you.`} action={<Link className="b wide" to="/teen/tasks">Earn credits with tasks</Link>} />}
       {rows && rows.length > 0 && (
         <ul className="rows card act" id="teen-activity">
           {rows.map((r) => (

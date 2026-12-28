@@ -73,11 +73,11 @@ const layout = (page) => page.evaluate(() => {
   const jt = (await jar.textContent()) ?? ''
   const tabs = page.getByRole('navigation').filter({ has: page.getByRole('link', { name: /Garden/ }) }).first()
   const jb = await jar.boundingBox(), tb = await tabs.boundingBox()
-  // A copy whose next level is already earned shows "Level N reached · waiting for <parent>" instead of the count.
-  check((/\d+ of \d+/.test(jt) && /to Level \d/.test(jt)) || /Level \d+ reached[\s\S]*waiting for \S/.test(jt), `seed jar: "${jt.replace(/\s+/g, ' ').trim()}"`)
+  // A copy whose next level is already earned shows "Milestone N reached · waiting for <parent>" instead of the count.
+  check((/\d+ of \d+/.test(jt) && /to Milestone \d/.test(jt)) || /Milestone \d+ reached[\s\S]*waiting for \S/.test(jt), `seed jar: "${jt.replace(/\s+/g, ' ').trim()}"`)
   check(!!jb && !!tb && jb.x < 120 && jb.y + jb.height <= tb.y + 1, 'seed jar bottom-left, above the tab bar')
   const names = await tabs.getByRole('link').evaluateAll((els) => els.map((e) => /Garden|Tasks|Learn|Money/.exec(e.textContent ?? '')?.[0] ?? e.textContent))
-  check(names.join() === 'Garden,Tasks,Learn,Money', `tab bar: ${names.join(' · ')}`)
+  check(names.join() === 'Garden,Learn,Tasks,Money', `tab bar: ${names.join(' · ')}`)
   const tabBg = await tabs.evaluate((el) => getComputedStyle(el).backgroundColor)
   const alpha = Number(/rgba?\([^)]*,\s*([\d.]+)\)$/.exec(tabBg)?.[1] ?? 1)
   check(alpha < 1, `tab bar is see-through (${tabBg})`)
@@ -86,7 +86,7 @@ const layout = (page) => page.evaluate(() => {
   const nChip = /(\d+) tasks? ready/.exec(chip)?.[1] ?? '0'
   const badge = await tabs.getByRole('link', { name: /Tasks/ }).evaluate((el) => (/\d+/.exec(el.textContent ?? '')?.[0]) ?? '0')
   check(nChip === badge, `Tasks badge (${badge}) = chip "${chip.trim()}"`)
-  check(await seen(page.locator('#chip-lesson', { hasText: /Next|caught up/ })) && /^(Next lesson: .+|Lessons: (all|All) caught up)$/.test(((await page.locator('#chip-lesson').textContent()) ?? '').trim()),
+  check(await seen(page.locator('#chip-lesson', { hasText: /Next|Pick a lesson/ })) && /^(Next lesson: .+|Pick a lesson)$/.test(((await page.locator('#chip-lesson').textContent()) ?? '').trim()),
     `lesson chip: "${await page.locator('#chip-lesson').evaluate((el) => { const c = el.cloneNode(true); c.querySelectorAll('.sr-only').forEach((x) => x.remove()); return c.textContent.trim() })}" (screen readers: "${(await page.locator('#chip-lesson').textContent())?.trim()}")`)
   check(await page.getByText(/^Sounds$/).count() === 0 && await page.getByText(/Switches/).count() === 0, 'no Sounds tile and no Switches panel on the home')
   // text on soft backgrounds
@@ -347,9 +347,9 @@ for (const [w, h] of SIZES) {
 
 // ------------------------------------------------------------------ 5. Part G: Add money everywhere, cancel confirm, no limit
 {
-  const { ctx, page } = await open(parent, 390, 844, '/parent')
-  await page.getByRole('button', { name: 'Add money' }).click()
-  check(await seen(page.getByRole('group', { name: 'Keypad' }), 15000) && await page.getByRole('group', { name: 'Quick amounts' }).count() === 0, 'Home → Add money: keypad sheet, no preset amounts')
+  const { ctx, page } = await open(parent, 390, 844, '/parent/invest/money')
+  await page.locator('#money-add').click()
+  check(await seen(page.getByRole('group', { name: 'Keypad' }), 15000) && await page.getByRole('group', { name: 'Quick amounts' }).count() === 0, 'Money in and out → Add money: keypad sheet, no preset amounts')
   const pad = page.getByRole('group', { name: 'Keypad' })
   for (const k of ['7', '5', '0', '0', '0', '0']) await pad.getByRole('button', { name: k, exact: true }).click()
   check(await seen(page.getByText(/Cash account now/)), 'live "Cash account now"')
@@ -382,7 +382,7 @@ for (const [w, h] of SIZES) {
   } else check(!id, 'the market is open: the order filled at once (nothing to cancel)')
   // the parent's read-only view of the garden, from Home: "Visit Jamie's garden"
   await page.goto(`${APP}/parent`)
-  const visit = page.getByRole('link', { name: /Visit .+'s garden/ })
+  const visit = page.getByRole('link', { name: /Visit .+[’']s garden/ })
   check(await seen(visit, 15000) && !(await page.getByText(/What .+ sees/).count()), 'parent Home: "Visit Jamie\'s garden" (not "What Jamie sees")')
   if (await visit.count()) await visit.first().click(); else await page.goto(`${APP}/parent/teen-view/${teenId}`)
   check(await seen(page.locator('section.gl'), 20000) && await seen(page.getByRole('button', { name: 'Garden notes' })), 'parent sees the same full-screen garden, read-only, with Garden notes')

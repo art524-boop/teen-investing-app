@@ -6,12 +6,14 @@ how to test. `CLAUDE.md` holds the rules, `docs/decisions.md` wins over it where
 
 ## Where things stand
 
-- **Live:** version 0.10.0 (Stage 14, live since 20 December 2026) at https://teeninvest8.netlify.app,
-  published from `main`. No real money moves: payments, identity checks and orders are stand-ins
-  until there is a licence.
-- **Under way:** Stage 15, the complete app. Prompt `docs/stages/stage-15.md`, progress
-  `docs/reports/stage-15-progress.md`, branch `stage-15` with one branch per part. Nothing reaches
-  `main` until Yesh says "go live".
+- **Live:** version 0.11.0 (Stage 15, live since 25 December 2026, with the start screen of PR 38) at
+  https://teeninvest8.netlify.app, published from `main`. No real money moves: payments, identity
+  checks and orders are stand-ins until there is a licence.
+- **Waiting for Yesh's "go live":** Stage 16, version 0.12.0. Prompt `docs/stages/stage-16.md`, report
+  `docs/reports/stage-16.md`, steps for the day `docs/golive/stage-16.md`, branch
+  `claude/project-thread-0yygpr`. Its migrations 077 to 082 are not on the live database.
+- **On hold until there is one:** a company, a licence or licensed partner, and everything that needs
+  them. The app must not suggest that any of them exists.
 - **Repo:** `art524-boop/teen-investing-app`. **It is public:** never commit secrets, the demo code,
   a test password, private notes about open gaps, or investor material.
 - **One database** is shared by the live site and every preview, so every server change must be
@@ -66,6 +68,7 @@ npm ci
 bash scripts/local-stack/up.sh .          # about 2 minutes the first time
 source /tmp/stage15-local/env.sh          # throwaway test settings: never print them
 bash scripts/test-db.sh [name]            # every database suite, a few seconds
+node scripts/golive/wrap-tests.mjs --out <empty folder>   # the same suites for the live database: never run them bare
 npm run build && node scripts/test-e2e.mjs [name]   # browser suites, a few at a time
 ```
 
@@ -104,5 +107,5 @@ the shared demo family, and never prints secrets. Each run uses some of your Cla
 - **Identity check:** a stand-in that only ever verifies made-up test families.
 - **Licensing:** no made-up licence number, licensee, partner, review or return anywhere.
 - **Legal details** stay in separate, locked tables (server-only, audited).
-- **A lawyer reviews** the terms, privacy policy, disclosure and the teen's screens before any real
-  family is invited to use real money.
+- **Checked against the law by Claude, not by a lawyer** (Yesh, 27 December 2026). That is not legal
+  sign-off. Real families' money still needs a licence or a licensed partner.

@@ -67,10 +67,11 @@ export default defineConfig(({ command }) => ({
       workbox: {
         // App shell only. Supabase API calls always go to the network.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        globIgnores: ['splash/**'],
+        // A course is only downloaded by someone who opens it, then kept for later (and for no signal).
+        globIgnores: ['splash/**', 'assets/course[1-6]-*.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/\.netlify\//],
-        runtimeCaching: [],
+        runtimeCaching: [{ urlPattern: /\/assets\/course[1-6]-[\w-]+\.js$/, handler: 'CacheFirst', options: { cacheName: 'courses', expiration: { maxEntries: 12 } } }],
         // Stage 13: web push (show a notification, open its screen when tapped).
         importScripts: ['/push-sw.js'],
         // A new version takes over as soon as it has downloaded.

@@ -10,7 +10,7 @@ pids=(); bad=0
 one() {
   local n; n=$(basename "$1" .sql)
   # A suite's own begin/rollback would end the wrapper early, so those lines are dropped.
-  { echo 'begin;'; cat supabase/tests/fixtures/families.sql; sed -E '/^(begin|commit|rollback)( transaction)?;[[:space:]]*$/Id' "$1"; echo 'rollback;'; } \
+  { echo "begin; set local teen.wrapped = 'yes';"; cat supabase/tests/fixtures/families.sql; sed -E '/^(begin|commit|rollback)( transaction)?;[[:space:]]*$/Id' "$1"; echo 'rollback;'; } \
     | psql "$DB" -qAt -v ON_ERROR_STOP=1 >"$OUT/$n.log" 2>&1
   local rc=$? p f; p=$(grep -cE '(^|\|)PASS' "$OUT/$n.log"); f=$(grep -cE '(^|\|)(FAIL|ERROR)|^psql:|ERROR:' "$OUT/$n.log")
   # Some suites end with one summary row: passed|total|problems.

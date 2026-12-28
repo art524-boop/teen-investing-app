@@ -8,7 +8,7 @@ const STATE = { plants: PLANTS.map(([category, stage]) => ({ category, title: ''
 
 const WORDS = {
   parent: { h: 'You invest. They learn why it grows.', li: ['You approve every task and every dollar', 'Your teen sees it all and can’t move any of it', 'Every approval and payment is written down'] },
-  teen: { h: 'Your garden grows with every level.', li: ['Do tasks and lessons to earn credits', 'See every dollar invested for you', 'Your PIN is yours: we never show it to anyone'] },
+  teen: { h: 'Your garden grows with every milestone.', li: ['Do tasks and lessons to earn credits', 'See every dollar invested for you', 'Your PIN is yours: we never show it to anyone'] },
 }
 export default function EntrySide({ side }: { side: 'parent' | 'teen' }) {
   const svg = useMemo(() => gardenSVG(STATE, 'sun', 0.7, new Set(), 'entry', { live: true, big: true }), [])

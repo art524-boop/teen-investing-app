@@ -77,7 +77,7 @@ begin
 
     -- ---------------------------------------------------------- content and answers
     perform pg_temp.as_user(c_ta1);
-    select (select count(*) from public.topics) * 10000 + (select count(*) from public.modules) * 1000 + (select count(*) from public.questions) into n;
+    select (select count(*) from public.topics) * 10000 + (select count(*) from public.modules where course is null) * 1000 + (select count(*) from public.questions q join public.modules m on m.id = q.module_id where m.course is null) into n;
     r := r || pg_temp.res(n = 72300, 'teen reads 6 topics, 12 modules, 300 questions (' || n || ')');
     begin
       perform count(*) from public.question_answers;

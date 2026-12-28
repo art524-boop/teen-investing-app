@@ -36,8 +36,8 @@ export default function Notifications() {
   const support = pushSupport()
   useEffect(() => {
     void currentSubscription().then((s) => setOn(!!s))
-    void loadPrefs().then(setPrefs).catch(() => setPrefs({ off: [], show_amounts: false, quiet_from: null, quiet_to: null, news: false }))
-  }, [])
+    void loadPrefs(teen).then(setPrefs).catch(() => setPrefs({ off: [], show_amounts: false, quiet_from: teen ? 21 : null, quiet_to: teen ? 7 : null, news: false }))
+  }, [teen])
   const toggleDevice = async () => {
     setBusy(true); setMsg(null)
     try {

@@ -19,6 +19,7 @@ export default function TeenJoin() {
   const [code, setCode] = useState('')
   const [username, setUsername] = useState('')
   const [pin, setPin] = useState('')
+  const [easy, setEasy] = useState(false) // the PIN itself needs changing, so the message sits under it
   const [pin2, setPin2] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -63,8 +64,10 @@ export default function TeenJoin() {
   }
 
   const finish = async () => {
-    if (pin.length !== 6) return setError('Your PIN must be 6 digits.')
-    if (weakPin(pin)) return setError('That PIN is too easy to guess. Try a less obvious one.')
+    const first = (m: string) => { setEasy(true); setError(m); setPin2(''); document.querySelector<HTMLInputElement>('#join-form input[type=password]')?.focus() }
+    if (pin.length !== 6) return first('Your PIN must be 6 digits.')
+    if (weakPin(pin)) return first('That PIN is too easy to guess. Try a less obvious one.')
+    setEasy(false)
     if (pin !== pin2) return setError('The two PINs don’t match. Try again.')
     setBusy(true)
     try {
@@ -122,10 +125,10 @@ export default function TeenJoin() {
           <>
             <p className="su-lead">6 digits you'll remember. Don't use your birthday.</p>
             <input type="text" autoComplete="username" value={username} readOnly hidden />
-            <Field label="PIN" hint="Not 123456 or the same digit six times.">
-              {({ id, describedBy }) => <PinInput id={id} value={pin} onChange={setPin} autoComplete="new-password" describedBy={describedBy} />}
+            <Field label="PIN" hint="Not 123456 or the same digit six times." error={easy ? error : ''}>
+              {({ id, describedBy, invalid }) => <PinInput id={id} value={pin} onChange={setPin} autoComplete="new-password" describedBy={describedBy} invalid={invalid} />}
             </Field>
-            <Field label="Enter your PIN again" error={error}>
+            <Field label="Enter your PIN again" error={easy ? '' : error}>
               {({ id, describedBy, invalid }) => (
                 <PinInput id={id} value={pin2} onChange={setPin2} autoComplete="new-password" describedBy={describedBy} invalid={invalid} />
               )}
